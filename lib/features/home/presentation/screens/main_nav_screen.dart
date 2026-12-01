@@ -21,7 +21,7 @@ import 'package:sarjan_construction/features/machinery/presentation/screens/mach
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_register_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_booking_inbox_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_operations_screen.dart';
-import 'package:sarjan_construction/features/safety_hazard/presentation/screens/hazard_register_screen.dart';
+import 'package:sarjan_construction/features/safety/submodules/safety_hazard/presentation/screens/hazard_register_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/department_request_inbox_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/inventory_register_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/retainable_register_screen.dart';

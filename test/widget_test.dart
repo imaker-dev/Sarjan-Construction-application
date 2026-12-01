@@ -19,9 +19,9 @@ import 'package:sarjan_construction/features/auth/presentation/screens/login_scr
 import 'package:sarjan_construction/features/home/presentation/screens/home_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/theme_selection_screen.dart';
-import 'package:sarjan_construction/features/safety_dashboard/data/repositories/safety_dashboard_repository_impl.dart';
-import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_bloc.dart';
-import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_event.dart';
+import 'package:sarjan_construction/features/safety/submodules/safety_dashboard/data/repositories/safety_dashboard_repository_impl.dart';
+import 'package:sarjan_construction/features/safety/submodules/safety_dashboard/presentation/bloc/safety_dashboard_bloc.dart';
+import 'package:sarjan_construction/features/safety/submodules/safety_dashboard/presentation/bloc/safety_dashboard_event.dart';
 
 
 class _FakeAuthRepository implements AuthRepository {
