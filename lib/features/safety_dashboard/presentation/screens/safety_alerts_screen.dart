@@ -1,6 +1,10 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
+import 'package:sarjan_construction/features/safety/presentation/constants/safety_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/safety_alert.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_bloc.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_event.dart';
@@ -21,7 +25,13 @@ class SafetyAlertsScreen extends StatelessWidget {
           children: [
             Icon(Icons.shield_rounded, color: theme.colorScheme.primary),
             const SizedBox(width: 8),
-            const Text('Action Safety Alert', style: TextStyle(fontSize: 16)),
+            const Expanded(
+              child: Text(
+                SafetyDashboardStrings.actionSafetyAlert,
+                style: TextStyle(fontSize: 16),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
         content: Column(
@@ -65,7 +75,7 @@ class SafetyAlertsScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: const Text(SafetyStrings.cancel),
           ),
           ElevatedButton(
             onPressed: () {
@@ -92,12 +102,12 @@ class SafetyAlertsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Safety Alerts & Incidents'),
+        title: const Text(AppStrings.safetyAlertsAndIncidents),
         centerTitle: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.add_alert_rounded),
-            tooltip: 'Report Hazard',
+            tooltip: SafetyDashboardStrings.reportHazard,
             onPressed: () {
               QuickActionDialogs.showActionDialog(
                 context: context,
@@ -127,7 +137,7 @@ class SafetyAlertsScreen extends StatelessWidget {
                 context.read<SafetyDashboardBloc>().add(const RefreshSafetyDashboard());
               },
               child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: context.pSymmetric(v: 2.0),
                 children: [
                   SafetyAlertsSection(
                     alerts: state.alerts,

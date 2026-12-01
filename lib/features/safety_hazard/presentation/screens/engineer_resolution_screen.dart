@@ -1,0 +1,865 @@
+import 'package:sarjan_construction/features/safety_hazard/presentation/constants/safety_hazard_strings.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/config/app_strings.dart';
+import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/widgets/app_button.dart';
+import 'package:sarjan_construction/core/widgets/app_text_field.dart';
+import 'package:sarjan_construction/features/auth/domain/models/user.dart';
+import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.dart';
+import 'package:sarjan_construction/features/safety_hazard/domain/models/hazard.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_bloc.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_event.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_state.dart';
+
+class EngineerResolutionScreen extends StatefulWidget {
+  final String hazardId;
+
+  const EngineerResolutionScreen({super.key, required this.hazardId});
+
+  @override
+  State<EngineerResolutionScreen> createState() =>
+      _EngineerResolutionScreenState();
+}
+
+class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
+  final _formKey = GlobalKey<FormState>();
+
+  late final TextEditingController _workCompletedController;
+  late final TextEditingController _resolutionNotesController;
+  late final TextEditingController _rootCauseNotesController;
+
+  String _selectedRootCause = 'Unsafe Physical Condition';
+  late DateTime _completionDate;
+  bool _returnToWorkRequested = true;
+
+  final List<String> _afterPhotos = [
+    'assets/images/hazards/after_resolution_photo_1.jpg',
+  ];
+
+  final List<String> _supportingDocs = [
+    'PTW_Signed_Handover_Inspection.pdf',
+    'Structural_Fixing_Checklist.pdf',
+  ];
+
+  final List<String> _rootCauses = [
+    'Unsafe Physical Condition',
+    'Subcontractor Non-compliance',
+    'Standard Operating Procedure Not Followed',
+    'Inadequate Training or Supervision',
+    'Equipment Wear & Tear / Component Failure',
+    'Inclement Weather / Environmental Hazard',
+    'Material Rigging / Scaffolding Defect',
+    'Other / Unforeseen Condition',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _workCompletedController = TextEditingController();
+    _resolutionNotesController = TextEditingController();
+    _rootCauseNotesController = TextEditingController();
+    _completionDate = DateTime.now();
+
+    final state = context.read<HazardBloc>().state;
+    final h = state.allHazards.firstWhere(
+      (item) => item.id == widget.hazardId,
+      orElse: () => state.selectedHazard ?? Hazard(
+        id: widget.hazardId,
+        title: '',
+        category: HazardCategory.workingAtHeight,
+        site: '',
+        workArea: '',
+        exactLocation: '',
+        description: '',
+        severity: HazardSeverity.medium,
+        priority: HazardPriority.p3Normal,
+        reportedBy: '',
+        reportedByRole: '',
+        reportedAt: DateTime.now(),
+        immediateControls: '',
+        targetResolutionDate: DateTime.now(),
+      ),
+    );
+
+    if (h.resolution != null) {
+      _workCompletedController.text = h.resolution!.workCompleted;
+      _resolutionNotesController.text = h.resolution!.resolutionNotes;
+      if (h.resolution!.rootCause != null) {
+        _selectedRootCause = h.resolution!.rootCause!;
+      }
+      _completionDate = h.resolution!.completionDate;
+    }
+  }
+
+  @override
+  void dispose() {
+    _workCompletedController.dispose();
+    _resolutionNotesController.dispose();
+    _rootCauseNotesController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickCompletionDate() async {
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: _completionDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 30)),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+    );
+    if (pickedDate != null && mounted) {
+      final pickedTime = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.fromDateTime(_completionDate),
+      );
+      if (pickedTime != null) {
+        setState(() {
+          _completionDate = DateTime(
+            pickedDate.year,
+            pickedDate.month,
+            pickedDate.day,
+            pickedTime.hour,
+            pickedTime.minute,
+          );
+        });
+      }
+    }
+  }
+
+  void _submitResolution(Hazard hazard, AuthUser user) {
+    if (!_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(SafetyHazardStrings.pleaseFillAllMandatoryResolutionFields),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+      return;
+    }
+
+    final resolution = HazardResolution(
+      hazardId: hazard.id,
+      requiredCorrectiveAction:
+          'Standard corrective actions specified by site safety policy.',
+      workCompleted: _workCompletedController.text.trim(),
+      rootCause: _selectedRootCause,
+      resolutionNotes: _resolutionNotesController.text.trim(),
+      beforePhotos: hazard.attachments,
+      afterPhotos: _afterPhotos,
+      completionDate: _completionDate,
+      submittedBy: user.name,
+      submittedByRole: user.role,
+      supportingDocuments: _supportingDocs,
+      returnToWorkRequested: _returnToWorkRequested,
+    );
+
+    context.read<HazardBloc>().add(SubmitResolutionEvent(resolution));
+    Navigator.of(context).pop();
+  }
+
+  void _showRequestInfoDialog(Hazard hazard, AuthUser user) {
+    final textController = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.help_outline_rounded, color: Color(0xFF3B82F6)),
+            SizedBox(width: 8),
+            Text(SafetyHazardStrings.requestMoreInformation),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Send inquiry to reporter (${hazard.reportedBy}):',
+              style: const TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: textController,
+              maxLines: 3,
+              decoration: InputDecoration(
+                hintText:
+                    SafetyHazardStrings.eGPleaseClarifyExactColumnCoordinatesOrAtt,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text(SafetyHazardStrings.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (textController.text.trim().isNotEmpty) {
+                context.read<HazardBloc>().add(
+                      RequestMoreInfoEvent(
+                        hazardId: hazard.id,
+                        query: textController.text.trim(),
+                        requestedBy: user.name,
+                        requestedByRole: user.role,
+                      ),
+                    );
+                Navigator.of(ctx).pop();
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF3B82F6),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text(SafetyHazardStrings.sendInquiry),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showHistoryModal(Hazard hazard) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+        ),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const Icon(Icons.history_rounded),
+                const SizedBox(width: 8),
+                Text(
+                  'Audit Trail: ${hazard.id}',
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            Expanded(
+              child: ListView.builder(
+                itemCount: hazard.timeline.length,
+                itemBuilder: (ctx, i) {
+                  final e = hazard.timeline[i];
+                  return ListTile(
+                    leading: const Icon(Icons.check_circle_outline, size: 18),
+                    title: Text(e.title,
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(
+                        '${e.description}\nBy: ${e.actorName} (${e.actorRole}) • ${DateFormat('dd MMM yyyy, hh:mm a').format(e.timestamp)}'),
+                    isThreeLine: true,
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, authState) {
+        final currentUser = authState.user ?? const AuthUser.empty();
+
+        return BlocBuilder<HazardBloc, HazardState>(
+          builder: (context, state) {
+            final hazard = state.allHazards.firstWhere(
+              (h) => h.id == widget.hazardId,
+              orElse: () =>
+                  state.selectedHazard ??
+                  Hazard(
+                    id: widget.hazardId,
+                    title: '',
+                    category: HazardCategory.workingAtHeight,
+                    site: '',
+                    workArea: '',
+                    exactLocation: '',
+                    description: '',
+                    severity: HazardSeverity.critical,
+                    priority: HazardPriority.p1Immediate,
+                    reportedBy: '',
+                    reportedByRole: '',
+                    reportedAt: DateTime.now(),
+                    immediateControls: '',
+                    targetResolutionDate: DateTime.now(),
+                  ),
+            );
+
+            return Scaffold(
+              appBar: AppBar(
+                title: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Flexible(
+                          child: Text(
+                            AppStrings.engineerResolutionTitle,
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold),
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary
+                                .withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            AppStrings.screenIdSafety026,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'monospace',
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      'Ticket: ${hazard.id} • ${hazard.site}',
+                      style: const TextStyle(fontSize: 11, color: Colors.grey),
+                    ),
+                  ],
+                ),
+                actions: [
+
+                  IconButton(
+                    icon: const Icon(Icons.history_rounded),
+                    tooltip: SafetyHazardStrings.viewHistory,
+                    onPressed: () => _showHistoryModal(hazard),
+                  ),
+                ],
+              ),
+              body: Form(
+                key: _formKey,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF3B82F6).withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: const Color(0xFF3B82F6).withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.info_outline_rounded,
+                              color: Color(0xFF3B82F6), size: 22),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              SafetyHazardStrings.workflowNoticeSubmittingAResolutionUpdat,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    _buildSectionTitle(SafetyHazardStrings.originalHazardReference,
+                        Icons.description_outlined),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.04)
+                            : Colors.grey.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isDark
+                              ? Colors.white10
+                              : Colors.grey.withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                hazard.id,
+                                style: const TextStyle(
+                                  fontFamily: 'monospace',
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppPalette.danger.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  hazard.severity.label.toUpperCase(),
+                                  style: const TextStyle(
+                                    color: AppPalette.danger,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            hazard.title,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 14),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            hazard.description,
+                            style: const TextStyle(
+                                fontSize: 12.5, height: 1.35),
+                          ),
+                          const Divider(height: 16),
+                          Row(
+                            children: [
+                              const Icon(Icons.location_on_outlined,
+                                  size: 14, color: Colors.grey),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  '${hazard.workArea} • ${hazard.exactLocation}',
+                                  style: const TextStyle(
+                                      fontSize: 12, color: Colors.grey),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (hazard.immediateControls.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              'Immediate controls in place: ${hazard.immediateControls}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontStyle: FontStyle.italic,
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    _buildSectionTitle(
+                        'Corrective Action & Work Completed', Icons.build_rounded),
+                    const SizedBox(height: 8),
+
+                    AppTextField(
+                      controller: _workCompletedController,
+                      labelText: SafetyHazardStrings.workCompleted,
+                      hintText:
+                          SafetyHazardStrings.detailPhysicalRepairsInstallationsReRiggin,
+                      maxLines: 4,
+                      prefixIcon: Icons.handyman_outlined,
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) {
+                          return SafetyHazardStrings.pleaseDescribeTheWorkCompletedToResolveThi;
+                        }
+                        return null;
+                      },
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    _buildFieldLabel(SafetyHazardStrings.rootCauseAnalysisMandatorySop),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                            color: Colors.grey.withValues(alpha: 0.3)),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: _selectedRootCause,
+                          isExpanded: true,
+                          items: _rootCauses.map((rc) {
+                            return DropdownMenuItem<String>(
+                              value: rc,
+                              child: Text(rc,
+                                  style: const TextStyle(fontSize: 13)),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() => _selectedRootCause = val);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    AppTextField(
+                      controller: _resolutionNotesController,
+                      labelText: SafetyHazardStrings.resolutionNotesPreventiveMeasures,
+                      hintText:
+                          SafetyHazardStrings.preventiveRecommendationsSupplierWarningsS,
+                      maxLines: 3,
+                      prefixIcon: Icons.note_alt_outlined,
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) {
+                          return SafetyHazardStrings.pleaseAddResolutionNotesAndPreventiveActio;
+                        }
+                        return null;
+                      },
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    _buildFieldLabel(SafetyHazardStrings.beforeAfterPhotoEvidence1),
+                    Row(
+                      children: [
+
+                        Expanded(
+                          child: Container(
+                            height: 110,
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.04)
+                                  : Colors.red.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                  color: Colors.red.withValues(alpha: 0.3)),
+                            ),
+                            child: const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.broken_image_outlined,
+                                    color: Colors.red, size: 30),
+                                SizedBox(height: 6),
+                                Text(
+                                  SafetyHazardStrings.beforeReported,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.red,
+                                  ),
+                                ),
+                                Text(
+                                  SafetyHazardStrings.initialEvidencePhoto,
+                                  style: TextStyle(
+                                      fontSize: 9.5, color: Colors.grey),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+
+                        Expanded(
+                          child: InkWell(
+                            onTap: () {
+                              setState(() {
+                                _afterPhotos.add(
+                                  'assets/images/hazards/after_photo_${_afterPhotos.length + 1}.jpg',
+                                );
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                      SafetyHazardStrings.resolvedAfterPhotoCapturedAndAttached),
+                                  duration: Duration(seconds: 1),
+                                ),
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              height: 110,
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.04)
+                                    : Colors.green.withValues(alpha: 0.05),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                    color: Colors.green.withValues(alpha: 0.4)),
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.check_circle_outline_rounded,
+                                      color: Colors.green, size: 30),
+                                  const SizedBox(height: 6),
+                                  const Text(
+                                    SafetyHazardStrings.afterResolution,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.green,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${_afterPhotos.length} Photo Attached (Tap+)',
+                                    style: TextStyle(
+                                        fontSize: 9.5,
+                                        color: theme.colorScheme.primary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    _buildFieldLabel(SafetyHazardStrings.completionDateTime),
+                    InkWell(
+                      onTap: _pickCompletionDate,
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                              color: Colors.grey.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.event_available_rounded,
+                                size: 18, color: theme.colorScheme.primary),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                DateFormat('dd MMMM yyyy, hh:mm a')
+                                    .format(_completionDate),
+                                style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            const Icon(Icons.edit_outlined,
+                                size: 16, color: Colors.grey),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    _buildFieldLabel(SafetyHazardStrings.submittedBySiteEngineer),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.badge_outlined,
+                              size: 18, color: Color(0xFF3B82F6)),
+                          const SizedBox(width: 10),
+                          Text(
+                            '${currentUser.name} • ${currentUser.role}',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    _buildFieldLabel(SafetyHazardStrings.supportingDocumentsPtwCertsReports),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                            color: Colors.grey.withValues(alpha: 0.3)),
+                      ),
+                      child: Column(
+                        children: [
+                          ..._supportingDocs.map((doc) => Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 3),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.picture_as_pdf_outlined,
+                                        size: 16, color: Colors.red),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(doc,
+                                          style:
+                                              const TextStyle(fontSize: 12.5)),
+                                    ),
+                                    const Icon(Icons.check,
+                                        size: 14, color: AppPalette.success),
+                                  ],
+                                ),
+                              )),
+                          const Divider(height: 12),
+                          TextButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                _supportingDocs.add(
+                                    'Site_Rectification_Memo_${DateTime.now().minute}.pdf');
+                              });
+                            },
+                            icon: const Icon(Icons.attach_file_rounded, size: 16),
+                            label: const Text(SafetyHazardStrings.attachAdditionalPdfDocument,
+                                style: TextStyle(fontSize: 12)),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    if (hazard.workStoppageRequired) ...[
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: _returnToWorkRequested,
+                        activeColor: AppPalette.success,
+                        title: const Text(
+                          SafetyHazardStrings.requestReturnToWorkAuthorization,
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: const Text(
+                          SafetyHazardStrings.certifiesThePhysicalZoneIsSafeForPersonn,
+                          style: TextStyle(fontSize: 11, color: Colors.grey),
+                        ),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() => _returnToWorkRequested = val);
+                          }
+                        },
+                      ),
+                    ],
+
+                    const SizedBox(height: 24),
+
+                    Row(
+                      children: [
+
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              _showRequestInfoDialog(hazard, currentUser),
+                          icon: const Icon(Icons.help_outline_rounded, size: 16),
+                          label: const Text(SafetyHazardStrings.requestInfo,
+                              style: TextStyle(fontSize: 12)),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 14),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+
+                        Expanded(
+                          child: AppButton(
+                            text: SafetyHazardStrings.submitResolution,
+                            icon: Icons.check_circle_rounded,
+                            backgroundColor: const Color(0xFF3B82F6),
+                            onPressed: () =>
+                                _submitResolution(hazard, currentUser),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 30),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildSectionTitle(String title, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: const Color(0xFF3B82F6)),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF3B82F6),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFieldLabel(String label) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: Colors.grey,
+        ),
+      ),
+    );
+  }
+}

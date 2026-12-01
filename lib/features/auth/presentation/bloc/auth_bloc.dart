@@ -1,5 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:sarjan_construction/features/auth/domain/models/user.dart';
+import 'package:sarjan_construction/core/errors/exceptions.dart';
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.dart';
@@ -13,19 +13,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<CheckAuthStatus>(_onCheckAuthStatus);
     on<LoginSubmitted>(_onLoginSubmitted);
     on<LogoutSubmitted>(_onLogoutSubmitted);
-    on<SwitchUserRole>(_onSwitchUserRole);
-  }
-
-  void _onSwitchUserRole(
-    SwitchUserRole event,
-    Emitter<AuthState> emit,
-  ) {
-    final newRole = UserRole.fromString(event.role);
-    final newUser = AuthUser.forRole(newRole);
-    emit(state.copyWith(
-      status: AuthStatus.authenticated,
-      user: newUser,
-    ));
   }
 
   Future<void> _onCheckAuthStatus(
@@ -63,10 +50,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         status: AuthStatus.authenticated,
         user: user,
       ));
+    } on UnauthorizedException catch (e) {
+      emit(state.copyWith(
+        status: AuthStatus.failure,
+        errorMessage: e.message,
+      ));
+    } on ServerException catch (e) {
+      emit(state.copyWith(
+        status: AuthStatus.failure,
+        errorMessage: e.message,
+      ));
     } catch (e) {
       emit(state.copyWith(
         status: AuthStatus.failure,
-        errorMessage: 'Login failed: $e',
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
       ));
     }
   }

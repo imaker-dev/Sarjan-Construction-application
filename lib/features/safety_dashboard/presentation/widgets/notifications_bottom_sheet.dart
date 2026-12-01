@@ -1,3 +1,5 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
+import 'package:sarjan_construction/features/safety/presentation/constants/safety_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 
@@ -11,29 +13,29 @@ class NotificationsBottomSheet extends StatelessWidget {
 
     final notifications = [
       const _NoticeItem(
-        title: 'Emergency Drill Completed Successfully',
-        subtitle: 'Muster point clearance achieved in 4m 12s across Sector 1.',
+        title: SafetyDashboardStrings.emergencyDrillCompletedSuccessfully,
+        subtitle: SafetyDashboardStrings.musterPointClearanceAchievedIn4m12sAcrossS,
         time: '35m ago',
         icon: Icons.notifications_active_rounded,
         color: AppPalette.success,
       ),
       const _NoticeItem(
-        title: 'High Wind Warning (>45 km/h)',
-        subtitle: 'Tower Crane operations suspended temporarily at 120m boom height.',
+        title: SafetyDashboardStrings.highWindWarning45KmH,
+        subtitle: SafetyDashboardStrings.towerCraneOperationsSuspendedTemporarilyAt,
         time: '1h 10m ago',
         icon: Icons.air_rounded,
         color: AppPalette.warning,
       ),
       const _NoticeItem(
-        title: 'New Site Safety Policy Directive',
-        subtitle: 'Mandatory chin-strap helmets enforced across all excavation bays.',
+        title: SafetyDashboardStrings.txtNewSiteSafetyPolicyDirective,
+        subtitle: SafetyDashboardStrings.mandatoryChinStrapHelmetsEnforcedAcrossAll,
         time: '3h ago',
         icon: Icons.rule_rounded,
         color: AppPalette.info,
       ),
       const _NoticeItem(
-        title: 'Batching Plant Electrical Audit',
-        subtitle: 'Quarterly statutory grounding resistance inspection logged.',
+        title: SafetyDashboardStrings.batchingPlantElectricalAudit,
+        subtitle: SafetyDashboardStrings.quarterlyStatutoryGroundingResistanceInspe,
         time: 'Yesterday',
         icon: Icons.bolt_rounded,
         color: Colors.teal,
@@ -84,7 +86,7 @@ class NotificationsBottomSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Site Safety Notifications',
+                      SafetyDashboardStrings.siteSafetyNotifications,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -92,7 +94,7 @@ class NotificationsBottomSheet extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Live broadcast & statutory advisories',
+                      SafetyDashboardStrings.liveBroadcastStatutoryAdvisories,
                       style: TextStyle(
                         fontSize: 11.5,
                         color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
@@ -103,7 +105,7 @@ class NotificationsBottomSheet extends StatelessWidget {
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Close'),
+                child: const Text(SafetyStrings.close),
               ),
             ],
           ),

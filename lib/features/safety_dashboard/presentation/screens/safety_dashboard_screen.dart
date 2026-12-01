@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.dart';
@@ -27,7 +29,7 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    // Dispatch initial load if not already loaded
+
     final bloc = context.read<SafetyDashboardBloc>();
     if (bloc.state.status == SafetyDashboardStatus.initial) {
       bloc.add(const LoadSafetyDashboard());
@@ -54,7 +56,7 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
       body: SafeArea(
         child: BlocBuilder<AuthBloc, AuthState>(
           builder: (context, authState) {
-            final user = authState.user ?? AuthUser.forRole(UserRole.safetyOfficer);
+            final user = authState.user ?? const AuthUser.empty();
 
             return BlocConsumer<SafetyDashboardBloc, SafetyDashboardState>(
               listener: (context, state) {
@@ -75,7 +77,7 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
                   },
                   child: CustomScrollView(
                     slivers: [
-                      // Header Section
+
                       SliverToBoxAdapter(
                         child: SafetyHeaderWidget(
                           user: user,
@@ -86,7 +88,6 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
 
                       const SliverToBoxAdapter(child: SizedBox(height: 12)),
 
-                      // Horizontal Quick Filters Bar
                       SliverToBoxAdapter(
                         child: SafetyFilterBarWidget(
                           user: user,
@@ -96,7 +97,6 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
 
                       const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
-                      // Main Content Area
                       if (state.isLoading && state.metrics == null)
                         const SliverFillRemaining(
                           child: Center(
@@ -104,7 +104,7 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
                           ),
                         )
                       else ...[
-                        // Summary Cards Grid (10 Metrics)
+
                         if (state.metrics != null)
                           SliverToBoxAdapter(
                             child: SummaryCardsGrid(
@@ -123,7 +123,6 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
 
                         const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
-                        // Section D: Quick actions
                         SliverToBoxAdapter(
                           child: QuickActionsSection(
                             user: user,
@@ -133,7 +132,6 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
 
                         const SliverToBoxAdapter(child: SizedBox(height: 24)),
 
-                        // Section A: Attendance overview
                         if (state.attendanceOverview != null)
                           SliverToBoxAdapter(
                             child: AttendanceOverviewSection(
@@ -143,10 +141,9 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
 
                         const SliverToBoxAdapter(child: SizedBox(height: 24)),
 
-                        // Section: Site Safety & Daily Operations (Entry to Separate Screens)
                         SliverToBoxAdapter(
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            padding: context.pSymmetric(h: 4.0),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -161,21 +158,23 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    Text(
-                                      'Safety & Site Operations',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold,
-                                        color: theme.colorScheme.onSurface,
+                                    Expanded(
+                                      child: Text(
+                                        AppStrings.safetyAndSiteOperations,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                          color: theme.colorScheme.onSurface,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: 12),
 
-                                // Safety Alerts Tile -> Pushes SafetyAlertsScreen
                                 _SeparateScreenTile(
-                                  title: 'Safety Alerts & Incidents',
+                                  title: AppStrings.safetyAlertsAndIncidents,
                                   subtitle: '${state.alerts.length} active site items requiring review',
                                   badgeText: '${state.alerts.length} Active',
                                   badgeColor: AppPalette.danger,
@@ -192,9 +191,8 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
 
                                 const SizedBox(height: 10),
 
-                                // Today's Activities Tile -> Pushes TodayActivitiesScreen
                                 _SeparateScreenTile(
-                                  title: "Today's Schedule & Activities",
+                                  title: AppStrings.todaysScheduleAndActivities,
                                   subtitle: '${state.activities.length} planned toolbox talks, audits & permits',
                                   badgeText:
                                       '${state.activities.where((a) => a.isCompleted).length}/${state.activities.length} Done',
@@ -273,7 +271,7 @@ class _SeparateScreenTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // Icon container
+
             Container(
               width: 44,
               height: 44,
@@ -289,7 +287,6 @@ class _SeparateScreenTile extends StatelessWidget {
             ),
             const SizedBox(width: 12),
 
-            // Content
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -344,7 +341,6 @@ class _SeparateScreenTile extends StatelessWidget {
             ),
             const SizedBox(width: 8),
 
-            // Arrow
             Container(
               width: 28,
               height: 28,

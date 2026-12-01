@@ -1,9 +1,11 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/safety_filter.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/emergency_alert_dialog.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/quick_action_dialogs.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/screens/report_hazard_screen.dart';
 
 class QuickActionsSection extends StatelessWidget {
   final AuthUser user;
@@ -22,7 +24,7 @@ class QuickActionsSection extends StatelessWidget {
 
     final actions = [
       _ActionItem(
-        title: 'Register Labour',
+        title: SafetyDashboardStrings.registerLabour,
         icon: Icons.person_add_alt_1_rounded,
         color: const Color(0xFF2563EB),
         permissionKey: 'register_labour',
@@ -42,7 +44,7 @@ class QuickActionsSection extends StatelessWidget {
         },
       ),
       _ActionItem(
-        title: 'Mark Attendance',
+        title: SafetyDashboardStrings.markAttendance,
         icon: Icons.fingerprint_rounded,
         color: AppPalette.success,
         permissionKey: 'mark_attendance',
@@ -62,7 +64,7 @@ class QuickActionsSection extends StatelessWidget {
         },
       ),
       _ActionItem(
-        title: 'Scan Labour QR',
+        title: SafetyDashboardStrings.scanLabourQr,
         icon: Icons.qr_code_scanner_rounded,
         color: const Color(0xFF7C3AED),
         permissionKey: 'scan_qr',
@@ -72,27 +74,21 @@ class QuickActionsSection extends StatelessWidget {
         },
       ),
       _ActionItem(
-        title: 'Report Hazard',
+        title: SafetyDashboardStrings.reportHazard,
         icon: Icons.warning_amber_rounded,
         color: Colors.deepOrange,
         permissionKey: 'report_hazard',
         requiredRole: 'Safety Officer / Engineer',
         onTap: () {
-          QuickActionDialogs.showActionDialog(
-            context: context,
-            actionTitle: 'Report New Safety Hazard',
-            icon: Icons.warning_amber_rounded,
-            color: Colors.deepOrange,
-            defaultFieldLabel: 'Hazard Description',
-            defaultFieldHint: 'e.g. Missing safety net under cantilever scaffold',
-            secondaryFieldLabel: 'Specific Location & Severity',
-            secondaryFieldHint: 'e.g. Block B Level 4 - Critical',
-            successMessage: 'Hazard reported! Corrective action ticket created.',
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ReportHazardScreen(),
+            ),
           );
         },
       ),
       _ActionItem(
-        title: 'Report Incident',
+        title: SafetyDashboardStrings.reportIncident,
         icon: Icons.report_problem_rounded,
         color: AppPalette.danger,
         permissionKey: 'report_incident',
@@ -112,7 +108,7 @@ class QuickActionsSection extends StatelessWidget {
         },
       ),
       _ActionItem(
-        title: 'Start Inspection',
+        title: SafetyDashboardStrings.startInspection,
         icon: Icons.playlist_add_check_rounded,
         color: const Color(0xFF0D9488),
         permissionKey: 'start_inspection',
@@ -132,7 +128,7 @@ class QuickActionsSection extends StatelessWidget {
         },
       ),
       _ActionItem(
-        title: 'Issue PPE',
+        title: SafetyDashboardStrings.issuePpe,
         icon: Icons.shield_outlined,
         color: const Color(0xFF4338CA),
         permissionKey: 'issue_ppe',
@@ -152,7 +148,7 @@ class QuickActionsSection extends StatelessWidget {
         },
       ),
       _ActionItem(
-        title: 'Create Task',
+        title: SafetyDashboardStrings.createTask,
         icon: Icons.add_task_rounded,
         color: const Color(0xFF0284C7),
         permissionKey: 'create_task',
@@ -172,7 +168,7 @@ class QuickActionsSection extends StatelessWidget {
         },
       ),
       _ActionItem(
-        title: 'Request Material',
+        title: SafetyDashboardStrings.requestMaterial,
         icon: Icons.inventory_2_outlined,
         color: const Color(0xFFB45309),
         permissionKey: 'request_material',
@@ -196,13 +192,13 @@ class QuickActionsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Section Header with SOS Alert Chip
+
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
               Text(
-                'Quick Actions',
+                SafetyDashboardStrings.quickActions,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -210,7 +206,7 @@ class QuickActionsSection extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              // Emergency SOS Alert Button
+
               InkWell(
                 onTap: () {
                   showDialog<void>(
@@ -237,7 +233,7 @@ class QuickActionsSection extends StatelessWidget {
                       Icon(Icons.warning_rounded, color: AppPalette.danger, size: 14),
                       SizedBox(width: 4),
                       Text(
-                        'Raise SOS Alert',
+                        SafetyDashboardStrings.raiseSosAlert,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
@@ -254,7 +250,6 @@ class QuickActionsSection extends StatelessWidget {
 
         const SizedBox(height: 10),
 
-        // Quick Actions in a clean 3-column Grid View
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: GridView.builder(

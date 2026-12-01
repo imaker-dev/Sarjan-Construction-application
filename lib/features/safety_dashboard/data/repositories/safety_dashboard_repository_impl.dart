@@ -55,7 +55,7 @@ class SafetyDashboardRepositoryImpl implements SafetyDashboardRepository {
 
   @override
   Future<List<SafetyAlert>> getAlerts(SafetyFilterState filter) async {
-    // Clean dataset of 4 representative alerts (3-5 range)
+
     _cachedAlerts ??= [
       const SafetyAlert(
         id: 'alt_01',
@@ -120,7 +120,7 @@ class SafetyDashboardRepositoryImpl implements SafetyDashboardRepository {
 
   @override
   Future<List<TodayActivity>> getTodayActivities(SafetyFilterState filter) async {
-    // Clean dataset of 4 representative activities (3-5 range)
+
     _cachedActivities ??= [
       const TodayActivity(
         id: 'act_01',

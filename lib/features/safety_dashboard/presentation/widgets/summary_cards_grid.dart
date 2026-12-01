@@ -1,3 +1,4 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/safety_metrics.dart';
@@ -18,75 +19,75 @@ class SummaryCardsGrid extends StatelessWidget {
 
     final cardsData = [
       _CardModel(
-        title: 'Total Labour',
+        title: SafetyDashboardStrings.totalLabour,
         value: '${metrics.totalLabour}',
-        subtitle: 'Registered workers',
+        subtitle: SafetyDashboardStrings.registeredWorkers,
         icon: Icons.groups_rounded,
         color: theme.colorScheme.primary,
       ),
       _CardModel(
-        title: 'Labour Present',
+        title: SafetyDashboardStrings.labourPresent,
         value: '${metrics.labourPresent}',
         subtitle: '${metrics.attendancePercentage.toStringAsFixed(0)}% checked in',
         icon: Icons.how_to_reg_rounded,
         color: AppPalette.success,
       ),
       _CardModel(
-        title: 'Labour Absent',
+        title: SafetyDashboardStrings.labourAbsent,
         value: '${metrics.labourAbsent}',
-        subtitle: 'Unreported',
+        subtitle: SafetyDashboardStrings.unreported,
         icon: Icons.person_off_rounded,
         color: AppPalette.warning,
       ),
       _CardModel(
-        title: 'Pending Onboarding',
+        title: SafetyDashboardStrings.pendingOnboarding,
         value: '${metrics.pendingOnboarding}',
-        subtitle: 'Induction due',
+        subtitle: SafetyDashboardStrings.inductionDue,
         icon: Icons.pending_actions_rounded,
         color: const Color(0xFF8B5CF6),
       ),
       _CardModel(
-        title: 'Safety Incidents',
+        title: SafetyDashboardStrings.safetyIncidents,
         value: '${metrics.safetyIncidents}',
-        subtitle: 'Active this period',
+        subtitle: SafetyDashboardStrings.activeThisPeriod,
         icon: Icons.crisis_alert_rounded,
         color: AppPalette.danger,
         isWarning: metrics.safetyIncidents > 0,
       ),
       _CardModel(
-        title: 'Open Hazards',
+        title: SafetyDashboardStrings.openHazards,
         value: '${metrics.openHazards}',
-        subtitle: 'Awaiting action',
+        subtitle: SafetyDashboardStrings.awaitingAction,
         icon: Icons.warning_rounded,
         color: Colors.deepOrange,
         isWarning: metrics.openHazards > 0,
       ),
       _CardModel(
-        title: 'Pending Inspections',
+        title: SafetyDashboardStrings.pendingInspections,
         value: '${metrics.pendingInspections}',
-        subtitle: 'Due today',
+        subtitle: SafetyDashboardStrings.dueToday,
         icon: Icons.fact_check_rounded,
         color: AppPalette.info,
       ),
       _CardModel(
-        title: 'PPE Compliance',
+        title: SafetyDashboardStrings.ppeCompliance,
         value: '${metrics.ppeCompliance.toStringAsFixed(1)}%',
-        subtitle: 'Muster checks',
+        subtitle: SafetyDashboardStrings.musterChecks,
         icon: Icons.security_rounded,
         color: metrics.ppeCompliance >= 95 ? AppPalette.success : AppPalette.warning,
       ),
       _CardModel(
-        title: 'Expired Documents',
+        title: SafetyDashboardStrings.expiredDocuments,
         value: '${metrics.expiredDocuments}',
-        subtitle: 'Certificates',
+        subtitle: SafetyDashboardStrings.certificates,
         icon: Icons.rule_folder_rounded,
         color: AppPalette.danger,
         isWarning: metrics.expiredDocuments > 0,
       ),
       _CardModel(
-        title: 'Pending Actions',
+        title: SafetyDashboardStrings.pendingActions,
         value: '${metrics.pendingActions}',
-        subtitle: 'Corrective tasks',
+        subtitle: SafetyDashboardStrings.correctiveTasks,
         icon: Icons.assignment_late_rounded,
         color: const Color(0xFFD97706),
       ),
@@ -100,7 +101,7 @@ class SummaryCardsGrid extends StatelessWidget {
           child: Row(
             children: [
               Text(
-                'Key Site KPIs',
+                SafetyDashboardStrings.keySiteKpis,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -109,7 +110,7 @@ class SummaryCardsGrid extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                'Scroll ➔',
+                SafetyDashboardStrings.scroll,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
@@ -121,7 +122,6 @@ class SummaryCardsGrid extends StatelessWidget {
         ),
         const SizedBox(height: 8),
 
-        // Classic horizontal scrollable KPI rail
         SizedBox(
           height: 104,
           child: ListView.separated(

@@ -27,24 +27,37 @@ class ApiClient {
         _packageInfoService = packageInfoService,
         _onUnauthorized = onUnauthorized;
 
+  http.Client get client => _client;
+
   String get _baseUrl => AppConfig.instance.apiBaseUrl;
 
-  Future<Map<String, String>> _buildHeaders() async {
+  Uri resolveUri(String path, [Map<String, dynamic>? queryParameters]) =>
+      _resolveUri(path, queryParameters);
+
+  Future<Map<String, String>> _buildHeaders({bool isAuthEndpoint = false}) async {
     final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     };
 
-    // 1. Auth Token from Secure Storage
-    final token = await _secureStorage.getToken();
-    if (token != null && token.isNotEmpty) {
-      headers[AppConstants.headerAuthorization] = 'Bearer $token';
+    if (!isAuthEndpoint) {
+
+      final token = await _secureStorage.getToken();
+      if (token != null && token.isNotEmpty) {
+        headers[AppConstants.headerAuthorization] = 'Bearer $token';
+      }
+
+      final companyId = await _secureStorage.getCompanyId();
+      if (companyId != null && companyId.isNotEmpty) {
+        headers[AppConstants.headerCompanyId] = companyId;
+      }
     }
 
-    // 2. Device & Version Metadata
-    headers[AppConstants.headerDeviceId] = await _deviceInfoService.getDeviceId();
-    headers[AppConstants.headerAppVersion] = _packageInfoService.appVersion;
-    headers[AppConstants.headerPlatform] = _deviceInfoService.getPlatformName();
+    if (!kIsWeb && !isAuthEndpoint) {
+      headers[AppConstants.headerDeviceId] = await _deviceInfoService.getDeviceId();
+      headers[AppConstants.headerAppVersion] = _packageInfoService.appVersion;
+      headers[AppConstants.headerPlatform] = _deviceInfoService.getPlatformName();
+    }
 
     return headers;
   }
@@ -63,54 +76,83 @@ class ApiClient {
     return uri;
   }
 
-  http.Response _handleResponse(http.Response response) {
+  http.Response _handleResponse(http.Response response, {bool isAuthEndpoint = false}) {
     if (response.statusCode == 401) {
-      _onUnauthorized?.call();
-      throw const UnauthorizedException();
+      if (!isAuthEndpoint) {
+        _onUnauthorized?.call();
+      }
+      final msg = _extractErrorMessage(response) ?? 'Invalid credentials or session expired';
+      throw UnauthorizedException(message: msg);
     }
     if (response.statusCode >= 400) {
+      final msg = _extractErrorMessage(response) ??
+          'Server error: ${response.statusCode} - ${response.body}';
       throw ServerException(
-        message: 'Server error: ${response.statusCode} - ${response.body}',
+        message: msg,
         statusCode: response.statusCode,
       );
     }
     return response;
   }
 
-  Future<http.Response> get(String path, {Map<String, dynamic>? queryParameters}) async {
-    final headers = await _buildHeaders();
-    final uri = _resolveUri(path, queryParameters);
-    final response = await _client.get(uri, headers: headers);
-    return _handleResponse(response);
+  String? _extractErrorMessage(http.Response response) {
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        if (decoded['error'] is Map) {
+          final errMap = decoded['error'] as Map<String, dynamic>;
+          if (errMap['message'] != null) return errMap['message'].toString();
+        }
+        if (decoded['message'] != null) return decoded['message'].toString();
+        if (decoded['error'] is String) return decoded['error'].toString();
+      }
+    } catch (_) {}
+    return null;
   }
 
-  Future<http.Response> post(String path, {Object? body}) async {
-    final headers = await _buildHeaders();
+  Future<http.Response> get(String path, {
+    Map<String, dynamic>? queryParameters,
+    bool isAuthEndpoint = false,
+  }) async {
+    final headers = await _buildHeaders(isAuthEndpoint: isAuthEndpoint);
+    final uri = _resolveUri(path, queryParameters);
+    final response = await _client.get(uri, headers: headers);
+    return _handleResponse(response, isAuthEndpoint: isAuthEndpoint);
+  }
+
+  Future<http.Response> post(String path, {
+    Object? body,
+    bool isAuthEndpoint = false,
+  }) async {
+    final headers = await _buildHeaders(isAuthEndpoint: isAuthEndpoint);
     final uri = _resolveUri(path);
     final response = await _client.post(
       uri,
       headers: headers,
       body: body is Map || body is List ? jsonEncode(body) : body,
     );
-    return _handleResponse(response);
+    return _handleResponse(response, isAuthEndpoint: isAuthEndpoint);
   }
 
-  Future<http.Response> put(String path, {Object? body}) async {
-    final headers = await _buildHeaders();
+  Future<http.Response> put(String path, {
+    Object? body,
+    bool isAuthEndpoint = false,
+  }) async {
+    final headers = await _buildHeaders(isAuthEndpoint: isAuthEndpoint);
     final uri = _resolveUri(path);
     final response = await _client.put(
       uri,
       headers: headers,
       body: body is Map || body is List ? jsonEncode(body) : body,
     );
-    return _handleResponse(response);
+    return _handleResponse(response, isAuthEndpoint: isAuthEndpoint);
   }
 
-  Future<http.Response> delete(String path) async {
-    final headers = await _buildHeaders();
+  Future<http.Response> delete(String path, {bool isAuthEndpoint = false}) async {
+    final headers = await _buildHeaders(isAuthEndpoint: isAuthEndpoint);
     final uri = _resolveUri(path);
     final response = await _client.delete(uri, headers: headers);
-    return _handleResponse(response);
+    return _handleResponse(response, isAuthEndpoint: isAuthEndpoint);
   }
 
   void close() {

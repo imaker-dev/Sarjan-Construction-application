@@ -1,3 +1,4 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/today_activity.dart';
@@ -33,7 +34,7 @@ class _TodayActivitiesSectionState extends State<TodayActivitiesSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Section Header
+
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
@@ -48,7 +49,7 @@ class _TodayActivitiesSectionState extends State<TodayActivitiesSection> {
               ),
               const SizedBox(width: 8),
               Text(
-                "Today's Safety Activities & Schedule",
+                SafetyDashboardStrings.todaySSafetyActivitiesSchedule,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
@@ -70,7 +71,6 @@ class _TodayActivitiesSectionState extends State<TodayActivitiesSection> {
 
         const SizedBox(height: 10),
 
-        // Categories horizontal filter
         SizedBox(
           height: 36,
           child: ListView(
@@ -96,7 +96,6 @@ class _TodayActivitiesSectionState extends State<TodayActivitiesSection> {
 
         const SizedBox(height: 12),
 
-        // List of activities
         ListView.separated(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -201,7 +200,7 @@ class _ActivityCardItem extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Checkbox or Category Icon
+
             if (activity.category == ActivityCategory.safetyTask ||
                 activity.category == ActivityCategory.inspection)
               Checkbox(
@@ -225,7 +224,6 @@ class _ActivityCardItem extends StatelessWidget {
                 ),
               ),
 
-            // Text Info
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

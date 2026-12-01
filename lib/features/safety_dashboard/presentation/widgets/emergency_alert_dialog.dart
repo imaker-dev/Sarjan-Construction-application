@@ -1,3 +1,4 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
@@ -73,7 +74,7 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
               ),
               const SizedBox(height: 16),
               const Text(
-                'EMERGENCY BROADCAST ACTIVE',
+                SafetyDashboardStrings.emergencyBroadcastActive,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 18,
@@ -93,7 +94,7 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
               ),
               const SizedBox(height: 20),
               AppButton(
-                text: 'Acknowledge & Dismiss',
+                text: SafetyDashboardStrings.acknowledgeDismiss,
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -113,7 +114,7 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header with blinking warning icon
+
               Row(
                 children: [
                   Container(
@@ -134,7 +135,7 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Raise Site Emergency Alert',
+                          SafetyDashboardStrings.raiseSiteEmergencyAlert,
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
@@ -142,7 +143,7 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
                           ),
                         ),
                         Text(
-                          'Immediate Site-Wide Protocol',
+                          SafetyDashboardStrings.immediateSiteWideProtocol,
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -157,7 +158,7 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
               const SizedBox(height: 16),
 
               Text(
-                'Select Emergency Category:',
+                SafetyDashboardStrings.selectEmergencyCategory,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -166,7 +167,6 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
               ),
               const SizedBox(height: 8),
 
-              // Emergency Type Dropdown
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
@@ -197,7 +197,7 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
               const SizedBox(height: 14),
 
               Text(
-                'Exact Site Location:',
+                SafetyDashboardStrings.exactSiteLocation,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -209,14 +209,14 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
                 controller: _locationController,
                 decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.location_pin, color: AppPalette.danger),
-                  hintText: 'e.g. Tower A - Pier 12 excavation',
+                  hintText: SafetyDashboardStrings.eGTowerAPier12Excavation,
                 ),
               ),
 
               const SizedBox(height: 14),
 
               Text(
-                'Immediate Details / Casualties (Optional):',
+                SafetyDashboardStrings.immediateDetailsCasualtiesOptional,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -228,7 +228,7 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
                 controller: _detailsController,
                 maxLines: 2,
                 decoration: const InputDecoration(
-                  hintText: 'Describe casualties, trap situation, or urgency...',
+                  hintText: SafetyDashboardStrings.describeCasualtiesTrapSituationOrUrgency,
                 ),
               ),
 
@@ -238,7 +238,7 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
                 children: [
                   Expanded(
                     child: AppButton(
-                      text: 'Cancel',
+                      text: SafetyDashboardStrings.cancel,
                       isOutlined: true,
                       onPressed: () => Navigator.pop(context),
                     ),
@@ -257,7 +257,7 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
                       ),
                       icon: const Icon(Icons.campaign_rounded, size: 20),
                       label: const Text(
-                        'TRANSMIT SOS',
+                        SafetyDashboardStrings.transmitSos,
                         style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.5),
                       ),
                       onPressed: () {

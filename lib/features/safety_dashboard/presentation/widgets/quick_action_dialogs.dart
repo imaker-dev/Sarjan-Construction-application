@@ -1,3 +1,5 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
+import 'package:sarjan_construction/features/safety/presentation/constants/safety_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
@@ -56,7 +58,7 @@ class QuickActionDialogs {
                           ),
                         ),
                         Text(
-                          'Safety Action Workflow',
+                          SafetyDashboardStrings.safetyActionWorkflow,
                           style: TextStyle(
                             fontSize: 11,
                             color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
@@ -102,7 +104,7 @@ class QuickActionDialogs {
                 children: [
                   Expanded(
                     child: AppButton(
-                      text: 'Cancel',
+                      text: SafetyDashboardStrings.cancel,
                       isOutlined: true,
                       onPressed: () => Navigator.pop(ctx),
                     ),
@@ -110,7 +112,7 @@ class QuickActionDialogs {
                   const SizedBox(width: 10),
                   Expanded(
                     child: AppButton(
-                      text: 'Submit',
+                      text: SafetyDashboardStrings.submit,
                       icon: Icons.check_rounded,
                       onPressed: () {
                         Navigator.pop(ctx);
@@ -171,7 +173,7 @@ class QuickActionDialogs {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Ready to Scan QR',
+                      SafetyDashboardStrings.readyToScanQr,
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -179,12 +181,12 @@ class QuickActionDialogs {
               ),
               const SizedBox(height: 16),
               const Text(
-                'Point camera at Labour Safety ID Card',
+                SafetyDashboardStrings.pointCameraAtLabourSafetyIdCard,
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 4),
               Text(
-                'Auto-checks onboarding status, medical fitness & PPE records',
+                SafetyDashboardStrings.autoChecksOnboardingStatusMedicalFitness,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 11,
@@ -193,13 +195,13 @@ class QuickActionDialogs {
               ),
               const SizedBox(height: 16),
               AppButton(
-                text: 'Simulate Scan Match',
+                text: SafetyDashboardStrings.simulateScanMatch,
                 icon: Icons.flash_on_rounded,
                 onPressed: () {
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Labour Card Verified: Ramesh Patel (ID: LBR-4028) - Status: VALID'),
+                      content: Text(SafetyDashboardStrings.labourCardVerifiedRameshPatelIdLbr4028St),
                       backgroundColor: AppPalette.success,
                       behavior: SnackBarBehavior.floating,
                     ),
@@ -225,7 +227,7 @@ class QuickActionDialogs {
           children: [
             Icon(Icons.lock_outline_rounded, color: AppPalette.warning),
             SizedBox(width: 8),
-            Text('Role Authorization', style: TextStyle(fontSize: 16)),
+            Text(SafetyDashboardStrings.roleAuthorization, style: TextStyle(fontSize: 16)),
           ],
         ),
         content: Text(
@@ -235,7 +237,7 @@ class QuickActionDialogs {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Understood'),
+            child: const Text(SafetyStrings.understood),
           ),
         ],
       ),

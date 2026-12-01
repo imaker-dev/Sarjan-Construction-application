@@ -1,3 +1,4 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
@@ -28,7 +29,7 @@ class UserDetailsBottomSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Drag handle
+
           Center(
             child: Container(
               width: 44,
@@ -41,7 +42,6 @@ class UserDetailsBottomSheet extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // User Header
           Row(
             children: [
               CircleAvatar(
@@ -103,7 +103,7 @@ class UserDetailsBottomSheet extends StatelessWidget {
               IconButton(
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.close_rounded),
-                tooltip: 'Close',
+                tooltip: SafetyDashboardStrings.close,
               ),
             ],
           ),
@@ -112,7 +112,6 @@ class UserDetailsBottomSheet extends StatelessWidget {
           const Divider(height: 1),
           const SizedBox(height: 14),
 
-          // User Detail Properties
           Flexible(
             child: ListView(
               shrinkWrap: true,
@@ -120,13 +119,13 @@ class UserDetailsBottomSheet extends StatelessWidget {
                 _buildInfoTile(
                   context,
                   icon: Icons.email_outlined,
-                  label: 'Email Address',
+                  label: SafetyDashboardStrings.emailAddress,
                   value: user.email,
                 ),
                 _buildInfoTile(
                   context,
                   icon: Icons.business_rounded,
-                  label: 'Company',
+                  label: SafetyDashboardStrings.company,
                   value: user.companyName,
                 ),
                 _buildInfoTile(
@@ -138,12 +137,12 @@ class UserDetailsBottomSheet extends StatelessWidget {
                 _buildInfoTile(
                   context,
                   icon: Icons.place_outlined,
-                  label: 'Assigned Site Zones',
+                  label: SafetyDashboardStrings.assignedSiteZones,
                   value: user.authorizedSitesByProject.values.expand((s) => s).join(' • '),
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Assigned Permissions',
+                  SafetyDashboardStrings.assignedPermissions,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,

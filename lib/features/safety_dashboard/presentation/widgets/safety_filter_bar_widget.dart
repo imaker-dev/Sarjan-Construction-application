@@ -1,3 +1,5 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
+import 'package:sarjan_construction/features/safety/presentation/constants/safety_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
@@ -40,7 +42,7 @@ class SafetyFilterBarWidget extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
-          // Filter Button with Badge
+
           InkWell(
             onTap: () => _openFilterModal(context),
             borderRadius: BorderRadius.circular(20),
@@ -69,7 +71,7 @@ class SafetyFilterBarWidget extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Filters',
+                    SafetyDashboardStrings.filters,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -103,7 +105,6 @@ class SafetyFilterBarWidget extends StatelessWidget {
 
           const SizedBox(width: 8),
 
-          // Date Range Chip
           _FilterChipItem(
             label: filter.dateRange,
             icon: Icons.calendar_today_rounded,
@@ -113,7 +114,6 @@ class SafetyFilterBarWidget extends StatelessWidget {
 
           const SizedBox(width: 8),
 
-          // Severity Chip
           if (filter.severity != 'All') ...[
             _FilterChipItem(
               label: 'Severity: ${filter.severity}',
@@ -130,7 +130,6 @@ class SafetyFilterBarWidget extends StatelessWidget {
             const SizedBox(width: 8),
           ],
 
-          // Department Chip
           if (filter.department != 'All') ...[
             _FilterChipItem(
               label: filter.department,
@@ -146,7 +145,6 @@ class SafetyFilterBarWidget extends StatelessWidget {
             const SizedBox(width: 8),
           ],
 
-          // Contractor Chip
           if (filter.contractor != 'All') ...[
             _FilterChipItem(
               label: filter.contractor,
@@ -162,7 +160,6 @@ class SafetyFilterBarWidget extends StatelessWidget {
             const SizedBox(width: 8),
           ],
 
-          // Status Chip
           if (filter.status != 'All') ...[
             _FilterChipItem(
               label: 'Status: ${filter.status}',
@@ -178,11 +175,10 @@ class SafetyFilterBarWidget extends StatelessWidget {
             const SizedBox(width: 8),
           ],
 
-          // Clear All Filters button if any custom filters are applied
           if (filter.hasActiveCustomFilters)
             ActionChip(
               avatar: const Icon(Icons.close_rounded, size: 14),
-              label: const Text('Clear', style: TextStyle(fontSize: 11)),
+              label: const Text(SafetyStrings.clear, style: TextStyle(fontSize: 11)),
               onPressed: () {
                 context.read<SafetyDashboardBloc>().add(
                       ResetSafetyFilters(

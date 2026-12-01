@@ -1,3 +1,4 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/attendance_overview.dart';
@@ -38,7 +39,7 @@ class AttendanceOverviewSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section header with status chip
+
           Row(
             children: [
               Container(
@@ -59,7 +60,7 @@ class AttendanceOverviewSection extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Attendance Overview',
+                      SafetyDashboardStrings.attendanceOverview,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -76,7 +77,7 @@ class AttendanceOverviewSection extends StatelessWidget {
                   ],
                 ),
               ),
-              // Session Status Pill
+
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
@@ -99,7 +100,7 @@ class AttendanceOverviewSection extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     const Text(
-                      'Active Session',
+                      SafetyDashboardStrings.activeSession,
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
@@ -114,11 +115,10 @@ class AttendanceOverviewSection extends StatelessWidget {
 
           const SizedBox(height: 16),
 
-          // Completion Progress Bar
           Row(
             children: [
               Text(
-                'Muster Completion',
+                SafetyDashboardStrings.musterCompletion,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -151,12 +151,11 @@ class AttendanceOverviewSection extends StatelessWidget {
 
           const SizedBox(height: 16),
 
-          // 4 Stats Cards Row
           Row(
             children: [
               Expanded(
                 child: _AttendanceStatItem(
-                  label: 'Total Active',
+                  label: SafetyDashboardStrings.totalActive,
                   value: '${attendance.totalActiveLabour}',
                   icon: Icons.groups_outlined,
                   color: theme.colorScheme.primary,
@@ -165,7 +164,7 @@ class AttendanceOverviewSection extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _AttendanceStatItem(
-                  label: 'Completed',
+                  label: SafetyDashboardStrings.completed,
                   value: '${attendance.attendanceCompleted}',
                   icon: Icons.check_circle_outline_rounded,
                   color: AppPalette.success,
@@ -174,7 +173,7 @@ class AttendanceOverviewSection extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _AttendanceStatItem(
-                  label: 'Not Recorded',
+                  label: SafetyDashboardStrings.notRecorded,
                   value: '${attendance.attendanceNotRecorded}',
                   icon: Icons.hourglass_top_rounded,
                   color: AppPalette.warning,
@@ -183,7 +182,7 @@ class AttendanceOverviewSection extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _AttendanceStatItem(
-                  label: 'Missing Exit',
+                  label: SafetyDashboardStrings.missingExit,
                   value: '${attendance.missingCheckoutRecords}',
                   icon: Icons.no_accounts_rounded,
                   color: AppPalette.danger,
@@ -194,9 +193,8 @@ class AttendanceOverviewSection extends StatelessWidget {
 
           const SizedBox(height: 16),
 
-          // Department breakdown chip list
           Text(
-            'Division Breakdown',
+            SafetyDashboardStrings.divisionBreakdown,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,

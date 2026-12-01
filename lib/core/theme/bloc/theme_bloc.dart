@@ -5,7 +5,7 @@ import 'package:sarjan_construction/core/theme/bloc/theme_event.dart';
 import 'package:sarjan_construction/core/theme/bloc/theme_state.dart';
 
 class ThemeBloc extends Bloc<ThemeEvent, ThemeState> {
-  ThemeBloc({AppColorTheme initialTheme = AppColorTheme.violet})
+  ThemeBloc({AppColorTheme initialTheme = AppColorTheme.orange})
       : super(ThemeState(colorTheme: initialTheme)) {
     on<ChangeThemeColor>((event, emit) {
       emit(state.copyWith(colorTheme: event.colorTheme));

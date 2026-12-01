@@ -1,5 +1,8 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sarjan_construction/core/config/app_strings.dart';
+import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_bloc.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_event.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_state.dart';
@@ -15,12 +18,12 @@ class TodayActivitiesScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Today's Schedule & Activities"),
+        title: const Text(AppStrings.todaysScheduleAndActivities),
         centerTitle: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.add_task_rounded),
-            tooltip: 'Create Task',
+            tooltip: SafetyDashboardStrings.createTask,
             onPressed: () {
               QuickActionDialogs.showActionDialog(
                 context: context,
@@ -50,7 +53,7 @@ class TodayActivitiesScreen extends StatelessWidget {
                 context.read<SafetyDashboardBloc>().add(const RefreshSafetyDashboard());
               },
               child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: context.pSymmetric(v: 2.0),
                 children: [
                   TodayActivitiesSection(
                     activities: state.activities,

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sarjan_construction/core/config/app_constants.dart';
 import 'package:sarjan_construction/core/storage/secure_storage_service.dart';
 import 'package:sarjan_construction/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
@@ -9,8 +10,6 @@ class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _remoteDataSource;
   final SecureStorageService _secureStorage;
   final SharedPreferences _prefs;
-
-  static const String _keyCachedUser = 'cached_current_user_profile';
 
   AuthRepositoryImpl({
     required AuthRemoteDataSource remoteDataSource,
@@ -31,7 +30,14 @@ class AuthRepositoryImpl implements AuthRepository {
     );
 
     await _secureStorage.saveToken(result.token);
-    await _prefs.setString(_keyCachedUser, jsonEncode(result.user.toJson()));
+    await _secureStorage.saveRefreshToken(result.refreshToken);
+    if (result.user.companyId.isNotEmpty) {
+      await _secureStorage.saveCompanyId(result.user.companyId);
+    }
+    await _prefs.setString(
+      AppConstants.keyCachedUser,
+      jsonEncode(result.user.toJson()),
+    );
 
     return result.user;
   }
@@ -39,12 +45,12 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> logout() async {
     await _secureStorage.clear();
-    await _prefs.remove(_keyCachedUser);
+    await _prefs.remove(AppConstants.keyCachedUser);
   }
 
   @override
   Future<AuthUser?> getCurrentUser() async {
-    final raw = _prefs.getString(_keyCachedUser);
+    final raw = _prefs.getString(AppConstants.keyCachedUser);
     if (raw == null) return null;
     try {
       final map = jsonDecode(raw) as Map<String, dynamic>;

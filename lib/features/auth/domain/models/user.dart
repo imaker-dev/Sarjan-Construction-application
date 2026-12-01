@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:sarjan_construction/core/config/app_constants.dart';
 
 enum UserRole {
   safetyOfficer(
@@ -26,6 +27,36 @@ enum UserRole {
     code: 'SITE_ENGINEER',
     description: 'Resolve hazards and engineering-related safety actions assigned to the engineering team.',
   ),
+  storeKeeper(
+    label: 'Store Keeper',
+    code: 'STORE_KEEPER',
+    description: 'Manage physical inventory, issue materials, and receive consignments.',
+  ),
+  storeManager(
+    label: 'Store Manager',
+    code: 'STORE_MANAGER',
+    description: 'Oversee store operations, approve purchase requests, and conduct stock audits.',
+  ),
+  storeExecutive(
+    label: 'Store Executive',
+    code: 'STORE_EXECUTIVE',
+    description: 'Handle department requests, retainable asset tracking, and material receipts.',
+  ),
+  machineryManager(
+    label: 'Machinery Manager',
+    code: 'MACHINERY_MANAGER',
+    description: 'Manage fleet assets, approve bookings, review operations, and oversee maintenance.',
+  ),
+  machinerySupervisor(
+    label: 'Machinery Supervisor',
+    code: 'MACHINERY_SUPERVISOR',
+    description: 'Supervise site machine operations, assign operators, and conduct inspections.',
+  ),
+  machineryOperator(
+    label: 'Machinery Operator',
+    code: 'MACHINERY_OPERATOR',
+    description: 'Operate site machinery, log start/close meters, and report breakdowns/fuel.',
+  ),
   admin(
     label: 'Admin',
     code: 'ADMIN',
@@ -43,13 +74,57 @@ enum UserRole {
   });
 
   static UserRole fromString(String roleStr) {
-    return UserRole.values.firstWhere(
-      (r) =>
-          r.name.toLowerCase() == roleStr.toLowerCase() ||
-          r.label.toLowerCase() == roleStr.toLowerCase() ||
-          r.code.toLowerCase() == roleStr.toLowerCase(),
-      orElse: () => UserRole.safetyOfficer,
-    );
+    final lower = roleStr.toLowerCase().replaceAll('_', ' ').replaceAll('-', ' ').trim();
+    if (lower.contains('admin') || lower.contains('owner') || lower.contains('super')) {
+      return UserRole.admin;
+    }
+
+    if (lower.contains('safety')) {
+      if (lower.contains('supervisor')) {
+        return UserRole.safetySupervisor;
+      }
+      if (lower.contains('manager') || lower.contains('director') || lower.contains('head')) {
+        return UserRole.safetyManager;
+      }
+      return UserRole.safetyOfficer;
+    }
+
+    if (lower.contains('machin') ||
+        lower.contains('equipment') ||
+        lower.contains('p&m') ||
+        lower.contains('fleet') ||
+        lower.contains('plant') ||
+        lower.contains('operator') ||
+        lower.contains('mechanic')) {
+      if (lower.contains('manager') || lower.contains('head') || lower.contains('incharge')) {
+        return UserRole.machineryManager;
+      }
+      if (lower.contains('supervisor') || lower.contains('lead') || lower.contains('foreman')) {
+        return UserRole.machinerySupervisor;
+      }
+      return UserRole.machineryOperator;
+    }
+
+    if (lower.contains('store') ||
+        lower.contains('warehouse') ||
+        lower.contains('inventory') ||
+        lower.contains('material')) {
+      if (lower.contains('manager') || lower.contains('incharge') || lower.contains('in charge') || lower.contains('head')) {
+        return UserRole.storeManager;
+      }
+      if (lower.contains('executive') || lower.contains('officer')) {
+        return UserRole.storeExecutive;
+      }
+      return UserRole.storeKeeper;
+    }
+    if (lower.contains('engineer') || lower.contains('tech')) {
+      return UserRole.siteEngineer;
+    }
+    if (lower.contains('incharge') || lower.contains('in charge') || lower.contains('pi')) {
+      return UserRole.projectInCharge;
+    }
+
+    return UserRole.storeKeeper;
   }
 }
 
@@ -58,6 +133,8 @@ class AuthUser extends Equatable {
   final String name;
   final String email;
   final String role;
+  final String department;
+  final String companyId;
   final String companyName;
   final List<String> permissions;
   final List<String> authorizedProjects;
@@ -68,34 +145,63 @@ class AuthUser extends Equatable {
     required this.name,
     required this.email,
     required this.role,
+    this.department = 'Store',
+    this.companyId = '',
     this.companyName = 'Sarjan Construction',
     this.permissions = const [],
-    this.authorizedProjects = const [
-      'Sarjan Sky Tower',
-      'Metro Line Phase 4',
-      'Riverfront Complex',
-    ],
-    this.authorizedSitesByProject = const {
-      'Sarjan Sky Tower': [
-        'Tower A - High Rise Zone',
-        'Tower B - Foundation Zone',
-        'Basement Excavation Bay',
-      ],
-      'Metro Line Phase 4': [
-        'North Terminal Pier 12',
-        'Underground Station Pier 4',
-      ],
-      'Riverfront Complex': [
-        'Commercial Plaza Block 1',
-        'Parking Deck Deck C',
-      ],
-    },
+    this.authorizedProjects = const [],
+    this.authorizedSitesByProject = const {},
   });
 
   UserRole get roleType => UserRole.fromString(role);
 
+  bool get isAdmin =>
+      roleType == UserRole.admin ||
+      role.toLowerCase().contains('admin') ||
+      role.toLowerCase().contains('owner');
+
+  bool get isMachineryUser {
+    if (AppConstants.demoDepartmentOverride != null) {
+      final override = AppConstants.demoDepartmentOverride!.toLowerCase();
+      return override.contains('machin') || override.contains('equip');
+    }
+    final deptLower = department.toLowerCase();
+    final roleLower = role.toLowerCase();
+    return deptLower.contains('machin') ||
+        deptLower.contains('equip') ||
+        deptLower.contains('plant') ||
+        deptLower.contains('p&m') ||
+        deptLower.contains('fleet') ||
+        roleLower.contains('machin') ||
+        roleLower.contains('operator') ||
+        roleLower.contains('fleet') ||
+        roleType == UserRole.machineryManager ||
+        roleType == UserRole.machinerySupervisor ||
+        roleType == UserRole.machineryOperator ||
+        permissions.any((p) =>
+            p.toUpperCase().startsWith('MACH_') ||
+            p.toUpperCase().startsWith('EQUIP_'));
+  }
+
+  bool get isSafetyUser {
+    if (AppConstants.demoDepartmentOverride != null) {
+      return AppConstants.demoDepartmentOverride!.toLowerCase().contains('safety');
+    }
+    if (isMachineryUser) return false;
+    final deptLower = department.toLowerCase();
+    final roleLower = role.toLowerCase();
+    return deptLower.contains('safety') ||
+        roleLower.contains('safety') ||
+        roleType == UserRole.safetyOfficer ||
+        roleType == UserRole.safetySupervisor ||
+        roleType == UserRole.safetyManager ||
+        permissions.any((p) => p.toUpperCase().startsWith('SAFETY_'));
+  }
+
+  bool get isStoreUser => !isSafetyUser && !isMachineryUser;
+
   bool hasPermission(String permissionKey) {
-    if (roleType == UserRole.admin) return true;
+    if (isAdmin) return true;
     return permissions.contains(permissionKey);
   }
 
@@ -111,6 +217,8 @@ class AuthUser extends Equatable {
     String? name,
     String? email,
     String? role,
+    String? department,
+    String? companyId,
     String? companyName,
     List<String>? permissions,
     List<String>? authorizedProjects,
@@ -121,6 +229,8 @@ class AuthUser extends Equatable {
       name: name ?? this.name,
       email: email ?? this.email,
       role: role ?? this.role,
+      department: department ?? this.department,
+      companyId: companyId ?? this.companyId,
       companyName: companyName ?? this.companyName,
       permissions: permissions ?? this.permissions,
       authorizedProjects: authorizedProjects ?? this.authorizedProjects,
@@ -129,187 +239,37 @@ class AuthUser extends Equatable {
     );
   }
 
-  // Pre-configured role templates matching specifications
+  const AuthUser.empty()
+      : id = '',
+        name = 'User',
+        email = '',
+        role = 'User',
+        department = 'Store',
+        companyId = '',
+        companyName = '',
+        permissions = const [],
+        authorizedProjects = const [],
+        authorizedSitesByProject = const {};
+
   static AuthUser forRole(UserRole userRole) {
-    switch (userRole) {
-      case UserRole.safetyOfficer:
-        return const AuthUser(
-          id: 'user_officer',
-          name: 'Rajesh Patel',
-          email: 'rajesh.safety@sarjan.com',
-          role: 'Safety Officer',
-          companyName: 'Sarjan Construction',
-          permissions: [
-            'register_labour',
-            'mark_attendance',
-            'scan_qr',
-            'report_hazard',
-            'report_incident',
-            'start_inspection',
-            'issue_ppe',
-            'raise_emergency',
-          ],
-          authorizedProjects: [
-            'Sarjan Sky Tower',
-            'Metro Line Phase 4',
-          ],
-          authorizedSitesByProject: {
-            'Sarjan Sky Tower': [
-              'Tower A - High Rise Zone',
-              'Tower B - Foundation Zone',
-            ],
-            'Metro Line Phase 4': [
-              'Underground Station Pier 4',
-            ],
-          },
-        );
-
-      case UserRole.safetySupervisor:
-        return const AuthUser(
-          id: 'user_supervisor',
-          name: 'Manoj Sharma',
-          email: 'manoj.supervisor@sarjan.com',
-          role: 'Safety Supervisor',
-          companyName: 'Sarjan Construction',
-          permissions: [
-            'register_labour',
-            'mark_attendance',
-            'scan_qr',
-            'report_hazard',
-            'report_incident',
-            'start_inspection',
-            'issue_ppe',
-            'create_task',
-            'review_records',
-            'coordinate_corrective_actions',
-            'raise_emergency',
-          ],
-          authorizedProjects: [
-            'Sarjan Sky Tower',
-            'Metro Line Phase 4',
-            'Riverfront Complex',
-          ],
-          authorizedSitesByProject: {
-            'Sarjan Sky Tower': [
-              'Tower A - High Rise Zone',
-              'Tower B - Foundation Zone',
-              'Basement Excavation Bay',
-            ],
-            'Metro Line Phase 4': [
-              'North Terminal Pier 12',
-              'Underground Station Pier 4',
-            ],
-            'Riverfront Complex': [
-              'Commercial Plaza Block 1',
-            ],
-          },
-        );
-
-      case UserRole.safetyManager:
-        return const AuthUser(
-          id: 'user_manager',
-          name: 'Dr. Vikram Joshi',
-          email: 'vikram.manager@sarjan.com',
-          role: 'Safety Manager',
-          companyName: 'Sarjan Construction',
-          permissions: [
-            'register_labour',
-            'mark_attendance',
-            'scan_qr',
-            'report_hazard',
-            'report_incident',
-            'start_inspection',
-            'issue_ppe',
-            'create_task',
-            'request_material',
-            'manage_operations',
-            'review_reports',
-            'approve_actions',
-            'raise_emergency',
-          ],
-          authorizedProjects: [
-            'Sarjan Sky Tower',
-            'Metro Line Phase 4',
-            'Riverfront Complex',
-          ],
-        );
-
-      case UserRole.projectInCharge:
-        return const AuthUser(
-          id: 'user_pi',
-          name: 'Anand Singhania',
-          email: 'anand.pi@sarjan.com',
-          role: 'Project In-charge (PI)',
-          companyName: 'Sarjan Construction',
-          permissions: [
-            'handle_site_exceptions',
-            'oversee_escalations',
-            'coordinate_departments',
-            'approve_actions',
-            'raise_emergency',
-            'report_incident',
-          ],
-          authorizedProjects: [
-            'Sarjan Sky Tower',
-            'Metro Line Phase 4',
-            'Riverfront Complex',
-          ],
-        );
-
-      case UserRole.siteEngineer:
-        return const AuthUser(
-          id: 'user_engineer',
-          name: 'Kunal Dave',
-          email: 'kunal.eng@sarjan.com',
-          role: 'Site Engineer',
-          companyName: 'Sarjan Construction',
-          permissions: [
-            'resolve_hazards',
-            'engineering_safety_actions',
-            'report_hazard',
-            'request_material',
-            'create_task',
-            'raise_emergency',
-          ],
-          authorizedProjects: [
-            'Sarjan Sky Tower',
-          ],
-          authorizedSitesByProject: {
-            'Sarjan Sky Tower': [
-              'Tower A - High Rise Zone',
-              'Tower B - Foundation Zone',
-            ],
-          },
-        );
-
-      case UserRole.admin:
-        return const AuthUser(
-          id: 'user_admin',
-          name: 'System Administrator',
-          email: 'admin@sarjan.com',
-          role: 'Admin',
-          companyName: 'Sarjan Construction',
-          permissions: [
-            'register_labour',
-            'mark_attendance',
-            'scan_qr',
-            'report_hazard',
-            'report_incident',
-            'start_inspection',
-            'issue_ppe',
-            'create_task',
-            'request_material',
-            'raise_emergency',
-            'configure_permissions',
-            'admin_full_access',
-          ],
-          authorizedProjects: [
-            'Sarjan Sky Tower',
-            'Metro Line Phase 4',
-            'Riverfront Complex',
-          ],
-        );
+    String dept = 'Store';
+    if (userRole.code.startsWith('SAFETY_')) {
+      dept = 'Safety';
+    } else if (userRole.code.startsWith('MACHINERY_')) {
+      dept = 'Machinery';
     }
+    return AuthUser(
+      id: '',
+      name: userRole.label,
+      email: '',
+      role: userRole.label,
+      department: dept,
+      companyId: '',
+      companyName: '',
+      permissions: const [],
+      authorizedProjects: const [],
+      authorizedSitesByProject: const {},
+    );
   }
 
   Map<String, dynamic> toJson() => {
@@ -317,36 +277,171 @@ class AuthUser extends Equatable {
         'name': name,
         'email': email,
         'role': role,
+        'department': department,
+        'companyId': companyId,
         'companyName': companyName,
         'permissions': permissions,
         'authorizedProjects': authorizedProjects,
         'authorizedSitesByProject': authorizedSitesByProject,
       };
 
-  factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
-        id: json['id'] as String? ?? 'user_1',
-        name: json['name'] as String? ?? 'Field Officer',
-        email: json['email'] as String? ?? 'user@sarjan.com',
-        role: json['role'] as String? ?? 'Safety Officer',
-        companyName: json['companyName'] as String? ?? 'Sarjan Construction',
-        permissions: (json['permissions'] as List<dynamic>?)
-                ?.map((e) => e.toString())
-                .toList() ??
-            const [],
-        authorizedProjects: (json['authorizedProjects'] as List<dynamic>?)
-                ?.map((e) => e.toString())
-                .toList() ??
-            const [
-              'Sarjan Sky Tower',
-              'Metro Line Phase 4',
-              'Riverfront Complex',
-            ],
-        authorizedSitesByProject: (json['authorizedSitesByProject']
-                as Map<String, dynamic>?)
+  factory AuthUser.fromJson(Map<String, dynamic> json) {
+
+    String extractString(dynamic val) {
+      if (val == null) return '';
+      if (val is String) return val.trim();
+      if (val is Map) {
+        return (val['name'] ?? val['roleName'] ?? val['title'] ?? val['code'] ?? val['label'] ?? '').toString().trim();
+      }
+      return val.toString().trim();
+    }
+
+    String roleRaw = '';
+    if (json['role'] != null) {
+      roleRaw = extractString(json['role']);
+    } else if (json['roles'] is List && (json['roles'] as List).isNotEmpty) {
+      roleRaw = extractString((json['roles'] as List).first);
+    } else if (json['roleName'] != null) {
+      roleRaw = extractString(json['roleName']);
+    } else if (json['role_name'] != null) {
+      roleRaw = extractString(json['role_name']);
+    } else if (json['roleType'] != null) {
+      roleRaw = extractString(json['roleType']);
+    } else if (json['userRole'] != null) {
+      roleRaw = extractString(json['userRole']);
+    } else if (json['designation'] != null) {
+      roleRaw = extractString(json['designation']);
+    } else if (json['position'] != null) {
+      roleRaw = extractString(json['position']);
+    }
+    if (roleRaw.isEmpty) {
+      roleRaw = 'User';
+    }
+
+    String deptRaw = '';
+    if (json['department'] != null) {
+      deptRaw = extractString(json['department']);
+    } else if (json['dept'] != null) {
+      deptRaw = extractString(json['dept']);
+    } else if (json['departmentName'] != null) {
+      deptRaw = extractString(json['departmentName']);
+    } else if (json['department_name'] != null) {
+      deptRaw = extractString(json['department_name']);
+    } else if (json['deptName'] != null) {
+      deptRaw = extractString(json['deptName']);
+    } else if (json['userDepartment'] != null) {
+      deptRaw = extractString(json['userDepartment']);
+    } else if (json['portal'] != null) {
+      deptRaw = extractString(json['portal']);
+    } else if (json['portal_type'] != null) {
+      deptRaw = extractString(json['portal_type']);
+    } else if (json['portalType'] != null) {
+      deptRaw = extractString(json['portalType']);
+    } else if (json['module'] != null) {
+      deptRaw = extractString(json['module']);
+    } else if (json['user_type'] != null) {
+      deptRaw = extractString(json['user_type']);
+    } else if (json['userType'] != null) {
+      deptRaw = extractString(json['userType']);
+    } else if (json['dept_code'] != null) {
+      deptRaw = extractString(json['dept_code']);
+    } else if (json['departmentCode'] != null) {
+      deptRaw = extractString(json['departmentCode']);
+    } else if (json['access_type'] != null) {
+      deptRaw = extractString(json['access_type']);
+    }
+
+    final String departmentRaw;
+    if (deptRaw.isNotEmpty) {
+      departmentRaw = deptRaw;
+    } else {
+      final roleLower = roleRaw.toLowerCase();
+      if (roleLower.contains('safety')) {
+        departmentRaw = 'Safety';
+      } else if (roleLower.contains('machin') ||
+          roleLower.contains('operator') ||
+          roleLower.contains('equip') ||
+          roleLower.contains('fleet') ||
+          roleLower.contains('plant')) {
+        departmentRaw = 'Machinery';
+      } else {
+        departmentRaw = 'Store';
+      }
+    }
+
+    final nameRaw = json['name'] ??
+        json['fullName'] ??
+        json['full_name'] ??
+        json['displayName'] ??
+        json['adminDisplayName'] ??
+        json['userName'] ??
+        json['username'] ??
+        (json['email'] is String
+            ? (json['email'] as String).split('@').first
+            : null) ??
+        (json['loginId'] is String
+            ? (json['loginId'] as String).split('@').first
+            : null) ??
+        'User';
+
+    final emailRaw = json['email'] ??
+        json['loginId'] ??
+        json['adminLoginId'] ??
+        json['username'] ??
+        '';
+
+    final companyIdRaw = json['companyId'] ??
+        json['company_id'] ??
+        json['tenantId'] ??
+        json['x-company-id'] ??
+        '';
+
+    final companyNameRaw = json['companyName'] ??
+        json['company_name'] ??
+        json['companyCode'] ??
+        json['legalName'] ??
+        'Sarjan Construction';
+
+    final List<String> permissionsRaw = [];
+    final rawPerms = json['permissions'] ??
+        json['authorities'] ??
+        json['privileges'] ??
+        json['scopes'] ??
+        json['userPermissions'];
+    if (rawPerms is List) {
+      for (final p in rawPerms) {
+        if (p is String && p.isNotEmpty) {
+          permissionsRaw.add(p);
+        } else if (p is Map) {
+          final pStr = (p['name'] ?? p['code'] ?? p['permission'] ?? '').toString();
+          if (pStr.isNotEmpty) permissionsRaw.add(pStr);
+        }
+      }
+    }
+
+    final authorizedProjectsRaw = (json['authorizedProjects'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        const <String>[];
+
+    final sitesRaw = (json['authorizedSitesByProject'] as Map<String, dynamic>?)
             ?.map((k, v) => MapEntry(
                 k, (v as List<dynamic>).map((e) => e.toString()).toList())) ??
-            const {},
-      );
+        const <String, List<String>>{};
+
+    return AuthUser(
+      id: (json['id'] ?? json['sub'] ?? json['userId'] ?? json['principalId'] ?? json['adminPrincipalId'] ?? 'user').toString(),
+      name: nameRaw.toString(),
+      email: emailRaw.toString(),
+      role: roleRaw,
+      department: departmentRaw,
+      companyId: companyIdRaw.toString(),
+      companyName: companyNameRaw.toString(),
+      permissions: permissionsRaw,
+      authorizedProjects: authorizedProjectsRaw,
+      authorizedSitesByProject: sitesRaw,
+    );
+  }
 
   @override
   List<Object?> get props => [
@@ -354,10 +449,11 @@ class AuthUser extends Equatable {
         name,
         email,
         role,
+        department,
+        companyId,
         companyName,
         permissions,
         authorizedProjects,
         authorizedSitesByProject,
       ];
 }
-

@@ -1,3 +1,4 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/safety_alert.dart';
@@ -24,7 +25,6 @@ class _SafetyAlertsSectionState extends State<SafetyAlertsSection> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    // Filter alerts by category if selected
     final displayedAlerts = _selectedCategory == null
         ? widget.alerts
         : widget.alerts.where((a) => a.category == _selectedCategory).toList();
@@ -32,7 +32,7 @@ class _SafetyAlertsSectionState extends State<SafetyAlertsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header
+
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
@@ -47,7 +47,7 @@ class _SafetyAlertsSectionState extends State<SafetyAlertsSection> {
               ),
               const SizedBox(width: 8),
               Text(
-                'Safety Alerts & Action Items',
+                SafetyDashboardStrings.safetyAlertsActionItems,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
@@ -76,7 +76,6 @@ class _SafetyAlertsSectionState extends State<SafetyAlertsSection> {
 
         const SizedBox(height: 10),
 
-        // Categories filter tabs
         SizedBox(
           height: 36,
           child: ListView(
@@ -102,7 +101,6 @@ class _SafetyAlertsSectionState extends State<SafetyAlertsSection> {
 
         const SizedBox(height: 12),
 
-        // Alert cards list
         if (displayedAlerts.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24.0),
@@ -116,7 +114,7 @@ class _SafetyAlertsSectionState extends State<SafetyAlertsSection> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'No active alerts under this category',
+                    SafetyDashboardStrings.noActiveAlertsUnderThisCategory,
                     style: TextStyle(
                       fontSize: 13,
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
@@ -226,7 +224,7 @@ class _AlertCardItem extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Category pill & Severity badge
+
           Row(
             children: [
               Container(
@@ -279,7 +277,6 @@ class _AlertCardItem extends StatelessWidget {
 
           const SizedBox(height: 8),
 
-          // Title
           Text(
             alert.title,
             style: TextStyle(
@@ -291,7 +288,6 @@ class _AlertCardItem extends StatelessWidget {
 
           const SizedBox(height: 4),
 
-          // Description
           Text(
             alert.description,
             style: TextStyle(
@@ -303,7 +299,6 @@ class _AlertCardItem extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          // Location & Time row
           Row(
             children: [
               Icon(
@@ -370,7 +365,6 @@ class _AlertCardItem extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          // Action button
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [

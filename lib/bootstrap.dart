@@ -15,7 +15,6 @@ import 'package:sarjan_construction/features/auth/data/repositories/auth_reposit
 Future<void> bootstrap({required Flavor flavor}) async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 1. Initialize Flavor Environment Configuration
   final appConfig = switch (flavor) {
     Flavor.dev => const AppConfig(
         flavor: Flavor.dev,
@@ -38,7 +37,6 @@ Future<void> bootstrap({required Flavor flavor}) async {
   };
   AppConfig.initialize(appConfig);
 
-  // 2. Initialize Foundation Services
   final prefs = await SharedPreferences.getInstance();
   final packageInfoService = PackageInfoService();
   await packageInfoService.init();
@@ -46,7 +44,6 @@ Future<void> bootstrap({required Flavor flavor}) async {
   final deviceInfoService = DeviceInfoService(prefs: prefs);
   final secureStorageService = SecureStorageService();
 
-  // 3. Set up HTTP Client
   late final ApiClient apiClient;
   late final AuthRepositoryImpl authRepository;
 
@@ -59,7 +56,6 @@ Future<void> bootstrap({required Flavor flavor}) async {
     },
   );
 
-  // 4. Initialize Auth Repository
   final authRemoteDataSource = AuthRemoteDataSourceImpl(apiClient: apiClient);
   authRepository = AuthRepositoryImpl(
     remoteDataSource: authRemoteDataSource,
@@ -67,10 +63,8 @@ Future<void> bootstrap({required Flavor flavor}) async {
     prefs: prefs,
   );
 
-  // 5. Set Bloc Observer
   Bloc.observer = AppBlocObserver();
 
-  // 6. Run App
   runApp(
     SarjanApp(
       authRepository: authRepository,

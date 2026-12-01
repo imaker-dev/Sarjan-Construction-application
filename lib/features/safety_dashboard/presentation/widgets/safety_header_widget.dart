@@ -1,3 +1,4 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
@@ -54,73 +55,78 @@ class SafetyHeaderWidget extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top Row: User Name (on tap shows details), QR Scanner icon, Notifications icon
+
           Row(
             children: [
-              // User Avatar & Name only (Tap opens User Details)
-              InkWell(
-                onTap: () => _showUserDetails(context),
-                borderRadius: BorderRadius.circular(20),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircleAvatar(
-                        radius: 18,
-                        backgroundColor: theme.colorScheme.primary,
-                        child: Text(
-                          user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user.name,
-                            style: TextStyle(
+
+              Expanded(
+                child: InkWell(
+                  onTap: () => _showUserDetails(context),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 18,
+                          backgroundColor: theme.colorScheme.primary,
+                          child: Text(
+                            user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U',
+                            style: const TextStyle(
+                              color: Colors.white,
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: theme.colorScheme.onSurface,
                             ),
                           ),
-                          Text(
-                            user.role,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: theme.colorScheme.primary,
-                            ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user.name,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                user.role,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
 
-              const Spacer(),
+              const SizedBox(width: 8),
 
-              // QR Code Scanner Action in Header
               IconButton(
                 icon: Icon(
                   Icons.qr_code_scanner_rounded,
                   color: theme.colorScheme.primary,
                   size: 22,
                 ),
-                tooltip: 'Scan Labour QR',
+                tooltip: SafetyDashboardStrings.scanLabourQr,
                 onPressed: () {
                   QuickActionDialogs.showQrScanSimulator(context);
                 },
               ),
 
-              // Notification bell with unread badge
               Stack(
                 children: [
                   IconButton(
@@ -137,7 +143,7 @@ class SafetyHeaderWidget extends StatelessWidget {
                         builder: (_) => const NotificationsBottomSheet(),
                       );
                     },
-                    tooltip: 'Notifications',
+                    tooltip: SafetyDashboardStrings.notifications,
                   ),
                   Positioned(
                     right: 10,
@@ -158,7 +164,6 @@ class SafetyHeaderWidget extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          // Project & Site Bar + Business Date
           InkWell(
             onTap: onOpenFilter,
             borderRadius: BorderRadius.circular(12),

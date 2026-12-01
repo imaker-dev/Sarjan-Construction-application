@@ -1,3 +1,5 @@
+import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
+import 'package:sarjan_construction/features/safety/presentation/constants/safety_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
@@ -81,7 +83,6 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
     _selectedStatus = widget.currentFilter.status;
     _selectedSeverity = widget.currentFilter.severity;
 
-    // Ensure initial project/site are authorized
     final authorizedProjects = widget.user.authorizedProjects;
     if (authorizedProjects.isNotEmpty && !authorizedProjects.contains(_selectedProject)) {
       _selectedProject = authorizedProjects.first;
@@ -117,7 +118,7 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
       ),
       child: Column(
         children: [
-          // Drag handle
+
           Container(
             margin: const EdgeInsets.only(top: 12, bottom: 8),
             width: 44,
@@ -128,7 +129,6 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
             ),
           ),
 
-          // Header
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             child: Row(
@@ -151,7 +151,7 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Filter Safety Dashboard',
+                        SafetyDashboardStrings.filterSafetyDashboard,
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
@@ -159,7 +159,7 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
                         ),
                       ),
                       Text(
-                        'Scoped to authorized site credentials',
+                        SafetyDashboardStrings.scopedToAuthorizedSiteCredentials,
                         style: TextStyle(
                           fontSize: 12,
                           color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
@@ -185,23 +185,22 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
                         );
                     Navigator.pop(context);
                   },
-                  child: const Text('Reset All'),
+                  child: const Text(SafetyStrings.resetAll),
                 ),
               ],
             ),
           ),
           const Divider(height: 1),
 
-          // Filter content
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                // 1. Project (Authorized scope only)
+
                 _buildSectionTitle(
                   context,
-                  title: 'Project Scope',
-                  subtitle: 'Authorized projects for your user role',
+                  title: SafetyDashboardStrings.projectScope,
+                  subtitle: SafetyDashboardStrings.authorizedProjectsForYourUserRole,
                   icon: Icons.business_rounded,
                 ),
                 const SizedBox(height: 8),
@@ -237,10 +236,9 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
 
                 const SizedBox(height: 20),
 
-                // 2. Site Scope (Authorized sites for chosen project)
                 _buildSectionTitle(
                   context,
-                  title: 'Site Zone',
+                  title: SafetyDashboardStrings.siteZone,
                   subtitle: 'Zones under $_selectedProject',
                   icon: Icons.place_rounded,
                 ),
@@ -281,11 +279,10 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
 
                 const SizedBox(height: 20),
 
-                // 3. Department
                 _buildSectionTitle(
                   context,
-                  title: 'Department',
-                  subtitle: 'Filter metrics by work division',
+                  title: SafetyDashboardStrings.department,
+                  subtitle: SafetyDashboardStrings.filterMetricsByWorkDivision,
                   icon: Icons.groups_rounded,
                 ),
                 const SizedBox(height: 10),
@@ -312,11 +309,10 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
 
                 const SizedBox(height: 20),
 
-                // 4. Contractor
                 _buildSectionTitle(
                   context,
-                  title: 'Contractor / Agency',
-                  subtitle: 'Subcontractor agency filtering',
+                  title: SafetyDashboardStrings.contractorAgency,
+                  subtitle: SafetyDashboardStrings.subcontractorAgencyFiltering,
                   icon: Icons.handshake_rounded,
                 ),
                 const SizedBox(height: 10),
@@ -343,11 +339,10 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
 
                 const SizedBox(height: 20),
 
-                // 5. Date Range
                 _buildSectionTitle(
                   context,
-                  title: 'Date Range',
-                  subtitle: 'Timeframe for incidents & activities',
+                  title: SafetyDashboardStrings.dateRange,
+                  subtitle: SafetyDashboardStrings.timeframeForIncidentsActivities,
                   icon: Icons.date_range_rounded,
                 ),
                 const SizedBox(height: 10),
@@ -374,11 +369,10 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
 
                 const SizedBox(height: 20),
 
-                // 6. Severity
                 _buildSectionTitle(
                   context,
-                  title: 'Severity Level',
-                  subtitle: 'Alert and hazard severity threshold',
+                  title: SafetyDashboardStrings.severityLevel,
+                  subtitle: SafetyDashboardStrings.alertAndHazardSeverityThreshold,
                   icon: Icons.warning_amber_rounded,
                 ),
                 const SizedBox(height: 10),
@@ -411,11 +405,10 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
 
                 const SizedBox(height: 20),
 
-                // 7. Status
                 _buildSectionTitle(
                   context,
-                  title: 'Action Status',
-                  subtitle: 'Filter by item completion state',
+                  title: SafetyDashboardStrings.actionStatus,
+                  subtitle: SafetyDashboardStrings.filterByItemCompletionState,
                   icon: Icons.check_circle_outline_rounded,
                 ),
                 const SizedBox(height: 10),
@@ -444,7 +437,6 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
             ),
           ),
 
-          // Bottom Action
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -459,7 +451,7 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
               children: [
                 Expanded(
                   child: AppButton(
-                    text: 'Cancel',
+                    text: SafetyDashboardStrings.cancel,
                     isOutlined: true,
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -468,7 +460,7 @@ class _SafetyFilterBottomSheetState extends State<SafetyFilterBottomSheet> {
                 Expanded(
                   flex: 2,
                   child: AppButton(
-                    text: 'Apply Filters',
+                    text: SafetyDashboardStrings.applyFilters,
                     icon: Icons.check_rounded,
                     onPressed: () {
                       final updated = widget.currentFilter.copyWith(
