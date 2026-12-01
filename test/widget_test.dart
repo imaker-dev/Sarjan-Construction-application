@@ -19,6 +19,12 @@ import 'package:sarjan_construction/features/auth/presentation/screens/login_scr
 import 'package:sarjan_construction/features/home/presentation/screens/home_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/theme_selection_screen.dart';
+import 'package:sarjan_construction/features/safety_dashboard/data/repositories/safety_dashboard_repository_impl.dart';
+import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_bloc.dart';
+import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_event.dart';
+
+import 'package:sarjan_construction/features/safety_dashboard/presentation/screens/safety_alerts_screen.dart';
+import 'package:sarjan_construction/features/safety_dashboard/presentation/screens/today_activities_screen.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   bool requireMfa = false;
@@ -185,8 +191,15 @@ void main() {
   group('HomeScreen & SizeUtil Tests', () {
     testWidgets('HomeScreen renders Sarjan Construction branding', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: HomeScreen(),
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<ThemeBloc>.value(value: themeBloc),
+            BlocProvider<AuthBloc>.value(value: authBloc),
+            BlocProvider<SafetyDashboardBloc>.value(value: safetyBloc),
+          ],
+          child: const MaterialApp(
+            home: HomeScreen(),
+          ),
         ),
       );
 
@@ -403,6 +416,40 @@ void main() {
 
       expect(find.byType(ThemeSelectionScreen), findsOneWidget);
       expect(find.text('SELECT THEME'), findsOneWidget);
+    });
+
+    testWidgets('MainNavScreen renders all 5 bottom navigation tabs', (tester) async {
+      final themeBloc = ThemeBloc();
+      final authBloc = AuthBloc(authRepository: _FakeAuthRepository());
+      final safetyBloc = SafetyDashboardBloc(repository: SafetyDashboardRepositoryImpl())
+        ..add(const LoadSafetyDashboard());
+
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<ThemeBloc>.value(value: themeBloc),
+            BlocProvider<AuthBloc>.value(value: authBloc),
+            BlocProvider<SafetyDashboardBloc>.value(value: safetyBloc),
+          ],
+          child: const MaterialApp(
+            home: MainNavScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Check all 5 tabs exist
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Workforce'), findsOneWidget);
+      expect(find.text('Safety'), findsOneWidget);
+      expect(find.text('Tasks'), findsOneWidget);
+      expect(find.text('More'), findsOneWidget);
+
+      // Check Safety Dashboard header content
+      expect(find.byIcon(Icons.qr_code_scanner_rounded), findsWidgets);
+      expect(find.text('Raise SOS Alert'), findsOneWidget);
+      expect(find.text('Key Site KPIs'), findsOneWidget);
     });
   });
 }

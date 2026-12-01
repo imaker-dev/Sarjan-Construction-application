@@ -7,6 +7,9 @@ class AuthUser extends Equatable {
   final String email;
   final String role;
   final List<String> roles;
+  final String department;
+  final String companyId;
+  final String companyName;
   final List<String> permissions;
   final List<String> operations;
   final String? employeeId;

@@ -1,3 +1,4 @@
+import 'package:sarjan_construction/features/home/presentation/constants/home_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
@@ -16,7 +17,7 @@ class ThemeSelectionScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'SELECT THEME',
+          HomeStrings.selectTheme,
           style: TextStyle(
             letterSpacing: 1.5,
             fontWeight: FontWeight.bold,
@@ -29,7 +30,7 @@ class ThemeSelectionScreen extends StatelessWidget {
             icon: Icon(
               theme.brightness == Brightness.dark ? Icons.dark_mode : Icons.light_mode,
             ),
-            tooltip: 'Toggle Dark Mode',
+            tooltip: HomeStrings.toggleDarkMode,
             onPressed: () {
               context.read<ThemeBloc>().add(const ToggleThemeMode());
             },
@@ -112,7 +113,7 @@ class _ThemeBannerCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           child: Stack(
             children: [
-              // Subtle background ambient light / texture circles
+
               Positioned(
                 top: -30,
                 right: -20,
@@ -138,18 +139,17 @@ class _ThemeBannerCard extends StatelessWidget {
                 ),
               ),
 
-              // Content inside card
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Top Row with Left Tag & Right Pill Button
+
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        // Left Pill: Color code & icon
+
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
@@ -178,7 +178,6 @@ class _ThemeBannerCard extends StatelessWidget {
                           ),
                         ),
 
-                        // Right Pill Button: ACTIVE or SELECT
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                           decoration: BoxDecoration(
@@ -199,7 +198,7 @@ class _ThemeBannerCard extends StatelessWidget {
                                 const SizedBox(width: 4),
                               ],
                               Text(
-                                isSelected ? 'ACTIVE' : 'SELECT',
+                                isSelected ? HomeStrings.active : HomeStrings.select,
                                 style: TextStyle(
                                   color: isSelected ? colorTheme.primary : Colors.white,
                                   fontSize: 11,
@@ -213,7 +212,6 @@ class _ThemeBannerCard extends StatelessWidget {
                       ],
                     ),
 
-                    // Center & Bottom Typography
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [

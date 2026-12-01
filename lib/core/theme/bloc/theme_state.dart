@@ -7,7 +7,7 @@ class ThemeState {
   final ThemeMode themeMode;
 
   const ThemeState({
-    this.colorTheme = AppColorTheme.violet,
+    this.colorTheme = AppColorTheme.orange,
     this.themeMode = ThemeMode.light,
   });
 

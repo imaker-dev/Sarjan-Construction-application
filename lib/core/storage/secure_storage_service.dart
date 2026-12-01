@@ -5,7 +5,11 @@ class SecureStorageService {
   final FlutterSecureStorage _storage;
 
   SecureStorageService({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+      : _storage = storage ??
+            const FlutterSecureStorage(
+              aOptions: AndroidOptions(encryptedSharedPreferences: true),
+              mOptions: MacOsOptions(useDataProtectionKeyChain: false),
+            );
 
   Future<void> saveToken(String token) =>
       _storage.write(key: AppConstants.keyAccessToken, value: token);

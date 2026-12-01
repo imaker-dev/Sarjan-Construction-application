@@ -1,0 +1,103 @@
+class TasksStrings {
+  TasksStrings._();
+
+  static const String tasksTitle = 'Tasks & Actions';
+  static const String tasksSubtitle = 'Corrective & Preventive Actions Register';
+  static const String btnNewAction = 'New Action';
+  static const String btnClearAll = 'Clear All';
+
+  static const String resetLabel = 'Reset';
+  static const String priorityLabel = 'Priority';
+  static const String originatingSource = 'Originating Source';
+  static const String statusLabel = 'Status';
+  static const String btnApplyFilter = 'Apply Filter';
+
+  static const String btnAcceptAssignment = 'Accept Assignment';
+  static const String btnExtension = 'Extension';
+  static const String btnSubmitFix = 'Submit Fix';
+  static const String btnVerifyClose = 'Verify & Close';
+  static const String btnSubmitForSafetyVerification = 'Submit for Safety Verification';
+  static const String newTargetDate = 'New Target Date';
+  static const String btnSubmitExtensionRequest = 'Submit Extension Request';
+  static const String btnApproveClose = 'Approve & Close';
+  static const String btnRejectFix = 'Reject Fix';
+  static const String btnEscalateAction = 'Escalate Action';
+
+  static const String cancel = 'Cancel';
+  static const String save = 'Save';
+  static const String submit = 'Submit';
+  static const String confirm = 'Confirm';
+
+  static const String actionTaskNotFound = 'Action task not found';
+  static const String descriptionRootCause = 'Description & Root Cause';
+  static const String linkedSource = 'Linked Source:';
+  static const String responsibilityTargetDate = 'Responsibility & Target Date';
+  static const String assigneeResolutionCompletionEvidence = 'Assignee Resolution & Completion Evidence';
+  static const String safetyReviewRemarks = 'Safety Review Remarks:';
+  static const String activityAuditTrail = 'Activity & Audit Trail';
+  static const String noLoggedEventsYet = 'No logged events yet.';
+  static const String actionIsVerifiedAndClosedBySafetyAuthori = 'Action is verified and closed by Safety Authority.';
+  static const String reject = 'Reject';
+  static const String submitCorrectiveFixForVerification = 'Submit Corrective Fix for Verification';
+  static const String describeTheRectificationsCompletedAndAtt = 'Describe the rectifications completed and attach photographic evidence for Safety validation.';
+  static const String attachedEvidenceProof = 'Attached Evidence Proof:';
+  static const String pleaseEnterResolutionNotes = 'Please enter resolution notes';
+  static const String requestTargetDateExtension = 'Request Target Date Extension';
+  static const String pleaseProvideAnExtensionJustification = 'Please provide an extension justification';
+  static const String verifyCloseAction = 'Verify & Close Action';
+  static const String confirmThatTheCorrectiveActionHasBeenIns = 'Confirm that the corrective action has been inspected on-site and meets all required occupational safety criteria.';
+  static const String rejectReturnForRework = 'Reject & Return for Rework';
+  static const String specifyTheDeficienciesFoundDuringVerific = 'Specify the deficiencies found during verification that must be corrected before re-submission.';
+  static const String pleaseEnterReworkInstructions = 'Please enter rework instructions';
+  static const String escalateToSafetyHead = 'Escalate to Safety Head';
+  static const String escalateThisOverdueOrHighRiskNonComplian = 'Escalate this overdue or high-risk non-compliance to Project In-Charge & Corporate Safety Directorate.';
+  static const String pleaseEnterAnEscalationReason = 'Please enter an escalation reason';
+  static const String targetCompletionDate = 'Target Completion Date';
+  static const String change = 'Change';
+  static const String dispatchRegisterAction = 'Dispatch & Register Action';
+  static const String assignVerifiableSafetyTaskWithTargetClos = 'Assign verifiable safety task with target closure date and tracking.';
+  static const String correctiveCapa = 'Corrective (CAPA)';
+  static const String preventive = 'Preventive';
+  static const String filterActions = 'Filter Actions';
+
+  static const String shareActionDetails = 'Share Action Details';
+  static const String resolutionNotesDetails = 'Resolution Notes & Details *';
+  static const String eGScaffoldingGuardrailsReinstalledEdgeToeB = 'e.g. Scaffolding guardrails reinstalled, edge toe-boards fixed, certified by Site Engineer.';
+  static const String txtExtensionJustificationReason = 'Extension Justification Reason *';
+  static const String eGAwaitingCertifiedReplacementMaterialDeli = 'e.g. Awaiting certified replacement material delivery from supplier.';
+  static const String siteInspectionCompletedRectificationCompli = 'Site inspection completed. Rectification complies with safety standards.';
+  static const String safetySignOffRemarks = 'Safety Sign-off Remarks';
+  static const String reworkInstructions = 'Rework Instructions *';
+  static const String eGGuardrailHeightDoesNotMeetMinimum11mRequ = 'e.g. Guardrail height does not meet minimum 1.1m requirement.';
+  static const String escalationReason = 'Escalation Reason *';
+  static const String eGCriticalFallHazardUnresolvedBeyond48Hour = 'e.g. Critical fall hazard unresolved beyond 48-hour SLA.';
+  static const String overdueImmediateCorrectiveClosureRequired = 'Overdue — Immediate corrective closure required';
+  static const String standardResolutionWindowActive = 'Standard Resolution Window Active';
+  static const String vikramPatel = 'Vikram Patel';
+  static const String siteEngineer = 'Site Engineer';
+  static const String civilStructural = 'Civil & Structural';
+  static const String sourceReferenceId = 'Source Reference ID';
+  static const String eGHaz2026004Inc2026001 = 'e.g. HAZ-2026-004, INC-2026-001';
+  static const String actionTitle = 'Action Title *';
+  static const String briefSummaryOfCorrectiveMeasure = 'Brief summary of corrective measure';
+  static const String detailedActionDescription = 'Detailed Action Description *';
+  static const String describeRootCauseSpecificRequirementsAndSt = 'Describe root cause, specific requirements and steps to resolve';
+  static const String assignedResponsiblePerson = 'Assigned Responsible Person *';
+  static const String nameOfEngineerSupervisor = 'Name of engineer / supervisor';
+  static const String role = 'Role';
+  static const String eGSiteEngineer = 'e.g. Site Engineer';
+  static const String department = 'Department';
+  static const String eGCivil = 'e.g. Civil';
+  static const String actionOriginatingFrom = 'Action Originating From';
+  static const String refresh = 'Refresh';
+  static const String searchActionsByTitleIdAssigneeRef = 'Search actions by title, ID, assignee, ref...';
+
+  static const String actionClassificationSource = 'Action Classification & Source';
+  static const String actionDetails = 'Action Details';
+  static const String priorityTargetDate = 'Priority & Target Date';
+  static const String assignmentResponsibility = 'Assignment & Responsibility';
+  static const String total = 'Total';
+  static const String open = 'Open';
+  static const String pendingSignOff = 'Pending Sign-off';
+  static const String overdue = 'Overdue';
+}

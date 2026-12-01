@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+  import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sarjan_construction/core/config/app_flavor.dart';
@@ -11,6 +11,21 @@ import 'package:sarjan_construction/features/attendance/domain/repositories/atte
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
+import 'package:sarjan_construction/features/safety_dashboard/data/repositories/safety_dashboard_repository_impl.dart';
+import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_bloc.dart';
+import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_event.dart';
+import 'package:sarjan_construction/features/safety/data/repositories/safety_repository_impl.dart';
+import 'package:sarjan_construction/features/safety/presentation/bloc/safety_operations_bloc.dart';
+import 'package:sarjan_construction/features/safety/presentation/bloc/safety_operations_event.dart';
+import 'package:sarjan_construction/features/safety_hazard/data/repositories/hazard_repository_impl.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_bloc.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_event.dart';
+import 'package:sarjan_construction/features/tasks/data/repositories/tasks_repository_impl.dart';
+import 'package:sarjan_construction/features/tasks/presentation/bloc/tasks_bloc.dart';
+import 'package:sarjan_construction/features/tasks/presentation/bloc/tasks_event.dart';
+import 'package:sarjan_construction/features/workforce/data/repositories/workforce_repository_impl.dart';
+import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_bloc.dart';
+import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_event.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SarjanApp extends StatefulWidget {
@@ -36,6 +51,11 @@ class SarjanApp extends StatefulWidget {
 class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
   late final AuthBloc _authBloc;
   late final ThemeBloc _themeBloc;
+  late final SafetyDashboardBloc _safetyDashboardBloc;
+  late final WorkforceBloc _workforceBloc;
+  late final HazardBloc _hazardBloc;
+  late final SafetyOperationsBloc _safetyOperationsBloc;
+  late final TasksBloc _tasksBloc;
   late final GoRouter _router;
 
   @override

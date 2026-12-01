@@ -11,6 +11,7 @@ class AppButton extends StatelessWidget {
   final Color? backgroundColor;
   final Color? textColor;
   final double borderRadius;
+  final bool isFullWidth;
 
   const AppButton({
     super.key,
@@ -21,10 +22,12 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.width,
     this.height = 48.0,
-    this.backgroundColor,
+    Color? color,
+    Color? backgroundColor,
     this.textColor,
     this.borderRadius = 10.0,
-  });
+    this.isFullWidth = false,
+  }) : backgroundColor = color ?? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +38,6 @@ class AppButton extends StatelessWidget {
       fontWeight: FontWeight.w600,
       color: textColor ?? (isOutlined ? primaryColor : Colors.white),
     );
-
     Widget content;
     if (isLoading) {
       content = SizedBox(
@@ -55,16 +57,30 @@ class AppButton extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: textStyle.color),
           const SizedBox(width: 8),
-          Text(text, style: textStyle),
+          Flexible(
+            child: Text(
+              text,
+              style: textStyle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       );
     } else {
-      content = Text(text, style: textStyle);
+      content = Text(
+        text,
+        style: textStyle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
     }
+
+    final effectiveWidth = isFullWidth ? double.infinity : (width ?? double.infinity);
 
     if (isOutlined) {
       return SizedBox(
-        width: width ?? double.infinity,
+        width: effectiveWidth,
         height: height,
         child: OutlinedButton(
           onPressed: isLoading ? null : onPressed,
@@ -80,7 +96,7 @@ class AppButton extends StatelessWidget {
     }
 
     return SizedBox(
-      width: width ?? double.infinity,
+      width: effectiveWidth,
       height: height,
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,

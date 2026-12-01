@@ -45,5 +45,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Allow access to photo library to attach machinery photos.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Allow camera access to capture machinery photos.</string>
 </dict>
 </plist>

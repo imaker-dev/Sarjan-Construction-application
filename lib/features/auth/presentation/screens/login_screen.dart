@@ -55,6 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 SnackBar(
                   content: Text(state.errorMessage!),
                   backgroundColor: theme.colorScheme.error,
+                  behavior: SnackBarBehavior.floating,
                 ),
               );
             }
