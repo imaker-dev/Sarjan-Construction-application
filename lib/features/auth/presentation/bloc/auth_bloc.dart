@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/errors/exceptions.dart';
-import 'package:sarjan_construction/core/errors/exceptions.dart';
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.dart';
@@ -122,6 +121,32 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(state.copyWith(
         status: AuthStatus.authenticated,
         user: user,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        status: AuthStatus.mfaRequired,
+        mfaChallenge: challenge,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  Future<void> _onMfaOtpResent(
+    MfaOtpResent event,
+    Emitter<AuthState> emit,
+  ) async {
+    final challenge = state.mfaChallenge;
+    if (challenge == null) return;
+
+    try {
+      final updatedChallenge = await _authRepository.resendMfaOtp(
+        mfaToken: challenge.mfaToken,
+      );
+      emit(state.copyWith(
+        status: AuthStatus.mfaRequired,
+        mfaChallenge: updatedChallenge,
+        infoMessage:
+            'A new verification code was sent to ${updatedChallenge.maskedEmail}.',
       ));
     } catch (e) {
       emit(state.copyWith(

@@ -126,7 +126,7 @@ class UserDetailsBottomSheet extends StatelessWidget {
                   context,
                   icon: Icons.business_rounded,
                   label: SafetyDashboardStrings.company,
-                  value: user.companyName,
+                  value: user.companyName ?? '-',
                 ),
                 _buildInfoTile(
                   context,

@@ -1,7 +1,8 @@
-  import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sarjan_construction/core/config/app_flavor.dart';
+import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/network/api_client.dart';
 import 'package:sarjan_construction/core/router/app_router.dart';
 import 'package:sarjan_construction/core/services/location_service.dart';
@@ -11,36 +12,21 @@ import 'package:sarjan_construction/features/attendance/domain/repositories/atte
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
-import 'package:sarjan_construction/features/safety_dashboard/data/repositories/safety_dashboard_repository_impl.dart';
-import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_bloc.dart';
-import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_event.dart';
-import 'package:sarjan_construction/features/safety/data/repositories/safety_repository_impl.dart';
-import 'package:sarjan_construction/features/safety/presentation/bloc/safety_operations_bloc.dart';
-import 'package:sarjan_construction/features/safety/presentation/bloc/safety_operations_event.dart';
-import 'package:sarjan_construction/features/safety_hazard/data/repositories/hazard_repository_impl.dart';
-import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_bloc.dart';
-import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_event.dart';
-import 'package:sarjan_construction/features/tasks/data/repositories/tasks_repository_impl.dart';
-import 'package:sarjan_construction/features/tasks/presentation/bloc/tasks_bloc.dart';
-import 'package:sarjan_construction/features/tasks/presentation/bloc/tasks_event.dart';
-import 'package:sarjan_construction/features/workforce/data/repositories/workforce_repository_impl.dart';
-import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_bloc.dart';
-import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_event.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SarjanApp extends StatefulWidget {
-  final AuthRepository authRepository;
+  final AuthRepository? authRepository;
   final AttendanceRepository? attendanceRepository;
   final LocationService? locationService;
-  final SharedPreferences prefs;
+  final SharedPreferences? prefs;
   final ApiClient? apiClient;
 
   const SarjanApp({
     super.key,
-    required this.authRepository,
+    this.authRepository,
     this.attendanceRepository,
     this.locationService,
-    required this.prefs,
+    this.prefs,
     this.apiClient,
   });
 
@@ -49,30 +35,39 @@ class SarjanApp extends StatefulWidget {
 }
 
 class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
+  late final AuthRepository _authRepository;
+  late final AttendanceRepository? _attendanceRepository;
+  late final LocationService _locationService;
   late final AuthBloc _authBloc;
   late final ThemeBloc _themeBloc;
-  late final SafetyDashboardBloc _safetyDashboardBloc;
-  late final WorkforceBloc _workforceBloc;
-  late final HazardBloc _hazardBloc;
-  late final SafetyOperationsBloc _safetyOperationsBloc;
-  late final TasksBloc _tasksBloc;
   late final GoRouter _router;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _themeBloc = ThemeBloc();
-    _authBloc = AuthBloc(authRepository: widget.authRepository)
+
+    final sl = ServiceLocator.instance;
+    final prefs = widget.prefs ?? sl.maybeGet<SharedPreferences>();
+    final apiClient = widget.apiClient ?? sl.maybeGet<ApiClient>();
+    _authRepository = widget.authRepository ?? sl.get<AuthRepository>();
+    _attendanceRepository =
+        widget.attendanceRepository ?? sl.maybeGet<AttendanceRepository>();
+    _locationService = widget.locationService ??
+        sl.maybeGet<LocationService>() ??
+        GeolocatorLocationService();
+
+    _themeBloc = ThemeBloc(prefs: prefs);
+    _authBloc = AuthBloc(authRepository: _authRepository)
       ..add(const CheckAuthStatus());
 
-    widget.apiClient?.setOnUnauthorized(() async {
+    apiClient?.setOnUnauthorized(() async {
       if (!_authBloc.isClosed) {
         _authBloc.add(const SessionExpired());
       }
     });
 
-    widget.apiClient?.setOnForbidden((errorCode, message) {
+    apiClient?.setOnForbidden((errorCode, message) {
       if (!_authBloc.isClosed) {
         final friendlyMessage = switch (errorCode) {
           'DELEGATION_DISABLED' =>
@@ -115,14 +110,12 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
-        RepositoryProvider<AuthRepository>.value(value: widget.authRepository),
-        if (widget.attendanceRepository != null)
+        RepositoryProvider<AuthRepository>.value(value: _authRepository),
+        if (_attendanceRepository != null)
           RepositoryProvider<AttendanceRepository>.value(
-            value: widget.attendanceRepository!,
+            value: _attendanceRepository!,
           ),
-        RepositoryProvider<LocationService>.value(
-          value: widget.locationService ?? GeolocatorLocationService(),
-        ),
+        RepositoryProvider<LocationService>.value(value: _locationService),
       ],
       child: MultiBlocProvider(
         providers: [

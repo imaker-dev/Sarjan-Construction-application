@@ -1,6 +1,5 @@
 import 'package:sarjan_construction/features/home/presentation/constants/home_strings.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sarjan_construction/core/config/app_constants.dart';
@@ -11,58 +10,23 @@ import 'package:sarjan_construction/core/theme/bloc/theme_event.dart';
 import 'package:sarjan_construction/core/theme/bloc/theme_state.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
-import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/mfa_settings_cubit.dart';
+import 'package:sarjan_construction/features/auth/presentation/widgets/security_settings_card.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/home_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/theme_selection_screen.dart';
-import 'package:sarjan_construction/features/housekeeping/presentation/screens/housekeeping_screen.dart';
-import 'package:sarjan_construction/features/labour_transfer/presentation/screens/labour_transfer_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_dashboard_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_register_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_booking_inbox_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_operations_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/diesel_request_issue_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/daily_inspection_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/report_breakdown_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_maintenance_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_feedback_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/operator_register_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machine_calendar_schedule_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/rented_machinery_management_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_transfer_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_document_compliance_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_reports_screen.dart';
-import 'package:sarjan_construction/features/safety_audits/presentation/screens/audit_register_screen.dart';
-import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/notifications_bottom_sheet.dart';
-import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_register_screen.dart';
-import 'package:sarjan_construction/features/safety_equipment/presentation/screens/equipment_register_screen.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/screens/hazard_register_screen.dart';
-import 'package:sarjan_construction/features/safety_induction/presentation/screens/induction_register_screen.dart';
-import 'package:sarjan_construction/features/safety_material/presentation/screens/safety_material_request_screen.dart';
-import 'package:sarjan_construction/features/safety_meetings/presentation/screens/meeting_register_screen.dart';
-import 'package:sarjan_construction/features/safety_reports/presentation/screens/reports_dashboard_screen.dart';
-import 'package:sarjan_construction/features/store/presentation/screens/client_inventory_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/department_request_inbox_screen.dart';
-import 'package:sarjan_construction/features/store/presentation/screens/direct_issue_screen.dart';
-import 'package:sarjan_construction/features/store/presentation/screens/emergency_material_request_screen.dart';
-import 'package:sarjan_construction/features/store/presentation/screens/goods_receipt_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/inventory_register_screen.dart';
-import 'package:sarjan_construction/features/store/presentation/screens/purchase_request_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/retainable_register_screen.dart';
-import 'package:sarjan_construction/features/store/presentation/screens/stock_audit_screen.dart';
-import 'package:sarjan_construction/features/store/presentation/screens/stock_transfer_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/store_dashboard_screen.dart';
-import 'package:sarjan_construction/features/store/presentation/screens/store_documents_screen.dart';
-import 'package:sarjan_construction/features/store/presentation/screens/store_feedback_complaint_screen.dart';
-import 'package:sarjan_construction/features/store/presentation/screens/store_masters_screen.dart';
-import 'package:sarjan_construction/features/store/presentation/screens/store_reports_screen.dart';
-import 'package:sarjan_construction/features/store/presentation/screens/store_tasks_approvals_screen.dart';
-import 'package:sarjan_construction/features/store/presentation/screens/store_team_screen.dart';
 import 'package:sarjan_construction/features/tasks/presentation/screens/tasks_screen.dart';
-import 'package:sarjan_construction/features/workforce/presentation/screens/qr_attendance_scanner_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/workforce_screen.dart';
 
 enum ActiveDepartment { safety, store, machinery }
@@ -255,8 +219,15 @@ class _MainNavScreenState extends State<MainNavScreen> {
 
 class SettingsTab extends StatelessWidget {
   final bool showAppBar;
+  final ActiveDepartment? activeDepartment;
+  final ValueChanged<ActiveDepartment>? onDepartmentChanged;
 
-  const SettingsTab({super.key, this.showAppBar = true});
+  const SettingsTab({
+    super.key,
+    this.showAppBar = true,
+    this.activeDepartment,
+    this.onDepartmentChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -266,13 +237,23 @@ class SettingsTab extends StatelessWidget {
     );
 
     if (authRepository == null) {
-      return _SettingsTabContent(hasMfaCubit: false, showAppBar: showAppBar);
+      return _SettingsTabContent(
+        hasMfaCubit: false,
+        showAppBar: showAppBar,
+        activeDepartment: activeDepartment,
+        onDepartmentChanged: onDepartmentChanged,
+      );
     }
 
     return BlocProvider(
       create: (_) =>
           MfaSettingsCubit(authRepository: authRepository)..loadStatus(),
-      child: _SettingsTabContent(hasMfaCubit: true, showAppBar: showAppBar),
+      child: _SettingsTabContent(
+        hasMfaCubit: true,
+        showAppBar: showAppBar,
+        activeDepartment: activeDepartment,
+        onDepartmentChanged: onDepartmentChanged,
+      ),
     );
   }
 }
@@ -280,11 +261,36 @@ class SettingsTab extends StatelessWidget {
 class _SettingsTabContent extends StatelessWidget {
   final bool hasMfaCubit;
   final bool showAppBar;
+  final ActiveDepartment? activeDepartment;
+  final ValueChanged<ActiveDepartment>? onDepartmentChanged;
 
   const _SettingsTabContent({
     required this.hasMfaCubit,
     required this.showAppBar,
+    this.activeDepartment,
+    this.onDepartmentChanged,
   });
+
+  Widget _buildDepartmentGrid(
+    BuildContext context,
+    ThemeData theme,
+    ActiveDepartment effectiveDept,
+  ) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: ActiveDepartment.values.map((dept) {
+        final selected = dept == effectiveDept;
+        return ChoiceChip(
+          label: Text(dept.name.toUpperCase()),
+          selected: selected,
+          onSelected: onDepartmentChanged == null
+              ? null
+              : (_) => onDepartmentChanged!(dept),
+        );
+      }).toList(),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -293,8 +299,8 @@ class _SettingsTabContent extends StatelessWidget {
     final currentUser = authState.user;
 
     final ActiveDepartment effectiveDept;
-    if (widget.activeDepartment != null) {
-      effectiveDept = widget.activeDepartment!;
+    if (activeDepartment != null) {
+      effectiveDept = activeDepartment!;
     } else if (currentUser != null && currentUser.isMachineryUser) {
       effectiveDept = ActiveDepartment.machinery;
     } else if (currentUser != null && currentUser.isSafetyUser) {
@@ -480,7 +486,7 @@ class _SettingsTabContent extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const _SecuritySection(),
+                const SecuritySettingsCard(),
               ],
               const SizedBox(height: 24),
               Text(
@@ -532,340 +538,6 @@ class _SettingsTabContent extends StatelessWidget {
           );
         },
       ),
-    );
-  }
-}
-
-class _SecuritySection extends StatelessWidget {
-  const _SecuritySection();
-
-  Future<void> _handleMfaToggle(
-    BuildContext context,
-    MfaSettingsState state,
-  ) async {
-    final cubit = context.read<MfaSettingsCubit>();
-    if (state.mfaEnabled) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Disable Two-Factor Auth?'),
-          content: const Text(
-            'Your account will no longer require an email OTP code when signing in.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Disable'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed == true) {
-        await cubit.disableMfa();
-      }
-      return;
-    }
-
-    final challenge = await cubit.initiateSetup();
-    if (challenge == null || !context.mounted) return;
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => BlocProvider.value(
-        value: cubit,
-        child: _VerifyMfaSetupDialog(maskedEmail: challenge.maskedEmail),
-      ),
-    );
-  }
-
-  Future<void> _openChangePasswordDialog(BuildContext context) async {
-    final cubit = context.read<MfaSettingsCubit>();
-    await showDialog<void>(
-      context: context,
-      builder: (_) => BlocProvider.value(
-        value: cubit,
-        child: const _ChangePasswordDialog(),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return BlocConsumer<MfaSettingsCubit, MfaSettingsState>(
-      listener: (context, state) {
-        if (state.errorMessage != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.errorMessage!),
-              backgroundColor: theme.colorScheme.error,
-            ),
-          );
-        } else if (state.successMessage != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.successMessage!),
-              backgroundColor: theme.colorScheme.primary,
-            ),
-          );
-        }
-      },
-      builder: (context, state) {
-        return Card(
-          elevation: 0,
-          color: theme.colorScheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: theme.colorScheme.outline.withValues(alpha: 0.2),
-            ),
-          ),
-          child: Column(
-            children: [
-              SwitchListTile(
-                title: const Text(
-                  'Two-Factor Authentication',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  state.isLoading
-                      ? 'Checking MFA status...'
-                      : state.mfaEnabled
-                          ? 'Enabled (${state.mfaType ?? "EMAIL_OTP"})'
-                          : 'Protect your account with email OTP',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                ),
-                secondary: Icon(
-                  Icons.verified_user_outlined,
-                  color: theme.colorScheme.primary,
-                ),
-                value: state.mfaEnabled,
-                onChanged: (state.isLoading || state.isSubmitting)
-                    ? null
-                    : (_) => _handleMfaToggle(context, state),
-              ),
-              Divider(
-                height: 1,
-                color: theme.colorScheme.outline.withValues(alpha: 0.15),
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.lock_reset_rounded,
-                  color: theme.colorScheme.primary,
-                ),
-                title: const Text(
-                  'Change Password',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: state.isSubmitting
-                    ? null
-                    : () => _openChangePasswordDialog(context),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _VerifyMfaSetupDialog extends StatefulWidget {
-  final String maskedEmail;
-
-  const _VerifyMfaSetupDialog({required this.maskedEmail});
-
-  @override
-  State<_VerifyMfaSetupDialog> createState() => _VerifyMfaSetupDialogState();
-}
-
-class _VerifyMfaSetupDialogState extends State<_VerifyMfaSetupDialog> {
-  final _codeController = TextEditingController();
-  final _formKey = GlobalKey<FormState>();
-
-  @override
-  void dispose() {
-    _codeController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<MfaSettingsCubit, MfaSettingsState>(
-      builder: (context, state) {
-        return AlertDialog(
-          title: const Text('Verify Email OTP'),
-          content: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Enter the 6-digit code sent to ${widget.maskedEmail} to enable Two-Factor Authentication.',
-                ),
-                const SizedBox(height: 16),
-                AppTextField(
-                  controller: _codeController,
-                  labelText: '6-Digit Code',
-                  hintText: '000000',
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(6),
-                  ],
-                  validator: (value) {
-                    if ((value?.trim() ?? '').length != 6) {
-                      return 'Enter 6-digit code';
-                    }
-                    return null;
-                  },
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: state.isSubmitting
-                  ? null
-                  : () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: state.isSubmitting
-                  ? null
-                  : () async {
-                      if (!(_formKey.currentState?.validate() ?? false)) return;
-                      final ok = await context
-                          .read<MfaSettingsCubit>()
-                          .confirmEnable(code: _codeController.text.trim());
-                      if (ok && context.mounted) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-              child: state.isSubmitting
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Verify & Enable'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _ChangePasswordDialog extends StatefulWidget {
-  const _ChangePasswordDialog();
-
-  @override
-  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
-}
-
-class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
-  final _currentController = TextEditingController();
-  final _newController = TextEditingController();
-  final _confirmController = TextEditingController();
-  final _formKey = GlobalKey<FormState>();
-
-  @override
-  void dispose() {
-    _currentController.dispose();
-    _newController.dispose();
-    _confirmController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<MfaSettingsCubit, MfaSettingsState>(
-      builder: (context, state) {
-        return AlertDialog(
-          title: const Text('Change Password'),
-          content: SingleChildScrollView(
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppTextField(
-                    controller: _currentController,
-                    labelText: 'Current Password',
-                    isPassword: true,
-                    validator: (v) =>
-                        (v == null || v.isEmpty) ? 'Required' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  AppTextField(
-                    controller: _newController,
-                    labelText: 'New Password',
-                    isPassword: true,
-                    validator: (v) {
-                      if (v == null || v.length < 8) {
-                        return 'Minimum 8 characters';
-                      }
-                      if (v.length > 128) return 'Maximum 128 characters';
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  AppTextField(
-                    controller: _confirmController,
-                    labelText: 'Confirm New Password',
-                    isPassword: true,
-                    textInputAction: TextInputAction.done,
-                    validator: (v) => v != _newController.text
-                        ? 'Passwords do not match'
-                        : null,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: state.isSubmitting
-                  ? null
-                  : () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: state.isSubmitting
-                  ? null
-                  : () async {
-                      if (!(_formKey.currentState?.validate() ?? false)) return;
-                      final err =
-                          await context.read<MfaSettingsCubit>().changePassword(
-                                currentPassword: _currentController.text,
-                                newPassword: _newController.text,
-                              );
-                      if (err == null && context.mounted) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-              child: state.isSubmitting
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Update'),
-            ),
-          ],
-        );
-      },
     );
   }
 }

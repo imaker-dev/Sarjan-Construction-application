@@ -12,6 +12,8 @@ class AuthRepositoryImpl implements AuthRepository {
   final SecureStorageService _secureStorage;
   final SharedPreferences _prefs;
 
+  static const String _keyCachedUser = AppConstants.keyCachedUser;
+
   AuthRepositoryImpl({
     required AuthRemoteDataSource remoteDataSource,
     required SecureStorageService secureStorage,

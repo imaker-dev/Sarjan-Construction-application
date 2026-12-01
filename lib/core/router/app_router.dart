@@ -18,11 +18,6 @@ import 'package:sarjan_construction/features/home/presentation/screens/home_scre
 import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/module_landing_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/theme_selection_screen.dart';
-import 'package:sarjan_construction/features/safety_hazard/presentation/screens/engineer_resolution_screen.dart';
-import 'package:sarjan_construction/features/safety_hazard/presentation/screens/hazard_details_screen.dart';
-import 'package:sarjan_construction/features/safety_hazard/presentation/screens/hazard_register_screen.dart';
-import 'package:sarjan_construction/features/safety_hazard/presentation/screens/report_hazard_screen.dart';
-import 'package:sarjan_construction/features/safety_hazard/presentation/screens/safety_verification_screen.dart';
 
 class AppRouter {
   AppRouter._();

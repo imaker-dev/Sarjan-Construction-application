@@ -26,6 +26,31 @@ class AppUrls {
   static const String changePassword = '/auth/change-password';
   static const String userProfile = '/auth/me';
 
+  // MFA
+  static const String mfaVerify = '/auth/mfa/verify';
+  static const String mfaSendOtp = '/auth/mfa/send-otp';
+  static const String mfaStatus = '/auth/mfa/status';
+  static const String mfaSetup = '/auth/mfa/setup';
+  static const String mfaEnable = '/auth/mfa/enable';
+  static const String mfaDisable = '/auth/mfa/disable';
+
+  // Employee Invitation Claim
+  static const String claimVerify = '/auth/claim/verify';
+  static const String claimAccept = '/auth/claim';
+
+  // Attendance & Daily Site Reports
+  static const String attendanceEffectivePolicy =
+      '/attendance/policies/effective';
+  static const String attendanceTvt = '/attendance/tvt';
+  static const String attendancePunchIn = '/attendance/punch-in';
+  static const String attendancePunchOut = '/attendance/punch-out';
+  static const String attendanceBreaksStart = '/attendance/breaks/start';
+  static const String attendanceBreaksEnd = '/attendance/breaks/end';
+  static const String attendanceActiveSession = '/attendance/sessions/active';
+  static const String attendanceSessions = '/attendance/sessions';
+  static const String attendanceDailySummary = '/attendance/daily-summary';
+  static const String attendanceDailyReports = '/attendance/daily-reports';
+
   // External Links (Policies, Support, Website)
   static const String privacyPolicy = 'https://sarjanconstruction.com/privacy';
   static const String termsOfService = 'https://sarjanconstruction.com/terms';

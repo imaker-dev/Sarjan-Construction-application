@@ -34,7 +34,16 @@ class ApiClient {
         _secureStorage = secureStorage,
         _deviceInfoService = deviceInfoService,
         _packageInfoService = packageInfoService,
-        _onUnauthorized = onUnauthorized;
+        _onUnauthorized = onUnauthorized,
+        _onForbidden = onForbidden;
+
+  void setOnUnauthorized(AsyncCallback callback) {
+    _onUnauthorized = callback;
+  }
+
+  void setOnForbidden(ForbiddenCallback callback) {
+    _onForbidden = callback;
+  }
 
   String get _baseUrl => AppConfig.instance.apiBaseUrl;
   Duration get _timeout => AppConfig.instance.receiveTimeout;

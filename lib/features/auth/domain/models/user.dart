@@ -1,6 +1,16 @@
 import 'package:equatable/equatable.dart';
 import 'package:sarjan_construction/features/auth/domain/models/access_context.dart';
 
+enum UserRole {
+  admin,
+  projectInCharge,
+  siteEngineer,
+  safetyOfficer,
+  safetySupervisor,
+  safetyManager,
+  employee,
+}
+
 class AuthUser extends Equatable {
   final String id;
   final String name;
@@ -8,8 +18,6 @@ class AuthUser extends Equatable {
   final String role;
   final List<String> roles;
   final String department;
-  final String companyId;
-  final String companyName;
   final List<String> permissions;
   final List<String> operations;
   final String? employeeId;
@@ -31,6 +39,7 @@ class AuthUser extends Equatable {
     required this.email,
     required this.role,
     this.roles = const [],
+    this.department = '',
     this.permissions = const [],
     this.operations = const [],
     this.employeeId,
@@ -46,6 +55,75 @@ class AuthUser extends Equatable {
     this.delegations,
     this.assignments = const [],
   });
+
+  const AuthUser.empty()
+      : id = '',
+        name = '',
+        email = '',
+        role = 'EMPLOYEE',
+        roles = const [],
+        department = '',
+        permissions = const [],
+        operations = const [],
+        employeeId = null,
+        employeeCode = null,
+        designation = null,
+        companyId = null,
+        companyCode = null,
+        companyName = null,
+        isPlatform = false,
+        isCompanyScoped = false,
+        mfaEnabled = false,
+        mfaType = null,
+        delegations = null,
+        assignments = const [];
+
+  UserRole get roleType {
+    final normalized = role.toUpperCase();
+    if (normalized.contains('ADMIN') || normalized == 'HO_ADMIN') {
+      return UserRole.admin;
+    }
+    if (normalized.contains('INCHARGE') || normalized == 'PROJECT_INCHARGE') {
+      return UserRole.projectInCharge;
+    }
+    if (normalized.contains('ENGINEER')) return UserRole.siteEngineer;
+    if (normalized == 'SAFETY_OFFICER') return UserRole.safetyOfficer;
+    if (normalized == 'SAFETY_SUPERVISOR') return UserRole.safetySupervisor;
+    if (normalized == 'SAFETY_MANAGER') return UserRole.safetyManager;
+    return UserRole.employee;
+  }
+
+  bool get isMachineryUser =>
+      department.toUpperCase().contains('MACHINERY') ||
+      role.toUpperCase().contains('MACHINERY');
+
+  bool get isSafetyUser =>
+      department.toUpperCase().contains('SAFETY') ||
+      role.toUpperCase().contains('SAFETY');
+
+  List<String> get authorizedProjects => assignments
+      .map((a) => a.projectName ?? a.projectId)
+      .whereType<String>()
+      .toSet()
+      .toList();
+
+  bool hasPermission(String permissionKey) =>
+      permissions.contains(permissionKey);
+
+  List<String> sitesForProject(String project) => assignments
+      .where((a) => (a.projectName ?? a.projectId) == project)
+      .map((a) => a.siteName ?? a.siteId)
+      .whereType<String>()
+      .toSet()
+      .toList();
+
+  Map<String, List<String>> get authorizedSitesByProject {
+    final map = <String, List<String>>{};
+    for (final project in authorizedProjects) {
+      map[project] = sitesForProject(project);
+    }
+    return map;
+  }
 
   UserAccessContext toAccessContext() => UserAccessContext(
         employeeId: employeeId,
