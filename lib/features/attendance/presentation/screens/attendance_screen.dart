@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/auth/operation_keys.dart';
 import 'package:sarjan_construction/core/services/location_service.dart';
+import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/core/widgets/operation_gate.dart';
@@ -19,19 +21,33 @@ class AttendanceScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final assignments =
-        context.select((AuthBloc b) => b.state.user?.assignments ?? const []);
-    final siteChoices = assignments
-        .where((a) => a.siteId != null && a.siteId!.isNotEmpty)
-        .toList();
-    final initialSiteId =
-        siteChoices.isNotEmpty ? siteChoices.first.siteId : null;
-    final initialHoId = initialSiteId == null
-        ? assignments
-            .where((a) => a.headOfficeId != null && a.headOfficeId!.isNotEmpty)
-            .map((a) => a.headOfficeId)
-            .firstOrNull
-        : null;
+    final user = context.select((AuthBloc b) => b.state.user);
+    final anchor =
+        user?.resolveAttendanceAnchor() ?? const AttendanceAnchorResolution();
+
+    AttendanceBloc? existingBloc;
+    try {
+      existingBloc = context.read<AttendanceBloc>();
+    } catch (_) {
+      existingBloc = null;
+    }
+
+    if (existingBloc != null) {
+      if (!existingBloc.state.hasLoaded && !existingBloc.state.isLoading) {
+        existingBloc.add(
+          AttendanceInitialized(
+            siteId: anchor.siteId,
+            headOfficeId: anchor.headOfficeId,
+            projectIds: anchor.projectIds,
+            requiresSite: anchor.requiresSite,
+          ),
+        );
+      }
+      return BlocProvider<AttendanceBloc>.value(
+        value: existingBloc,
+        child: _AttendanceView(anchor: anchor),
+      );
+    }
 
     return BlocProvider(
       create: (context) => AttendanceBloc(
@@ -39,19 +55,21 @@ class AttendanceScreen extends StatelessWidget {
         locationService: context.read<LocationService>(),
       )..add(
           AttendanceInitialized(
-            siteId: initialSiteId,
-            headOfficeId: initialHoId,
+            siteId: anchor.siteId,
+            headOfficeId: anchor.headOfficeId,
+            projectIds: anchor.projectIds,
+            requiresSite: anchor.requiresSite,
           ),
         ),
-      child: _AttendanceView(assignments: assignments),
+      child: _AttendanceView(anchor: anchor),
     );
   }
 }
 
 class _AttendanceView extends StatefulWidget {
-  final List<RoleAssignment> assignments;
+  final AttendanceAnchorResolution anchor;
 
-  const _AttendanceView({required this.assignments});
+  const _AttendanceView({required this.anchor});
 
   @override
   State<_AttendanceView> createState() => _AttendanceViewState();
@@ -98,16 +116,79 @@ class _AttendanceViewState extends State<_AttendanceView>
       builder: (context, state) {
         return Column(
           children: [
-            TabBar(
-              controller: _tabController,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: const [
-                Tab(text: 'Punch'),
-                Tab(text: 'History'),
-                Tab(text: 'Site Summary'),
-                Tab(text: 'TVT'),
-              ],
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                border: Border(
+                  bottom: BorderSide(
+                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+                  ),
+                ),
+              ),
+              child: TabBar(
+                controller: _tabController,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                dividerColor: Colors.transparent,
+                indicatorSize: TabBarIndicatorSize.tab,
+                indicator: BoxDecoration(
+                  color: theme.colorScheme.primary,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                labelColor: Colors.white,
+                unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+                labelStyle: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+                labelPadding: const EdgeInsets.symmetric(horizontal: 14),
+                tabs: const [
+                  Tab(
+                    height: 38,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.access_time_rounded, size: 17),
+                        SizedBox(width: 6),
+                        Text('Punch'),
+                      ],
+                    ),
+                  ),
+                  Tab(
+                    height: 38,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.calendar_today_outlined, size: 16),
+                        SizedBox(width: 6),
+                        Text('History'),
+                      ],
+                    ),
+                  ),
+                  Tab(
+                    height: 38,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.bar_chart_rounded, size: 17),
+                        SizedBox(width: 6),
+                        Text('Summary'),
+                      ],
+                    ),
+                  ),
+                  Tab(
+                    height: 38,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.verified_user_outlined, size: 16),
+                        SizedBox(width: 6),
+                        Text('Safety Talk'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
             Expanded(
               child: TabBarView(
@@ -115,7 +196,7 @@ class _AttendanceViewState extends State<_AttendanceView>
                 children: [
                   _PunchTab(
                     state: state,
-                    assignments: widget.assignments,
+                    anchor: widget.anchor,
                   ),
                   _HistoryTab(state: state),
                   _SiteSummaryTab(state: state),
@@ -132,22 +213,33 @@ class _AttendanceViewState extends State<_AttendanceView>
 
 class _PunchTab extends StatefulWidget {
   final AttendanceState state;
-  final List<RoleAssignment> assignments;
+  final AttendanceAnchorResolution anchor;
 
-  const _PunchTab({required this.state, required this.assignments});
+  const _PunchTab({
+    required this.state,
+    required this.anchor,
+  });
 
   @override
   State<_PunchTab> createState() => _PunchTabState();
 }
 
 class _PunchTabState extends State<_PunchTab> {
+  static const List<(String, String, IconData)> _breakTypes = [
+    ('LUNCH', 'Lunch', Icons.restaurant_outlined),
+    ('TEA', 'Tea', Icons.coffee_outlined),
+    ('PRAYER', 'Prayer', Icons.volunteer_activism_outlined),
+    ('EMERGENCY', 'Emergency', Icons.notifications_active_outlined),
+    ('OTHER', 'Other', Icons.more_horiz_rounded),
+  ];
+
   Timer? _ticker;
-  final _manualSiteController = TextEditingController();
+  String _selectedBreakType = 'LUNCH';
 
   @override
   void initState() {
     super.initState();
-    _ticker = Timer.periodic(const Duration(seconds: 30), (_) {
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && widget.state.activeSession != null) {
         setState(() {});
       }
@@ -157,16 +249,15 @@ class _PunchTabState extends State<_PunchTab> {
   @override
   void dispose() {
     _ticker?.cancel();
-    _manualSiteController.dispose();
     super.dispose();
   }
 
-  String _elapsedText(DateTime? punchInAt) {
-    if (punchInAt == null) return '0h 0m';
-    final diff = DateTime.now().toUtc().difference(punchInAt.toUtc());
-    final hours = diff.inHours;
-    final mins = diff.inMinutes.remainder(60);
-    return '${hours}h ${mins}m';
+  String _formatDuration(Duration diff) {
+    final totalSeconds = diff.inSeconds < 0 ? 0 : diff.inSeconds;
+    final hours = (totalSeconds ~/ 3600).toString().padLeft(2, '0');
+    final mins = ((totalSeconds % 3600) ~/ 60).toString().padLeft(2, '0');
+    final secs = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$hours:$mins:$secs';
   }
 
   @override
@@ -177,12 +268,18 @@ class _PunchTabState extends State<_PunchTab> {
     final policy = state.effectivePolicy;
     final activeBreak = active?.activeBreak;
 
-    final siteMap = <String, String>{};
-    for (final a in widget.assignments) {
-      if (a.siteId != null && a.siteId!.isNotEmpty) {
-        siteMap[a.siteId!] = a.siteName ?? a.siteId!;
-      }
+    final siteMap = <String, String>{...widget.anchor.availableSites};
+    for (final s in state.availableSites) {
+      siteMap[s.id] = s.name;
     }
+    final activeSiteId = state.selectedSiteId ?? widget.anchor.siteId;
+    final hasResolvedSite = activeSiteId != null && activeSiteId.isNotEmpty;
+    final hasResolvedHo = (state.selectedHeadOfficeId ??
+            widget.anchor.headOfficeId) !=
+        null;
+    final resolvedAnchorLabel = active?.siteName ??
+        (hasResolvedSite ? (siteMap[activeSiteId] ?? widget.anchor.siteName) : null) ??
+        widget.anchor.headOfficeName;
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -190,92 +287,123 @@ class _PunchTabState extends State<_PunchTab> {
               AttendanceInitialized(
                 siteId: state.selectedSiteId,
                 headOfficeId: state.selectedHeadOfficeId,
+                projectIds: widget.anchor.projectIds,
+                requiresSite: widget.anchor.requiresSite,
+                force: true,
               ),
             );
       },
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (siteMap.isNotEmpty)
-            DropdownButtonFormField<String>(
-              initialValue: siteMap.containsKey(state.selectedSiteId)
-                  ? state.selectedSiteId
-                  : null,
-              decoration: const InputDecoration(
-                labelText: 'Active Site',
-                prefixIcon: Icon(Icons.location_on_outlined),
-              ),
-              items: siteMap.entries
-                  .map(
-                    (e) => DropdownMenuItem(
-                      value: e.key,
-                      child: Text(e.value),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (val) {
-                if (val != null) {
-                  context
-                      .read<AttendanceBloc>()
-                      .add(AttendanceAnchorChanged(siteId: val));
-                }
-              },
-            )
+          if (state.isLoadingSites)
+            const LinearProgressIndicator(minHeight: 3)
           else
-            Row(
-              children: [
-                Expanded(
-                  child: AppTextField(
-                    controller: _manualSiteController,
-                    labelText: 'Site UUID',
-                    hintText: 'Enter site ID to punch',
-                    prefixIcon: Icons.location_on_outlined,
-                  ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: resolvedAnchorLabel == null
+                      ? theme.colorScheme.error.withValues(alpha: 0.45)
+                      : theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
                 ),
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(top: 22),
-                  child: FilledButton(
-                    onPressed: () {
-                      final id = _manualSiteController.text.trim();
-                      if (id.isNotEmpty) {
-                        context
-                            .read<AttendanceBloc>()
-                            .add(AttendanceAnchorChanged(siteId: id));
-                      }
-                    },
-                    child: const Text('Load'),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
-                ),
-              ],
+                ],
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    resolvedAnchorLabel == null
+                        ? Icons.warning_amber_rounded
+                        : (hasResolvedSite
+                            ? Icons.location_on_outlined
+                            : Icons.apartment_outlined),
+                    size: 22,
+                    color: resolvedAnchorLabel == null
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: siteMap.length > 1
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Work Site',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: siteMap.containsKey(state.selectedSiteId)
+                                      ? state.selectedSiteId
+                                      : null,
+                                  isDense: true,
+                                  isExpanded: true,
+                                  icon: Icon(
+                                    Icons.keyboard_arrow_down_rounded,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                  items: siteMap.entries
+                                      .map(
+                                        (e) => DropdownMenuItem(
+                                          value: e.key,
+                                          child: Text(e.value),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (val) {
+                                    if (val != null) {
+                                      context
+                                          .read<AttendanceBloc>()
+                                          .add(AttendanceAnchorChanged(siteId: val));
+                                    }
+                                  },
+                                ),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                hasResolvedSite
+                                    ? 'Work Site'
+                                    : (hasResolvedHo ? 'Office' : 'Location'),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                resolvedAnchorLabel ??
+                                    (widget.anchor.requiresSite
+                                        ? 'Site required. Contact admin.'
+                                        : 'No site or office assigned. Contact admin.'),
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
             ),
-          const SizedBox(height: 16),
-          if (policy != null) ...[
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Chip(
-                  avatar: const Icon(Icons.policy_outlined, size: 16),
-                  label: Text('${policy.name} (${policy.scope})'),
-                ),
-                Chip(
-                  avatar: const Icon(Icons.coffee_outlined, size: 16),
-                  label: Text(
-                    policy.isDynamicBreak
-                        ? 'Dynamic Break (max ${policy.maxDynamicBreakMins}m)'
-                        : 'Fixed Break (${policy.fixedBreakMins}m)',
-                  ),
-                ),
-                if (policy.requireTvtGate)
-                  Chip(
-                    avatar: const Icon(Icons.health_and_safety_outlined, size: 16),
-                    label: Text('TVT Gate: ${policy.tvtGateAction}'),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-          ],
+          const SizedBox(height: 14),
           if (state.isLoading)
             const Center(
               child: Padding(
@@ -283,130 +411,456 @@ class _PunchTabState extends State<_PunchTab> {
                 child: CircularProgressIndicator(),
               ),
             )
-          else
-            Card(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: (active != null
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.outline)
-                      .withValues(alpha: 0.35),
-                ),
+          else ...[
+            _StatusBannerCard(
+              active: active,
+              activeBreak: activeBreak,
+              workElapsed: active != null
+                  ? _formatDuration(active.netWorkedDuration())
+                  : '00:00:00',
+              breakElapsed: active != null
+                  ? _formatDuration(active.activeBreakDuration())
+                  : '00:00:00',
+            ),
+            if (policy != null) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: _InfoTileCard(
+                      icon: Icons.verified_user_outlined,
+                      title: 'Attendance Policy',
+                      subtitle: policy.name,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _InfoTileCard(
+                      icon: Icons.coffee_outlined,
+                      title: 'Break Limit',
+                      subtitle: policy.isDynamicBreak
+                          ? 'Up to ${policy.maxDynamicBreakMins} minutes'
+                          : '${policy.fixedBreakMins} min fixed',
+                    ),
+                  ),
+                ],
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
+            ],
+            const SizedBox(height: 18),
+            OperationGate(
+              customCheck: (access) =>
+                  access.hasPermission('ATTENDANCE_RECORD') ||
+                  access.hasOperation(OperationKeys.selfAttendancePunch),
+              child: active == null
+                  ? AppButton(
+                      text: 'Punch In',
+                      icon: Icons.login_rounded,
+                      isLoading: state.isSubmitting,
+                      onPressed: () {
+                        context
+                            .read<AttendanceBloc>()
+                            .add(const PunchInRequested());
+                      },
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Icon(
-                          active != null
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_off,
-                          color: active != null
-                              ? Colors.green
-                              : theme.colorScheme.outline,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          active != null
-                              ? (activeBreak != null
-                                  ? 'On Break (${activeBreak.breakType})'
-                                  : 'Punched In')
-                              : 'Not Punched In',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const Spacer(),
-                        if (active != null)
-                          Text(
-                            _elapsedText(active.punchInAt),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.bold,
+                        if (policy?.isDynamicBreak ?? true) ...[
+                          if (activeBreak == null) ...[
+                            Text(
+                              'Start a Break',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Choose a break type to pause your work time.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                for (var i = 0; i < _breakTypes.length; i++) ...[
+                                  if (i > 0) const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _BreakTypeTile(
+                                      label: _breakTypes[i].$2,
+                                      icon: _breakTypes[i].$3,
+                                      selected:
+                                          _selectedBreakType == _breakTypes[i].$1,
+                                      onTap: state.isSubmitting
+                                          ? null
+                                          : () {
+                                              setState(() {
+                                                _selectedBreakType =
+                                                    _breakTypes[i].$1;
+                                              });
+                                            },
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            AppButton(
+                              text: 'Start Break',
+                              isOutlined: true,
+                              icon: Icons.play_circle_outline_rounded,
+                              isLoading: state.isSubmitting,
+                              onPressed: () {
+                                context.read<AttendanceBloc>().add(
+                                      StartBreakRequested(
+                                        breakType: _selectedBreakType,
+                                      ),
+                                    );
+                              },
+                            ),
+                          ] else
+                            AppButton(
+                              text: 'End Break',
+                              isOutlined: true,
+                              icon: Icons.stop_circle_outlined,
+                              isLoading: state.isSubmitting,
+                              onPressed: () {
+                                context.read<AttendanceBloc>().add(
+                                      const EndBreakRequested(),
+                                    );
+                              },
+                            ),
+                          const SizedBox(height: 12),
+                        ],
+                        AppButton(
+                          text: 'Punch Out',
+                          icon: Icons.logout_rounded,
+                          backgroundColor: context.semanticColors.danger,
+                          isLoading: state.isSubmitting,
+                          onPressed: () {
+                            context
+                                .read<AttendanceBloc>()
+                                .add(const PunchOutRequested());
+                          },
+                        ),
                       ],
                     ),
-                    if (active?.punchInAt != null) ...[
-                      const SizedBox(height: 8),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusBannerCard extends StatelessWidget {
+  final AttendanceSession? active;
+  final AttendanceBreak? activeBreak;
+  final String workElapsed;
+  final String breakElapsed;
+
+  const _StatusBannerCard({
+    required this.active,
+    required this.activeBreak,
+    required this.workElapsed,
+    required this.breakElapsed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+    final isPunchedIn = active != null;
+    final isOnBreak = activeBreak != null;
+    final accent = isPunchedIn
+        ? (isOnBreak ? semantic.warning : semantic.success)
+        : theme.colorScheme.onSurfaceVariant;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: isPunchedIn
+            ? LinearGradient(
+                colors: [
+                  accent.withValues(alpha: 0.14),
+                  accent.withValues(alpha: 0.05),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : null,
+        color: isPunchedIn ? null : theme.colorScheme.surface,
+        border: Border.all(
+          color: isPunchedIn
+              ? accent.withValues(alpha: 0.3)
+              : theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: isPunchedIn
+                  ? accent
+                  : theme.colorScheme.surfaceContainerHighest,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isPunchedIn
+                  ? (isOnBreak ? Icons.pause_rounded : Icons.check_rounded)
+                  : Icons.access_time_rounded,
+              color: isPunchedIn ? Colors.white : accent,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    text: isPunchedIn ? 'You are ' : 'Not Punched In',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                    children: isPunchedIn
+                        ? [
+                            TextSpan(
+                              text: isOnBreak ? 'On Break' : 'Punched In',
+                              style: TextStyle(
+                                color: accent,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ]
+                        : null,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  isOnBreak
+                      ? 'Work paused at $workElapsed'
+                      : (active?.punchInAt != null
+                          ? 'Started at ${DateFormat.jm().format(active!.punchInAt!.toLocal())} • Working duration'
+                          : 'Tap Punch In to start your shift'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (isPunchedIn) ...[
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
                       Text(
-                        'Since ${DateFormat.jm().format(active!.punchInAt!.toLocal())} · '
-                        '${active.punchInWithinGeofence == true ? "Inside geofence" : "Outside geofence"}'
-                        '${active.punchInDistanceM != null ? " (${active.punchInDistanceM}m)" : ""}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.7),
+                        isOnBreak ? 'Break' : 'Active',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: accent,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
-                    const SizedBox(height: 20),
-                    OperationGate(
-                      permission: 'ATTENDANCE_RECORD',
-                      child: active == null
-                          ? AppButton(
-                              text: 'Punch In',
-                              icon: Icons.login_rounded,
-                              isLoading: state.isSubmitting,
-                              onPressed: () {
-                                context
-                                    .read<AttendanceBloc>()
-                                    .add(const PunchInRequested());
-                              },
-                            )
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (policy?.isDynamicBreak ?? true) ...[
-                                  if (activeBreak == null)
-                                    AppButton(
-                                      text: 'Start Lunch Break',
-                                      isOutlined: true,
-                                      icon: Icons.free_breakfast_outlined,
-                                      isLoading: state.isSubmitting,
-                                      onPressed: () {
-                                        context.read<AttendanceBloc>().add(
-                                              const StartBreakRequested(),
-                                            );
-                                      },
-                                    )
-                                  else
-                                    AppButton(
-                                      text: 'End Break',
-                                      isOutlined: true,
-                                      icon: Icons.play_arrow_rounded,
-                                      isLoading: state.isSubmitting,
-                                      onPressed: () {
-                                        context.read<AttendanceBloc>().add(
-                                              const EndBreakRequested(),
-                                            );
-                                      },
-                                    ),
-                                  const SizedBox(height: 12),
-                                ],
-                                AppButton(
-                                  text: 'Punch Out',
-                                  icon: Icons.logout_rounded,
-                                  backgroundColor: theme.colorScheme.error,
-                                  isLoading: state.isSubmitting,
-                                  onPressed: () {
-                                    context
-                                        .read<AttendanceBloc>()
-                                        .add(const PunchOutRequested());
-                                  },
-                                ),
-                              ],
-                            ),
-                    ),
-                  ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isOnBreak ? breakElapsed : workElapsed,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoTileCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _InfoTileCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 19, color: theme.colorScheme.primary),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BreakTypeTile extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  const _BreakTypeTile({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        decoration: BoxDecoration(
+          color: selected ? primary : theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected
+                ? primary
+                : theme.colorScheme.outlineVariant.withValues(alpha: 0.65),
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: primary.withValues(alpha: 0.25),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: selected
+                      ? Colors.white
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: selected
+                        ? Colors.white
+                        : theme.colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+            if (selected)
+              Positioned(
+                top: -6,
+                right: 2,
+                child: Container(
+                  width: 15,
+                  height: 15,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.check_rounded,
+                    size: 11,
+                    color: primary,
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

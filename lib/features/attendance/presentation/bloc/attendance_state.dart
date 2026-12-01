@@ -3,11 +3,14 @@ import 'package:sarjan_construction/features/attendance/domain/models/attendance
 
 class AttendanceState extends Equatable {
   final bool isLoading;
+  final bool isLoadingSites;
+  final bool hasLoaded;
   final bool isSubmitting;
   final bool isLoadingMore;
   final bool hasMoreSessions;
   final String? selectedSiteId;
   final String? selectedHeadOfficeId;
+  final List<SiteOption> availableSites;
   final AttendancePolicy? effectivePolicy;
   final AttendanceSession? activeSession;
   final List<AttendanceSession> sessions;
@@ -18,11 +21,14 @@ class AttendanceState extends Equatable {
 
   const AttendanceState({
     this.isLoading = false,
+    this.isLoadingSites = false,
+    this.hasLoaded = false,
     this.isSubmitting = false,
     this.isLoadingMore = false,
     this.hasMoreSessions = true,
     this.selectedSiteId,
     this.selectedHeadOfficeId,
+    this.availableSites = const [],
     this.effectivePolicy,
     this.activeSession,
     this.sessions = const [],
@@ -34,11 +40,14 @@ class AttendanceState extends Equatable {
 
   AttendanceState copyWith({
     bool? isLoading,
+    bool? isLoadingSites,
+    bool? hasLoaded,
     bool? isSubmitting,
     bool? isLoadingMore,
     bool? hasMoreSessions,
     String? selectedSiteId,
     String? selectedHeadOfficeId,
+    List<SiteOption>? availableSites,
     AttendancePolicy? effectivePolicy,
     AttendanceSession? activeSession,
     List<AttendanceSession>? sessions,
@@ -52,6 +61,8 @@ class AttendanceState extends Equatable {
   }) {
     return AttendanceState(
       isLoading: isLoading ?? this.isLoading,
+      isLoadingSites: isLoadingSites ?? this.isLoadingSites,
+      hasLoaded: hasLoaded ?? this.hasLoaded,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       hasMoreSessions: hasMoreSessions ?? this.hasMoreSessions,
@@ -60,6 +71,7 @@ class AttendanceState extends Equatable {
       selectedHeadOfficeId: clearHeadOfficeId
           ? null
           : (selectedHeadOfficeId ?? this.selectedHeadOfficeId),
+      availableSites: availableSites ?? this.availableSites,
       effectivePolicy: effectivePolicy ?? this.effectivePolicy,
       activeSession:
           clearActiveSession ? null : (activeSession ?? this.activeSession),
@@ -74,11 +86,14 @@ class AttendanceState extends Equatable {
   @override
   List<Object?> get props => [
         isLoading,
+        isLoadingSites,
+        hasLoaded,
         isSubmitting,
         isLoadingMore,
         hasMoreSessions,
         selectedSiteId,
         selectedHeadOfficeId,
+        availableSites,
         effectivePolicy,
         activeSession,
         sessions,

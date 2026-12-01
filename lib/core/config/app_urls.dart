@@ -38,6 +38,9 @@ class AppUrls {
   static const String claimVerify = '/auth/claim/verify';
   static const String claimAccept = '/auth/claim';
 
+  // Organization
+  static const String sites = '/org/sites';
+
   // Attendance & Daily Site Reports
   static const String attendanceEffectivePolicy =
       '/attendance/policies/effective';

@@ -10,6 +10,10 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
   }) : _remoteDataSource = remoteDataSource;
 
   @override
+  Future<List<SiteOption>> getSites({String? projectId}) =>
+      _remoteDataSource.getSites(projectId: projectId);
+
+  @override
   Future<AttendancePolicy> getEffectivePolicy({
     String? siteId,
     String? employeeId,

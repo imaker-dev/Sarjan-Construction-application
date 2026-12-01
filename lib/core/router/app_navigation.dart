@@ -80,7 +80,7 @@ const List<AppNavSection> kAdminNavSections = [
       ),
       AppNavItem(
         id: 'master_operations',
-        title: 'Master Operations',
+        title: 'Operations',
         icon: Icons.checklist_outlined,
         route: '/operations',
         roles: ['PLATFORM_ADMIN'],
@@ -130,14 +130,14 @@ const List<AppNavSection> kAdminNavSections = [
       ),
       AppNavItem(
         id: 'work_schedules',
-        title: 'Work Schedules',
+        title: 'Schedules',
         icon: Icons.calendar_month_outlined,
         route: '/schedules',
         permissions: ['WORK_SCHEDULE_READ'],
       ),
       AppNavItem(
         id: 'delegations',
-        title: 'Delegation Settings',
+        title: 'Permissions',
         icon: Icons.admin_panel_settings_outlined,
         route: '/delegations',
         permissions: ['ORG_COMPANY_UPDATE'],
@@ -145,7 +145,7 @@ const List<AppNavSection> kAdminNavSections = [
     ],
   ),
   AppNavSection(
-    sectionTitle: 'ATTENDANCE & REPORTING',
+    sectionTitle: 'ATTENDANCE',
     items: [
       AppNavItem(
         id: 'attendance',
@@ -153,8 +153,13 @@ const List<AppNavSection> kAdminNavSections = [
         icon: Icons.fact_check_outlined,
         route: '/attendance',
         bottomPriority: 2,
-        permissions: ['ATTENDANCE_READ'],
-        operations: ['LABOUR_ATTENDANCE_MARK'],
+        permissions: ['ATTENDANCE_READ', 'ATTENDANCE_RECORD'],
+        operations: [
+          'SELF_ATTENDANCE_PUNCH',
+          'SELF_ATTENDANCE_VIEW',
+          'SITE_ATTENDANCE_VIEW',
+          'LABOUR_ATTENDANCE_MARK',
+        ],
       ),
       AppNavItem(
         id: 'daily_reports',
@@ -175,7 +180,7 @@ const List<AppNavSection> kAdminNavSections = [
       ),
       AppNavItem(
         id: 'attendance_policies',
-        title: 'Attendance Policies',
+        title: 'Policies',
         icon: Icons.verified_user_outlined,
         route: '/attendance-policies',
         permissions: ['ATTENDANCE_MANAGE'],
@@ -183,7 +188,42 @@ const List<AppNavSection> kAdminNavSections = [
     ],
   ),
   AppNavSection(
-    sectionTitle: 'FINANCE & WALLET',
+    sectionTitle: 'FIELD WORK',
+    items: [
+      AppNavItem(
+        id: 'safety',
+        title: 'Safety',
+        icon: Icons.health_and_safety_outlined,
+        route: '/safety',
+      ),
+      AppNavItem(
+        id: 'machinery',
+        title: 'Machinery',
+        icon: Icons.precision_manufacturing_outlined,
+        route: '/machinery',
+      ),
+      AppNavItem(
+        id: 'workforce',
+        title: 'Workforce',
+        icon: Icons.groups_outlined,
+        route: '/workforce',
+      ),
+      AppNavItem(
+        id: 'housekeeping',
+        title: 'Housekeeping',
+        icon: Icons.cleaning_services_outlined,
+        route: '/housekeeping',
+      ),
+      AppNavItem(
+        id: 'labour_transfer',
+        title: 'Labour Transfer',
+        icon: Icons.swap_horiz_rounded,
+        route: '/labour-transfer',
+      ),
+    ],
+  ),
+  AppNavSection(
+    sectionTitle: 'FINANCE',
     items: [
       AppNavItem(
         id: 'site_wallet',
@@ -195,7 +235,7 @@ const List<AppNavSection> kAdminNavSections = [
       ),
       AppNavItem(
         id: 'finance_wallets',
-        title: 'Finance Wallets',
+        title: 'Wallets',
         icon: Icons.account_balance_outlined,
         route: '/wallet/finance',
         permissions: ['FINANCE_WALLET_READ'],

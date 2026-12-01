@@ -1,5 +1,32 @@
 import 'package:equatable/equatable.dart';
 
+class SiteOption extends Equatable {
+  final String id;
+  final String name;
+  final String? code;
+  final String? projectId;
+
+  const SiteOption({
+    required this.id,
+    required this.name,
+    this.code,
+    this.projectId,
+  });
+
+  factory SiteOption.fromJson(Map<String, dynamic> json) {
+    return SiteOption(
+      id: (json['id'] ?? json['siteId'])?.toString() ?? '',
+      name: (json['name'] ?? json['siteName'] ?? json['code'] ?? 'Site')
+          .toString(),
+      code: (json['code'] ?? json['siteCode'])?.toString(),
+      projectId: json['projectId']?.toString(),
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, name, code, projectId];
+}
+
 class AttendancePolicy extends Equatable {
   final String id;
   final String name;
@@ -118,6 +145,8 @@ class AttendanceSession extends Equatable {
   final String id;
   final String employeeId;
   final String? siteId;
+  final String? siteName;
+  final String? siteCode;
   final String? headOfficeId;
   final String policyId;
   final String businessDate;
@@ -146,6 +175,8 @@ class AttendanceSession extends Equatable {
     required this.id,
     required this.employeeId,
     this.siteId,
+    this.siteName,
+    this.siteCode,
     this.headOfficeId,
     required this.policyId,
     required this.businessDate,
@@ -180,6 +211,41 @@ class AttendanceSession extends Equatable {
     return null;
   }
 
+  Duration _closedBreaksDuration() {
+    var total = Duration.zero;
+    for (final b in breaks) {
+      if (!b.isOpen && b.startedAt != null && b.endedAt != null) {
+        final d = b.endedAt!.toUtc().difference(b.startedAt!.toUtc());
+        if (!d.isNegative) total += d;
+      } else if (!b.isOpen && b.durationMins != null && b.durationMins! > 0) {
+        total += Duration(minutes: b.durationMins!);
+      }
+    }
+    return total;
+  }
+
+  /// Elapsed net working time: pauses at [activeBreak.startedAt] while on break
+  /// and resumes from that point once the break ends.
+  Duration netWorkedDuration([DateTime? now]) {
+    if (punchInAt == null) return Duration.zero;
+    final currentBreak = activeBreak;
+    final effectiveEnd =
+        (currentBreak?.startedAt ?? now ?? DateTime.now()).toUtc();
+    final gross = effectiveEnd.difference(punchInAt!.toUtc());
+    final net = gross - _closedBreaksDuration();
+    return net.isNegative ? Duration.zero : net;
+  }
+
+  /// Elapsed duration of the currently active break, or [Duration.zero].
+  Duration activeBreakDuration([DateTime? now]) {
+    final currentBreak = activeBreak;
+    if (currentBreak?.startedAt == null) return Duration.zero;
+    final d = (now ?? DateTime.now())
+        .toUtc()
+        .difference(currentBreak!.startedAt!.toUtc());
+    return d.isNegative ? Duration.zero : d;
+  }
+
   static double? _toDouble(dynamic value) {
     if (value == null) return null;
     if (value is num) return value.toDouble();
@@ -187,10 +253,13 @@ class AttendanceSession extends Equatable {
   }
 
   factory AttendanceSession.fromJson(Map<String, dynamic> json) {
+    final siteMap = json['site'] as Map<String, dynamic>?;
     return AttendanceSession(
       id: json['id']?.toString() ?? '',
       employeeId: json['employeeId']?.toString() ?? '',
-      siteId: json['siteId']?.toString(),
+      siteId: json['siteId']?.toString() ?? siteMap?['id']?.toString(),
+      siteName: siteMap?['name']?.toString(),
+      siteCode: siteMap?['code']?.toString(),
       headOfficeId: json['headOfficeId']?.toString(),
       policyId: json['policyId']?.toString() ?? '',
       businessDate: json['businessDate']?.toString() ?? '',
@@ -230,6 +299,8 @@ class AttendanceSession extends Equatable {
         id,
         employeeId,
         siteId,
+        siteName,
+        siteCode,
         businessDate,
         status,
         punchInAt,

@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/errors/exceptions.dart';
 import 'package:sarjan_construction/core/services/location_service.dart';
+import 'package:sarjan_construction/features/attendance/domain/models/attendance_models.dart';
 import 'package:sarjan_construction/features/attendance/domain/repositories/attendance_repository.dart';
 import 'package:sarjan_construction/features/attendance/presentation/bloc/attendance_event.dart';
 import 'package:sarjan_construction/features/attendance/presentation/bloc/attendance_state.dart';
@@ -36,16 +37,17 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
     if (e is NetworkException) return e.message;
     if (e is ServerException) {
       return switch (e.errorCode) {
-        'GEOFENCE_BREACH' =>
-          'You are outside the site geofence radius. Move closer to punch in.',
-        'TVT_SAFETY_BRIEFING_REQUIRED' =>
-          'Morning TVT safety briefing is required before punching in.',
-        'BREAK_MODE_CONFLICT' =>
-          'Policy and schedule break modes conflict. Contact your admin.',
+        'GEOFENCE_BREACH' => 'Too far from site geofence. Move closer.',
+        'TVT_SAFETY_BRIEFING_REQUIRED' || 'TVT_NOT_ATTENDED' =>
+          'Complete morning safety talk first.',
+        'BREAK_MODE_CONFLICT' => 'Break settings conflict. Contact admin.',
+        'ACTIVE_BREAK_EXISTS' => 'End current break first.',
+        'NO_ACTIVE_BREAK' => 'No active break.',
+        'ACTIVE_SESSION_EXISTS' => 'Already punched in. Synced.',
         _ => e.message,
       };
     }
-    return 'Something went wrong. Please try again.';
+    return 'Something went wrong. Try again.';
   }
 
   Future<void> _loadCoreData(
@@ -74,6 +76,7 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
 
       emit(state.copyWith(
         isLoading: false,
+        hasLoaded: true,
         activeSession: active,
         clearActiveSession: active == null,
         sessions: sessions,
@@ -91,12 +94,44 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
   Future<void> _onInitialized(
     AttendanceInitialized event,
     Emitter<AttendanceState> emit,
-  ) =>
-      _loadCoreData(
-        emit,
-        siteId: event.siteId,
-        headOfficeId: event.headOfficeId,
-      );
+  ) async {
+    if (state.hasLoaded && !event.force) return;
+
+    var effectiveSiteId = event.siteId ?? state.selectedSiteId;
+    var effectiveHoId = event.headOfficeId ?? state.selectedHeadOfficeId;
+
+    if ((effectiveSiteId == null || effectiveSiteId.isEmpty) &&
+        event.requiresSite &&
+        event.projectIds.isNotEmpty) {
+      emit(state.copyWith(isLoadingSites: true));
+      final fetched = <String, SiteOption>{};
+      for (final projectId in event.projectIds) {
+        try {
+          final sites = await _repository.getSites(projectId: projectId);
+          for (final s in sites) {
+            fetched[s.id] = s;
+          }
+        } catch (_) {
+          // Continue checking remaining projects.
+        }
+      }
+      final siteList = fetched.values.toList();
+      if (siteList.isNotEmpty) {
+        effectiveSiteId = siteList.first.id;
+        effectiveHoId = null;
+      }
+      emit(state.copyWith(
+        isLoadingSites: false,
+        availableSites: siteList,
+      ));
+    }
+
+    await _loadCoreData(
+      emit,
+      siteId: effectiveSiteId,
+      headOfficeId: effectiveHoId,
+    );
+  }
 
   Future<void> _onAnchorChanged(
     AttendanceAnchorChanged event,
@@ -115,9 +150,12 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
     if (state.isSubmitting) return;
     final siteId = state.selectedSiteId;
     final hoId = state.selectedHeadOfficeId;
-    if ((siteId == null || siteId.isEmpty) && (hoId == null || hoId.isEmpty)) {
+    final hasSite = siteId != null && siteId.isNotEmpty;
+    final hasHo = hoId != null && hoId.isNotEmpty;
+
+    if (!hasSite && !hasHo) {
       emit(state.copyWith(
-        errorMessage: 'Please select a site or head office first.',
+        errorMessage: 'No site or office anchor assigned. Contact admin.',
       ));
       return;
     }
@@ -126,8 +164,8 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
     try {
       final coords = await _locationService.getCurrentLocation();
       final session = await _repository.punchIn(
-        siteId: siteId,
-        headOfficeId: hoId,
+        siteId: hasSite ? siteId : null,
+        headOfficeId: hasSite ? null : hoId,
         latitude: coords.latitude,
         longitude: coords.longitude,
         remarks: event.remarks,
@@ -138,10 +176,26 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
         activeSession: session,
         sessions: sessions,
         successMessage: session.isFlagged
-            ? 'Punched in (Flagged: ${session.flagReason ?? "Check details"})'
-            : 'Punched in successfully.',
+            ? 'Punched in (${session.flagReason ?? "Flagged"})'
+            : 'Punched in',
       ));
     } catch (e) {
+      if (e is ServerException &&
+          (e.statusCode == 409 || e.errorCode == 'ACTIVE_SESSION_EXISTS')) {
+        try {
+          final existing = await _repository.getActiveSession();
+          if (existing != null) {
+            emit(state.copyWith(
+              isSubmitting: false,
+              activeSession: existing,
+              errorMessage: _formatError(e),
+            ));
+            return;
+          }
+        } catch (_) {
+          // Fall through to standard error emission below.
+        }
+      }
       emit(state.copyWith(
         isSubmitting: false,
         errorMessage: _formatError(e),

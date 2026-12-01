@@ -26,12 +26,18 @@ class AuthUser extends Equatable {
   final String? companyId;
   final String? companyCode;
   final String? companyName;
+  final String? headOfficeId;
+  final String? headOfficeName;
+  final String? siteId;
+  final String? siteName;
+  final Map<String, String> sites;
   final bool isPlatform;
   final bool isCompanyScoped;
   final bool mfaEnabled;
   final String? mfaType;
   final DelegationFlags? delegations;
   final List<RoleAssignment> assignments;
+  final List<DepartmentMembership> departments;
 
   const AuthUser({
     required this.id,
@@ -48,12 +54,18 @@ class AuthUser extends Equatable {
     this.companyId,
     this.companyCode,
     this.companyName,
+    this.headOfficeId,
+    this.headOfficeName,
+    this.siteId,
+    this.siteName,
+    this.sites = const {},
     this.isPlatform = false,
     this.isCompanyScoped = false,
     this.mfaEnabled = false,
     this.mfaType,
     this.delegations,
     this.assignments = const [],
+    this.departments = const [],
   });
 
   const AuthUser.empty()
@@ -71,12 +83,18 @@ class AuthUser extends Equatable {
         companyId = null,
         companyCode = null,
         companyName = null,
+        headOfficeId = null,
+        headOfficeName = null,
+        siteId = null,
+        siteName = null,
+        sites = const {},
         isPlatform = false,
         isCompanyScoped = false,
         mfaEnabled = false,
         mfaType = null,
         delegations = null,
-        assignments = const [];
+        assignments = const [],
+        departments = const [];
 
   UserRole get roleType {
     final normalized = role.toUpperCase();
@@ -125,15 +143,24 @@ class AuthUser extends Equatable {
     return map;
   }
 
+  AttendanceAnchorResolution resolveAttendanceAnchor() =>
+      toAccessContext().resolveAnchor();
+
   UserAccessContext toAccessContext() => UserAccessContext(
         employeeId: employeeId,
         companyId: companyId,
+        headOfficeId: headOfficeId,
+        headOfficeName: headOfficeName,
+        siteId: siteId,
+        siteName: siteName,
+        sites: sites,
         isCompanyScoped: isCompanyScoped,
         roles: Set<String>.from(roles.isNotEmpty ? roles : [role]),
         permissions: Set<String>.from(permissions),
         operations: Set<String>.from(operations),
         delegations: delegations,
         assignments: assignments,
+        departments: departments,
       );
 
   AuthUser copyWith({
@@ -155,12 +182,18 @@ class AuthUser extends Equatable {
       companyId: companyId,
       companyCode: companyCode,
       companyName: companyName,
+      headOfficeId: headOfficeId,
+      headOfficeName: headOfficeName,
+      siteId: siteId,
+      siteName: siteName,
+      sites: sites,
       isPlatform: isPlatform,
       isCompanyScoped: isCompanyScoped,
       mfaEnabled: mfaEnabled ?? this.mfaEnabled,
       mfaType: clearMfaType ? null : (mfaType ?? this.mfaType),
       delegations: delegations,
       assignments: assignments,
+      departments: departments,
     );
   }
 
@@ -178,12 +211,20 @@ class AuthUser extends Equatable {
         'companyId': companyId,
         'companyCode': companyCode,
         'companyName': companyName,
+        'headOfficeId': headOfficeId,
+        'headOfficeName': headOfficeName,
+        'siteId': siteId,
+        'siteName': siteName,
+        'sites': sites.entries
+            .map((e) => {'id': e.key, 'name': e.value})
+            .toList(),
         'isPlatform': isPlatform,
         'isCompanyScoped': isCompanyScoped,
         'mfaEnabled': mfaEnabled,
         'mfaType': mfaType,
         'delegations': delegations?.toJson(),
         'assignments': assignments.map((a) => a.toJson()).toList(),
+        'departments': departments.map((d) => d.toJson()).toList(),
       };
 
   /// Parses both `/auth/login` `user` payload and `/auth/me` payload.
@@ -191,6 +232,30 @@ class AuthUser extends Equatable {
     final companyMap = json['company'] is Map<String, dynamic>
         ? json['company'] as Map<String, dynamic>
         : null;
+    final employeeMap = json['employee'] is Map<String, dynamic>
+        ? json['employee'] as Map<String, dynamic>
+        : null;
+    final headOfficeMap = (json['headOffice'] ??
+            employeeMap?['headOffice'] ??
+            companyMap?['headOffice']) as Map<String, dynamic>?;
+    final siteMap = (json['site'] ??
+            employeeMap?['site'] ??
+            companyMap?['site']) as Map<String, dynamic>?;
+    final parsedSites = <String, String>{};
+    for (final rawList in [
+      json['sites'],
+      employeeMap?['sites'],
+      companyMap?['sites'],
+    ]) {
+      if (rawList is List) {
+        for (final item in rawList.whereType<Map<String, dynamic>>()) {
+          final sid = (item['siteId'] ?? item['id'])?.toString();
+          if (sid != null && sid.isNotEmpty) {
+            parsedSites[sid] = (item['siteName'] ?? item['name'] ?? sid).toString();
+          }
+        }
+      }
+    }
 
     final parsedRoles = (json['roles'] as List<dynamic>?)
             ?.map((e) => e.toString())
@@ -209,6 +274,12 @@ class AuthUser extends Equatable {
             .toList() ??
         const <RoleAssignment>[];
 
+    final departmentsList = (json['departments'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(DepartmentMembership.fromJson)
+            .toList() ??
+        const <DepartmentMembership>[];
+
     return AuthUser(
       id: json['id']?.toString() ?? '',
       name: (json['displayName'] ?? json['name'] ?? '').toString(),
@@ -224,12 +295,34 @@ class AuthUser extends Equatable {
               ?.map((e) => e.toString())
               .toList() ??
           const [],
-      employeeId: json['employeeId']?.toString(),
-      employeeCode: json['employeeCode']?.toString(),
+      employeeId: (json['employeeId'] ?? employeeMap?['id'])?.toString(),
+      employeeCode:
+          (json['employeeCode'] ?? employeeMap?['code'])?.toString(),
       designation: json['designation']?.toString(),
       companyId: (companyMap?['id'] ?? json['companyId'])?.toString(),
       companyCode: (companyMap?['code'] ?? json['companyCode'])?.toString(),
       companyName: (companyMap?['name'] ?? json['companyName'])?.toString(),
+      headOfficeId: (json['headOfficeId'] ??
+              employeeMap?['headOfficeId'] ??
+              companyMap?['headOfficeId'] ??
+              headOfficeMap?['id'])
+          ?.toString(),
+      headOfficeName: (json['headOfficeName'] ??
+              employeeMap?['headOfficeName'] ??
+              companyMap?['headOfficeName'] ??
+              headOfficeMap?['name'])
+          ?.toString(),
+      siteId: (json['siteId'] ??
+              json['primarySiteId'] ??
+              employeeMap?['siteId'] ??
+              employeeMap?['primarySiteId'] ??
+              siteMap?['id'])
+          ?.toString(),
+      siteName: (json['siteName'] ??
+              employeeMap?['siteName'] ??
+              siteMap?['name'])
+          ?.toString(),
+      sites: parsedSites,
       isPlatform:
           (companyMap?['isPlatform'] ?? json['isPlatform']) as bool? ?? false,
       isCompanyScoped: json['isCompanyScoped'] as bool? ?? false,
@@ -239,6 +332,7 @@ class AuthUser extends Equatable {
           ? DelegationFlags.fromJson(delegationsMap)
           : null,
       assignments: assignmentsList,
+      departments: departmentsList,
     );
   }
 

@@ -10,11 +10,21 @@ abstract class AttendanceEvent extends Equatable {
 class AttendanceInitialized extends AttendanceEvent {
   final String? siteId;
   final String? headOfficeId;
+  final List<String> projectIds;
+  final bool requiresSite;
+  final bool force;
 
-  const AttendanceInitialized({this.siteId, this.headOfficeId});
+  const AttendanceInitialized({
+    this.siteId,
+    this.headOfficeId,
+    this.projectIds = const [],
+    this.requiresSite = false,
+    this.force = false,
+  });
 
   @override
-  List<Object?> get props => [siteId, headOfficeId];
+  List<Object?> get props =>
+      [siteId, headOfficeId, projectIds, requiresSite, force];
 }
 
 class AttendanceAnchorChanged extends AttendanceEvent {

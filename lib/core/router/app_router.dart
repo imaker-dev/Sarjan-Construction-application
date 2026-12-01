@@ -4,8 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sarjan_construction/core/auth/access_controller.dart';
 import 'package:sarjan_construction/core/router/app_navigation.dart';
+import 'package:sarjan_construction/core/services/location_service.dart';
 import 'package:sarjan_construction/core/widgets/adaptive_nav_shell.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
+import 'package:sarjan_construction/features/attendance/domain/repositories/attendance_repository.dart';
+import 'package:sarjan_construction/features/attendance/presentation/bloc/attendance_bloc.dart';
 import 'package:sarjan_construction/features/attendance/presentation/screens/attendance_screen.dart';
 import 'package:sarjan_construction/features/attendance/presentation/screens/daily_reports_screen.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
@@ -18,6 +21,15 @@ import 'package:sarjan_construction/features/home/presentation/screens/home_scre
 import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/module_landing_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/theme_selection_screen.dart';
+import 'package:sarjan_construction/features/labour_transfer/presentation/screens/labour_transfer_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_dashboard_screen.dart';
+import 'package:sarjan_construction/features/safety/submodules/housekeeping/presentation/screens/housekeeping_screen.dart';
+import 'package:sarjan_construction/features/safety/submodules/safety_dashboard/data/repositories/safety_dashboard_repository_impl.dart';
+import 'package:sarjan_construction/features/safety/submodules/safety_dashboard/presentation/bloc/safety_dashboard_bloc.dart';
+import 'package:sarjan_construction/features/safety/submodules/safety_dashboard/presentation/screens/safety_dashboard_screen.dart';
+import 'package:sarjan_construction/features/workforce/data/repositories/workforce_repository_impl.dart';
+import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_bloc.dart';
+import 'package:sarjan_construction/features/workforce/presentation/screens/workforce_screen.dart';
 
 class AppRouter {
   AppRouter._();
@@ -94,12 +106,22 @@ class AppRouter {
         ),
         ShellRoute(
           builder: (context, state, child) {
-            return BlocBuilder<AuthBloc, AuthState>(
+            AttendanceRepository? attendanceRepo;
+            LocationService? locationService;
+            try {
+              attendanceRepo = context.read<AttendanceRepository>();
+              locationService = context.read<LocationService>();
+            } catch (_) {
+              // Optional in isolated router tests without AttendanceRepository.
+            }
+
+            final shell = BlocBuilder<AuthBloc, AuthState>(
               builder: (context, authState) {
                 return AdminStyleMobileShell(
                   access: authState.access,
                   currentRoute: state.uri.path,
                   userName: authState.user?.name,
+                  userRole: authState.user?.role,
                   companyName: authState.user?.companyName,
                   onNavigate: (route) => context.go(route),
                   onSignOut: () =>
@@ -108,6 +130,17 @@ class AppRouter {
                 );
               },
             );
+
+            if (attendanceRepo != null && locationService != null) {
+              return BlocProvider<AttendanceBloc>(
+                create: (_) => AttendanceBloc(
+                  repository: attendanceRepo!,
+                  locationService: locationService!,
+                ),
+                child: shell,
+              );
+            }
+            return shell;
           },
           routes: [
             GoRoute(
@@ -126,11 +159,46 @@ class AppRouter {
               path: '/settings',
               builder: (context, state) => const SettingsTab(showAppBar: false),
             ),
+            GoRoute(
+              path: '/safety',
+              builder: (context, state) => BlocProvider(
+                create: (_) => SafetyDashboardBloc(
+                  repository: SafetyDashboardRepositoryImpl(),
+                ),
+                child: const SafetyDashboardScreen(),
+              ),
+            ),
+            GoRoute(
+              path: '/machinery',
+              builder: (context, state) => const MachineryDashboardScreen(),
+            ),
+            GoRoute(
+              path: '/workforce',
+              builder: (context, state) => BlocProvider(
+                create: (_) => WorkforceBloc(
+                  repository: WorkforceRepositoryImpl(),
+                ),
+                child: const WorkforceScreen(),
+              ),
+            ),
+            GoRoute(
+              path: '/housekeeping',
+              builder: (context, state) => const HousekeepingScreen(),
+            ),
+            GoRoute(
+              path: '/labour-transfer',
+              builder: (context, state) => const LabourTransferScreen(),
+            ),
             for (final section in kAdminNavSections)
               for (final item in section.items)
                 if (item.route != '/home' &&
                     item.route != '/attendance' &&
-                    item.route != '/daily-reports')
+                    item.route != '/daily-reports' &&
+                    item.route != '/safety' &&
+                    item.route != '/machinery' &&
+                    item.route != '/workforce' &&
+                    item.route != '/housekeeping' &&
+                    item.route != '/labour-transfer')
                   GoRoute(
                     path: item.route,
                     builder: (context, state) => ModuleLandingScreen(

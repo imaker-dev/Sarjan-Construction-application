@@ -4,6 +4,8 @@ import 'package:sarjan_construction/core/network/api_client.dart';
 import 'package:sarjan_construction/features/attendance/domain/models/attendance_models.dart';
 
 abstract class AttendanceRemoteDataSource {
+  Future<List<SiteOption>> getSites({String? projectId});
+
   Future<AttendancePolicy> getEffectivePolicy({
     String? siteId,
     String? employeeId,
@@ -102,6 +104,35 @@ class AttendanceRemoteDataSourceImpl implements AttendanceRemoteDataSource {
 
   AttendanceRemoteDataSourceImpl({required ApiClient apiClient})
       : _apiClient = apiClient;
+
+  @override
+  Future<List<SiteOption>> getSites({String? projectId}) async {
+    final res = await _apiClient.get(
+      AppUrls.sites,
+      queryParameters: {
+        if (projectId != null && projectId.isNotEmpty) 'projectId': projectId,
+      },
+    );
+    final decoded = jsonDecode(res.body);
+    final rawList = decoded is List
+        ? decoded
+        : (decoded is Map<String, dynamic>
+            ? (decoded['sites'] ?? decoded['items'] ?? decoded['data'])
+            : null);
+    if (rawList is! List) return const [];
+    final allSites = rawList
+        .whereType<Map<String, dynamic>>()
+        .where((m) => (m['status']?.toString().toUpperCase() ?? 'ACTIVE') == 'ACTIVE')
+        .map(SiteOption.fromJson)
+        .where((s) => s.id.isNotEmpty)
+        .toList();
+    if (projectId != null && projectId.isNotEmpty) {
+      return allSites
+          .where((s) => s.projectId == null || s.projectId == projectId)
+          .toList();
+    }
+    return allSites;
+  }
 
   @override
   Future<AttendancePolicy> getEffectivePolicy({

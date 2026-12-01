@@ -1,6 +1,8 @@
 import 'package:sarjan_construction/features/attendance/domain/models/attendance_models.dart';
 
 abstract class AttendanceRepository {
+  Future<List<SiteOption>> getSites({String? projectId});
+
   Future<AttendancePolicy> getEffectivePolicy({
     String? siteId,
     String? employeeId,

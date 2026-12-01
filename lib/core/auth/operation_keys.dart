@@ -2,6 +2,7 @@
 abstract final class OperationKeys {
   // Project Reports & Dashboard
   static const String projectDashboardView = 'PROJECT_DASHBOARD_VIEW';
+  static const String dailySiteReportView = 'DAILY_SITE_REPORT_VIEW';
   static const String dailySiteReportSubmit = 'DAILY_SITE_REPORT_SUBMIT';
   static const String projectProgressView = 'PROJECT_PROGRESS_VIEW';
   static const String projectProgressUpdate = 'PROJECT_PROGRESS_UPDATE';

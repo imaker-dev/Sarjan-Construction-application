@@ -6,7 +6,7 @@ import 'package:sarjan_construction/features/auth/domain/models/access_context.d
 
 void main() {
   group('AppNavItem & Dynamic Priority Bottom Navigation', () {
-    test('promotes Leave into slot 4 when SITE_WALLET_VIEW is absent', () {
+    test('promotes top 3 visible priority items into bottom bar alongside + and More', () {
       const access = AccessController(
         UserAccessContext(
           isCompanyScoped: false,
@@ -22,17 +22,17 @@ void main() {
 
       expect(
         bottom.map((e) => e.id).toList(),
-        equals(['dashboard', 'attendance', 'daily_reports', 'leave']),
+        equals(['dashboard', 'attendance', 'daily_reports']),
       );
     });
 
-    test('includes Site Wallet in slot 4 when SITE_WALLET_VIEW is present', () {
+    test('promotes Leave into slot 3 when Daily Reports is absent', () {
       const access = AccessController(
         UserAccessContext(
           isCompanyScoped: false,
-          roles: {'PROJECT_INCHARGE'},
-          permissions: {'ATTENDANCE_READ', 'SITE_WALLET_VIEW', 'LEAVE_READ'},
-          operations: {'DAILY_SITE_REPORT_VIEW'},
+          roles: {'EMPLOYEE'},
+          permissions: {'ATTENDANCE_RECORD', 'LEAVE_APPLY'},
+          operations: {},
           assignments: [],
         ),
       );
@@ -42,7 +42,7 @@ void main() {
 
       expect(
         bottom.map((e) => e.id).toList(),
-        equals(['dashboard', 'attendance', 'daily_reports', 'site_wallet']),
+        equals(['dashboard', 'attendance', 'leave']),
       );
     });
 
@@ -79,7 +79,7 @@ void main() {
   });
 
   group('AdminStyleMobileShell Widget Tests', () {
-    testWidgets('renders top 4 priority tabs + More and opens sectioned Drawer',
+    testWidgets('renders top 3 priority tabs, center + quick-action, and More drawer',
         (tester) async {
       String? navigatedTo;
       const access = AccessController(
@@ -105,10 +105,18 @@ void main() {
         ),
       );
 
-      // 4 priority items + More = 5 NavigationDestinations
-      expect(find.byType(NavigationDestination), findsNWidgets(5));
-      expect(find.text('More'), findsOneWidget);
+      expect(find.text('Dashboard'), findsWidgets);
       expect(find.text('Attendance'), findsOneWidget);
+      expect(find.text('Daily Reports'), findsOneWidget);
+      expect(find.text('More'), findsOneWidget);
+      expect(find.byKey(const Key('bottom_nav_quick_action')), findsOneWidget);
+
+      // Tap center + button to open Quick Actions sheet
+      await tester.tap(find.byKey(const Key('bottom_nav_quick_action')));
+      await tester.pumpAndSettle();
+      expect(find.text('Quick Actions'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Quick Actions'))).pop();
+      await tester.pumpAndSettle();
 
       // Tap More to open the sectioned Drawer
       await tester.tap(find.text('More'));
@@ -120,11 +128,38 @@ void main() {
       );
       expect(find.text('ORGANIZATION'), findsOneWidget);
       expect(drawerSites, findsOneWidget);
-      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('Ramesh Patel'), findsOneWidget);
 
       await tester.tap(drawerSites);
       await tester.pumpAndSettle();
       expect(navigatedTo, equals('/sites'));
+    });
+
+    test('exposes Safety, Machinery, Workforce, Housekeeping, and Labour Transfer in menu', () {
+      const access = AccessController(
+        UserAccessContext(
+          isCompanyScoped: false,
+          roles: {'EMPLOYEE'},
+          permissions: {},
+          operations: {},
+          assignments: [],
+        ),
+      );
+
+      final sections = visibleNavSections(access);
+      final opsSection = sections.firstWhere(
+        (s) => s.sectionTitle == 'FIELD WORK',
+      );
+      expect(
+        opsSection.items.map((e) => e.id).toList(),
+        equals([
+          'safety',
+          'machinery',
+          'workforce',
+          'housekeeping',
+          'labour_transfer',
+        ]),
+      );
     });
   });
 }
