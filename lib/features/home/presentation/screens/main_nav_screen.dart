@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
@@ -7,8 +8,11 @@ import 'package:sarjan_construction/core/theme/bloc/theme_event.dart';
 import 'package:sarjan_construction/core/theme/bloc/theme_state.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
+import 'package:sarjan_construction/core/widgets/app_text_field.dart';
+import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
+import 'package:sarjan_construction/features/auth/presentation/bloc/mfa_settings_cubit.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/home_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/theme_selection_screen.dart';
 
@@ -57,17 +61,49 @@ class _MainNavScreenState extends State<MainNavScreen> {
 }
 
 class SettingsTab extends StatelessWidget {
-  const SettingsTab({super.key});
+  final bool showAppBar;
+
+  const SettingsTab({super.key, this.showAppBar = true});
+
+  @override
+  Widget build(BuildContext context) {
+    final authRepository = RepositoryProvider.of<AuthRepository?>(
+      context,
+      listen: false,
+    );
+
+    if (authRepository == null) {
+      return _SettingsTabContent(hasMfaCubit: false, showAppBar: showAppBar);
+    }
+
+    return BlocProvider(
+      create: (_) =>
+          MfaSettingsCubit(authRepository: authRepository)..loadStatus(),
+      child: _SettingsTabContent(hasMfaCubit: true, showAppBar: showAppBar),
+    );
+  }
+}
+
+class _SettingsTabContent extends StatelessWidget {
+  final bool hasMfaCubit;
+  final bool showAppBar;
+
+  const _SettingsTabContent({
+    required this.hasMfaCubit,
+    required this.showAppBar,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings'),
-        centerTitle: true,
-      ),
+      appBar: showAppBar
+          ? AppBar(
+              title: const Text('Settings'),
+              centerTitle: true,
+            )
+          : null,
       body: BlocBuilder<ThemeBloc, ThemeState>(
         builder: (context, themeState) {
           final currentTheme = themeState.colorTheme;
@@ -75,7 +111,6 @@ class SettingsTab extends StatelessWidget {
           return ListView(
             padding: context.pAll(4),
             children: [
-              // Theme Selection Container (On tap opens ThemeSelectionScreen)
               Text(
                 'Appearance & Theme',
                 style: TextStyle(
@@ -85,7 +120,6 @@ class SettingsTab extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-
               InkWell(
                 borderRadius: BorderRadius.circular(16),
                 onTap: () {
@@ -114,7 +148,6 @@ class SettingsTab extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      // Gradient Avatar Icon
                       Container(
                         width: 46,
                         height: 46,
@@ -136,8 +169,6 @@ class SettingsTab extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 14),
-
-                      // Theme Name & Details
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,14 +186,13 @@ class SettingsTab extends StatelessWidget {
                               'Active: ${currentTheme.label}',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                                color: theme.colorScheme.onSurface
+                                    .withValues(alpha: 0.65),
                               ),
                             ),
                           ],
                         ),
                       ),
-
-                      // Swatches Preview + Arrow
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -186,7 +216,8 @@ class SettingsTab extends StatelessWidget {
                           const SizedBox(width: 8),
                           Icon(
                             Icons.chevron_right_rounded,
-                            color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                            color: theme.colorScheme.onSurface
+                                .withValues(alpha: 0.5),
                           ),
                         ],
                       ),
@@ -194,10 +225,7 @@ class SettingsTab extends StatelessWidget {
                   ),
                 ),
               ),
-
               const SizedBox(height: 20),
-
-              // Dark Mode Card
               Card(
                 elevation: 0,
                 color: theme.colorScheme.surface,
@@ -213,7 +241,9 @@ class SettingsTab extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    themeState.isDarkMode ? 'Dark mode enabled' : 'Light mode enabled',
+                    themeState.isDarkMode
+                        ? 'Dark mode enabled'
+                        : 'Light mode enabled',
                     style: TextStyle(
                       fontSize: 12,
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
@@ -229,10 +259,20 @@ class SettingsTab extends StatelessWidget {
                   },
                 ),
               ),
-
+              if (hasMfaCubit) ...[
+                const SizedBox(height: 24),
+                Text(
+                  'Security',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const _SecuritySection(),
+              ],
               const SizedBox(height: 24),
-
-              // Status Tokens Section
               Text(
                 'System Color Tokens',
                 style: TextStyle(
@@ -243,7 +283,8 @@ class SettingsTab extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
@@ -261,10 +302,7 @@ class SettingsTab extends StatelessWidget {
                   ],
                 ),
               ),
-
               const SizedBox(height: 32),
-
-              // Logout Button
               AppButton(
                 text: 'Sign Out',
                 isOutlined: true,
@@ -278,6 +316,340 @@ class SettingsTab extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _SecuritySection extends StatelessWidget {
+  const _SecuritySection();
+
+  Future<void> _handleMfaToggle(
+    BuildContext context,
+    MfaSettingsState state,
+  ) async {
+    final cubit = context.read<MfaSettingsCubit>();
+    if (state.mfaEnabled) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Disable Two-Factor Auth?'),
+          content: const Text(
+            'Your account will no longer require an email OTP code when signing in.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Disable'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed == true) {
+        await cubit.disableMfa();
+      }
+      return;
+    }
+
+    final challenge = await cubit.initiateSetup();
+    if (challenge == null || !context.mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: _VerifyMfaSetupDialog(maskedEmail: challenge.maskedEmail),
+      ),
+    );
+  }
+
+  Future<void> _openChangePasswordDialog(BuildContext context) async {
+    final cubit = context.read<MfaSettingsCubit>();
+    await showDialog<void>(
+      context: context,
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: const _ChangePasswordDialog(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return BlocConsumer<MfaSettingsCubit, MfaSettingsState>(
+      listener: (context, state) {
+        if (state.errorMessage != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.errorMessage!),
+              backgroundColor: theme.colorScheme.error,
+            ),
+          );
+        } else if (state.successMessage != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.successMessage!),
+              backgroundColor: theme.colorScheme.primary,
+            ),
+          );
+        }
+      },
+      builder: (context, state) {
+        return Card(
+          elevation: 0,
+          color: theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+              color: theme.colorScheme.outline.withValues(alpha: 0.2),
+            ),
+          ),
+          child: Column(
+            children: [
+              SwitchListTile(
+                title: const Text(
+                  'Two-Factor Authentication',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  state.isLoading
+                      ? 'Checking MFA status...'
+                      : state.mfaEnabled
+                          ? 'Enabled (${state.mfaType ?? "EMAIL_OTP"})'
+                          : 'Protect your account with email OTP',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+                secondary: Icon(
+                  Icons.verified_user_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                value: state.mfaEnabled,
+                onChanged: (state.isLoading || state.isSubmitting)
+                    ? null
+                    : (_) => _handleMfaToggle(context, state),
+              ),
+              Divider(
+                height: 1,
+                color: theme.colorScheme.outline.withValues(alpha: 0.15),
+              ),
+              ListTile(
+                leading: Icon(
+                  Icons.lock_reset_rounded,
+                  color: theme.colorScheme.primary,
+                ),
+                title: const Text(
+                  'Change Password',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: state.isSubmitting
+                    ? null
+                    : () => _openChangePasswordDialog(context),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _VerifyMfaSetupDialog extends StatefulWidget {
+  final String maskedEmail;
+
+  const _VerifyMfaSetupDialog({required this.maskedEmail});
+
+  @override
+  State<_VerifyMfaSetupDialog> createState() => _VerifyMfaSetupDialogState();
+}
+
+class _VerifyMfaSetupDialogState extends State<_VerifyMfaSetupDialog> {
+  final _codeController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<MfaSettingsCubit, MfaSettingsState>(
+      builder: (context, state) {
+        return AlertDialog(
+          title: const Text('Verify Email OTP'),
+          content: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Enter the 6-digit code sent to ${widget.maskedEmail} to enable Two-Factor Authentication.',
+                ),
+                const SizedBox(height: 16),
+                AppTextField(
+                  controller: _codeController,
+                  labelText: '6-Digit Code',
+                  hintText: '000000',
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(6),
+                  ],
+                  validator: (value) {
+                    if ((value?.trim() ?? '').length != 6) {
+                      return 'Enter 6-digit code';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: state.isSubmitting
+                  ? null
+                  : () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: state.isSubmitting
+                  ? null
+                  : () async {
+                      if (!(_formKey.currentState?.validate() ?? false)) return;
+                      final ok = await context
+                          .read<MfaSettingsCubit>()
+                          .confirmEnable(code: _codeController.text.trim());
+                      if (ok && context.mounted) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+              child: state.isSubmitting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Verify & Enable'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ChangePasswordDialog extends StatefulWidget {
+  const _ChangePasswordDialog();
+
+  @override
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+  final _currentController = TextEditingController();
+  final _newController = TextEditingController();
+  final _confirmController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _currentController.dispose();
+    _newController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<MfaSettingsCubit, MfaSettingsState>(
+      builder: (context, state) {
+        return AlertDialog(
+          title: const Text('Change Password'),
+          content: SingleChildScrollView(
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppTextField(
+                    controller: _currentController,
+                    labelText: 'Current Password',
+                    isPassword: true,
+                    validator: (v) =>
+                        (v == null || v.isEmpty) ? 'Required' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  AppTextField(
+                    controller: _newController,
+                    labelText: 'New Password',
+                    isPassword: true,
+                    validator: (v) {
+                      if (v == null || v.length < 8) {
+                        return 'Minimum 8 characters';
+                      }
+                      if (v.length > 128) return 'Maximum 128 characters';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  AppTextField(
+                    controller: _confirmController,
+                    labelText: 'Confirm New Password',
+                    isPassword: true,
+                    textInputAction: TextInputAction.done,
+                    validator: (v) => v != _newController.text
+                        ? 'Passwords do not match'
+                        : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: state.isSubmitting
+                  ? null
+                  : () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: state.isSubmitting
+                  ? null
+                  : () async {
+                      if (!(_formKey.currentState?.validate() ?? false)) return;
+                      final err =
+                          await context.read<MfaSettingsCubit>().changePassword(
+                                currentPassword: _currentController.text,
+                                newPassword: _newController.text,
+                              );
+                      if (err == null && context.mounted) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+              child: state.isSubmitting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Update'),
+            ),
+          ],
+        );
+      },
     );
   }
 }

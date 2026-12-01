@@ -13,5 +13,27 @@ class SecureStorageService {
   Future<String?> getToken() =>
       _storage.read(key: AppConstants.keyAccessToken);
 
+  Future<void> saveRefreshToken(String refreshToken) =>
+      _storage.write(key: AppConstants.keyRefreshToken, value: refreshToken);
+
+  Future<String?> getRefreshToken() =>
+      _storage.read(key: AppConstants.keyRefreshToken);
+
+  Future<void> saveTokens({
+    required String accessToken,
+    required String refreshToken,
+  }) async {
+    await Future.wait([
+      saveToken(accessToken),
+      saveRefreshToken(refreshToken),
+    ]);
+  }
+
+  Future<void> saveCompanyId(String companyId) =>
+      _storage.write(key: AppConstants.keyCompanyId, value: companyId);
+
+  Future<String?> getCompanyId() =>
+      _storage.read(key: AppConstants.keyCompanyId);
+
   Future<void> clear() => _storage.deleteAll();
 }

@@ -1,11 +1,6 @@
 import 'package:sarjan_construction/core/config/app_flavor.dart';
 
 /// Centralized file for managing environment base URLs and API endpoints.
-/// 
-/// How to use:
-/// 1. Update [devBaseUrl], [stagingBaseUrl], and [prodBaseUrl] below with your actual backend URLs.
-/// 2. Add your custom feature endpoint paths under "API Endpoints" as you develop them.
-/// 3. In your code, access endpoints using [AppUrls.baseUrl] or [AppUrls.login].
 class AppUrls {
   AppUrls._();
 
@@ -13,40 +8,53 @@ class AppUrls {
   // 1. ENVIRONMENT BASE URLS
   // ===========================================================================
 
-  /// Development Server (Used when running dev flavor / main_dev.dart)
-  static const String devBaseUrl = 'https://dev-api.sarjanconstruction.com/v1';
-
-  /// Staging / UAT Server (Used when running staging flavor / main_staging.dart)
-  static const String stagingBaseUrl = 'https://staging-api.sarjanconstruction.com/v1';
-
-  /// Production Live Server (Used when running prod flavor / main_prod.dart)
+  static const String devBaseUrl = 'https://cricket-compatible-hour-relying.trycloudflare.com/api/v1';
+  static const String stagingBaseUrl =
+      'https://staging-api.sarjanconstruction.com/v1';
   static const String prodBaseUrl = 'https://api.sarjanconstruction.com/v1';
 
-  /// Returns the current active Base URL based on the running flavor
-  static String get baseUrl {
-    switch (AppConfig.instance.flavor) {
-      case Flavor.dev:
-        return devBaseUrl;
-      case Flavor.staging:
-        return stagingBaseUrl;
-      case Flavor.prod:
-        return prodBaseUrl;
-    }
-  }
+  static String get baseUrl => AppConfig.instance.apiBaseUrl;
 
   // ===========================================================================
   // 2. API ENDPOINTS
-  // Add your API endpoint paths here as you develop your features.
   // ===========================================================================
 
-  // Authentication
+  // Authentication & Session
   static const String login = '/auth/login';
   static const String logout = '/auth/logout';
   static const String refreshToken = '/auth/refresh';
+  static const String changePassword = '/auth/change-password';
   static const String userProfile = '/auth/me';
+  static const String profile = '/profile';
+
+  // MFA
+  static const String mfaVerify = '/auth/mfa/verify';
+  static const String mfaSendOtp = '/auth/mfa/send-otp';
+  static const String mfaStatus = '/auth/mfa/status';
+  static const String mfaSetup = '/auth/mfa/setup';
+  static const String mfaEnable = '/auth/mfa/enable';
+  static const String mfaDisable = '/auth/mfa/disable';
+
+  // Employee Invitation Claim
+  static const String claimVerify = '/auth/claim/verify';
+  static const String claimAccept = '/auth/claim';
+
+  // Attendance & Daily Site Reports
+  static const String attendanceEffectivePolicy =
+      '/attendance/policies/effective';
+  static const String attendanceTvt = '/attendance/tvt';
+  static const String attendancePunchIn = '/attendance/punch-in';
+  static const String attendancePunchOut = '/attendance/punch-out';
+  static const String attendanceBreaksStart = '/attendance/breaks/start';
+  static const String attendanceBreaksEnd = '/attendance/breaks/end';
+  static const String attendanceActiveSession = '/attendance/sessions/active';
+  static const String attendanceSessions = '/attendance/sessions';
+  static const String attendanceDailySummary = '/attendance/daily-summary';
+  static const String attendanceDailyReports = '/attendance/daily-reports';
 
   // External Links (Policies, Support, Website)
   static const String privacyPolicy = 'https://sarjanconstruction.com/privacy';
   static const String termsOfService = 'https://sarjanconstruction.com/terms';
-  static const String supportHelpdesk = 'https://sarjanconstruction.com/support';
+  static const String supportHelpdesk =
+      'https://sarjanconstruction.com/support';
 }

@@ -6,9 +6,12 @@ import 'package:sarjan_construction/core/config/app_flavor.dart';
 import 'package:sarjan_construction/core/config/app_urls.dart';
 import 'package:sarjan_construction/core/network/api_client.dart';
 import 'package:sarjan_construction/core/services/device_info_service.dart';
+import 'package:sarjan_construction/core/services/location_service.dart';
 import 'package:sarjan_construction/core/services/package_info_service.dart';
 import 'package:sarjan_construction/core/storage/secure_storage_service.dart';
 import 'package:sarjan_construction/core/utils/app_bloc_observer.dart';
+import 'package:sarjan_construction/features/attendance/data/datasources/attendance_remote_data_source.dart';
+import 'package:sarjan_construction/features/attendance/data/repositories/attendance_repository_impl.dart';
 import 'package:sarjan_construction/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:sarjan_construction/features/auth/data/repositories/auth_repository_impl.dart';
 
@@ -47,25 +50,23 @@ Future<void> bootstrap({required Flavor flavor}) async {
   final secureStorageService = SecureStorageService();
 
   // 3. Set up HTTP Client
-  late final ApiClient apiClient;
-  late final AuthRepositoryImpl authRepository;
-
-  apiClient = ApiClient(
+  final apiClient = ApiClient(
     secureStorage: secureStorageService,
     deviceInfoService: deviceInfoService,
     packageInfoService: packageInfoService,
-    onUnauthorized: () async {
-      await authRepository.logout();
-    },
   );
 
-  // 4. Initialize Auth Repository
+  // 4. Initialize Repositories & Services
   final authRemoteDataSource = AuthRemoteDataSourceImpl(apiClient: apiClient);
-  authRepository = AuthRepositoryImpl(
+  final authRepository = AuthRepositoryImpl(
     remoteDataSource: authRemoteDataSource,
     secureStorage: secureStorageService,
     prefs: prefs,
   );
+  final attendanceRepository = AttendanceRepositoryImpl(
+    remoteDataSource: AttendanceRemoteDataSourceImpl(apiClient: apiClient),
+  );
+  final locationService = GeolocatorLocationService();
 
   // 5. Set Bloc Observer
   Bloc.observer = AppBlocObserver();
@@ -74,7 +75,10 @@ Future<void> bootstrap({required Flavor flavor}) async {
   runApp(
     SarjanApp(
       authRepository: authRepository,
+      attendanceRepository: attendanceRepository,
+      locationService: locationService,
       prefs: prefs,
+      apiClient: apiClient,
     ),
   );
 }
