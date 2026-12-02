@@ -7,7 +7,7 @@ class PackageInfoService {
     try {
       _packageInfo = await PackageInfo.fromPlatform();
     } catch (_) {
-      // Fallback for tests or unsupported environments
+
       _packageInfo = PackageInfo(
         appName: 'Sarjan Construction',
         packageName: 'com.example.sarjan_construction',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/app_text_field.dart';
@@ -16,8 +17,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailController = TextEditingController(text: 'admin@imaker.com');
-  final _passwordController = TextEditingController(text: 'password123');
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
   @override
@@ -32,10 +33,9 @@ class _LoginScreenState extends State<LoginScreen> {
       context.read<AuthBloc>().add(
             LoginSubmitted(
               email: _emailController.text.trim(),
-              password: _passwordController.text.trim(),
+              password: _passwordController.text,
             ),
           );
-      context.go('/main');
     }
   }
 
@@ -49,11 +49,15 @@ class _LoginScreenState extends State<LoginScreen> {
           listener: (context, state) {
             if (state.isAuthenticated) {
               context.go('/main');
-            } else if (state.isFailure && state.errorMessage != null) {
+            } else if (state.isMfaRequired) {
+              context.go('/mfa-verify');
+            } else if (state.errorMessage != null &&
+                (state.isFailure || state.isUnauthenticated)) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(state.errorMessage!),
                   backgroundColor: theme.colorScheme.error,
+                  behavior: SnackBarBehavior.floating,
                 ),
               );
             }
@@ -75,33 +79,31 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Imaker Construction',
+                        AppStrings.appTitle,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 26,
+                        style: theme.textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.onSurface,
                         ),
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Sign in to access your field management portal',
+                        AppStrings.loginSubtitle,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                       SizedBox(height: context.h(4)),
                       AppTextField(
                         controller: _emailController,
-                        labelText: 'Email Address',
-                        hintText: 'Enter your email',
-                        prefixIcon: Icons.email_outlined,
+                        labelText: AppStrings.loginIdLabel,
+                        hintText: AppStrings.loginIdHint,
+                        prefixIcon: Icons.person_outline_rounded,
                         keyboardType: TextInputType.emailAddress,
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Please enter your email';
+                            return AppStrings.loginIdValidation;
                           }
                           return null;
                         },
@@ -109,14 +111,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 16),
                       AppTextField(
                         controller: _passwordController,
-                        labelText: 'Password',
-                        hintText: 'Enter your password',
+                        labelText: AppStrings.passwordLabel,
+                        hintText: AppStrings.passwordHint,
                         prefixIcon: Icons.lock_outline_rounded,
                         isPassword: true,
                         textInputAction: TextInputAction.done,
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Please enter your password';
+                            return AppStrings.passwordValidation;
                           }
                           return null;
                         },
@@ -124,9 +126,17 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 24),
                       AppButton(
-                        text: 'Sign In',
+                        text: AppStrings.signIn,
                         isLoading: state.isLoading,
                         onPressed: _handleLogin,
+                      ),
+                      const SizedBox(height: 16),
+                      TextButton.icon(
+                        onPressed: state.isLoading
+                            ? null
+                            : () => context.push('/verify-employee'),
+                        icon: const Icon(Icons.badge_outlined, size: 18),
+                        label: const Text('Have an invite code? Activate account'),
                       ),
                     ],
                   ),

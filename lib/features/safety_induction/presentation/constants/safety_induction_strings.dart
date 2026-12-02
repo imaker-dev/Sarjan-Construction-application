@@ -1,0 +1,68 @@
+class SafetyInductionStrings {
+  SafetyInductionStrings._();
+
+  static const String inductionSessions = 'Induction Sessions';
+  static const String sessionAttendeeQrScannerActive = 'Session Attendee QR Scanner active.';
+  static const String safety017InductionClassroomFieldSessions = 'SAFETY-017 • Induction Classroom & Field Sessions';
+  static const String scanQr = 'Scan QR';
+  static const String inductionSessionMarkedCompleted = 'Induction session marked completed!';
+  static const String completeSession = 'Complete Session';
+  static const String toolboxTalksTbt = 'Toolbox Talks (TBT)';
+  static const String scheduleTbt = 'Schedule TBT';
+  static const String safety019DailySiteToolboxTalks = 'SAFETY-019 • Daily Site Toolbox Talks';
+  static const String discussionNotes = 'Discussion Notes:';
+  static const String safetyInstructions = 'Safety Instructions:';
+  static const String attendanceRoster = 'Attendance Roster';
+  static const String scheduleToolboxTalk = 'Schedule Toolbox Talk';
+  static const String cancel = 'Cancel';
+  static const String toolboxTalkScheduledSuccessfully = 'Toolbox Talk scheduled successfully!';
+  static const String save = 'Save';
+  static const String safetyAssessmentQuiz = 'Safety Assessment & Quiz';
+  static const String safety018KnowledgeAssessment = 'SAFETY-018 • Knowledge Assessment';
+  static const String passMark70 = 'Pass Mark: 70%';
+  static const String safety016InductionRegister = 'SAFETY-016 • Induction Register';
+  static const String workforceSafetyInductionTraining = 'Workforce Safety Induction & Training';
+  static const String mandatorySafetyTrainingAssessmentsAndCer = 'Mandatory safety training, assessments and certification tracking before site deployment.';
+  static const String safety017Nsessions = 'SAFETY-017\nSessions';
+  static const String safety019NtoolboxTalks = 'SAFETY-019\nToolbox Talks';
+  static const String noInductionRecordsMatchFilter = 'No induction records match filter.';
+  static const String conductQuizSafety018 = 'Conduct Quiz (SAFETY-018)';
+  static const String viewValidity = 'View Validity';
+  static const String scheduleInduction = 'Schedule Induction';
+  static const String inductionScheduledSuccessfully = 'Induction scheduled successfully!';
+
+  static const String scanAttendeeQr = 'Scan Attendee QR';
+  static const String completed = 'Completed';
+  static const String activeScheduled = 'Active / Scheduled';
+  static const String sarjanHeightsPhase2 = 'Sarjan Heights Phase 2';
+  static const String groundFloorPouringZone = 'Ground Floor Pouring Zone';
+  static const String vikasSharma = 'Vikas Sharma';
+  static const String tbtTopic = 'TBT Topic';
+  static const String eGScaffoldingInspection = 'e.g. Scaffolding Inspection';
+  static const String site = 'Site';
+  static const String workArea = 'Work Area';
+  static const String presenterLead = 'Presenter / Lead';
+  static const String safetyInstructionsKeyPoints = 'Safety Instructions & Key Points';
+  static const String conducted = 'Conducted';
+  static const String scheduled = 'Scheduled';
+  static const String submitAssessmentAnswers = 'Submit Assessment Answers';
+  static const String doneReturnToInductionRegister = 'Done & Return to Induction Register';
+  static const String inductionRecordCertifiedWorkerIsAuthorized = 'Induction record certified. Worker is authorized for site entry.';
+  static const String workerMustUndergoReTrainingBeforeRetakingT = 'Worker must undergo re-training before retaking the assessment.';
+  static const String sessions = 'Sessions';
+  static const String generalSiteSafetyHeightSafety = 'General Site Safety & Height Safety';
+  static const String vikasSharmaSafetyOfficer = 'Vikas Sharma (Safety Officer)';
+  static const String labourFullName = 'Labour Full Name';
+  static const String eGAmitVerma = 'e.g. Amit Verma';
+  static const String labourId = 'Labour ID';
+  static const String eGLab1205 = 'e.g. LAB-1205';
+  static const String inductionTopicCategory = 'Induction Topic / Category';
+  static const String assignedTrainer = 'Assigned Trainer';
+  static const String assessmentPassed = 'ASSESSMENT PASSED';
+  static const String assessmentFailed = 'ASSESSMENT FAILED';
+
+  static const String trainer = 'Trainer';
+  static const String language = 'Language';
+  static const String duration = 'Duration';
+  static const String materials = 'Materials';
+}
