@@ -352,4 +352,17 @@ class SafetyStrings {
   static const String hazardConditionsIdentifiedWorkHaltedUntilR = 'Hazard conditions identified. Work halted until remediation.';
   static const String incidentClassificationSeverity = 'Incident Classification & Severity';
   static const String siteLocationPersonsInvolved = 'Site Location & Persons Involved';
+  static const String loadMoreIncidents = 'Load More Incidents';
+  static const String investigateIncident = 'Investigate Incident';
+  static const String reviewIncident = 'Review Incident';
+  static const String reviewNotesLabel = 'Review Notes *';
+  static const String reviewNotesHint = 'e.g. Root cause verified; CAPA raised';
+  static const String pleaseEnterReviewNotes = 'Please enter review notes';
+  static const String submitReview = 'Submit Review';
+  static const String reviewNotesSectionLabel = 'Review Notes:';
+  static const String injuredCountLabel = 'Injured Count';
+  static const String immediateActionInvestigationLabel = 'Immediate Action Taken *';
+  static const String immediateActionInvestigationHint = 'e.g. Replaced plank and inspected full level';
+  static const String btnInvestigate = 'Investigate';
+  static const String btnReview = 'Review';
 }

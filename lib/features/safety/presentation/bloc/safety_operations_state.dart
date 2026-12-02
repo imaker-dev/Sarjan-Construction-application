@@ -14,6 +14,13 @@ class SafetyOperationsState extends Equatable {
   final List<PermitToWork> permits;
   final String? successMessage;
   final String? errorMessage;
+  final String? incidentsNextCursor;
+  final bool isLoadingMoreIncidents;
+  final String? incidentSiteFilter;
+  final String? incidentProjectFilter;
+  final String? incidentTypeFilter;
+  final String? incidentStatusFilter;
+  final String? incidentSeverityFilter;
 
   const SafetyOperationsState({
     this.status = SafetyOperationsStatus.initial,
@@ -24,7 +31,17 @@ class SafetyOperationsState extends Equatable {
     this.permits = const [],
     this.successMessage,
     this.errorMessage,
+    this.incidentsNextCursor,
+    this.isLoadingMoreIncidents = false,
+    this.incidentSiteFilter,
+    this.incidentProjectFilter,
+    this.incidentTypeFilter,
+    this.incidentStatusFilter,
+    this.incidentSeverityFilter,
   });
+
+  bool get hasMoreIncidents =>
+      incidentsNextCursor != null && incidentsNextCursor!.isNotEmpty;
 
   int get openIncidentsCount =>
       incidents.where((i) => i.closureStatus != IncidentClosureStatus.closed).length;
@@ -51,6 +68,14 @@ class SafetyOperationsState extends Equatable {
     List<PermitToWork>? permits,
     String? successMessage,
     String? errorMessage,
+    String? incidentsNextCursor,
+    bool clearIncidentsNextCursor = false,
+    bool? isLoadingMoreIncidents,
+    String? incidentSiteFilter,
+    String? incidentProjectFilter,
+    String? incidentTypeFilter,
+    String? incidentStatusFilter,
+    String? incidentSeverityFilter,
   }) {
     return SafetyOperationsState(
       status: status ?? this.status,
@@ -61,6 +86,18 @@ class SafetyOperationsState extends Equatable {
       permits: permits ?? this.permits,
       successMessage: successMessage,
       errorMessage: errorMessage,
+      incidentsNextCursor: clearIncidentsNextCursor
+          ? null
+          : (incidentsNextCursor ?? this.incidentsNextCursor),
+      isLoadingMoreIncidents:
+          isLoadingMoreIncidents ?? this.isLoadingMoreIncidents,
+      incidentSiteFilter: incidentSiteFilter ?? this.incidentSiteFilter,
+      incidentProjectFilter:
+          incidentProjectFilter ?? this.incidentProjectFilter,
+      incidentTypeFilter: incidentTypeFilter ?? this.incidentTypeFilter,
+      incidentStatusFilter: incidentStatusFilter ?? this.incidentStatusFilter,
+      incidentSeverityFilter:
+          incidentSeverityFilter ?? this.incidentSeverityFilter,
     );
   }
 
@@ -74,5 +111,12 @@ class SafetyOperationsState extends Equatable {
         permits,
         successMessage,
         errorMessage,
+        incidentsNextCursor,
+        isLoadingMoreIncidents,
+        incidentSiteFilter,
+        incidentProjectFilter,
+        incidentTypeFilter,
+        incidentStatusFilter,
+        incidentSeverityFilter,
       ];
 }

@@ -45,6 +45,7 @@ class AppUrls {
   static const String attendanceDailyReports = '/attendance/daily-reports';
 
   static const String safetyHazards = '/safety/hazards';
+  static const String safetyIncidents = '/safety/incidents';
 
   static const String privacyPolicy = 'https://sarjanconstruction.com/privacy';
   static const String termsOfService = 'https://sarjanconstruction.com/terms';

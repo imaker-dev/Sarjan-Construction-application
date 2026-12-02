@@ -1,9 +1,17 @@
+import 'package:sarjan_construction/features/safety/data/datasources/safety_remote_data_source.dart';
 import 'package:sarjan_construction/features/safety/domain/models/ppe_and_permit_models.dart';
 import 'package:sarjan_construction/features/safety/domain/models/safety_incident.dart';
 import 'package:sarjan_construction/features/safety/domain/models/safety_inspection.dart';
 import 'package:sarjan_construction/features/safety/domain/repositories/safety_repository.dart';
+import 'package:uuid/uuid.dart';
 
 class SafetyRepositoryImpl implements SafetyRepository {
+  final SafetyRemoteDataSource? _remoteDataSource;
+  final Uuid _uuid = const Uuid();
+
+  SafetyRepositoryImpl({SafetyRemoteDataSource? remoteDataSource})
+      : _remoteDataSource = remoteDataSource;
+
   final List<SafetyIncident> _incidents = [
     const SafetyIncident(
       id: 'INC-2026-001',
@@ -345,13 +353,131 @@ class SafetyRepositoryImpl implements SafetyRepository {
   ];
 
   @override
-  Future<List<SafetyIncident>> getIncidents() async {
-    return List.from(_incidents);
+  Future<({List<SafetyIncident> items, String? nextCursor})> listIncidents({
+    String? siteId,
+    String? projectId,
+    String? type,
+    String? status,
+    String? severity,
+    String? cursor,
+    int limit = 50,
+  }) async {
+    if (_remoteDataSource != null) {
+      final result = await _remoteDataSource.listIncidents(
+        siteId: siteId,
+        projectId: projectId,
+        type: type,
+        status: status,
+        severity: severity,
+        cursor: cursor,
+        limit: limit,
+      );
+      if (cursor == null || cursor.isEmpty) {
+        _incidents
+          ..clear()
+          ..addAll(result.items);
+      } else {
+        for (final item in result.items) {
+          final existingIdx = _incidents.indexWhere((i) => i.id == item.id);
+          if (existingIdx == -1) {
+            _incidents.add(item);
+          } else {
+            _incidents[existingIdx] = item;
+          }
+        }
+      }
+      return result;
+    }
+    return (items: List<SafetyIncident>.from(_incidents), nextCursor: null);
   }
 
   @override
-  Future<void> reportIncident(SafetyIncident incident) async {
+  Future<List<SafetyIncident>> getIncidents() async {
+    final result = await listIncidents();
+    return result.items;
+  }
+
+  @override
+  Future<SafetyIncident> getIncidentDetail(String id) async {
+    if (_remoteDataSource != null) {
+      final detail = await _remoteDataSource.getIncidentDetail(id);
+      final idx = _incidents.indexWhere((i) => i.id == id);
+      if (idx != -1) {
+        _incidents[idx] = detail;
+      } else {
+        _incidents.insert(0, detail);
+      }
+      return detail;
+    }
+    return _incidents.firstWhere((i) => i.id == id);
+  }
+
+  @override
+  Future<SafetyIncident> reportIncident(
+    SafetyIncident incident, {
+    String? idempotencyKey,
+  }) async {
+    if (_remoteDataSource != null) {
+      final created = await _remoteDataSource.reportIncident(
+        siteId: incident.siteId ?? '',
+        type: incident.type.apiType,
+        title: incident.title,
+        description: incident.description,
+        location: incident.exactLocation,
+        occurredAt:
+            (incident.occurredAt ?? DateTime.now()).toUtc().toIso8601String(),
+        severity: incident.severity.apiSeverity,
+        injuredCount: incident.injuredCount,
+        immediateAction: incident.immediateActionsTaken,
+        documentIds: incident.documentIds,
+        idempotencyKey: idempotencyKey ?? _uuid.v4(),
+      );
+      _incidents.insert(0, created);
+      return created;
+    }
     _incidents.insert(0, incident);
+    return incident;
+  }
+
+  @override
+  Future<SafetyIncident> investigateIncident({
+    required String incidentId,
+    required String rootCause,
+    required String immediateAction,
+    required int expectedVersion,
+  }) async {
+    if (_remoteDataSource != null) {
+      final updated = await _remoteDataSource.investigateIncident(
+        id: incidentId,
+        rootCause: rootCause,
+        immediateAction: immediateAction,
+        expectedVersion: expectedVersion,
+      );
+      final idx = _incidents.indexWhere((i) => i.id == incidentId);
+      if (idx != -1) {
+        _incidents[idx] = updated;
+      } else {
+        _incidents.insert(0, updated);
+      }
+      return updated;
+    }
+
+    final idx = _incidents.indexWhere((i) => i.id == incidentId);
+    if (idx == -1) throw Exception('Incident not found: $incidentId');
+    final current = _incidents[idx];
+    final updated = current.copyWith(
+      rootCause: rootCause,
+      immediateActionsTaken: immediateAction,
+      investigationStatus: InvestigationStatus.inProgress,
+      apiStatus: 'INVESTIGATING',
+      version: current.version + 1,
+      auditTrail: [
+        ...current.auditTrail,
+        'Investigated: $rootCause',
+      ],
+    );
+    _incidents[idx] = updated;
+    return updated;
   }
 
   @override
@@ -362,6 +488,21 @@ class SafetyRepositoryImpl implements SafetyRepository {
     required String contributingFactors,
     required String correctiveActions,
   }) async {
+    if (_remoteDataSource != null) {
+      final idx = _incidents.indexWhere((i) => i.id == incidentId);
+      final currentVersion = idx != -1 ? _incidents[idx].version : 0;
+      final immediateAction =
+          idx != -1 ? (_incidents[idx].immediateActionsTaken ?? '') : '';
+      await investigateIncident(
+        incidentId: incidentId,
+        rootCause: rootCause,
+        immediateAction:
+            immediateAction.isNotEmpty ? immediateAction : rootCause,
+        expectedVersion: currentVersion,
+      );
+      return;
+    }
+
     final idx = _incidents.indexWhere((i) => i.id == incidentId);
     if (idx != -1) {
       final current = _incidents[idx];
@@ -381,25 +522,85 @@ class SafetyRepositoryImpl implements SafetyRepository {
   }
 
   @override
-  Future<void> closeIncident({
+  Future<SafetyIncident> reviewIncident({
+    required String incidentId,
+    required String reviewNotes,
+    required int expectedVersion,
+  }) async {
+    if (_remoteDataSource != null) {
+      final updated = await _remoteDataSource.reviewIncident(
+        id: incidentId,
+        reviewNotes: reviewNotes,
+        expectedVersion: expectedVersion,
+      );
+      final idx = _incidents.indexWhere((i) => i.id == incidentId);
+      if (idx != -1) {
+        _incidents[idx] = updated;
+      } else {
+        _incidents.insert(0, updated);
+      }
+      return updated;
+    }
+
+    final idx = _incidents.indexWhere((i) => i.id == incidentId);
+    if (idx == -1) throw Exception('Incident not found: $incidentId');
+    final current = _incidents[idx];
+    final updated = current.copyWith(
+      reviewNotes: reviewNotes,
+      investigationStatus: InvestigationStatus.completed,
+      closureStatus: IncidentClosureStatus.underReview,
+      apiStatus: 'UNDER_REVIEW',
+      version: current.version + 1,
+      auditTrail: [
+        ...current.auditTrail,
+        'Reviewed: $reviewNotes',
+      ],
+    );
+    _incidents[idx] = updated;
+    return updated;
+  }
+
+  @override
+  Future<SafetyIncident> closeIncident({
     required String incidentId,
     required String closedBy,
     required String remarks,
+    int? expectedVersion,
   }) async {
-    final idx = _incidents.indexWhere((i) => i.id == incidentId);
-    if (idx != -1) {
-      final current = _incidents[idx];
-      _incidents[idx] = current.copyWith(
-        closureStatus: IncidentClosureStatus.closed,
-        closedBy: closedBy,
-        closedAt: DateTime.now().toString().split('.')[0],
-        closureRemarks: remarks,
-        auditTrail: [
-          ...current.auditTrail,
-          'Incident closed & approved by $closedBy ($remarks)',
-        ],
+    if (_remoteDataSource != null) {
+      final idx = _incidents.indexWhere((i) => i.id == incidentId);
+      final versionToUse =
+          expectedVersion ?? (idx != -1 ? _incidents[idx].version : 0);
+      final updated = await _remoteDataSource.closeIncident(
+        id: incidentId,
+        closureNotes: remarks,
+        expectedVersion: versionToUse,
       );
+      if (idx != -1) {
+        _incidents[idx] = updated;
+      } else {
+        _incidents.insert(0, updated);
+      }
+      return updated;
     }
+
+    final idx = _incidents.indexWhere((i) => i.id == incidentId);
+    if (idx == -1) throw Exception('Incident not found: $incidentId');
+    final current = _incidents[idx];
+    final updated = current.copyWith(
+      closureStatus: IncidentClosureStatus.closed,
+      closedBy: closedBy,
+      closedAt: DateTime.now().toString().split('.')[0],
+      closureRemarks: remarks,
+      apiStatus: 'CLOSED',
+      version: current.version + 1,
+      auditTrail: [
+        ...current.auditTrail,
+        'Incident closed & approved by $closedBy ($remarks)',
+      ],
+    );
+    _incidents[idx] = updated;
+    return updated;
   }
 
   @override

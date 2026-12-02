@@ -14,6 +14,16 @@ enum IncidentType {
   final IconData icon;
   final Color color;
   const IncidentType(this.label, this.icon, this.color);
+
+  String get apiType =>
+      this == IncidentType.nearMiss ? 'NEAR_MISS' : 'INCIDENT';
+
+  static IncidentType fromApiString(String raw, {int injuredCount = 0}) {
+    final normalized = raw.toUpperCase().trim();
+    if (normalized == 'NEAR_MISS') return IncidentType.nearMiss;
+    if (injuredCount > 0) return IncidentType.injury;
+    return IncidentType.unsafeAct;
+  }
 }
 
 enum IncidentSeverity {
@@ -25,6 +35,22 @@ enum IncidentSeverity {
   final String label;
   final Color color;
   const IncidentSeverity(this.label, this.color);
+
+  String get apiSeverity => switch (this) {
+        IncidentSeverity.critical => 'CRITICAL',
+        IncidentSeverity.high => 'HIGH',
+        IncidentSeverity.medium => 'MEDIUM',
+        IncidentSeverity.low => 'LOW',
+      };
+
+  static IncidentSeverity fromApiString(String raw) {
+    return switch (raw.toUpperCase().trim()) {
+      'CRITICAL' => IncidentSeverity.critical,
+      'HIGH' => IncidentSeverity.high,
+      'LOW' => IncidentSeverity.low,
+      _ => IncidentSeverity.medium,
+    };
+  }
 }
 
 enum InvestigationStatus {
@@ -75,6 +101,14 @@ class SafetyIncident extends Equatable {
   final String? closedAt;
   final String? closureRemarks;
   final List<String> auditTrail;
+  final String apiStatus;
+  final int version;
+  final String? siteId;
+  final String? projectId;
+  final int injuredCount;
+  final String? reviewNotes;
+  final List<String> documentIds;
+  final DateTime? occurredAt;
 
   const SafetyIncident({
     required this.id,
@@ -104,7 +138,139 @@ class SafetyIncident extends Equatable {
     this.closedAt,
     this.closureRemarks,
     this.auditTrail = const [],
+    this.apiStatus = 'REPORTED',
+    this.version = 0,
+    this.siteId,
+    this.projectId,
+    this.injuredCount = 0,
+    this.reviewNotes,
+    this.documentIds = const [],
+    this.occurredAt,
   });
+
+  factory SafetyIncident.fromApiJson(Map<String, dynamic> json) {
+    final siteMap = json['site'] is Map<String, dynamic>
+        ? json['site'] as Map<String, dynamic>
+        : null;
+    final projectMap = json['project'] is Map<String, dynamic>
+        ? json['project'] as Map<String, dynamic>
+        : null;
+    final reportedByMap = json['reportedBy'] is Map<String, dynamic>
+        ? json['reportedBy'] as Map<String, dynamic>
+        : (json['createdBy'] is Map<String, dynamic>
+            ? json['createdBy'] as Map<String, dynamic>
+            : null);
+
+    final statusRaw =
+        (json['status'] ?? 'REPORTED').toString().toUpperCase().trim();
+    final injured = (json['injuredCount'] as num?)?.toInt() ?? 0;
+    final typeObj = IncidentType.fromApiString(
+      (json['type'] ?? 'INCIDENT').toString(),
+      injuredCount: injured,
+    );
+    final severityObj = IncidentSeverity.fromApiString(
+      (json['severity'] ?? 'MEDIUM').toString(),
+    );
+
+    final invStatus = switch (statusRaw) {
+      'INVESTIGATING' => InvestigationStatus.inProgress,
+      'UNDER_REVIEW' => InvestigationStatus.completed,
+      'CLOSED' => InvestigationStatus.completed,
+      _ => InvestigationStatus.pending,
+    };
+
+    final clsStatus = switch (statusRaw) {
+      'UNDER_REVIEW' => IncidentClosureStatus.underReview,
+      'CLOSED' => IncidentClosureStatus.closed,
+      _ => IncidentClosureStatus.open,
+    };
+
+    final parsedDocs = <String>[];
+    final rawDocIds = json['documentIds'] ?? json['documents'];
+    if (rawDocIds is List) {
+      for (final d in rawDocIds) {
+        if (d is String && d.isNotEmpty) {
+          parsedDocs.add(d);
+        } else if (d is Map<String, dynamic>) {
+          final docId = (d['id'] ?? d['documentId'])?.toString();
+          if (docId != null && docId.isNotEmpty) parsedDocs.add(docId);
+        }
+      }
+    }
+
+    final occurredAtStr =
+        (json['occurredAt'] ?? json['createdAt'] ?? '').toString();
+    final occurredAtVal = DateTime.tryParse(occurredAtStr);
+    final formattedDate = occurredAtVal != null
+        ? '${occurredAtVal.toLocal().year}-${occurredAtVal.toLocal().month.toString().padLeft(2, '0')}-${occurredAtVal.toLocal().day.toString().padLeft(2, '0')} ${occurredAtVal.toLocal().hour.toString().padLeft(2, '0')}:${occurredAtVal.toLocal().minute.toString().padLeft(2, '0')}'
+        : occurredAtStr;
+
+    final reporterName = (reportedByMap?['displayName'] ??
+            reportedByMap?['name'] ??
+            json['reportedByName'] ??
+            (json['reportedBy'] is String ? json['reportedBy'] : null) ??
+            'Safety Officer')
+        .toString();
+    final reporterRole = (reportedByMap?['roleName'] ??
+            reportedByMap?['role'] ??
+            json['reportedByRole'] ??
+            'SAFETY')
+        .toString();
+
+    final immediateActionVal =
+        (json['immediateAction'] ?? json['immediateActionsTaken'])?.toString();
+    final rootCauseVal = json['rootCause']?.toString();
+    final reviewNotesVal = json['reviewNotes']?.toString();
+    final closureNotesVal =
+        (json['closureNotes'] ?? json['closureRemarks'])?.toString();
+
+    final trail = <String>[
+      'Reported ($statusRaw) by $reporterName',
+      if (rootCauseVal != null && rootCauseVal.isNotEmpty)
+        'Investigated: $rootCauseVal',
+      if (reviewNotesVal != null && reviewNotesVal.isNotEmpty)
+        'Reviewed: $reviewNotesVal',
+      if (closureNotesVal != null && closureNotesVal.isNotEmpty)
+        'Closed: $closureNotesVal',
+    ];
+
+    return SafetyIncident(
+      id: json['id']?.toString() ?? '',
+      type: typeObj,
+      title: json['title']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      severity: severityObj,
+      siteId: (json['siteId'] ?? siteMap?['id'])?.toString(),
+      projectId: (json['projectId'] ?? projectMap?['id'])?.toString(),
+      site: (json['siteName'] ?? siteMap?['name'] ?? json['siteId'] ?? 'Site')
+          .toString(),
+      workArea:
+          (json['workArea'] ?? json['location'] ?? 'General Area').toString(),
+      exactLocation: (json['location'] ?? json['exactLocation'] ?? '').toString(),
+      dateTime: formattedDate,
+      reportedBy: reporterName,
+      reportedByRole: reporterRole,
+      isInjuryInvolved: injured > 0,
+      injuredCount: injured,
+      immediateActionsTaken: immediateActionVal,
+      evidenceAttachments: parsedDocs,
+      documentIds: parsedDocs,
+      investigationStatus: invStatus,
+      investigationOwner: json['investigatedBy']?.toString(),
+      rootCause: rootCauseVal,
+      contributingFactors: json['contributingFactors']?.toString(),
+      correctiveActionReference: json['correctiveActionReference']?.toString(),
+      closureStatus: clsStatus,
+      closedBy: json['closedBy']?.toString(),
+      closedAt: json['closedAt']?.toString(),
+      closureRemarks: closureNotesVal,
+      reviewNotes: reviewNotesVal,
+      auditTrail: trail,
+      apiStatus: statusRaw,
+      version: (json['version'] as num?)?.toInt() ?? 0,
+      occurredAt: occurredAtVal,
+    );
+  }
 
   SafetyIncident copyWith({
     String? id,
@@ -134,6 +300,14 @@ class SafetyIncident extends Equatable {
     String? closedAt,
     String? closureRemarks,
     List<String>? auditTrail,
+    String? apiStatus,
+    int? version,
+    String? siteId,
+    String? projectId,
+    int? injuredCount,
+    String? reviewNotes,
+    List<String>? documentIds,
+    DateTime? occurredAt,
   }) {
     return SafetyIncident(
       id: id ?? this.id,
@@ -165,6 +339,14 @@ class SafetyIncident extends Equatable {
       closedAt: closedAt ?? this.closedAt,
       closureRemarks: closureRemarks ?? this.closureRemarks,
       auditTrail: auditTrail ?? this.auditTrail,
+      apiStatus: apiStatus ?? this.apiStatus,
+      version: version ?? this.version,
+      siteId: siteId ?? this.siteId,
+      projectId: projectId ?? this.projectId,
+      injuredCount: injuredCount ?? this.injuredCount,
+      reviewNotes: reviewNotes ?? this.reviewNotes,
+      documentIds: documentIds ?? this.documentIds,
+      occurredAt: occurredAt ?? this.occurredAt,
     );
   }
 
@@ -200,5 +382,13 @@ class SafetyIncident extends Equatable {
         closedAt,
         closureRemarks,
         auditTrail,
+        apiStatus,
+        version,
+        siteId,
+        projectId,
+        injuredCount,
+        reviewNotes,
+        documentIds,
+        occurredAt,
       ];
 }

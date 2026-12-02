@@ -23,13 +23,30 @@ class IncidentDetailsScreen extends StatefulWidget {
 
 class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
   @override
+  void initState() {
+    super.initState();
+    context
+        .read<SafetyOperationsBloc>()
+        .add(LoadIncidentDetailEvent(widget.incidentId));
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
     return BlocConsumer<SafetyOperationsBloc, SafetyOperationsState>(
       listener: (context, state) {
-        if (state.successMessage != null) {
+        if (state.errorMessage != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.errorMessage!),
+              backgroundColor: AppPalette.danger,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          context.read<SafetyOperationsBloc>().add(const ClearSafetyMessagesEvent());
+        } else if (state.successMessage != null) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.successMessage!),
@@ -327,6 +344,16 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
               ),
             ),
           ],
+          if (incident.reviewNotes != null &&
+              incident.reviewNotes!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              SafetyStrings.reviewNotesSectionLabel,
+              style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 2),
+            Text(incident.reviewNotes!, style: theme.textTheme.bodyMedium),
+          ],
           if (!hasInvestigation) ...[
             const SizedBox(height: 12),
             SizedBox(
@@ -444,9 +471,13 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
   }
 
   Widget? _buildBottomBar(BuildContext context, SafetyIncident incident, ThemeData theme, bool isDark) {
-    if (incident.closureStatus == IncidentClosureStatus.closed) {
+    if (incident.apiStatus == 'CLOSED' ||
+        incident.closureStatus == IncidentClosureStatus.closed) {
       return null;
     }
+
+    final isReadyToClose = incident.apiStatus == 'UNDER_REVIEW' ||
+        incident.closureStatus == IncidentClosureStatus.underReview;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -461,23 +492,51 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
         ],
       ),
       child: SafeArea(
-        child: SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(backgroundColor: AppPalette.success),
-            onPressed: () => _showClosureDialog(context, incident),
-            icon: const Icon(Icons.check_circle_outline_rounded),
-            label: const Text(SafetyStrings.btnApproveCloseIncident),
-          ),
-        ),
+        child: isReadyToClose
+            ? SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: AppPalette.success),
+                  onPressed: () => _showClosureDialog(context, incident),
+                  icon: const Icon(Icons.check_circle_outline_rounded),
+                  label: const Text(SafetyStrings.btnApproveCloseIncident),
+                ),
+              )
+            : Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _showInvestigationDialog(context, incident),
+                        icon: const Icon(Icons.search_rounded, size: 18),
+                        label: const Text(SafetyStrings.btnInvestigate),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: () => _showReviewDialog(context, incident),
+                        icon: const Icon(Icons.rate_review_outlined, size: 18),
+                        label: const Text(SafetyStrings.btnReview),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
 
   void _showInvestigationDialog(BuildContext context, SafetyIncident incident) {
     final ownerController = TextEditingController(text: SafetyStrings.indrajitsinhChhasatia);
-    final rootCauseController = TextEditingController();
+    final rootCauseController = TextEditingController(text: incident.rootCause ?? '');
+    final immediateActionController =
+        TextEditingController(text: incident.immediateActionsTaken ?? '');
     final factorsController = TextEditingController();
     final capaController = TextEditingController(text: SafetyStrings.act20260105);
 
@@ -546,6 +605,16 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextField(
+                    controller: immediateActionController,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: SafetyStrings.immediateActionInvestigationLabel,
+                      hintText: SafetyStrings.immediateActionInvestigationHint,
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
                     controller: factorsController,
                     maxLines: 2,
                     decoration: const InputDecoration(
@@ -576,13 +645,16 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
                           return;
                         }
                         Navigator.of(ctx).pop();
+                        final immediateText =
+                            immediateActionController.text.trim();
                         context.read<SafetyOperationsBloc>().add(
-                              UpdateInvestigationEvent(
+                              InvestigateIncidentEvent(
                                 incidentId: incident.id,
-                                owner: ownerController.text.trim(),
                                 rootCause: rootCauseController.text.trim(),
-                                contributingFactors: factorsController.text.trim(),
-                                correctiveActions: capaController.text.trim(),
+                                immediateAction: immediateText.isNotEmpty
+                                    ? immediateText
+                                    : rootCauseController.text.trim(),
+                                expectedVersion: incident.version,
                               ),
                             );
                       },
@@ -593,6 +665,54 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
               ),
             ),
           ),
+        );
+      },
+    );
+  }
+
+  void _showReviewDialog(BuildContext context, SafetyIncident incident) {
+    final notesController = TextEditingController();
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Text(SafetyStrings.reviewIncident),
+          content: TextField(
+            controller: notesController,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: SafetyStrings.reviewNotesLabel,
+              hintText: SafetyStrings.reviewNotesHint,
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text(SafetyStrings.cancel),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final notes = notesController.text.trim();
+                if (notes.isEmpty) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(content: Text(SafetyStrings.pleaseEnterReviewNotes)),
+                  );
+                  return;
+                }
+                Navigator.of(ctx).pop();
+                context.read<SafetyOperationsBloc>().add(
+                      ReviewIncidentEvent(
+                        incidentId: incident.id,
+                        reviewNotes: notes,
+                        expectedVersion: incident.version,
+                      ),
+                    );
+              },
+              child: const Text(SafetyStrings.submitReview),
+            ),
+          ],
         );
       },
     );
@@ -643,6 +763,7 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
                         incidentId: incident.id,
                         closedBy: 'Indrajitsinh Chhasatia',
                         remarks: remarksController.text.trim(),
+                        expectedVersion: incident.version,
                       ),
                     );
               },

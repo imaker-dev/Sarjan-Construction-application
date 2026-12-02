@@ -14,6 +14,7 @@ import 'package:sarjan_construction/features/auth/domain/repositories/auth_repos
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
 import 'package:sarjan_construction/features/safety/data/repositories/safety_repository_impl.dart';
+import 'package:sarjan_construction/features/safety/domain/repositories/safety_repository.dart';
 import 'package:sarjan_construction/features/safety/presentation/bloc/safety_operations_bloc.dart';
 import 'package:sarjan_construction/features/safety/presentation/bloc/safety_operations_event.dart';
 import 'package:sarjan_construction/features/safety_dashboard/data/repositories/safety_dashboard_repository_impl.dart';
@@ -118,7 +119,7 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
     );
 
     _safetyOperationsBloc = SafetyOperationsBloc(
-      repository: SafetyRepositoryImpl(),
+      repository: sl.maybeGet<SafetyRepository>() ?? SafetyRepositoryImpl(),
     )..add(const LoadSafetyOperationsEvent());
 
     _tasksBloc = TasksBloc(

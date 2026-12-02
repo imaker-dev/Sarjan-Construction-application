@@ -20,6 +20,12 @@ abstract final class OperationKeys {
   static const String safetyDashboardView = 'SAFETY_DASHBOARD_VIEW';
   static const String safetyHazardReport = 'SAFETY_HAZARD_REPORT';
   static const String safetyIncidentReport = 'SAFETY_INCIDENT_REPORT';
+  static const String safetyNearMissReport = 'SAFETY_NEAR_MISS_REPORT';
+  static const String safetyIncidentInvestigate = 'SAFETY_INCIDENT_INVESTIGATE';
+  static const String safetyIncidentReview = 'SAFETY_INCIDENT_REVIEW';
+  static const String safetyIncidentClose = 'SAFETY_INCIDENT_CLOSE';
+  static const String safetyReportView = 'SAFETY_REPORT_VIEW';
+  static const String projectSafetyReportView = 'PROJECT_SAFETY_REPORT_VIEW';
   static const String qualityInspectionView = 'QUALITY_INSPECTION_VIEW';
   static const String qualityInspectionCreate = 'QUALITY_INSPECTION_CREATE';
 

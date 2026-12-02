@@ -4,8 +4,27 @@ import 'package:sarjan_construction/features/safety/domain/models/safety_inspect
 
 abstract class SafetyRepository {
 
+  Future<({List<SafetyIncident> items, String? nextCursor})> listIncidents({
+    String? siteId,
+    String? projectId,
+    String? type,
+    String? status,
+    String? severity,
+    String? cursor,
+    int limit = 50,
+  });
   Future<List<SafetyIncident>> getIncidents();
-  Future<void> reportIncident(SafetyIncident incident);
+  Future<SafetyIncident> getIncidentDetail(String id);
+  Future<SafetyIncident> reportIncident(
+    SafetyIncident incident, {
+    String? idempotencyKey,
+  });
+  Future<SafetyIncident> investigateIncident({
+    required String incidentId,
+    required String rootCause,
+    required String immediateAction,
+    required int expectedVersion,
+  });
   Future<void> updateInvestigation({
     required String incidentId,
     required String owner,
@@ -13,10 +32,16 @@ abstract class SafetyRepository {
     required String contributingFactors,
     required String correctiveActions,
   });
-  Future<void> closeIncident({
+  Future<SafetyIncident> reviewIncident({
+    required String incidentId,
+    required String reviewNotes,
+    required int expectedVersion,
+  });
+  Future<SafetyIncident> closeIncident({
     required String incidentId,
     required String closedBy,
     required String remarks,
+    int? expectedVersion,
   });
 
   Future<List<SafetyInspection>> getInspections();

@@ -13,6 +13,7 @@ import 'package:sarjan_construction/features/safety/domain/models/safety_inspect
 import 'package:sarjan_construction/features/safety/presentation/bloc/safety_operations_bloc.dart';
 import 'package:sarjan_construction/features/safety/presentation/bloc/safety_operations_event.dart';
 import 'package:sarjan_construction/features/safety/presentation/bloc/safety_operations_state.dart';
+import 'package:sarjan_construction/features/safety/presentation/constants/safety_strings.dart';
 import 'package:sarjan_construction/features/safety/presentation/screens/conduct_inspection_screen.dart';
 import 'package:sarjan_construction/features/safety/presentation/screens/create_permit_screen.dart';
 import 'package:sarjan_construction/features/safety/presentation/screens/incident_details_screen.dart';
@@ -1310,6 +1311,24 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen> {
           ),
         ),
 
+      if (safetyOpsState.hasMoreIncidents)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: safetyOpsState.isLoadingMoreIncidents
+                ? const Center(child: CircularProgressIndicator())
+                : OutlinedButton.icon(
+                    onPressed: () {
+                      context
+                          .read<SafetyOperationsBloc>()
+                          .add(const LoadMoreIncidentsEvent());
+                    },
+                    icon: const Icon(Icons.expand_more_rounded),
+                    label: const Text(SafetyStrings.loadMoreIncidents),
+                  ),
+          ),
+        ),
+
       const SliverToBoxAdapter(child: SizedBox(height: 80)),
     ];
   }
@@ -1334,7 +1353,7 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen> {
 
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding:  EdgeInsets.symmetric(horizontal: 16),
           child: Column(
             children: [
               Row(
