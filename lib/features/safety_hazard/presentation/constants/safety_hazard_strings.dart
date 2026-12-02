@@ -196,4 +196,17 @@ class SafetyHazardStrings {
   static const String authorizedSite1 = 'Authorized Site';
   static const String workAreaLocation1 = 'Work Area / Location';
   static const String assignedSiteEngineer1 = 'Assigned Site Engineer';
+  static const String loadMoreHazards = 'Load More Hazards';
+  static const String reviewMitigateHazard = 'Review / Mitigate Hazard';
+  static const String reviewMitigate = 'Review / Mitigate';
+  static const String targetStatus = 'Target Status';
+  static const String statusUnderReview = 'UNDER_REVIEW';
+  static const String statusMitigated = 'MITIGATED';
+  static const String reviewMitigationNotes = 'Review / Mitigation Notes';
+  static const String reviewNotesHint =
+      'e.g. Barricade and warning tape installed';
+  static const String submitReview = 'Submit Review';
+  static const String closeHazard = 'Close Hazard';
+  static const String closureNotes = 'Closure Notes';
+  static const String closureNotesHint = 'e.g. Verified safe on site';
 }

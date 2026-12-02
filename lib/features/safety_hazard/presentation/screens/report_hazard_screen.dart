@@ -12,8 +12,10 @@ import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.d
 import 'package:sarjan_construction/features/safety_hazard/domain/models/hazard.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_bloc.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_event.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_state.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/screens/hazard_details_screen.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/widgets/escalate_hazard_dialog.dart';
+import 'package:uuid/uuid.dart';
 
 class ReportHazardScreen extends StatefulWidget {
   final Hazard? initialDraft;
@@ -26,6 +28,8 @@ class ReportHazardScreen extends StatefulWidget {
 
 class _ReportHazardScreenState extends State<ReportHazardScreen> {
   final _formKey = GlobalKey<FormState>();
+  String? _pendingIdempotencyKey;
+  bool _awaitingSubmitResult = false;
 
   late final TextEditingController _titleController;
   late final TextEditingController _exactLocationController;
@@ -236,11 +240,18 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
       return;
     }
 
+    final anchor = user.resolveAttendanceAnchor();
+    final resolvedSiteId =
+        anchor.siteId ?? user.siteId ?? user.primaryDepartment?.siteId;
+    final resolvedSiteName =
+        anchor.siteName ?? user.siteName ?? _site;
+
     final hazard = Hazard(
       id: widget.initialDraft?.id ?? '',
       title: _titleController.text.trim(),
       category: _category,
-      site: _site,
+      siteId: resolvedSiteId,
+      site: resolvedSiteName,
       workArea: _workArea,
       exactLocation: _exactLocationController.text.trim(),
       description: _descriptionController.text.trim(),
@@ -268,8 +279,14 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
           : ResolutionStatus.pendingAssignment,
     );
 
-    context.read<HazardBloc>().add(ReportHazardEvent(hazard));
+    _pendingIdempotencyKey ??= const Uuid().v4();
+    setState(() => _awaitingSubmitResult = true);
+    context.read<HazardBloc>().add(
+          ReportHazardEvent(hazard, idempotencyKey: _pendingIdempotencyKey),
+        );
+  }
 
+  void _showSuccessDialog(BuildContext context) {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -406,11 +423,32 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
     final nowFormatted =
         DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
 
-    return BlocBuilder<AuthBloc, AuthState>(
-      builder: (context, authState) {
-        final currentUser = authState.user ?? const AuthUser.empty();
+    return BlocListener<HazardBloc, HazardState>(
+      listener: (context, hazardState) {
+        if (!_awaitingSubmitResult || hazardState.isSubmitting) return;
+        if (hazardState.errorMessage != null) {
+          setState(() => _awaitingSubmitResult = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(hazardState.errorMessage!),
+              backgroundColor: AppPalette.danger,
+            ),
+          );
+          context.read<HazardBloc>().add(const ClearHazardMessages());
+        } else if (hazardState.successMessage != null) {
+          setState(() {
+            _awaitingSubmitResult = false;
+            _pendingIdempotencyKey = null;
+          });
+          context.read<HazardBloc>().add(const ClearHazardMessages());
+          _showSuccessDialog(context);
+        }
+      },
+      child: BlocBuilder<AuthBloc, AuthState>(
+        builder: (context, authState) {
+          final currentUser = authState.user ?? const AuthUser.empty();
 
-        return Scaffold(
+          return Scaffold(
           appBar: AppBar(
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1150,6 +1188,7 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                       child: AppButton(
                         text: SafetyHazardStrings.submitHazard,
                         icon: Icons.send_rounded,
+                        isLoading: _awaitingSubmitResult,
                         onPressed: () => _submitHazard(currentUser),
                       ),
                     ),
@@ -1162,6 +1201,7 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
           ),
         );
       },
+      ),
     );
   }
 

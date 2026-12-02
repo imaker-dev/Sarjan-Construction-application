@@ -13,6 +13,7 @@ import 'package:sarjan_construction/features/attendance/domain/repositories/atte
 import 'package:sarjan_construction/features/attendance/presentation/bloc/attendance_bloc.dart';
 import 'package:sarjan_construction/features/attendance/presentation/bloc/attendance_event.dart';
 import 'package:sarjan_construction/features/attendance/presentation/bloc/attendance_state.dart';
+import 'package:sarjan_construction/features/attendance/presentation/constants/attendance_strings.dart';
 import 'package:sarjan_construction/features/auth/domain/models/access_context.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 
@@ -71,7 +72,7 @@ class AttendanceScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Attendance & Time'),
+        title: const Text(AttendanceStrings.attendanceAndTime),
       ),
       body: view,
     );
@@ -162,7 +163,7 @@ class _AttendanceViewState extends State<_AttendanceView>
                       children: [
                         Icon(Icons.access_time_rounded, size: 17),
                         SizedBox(width: 6),
-                        Text('Punch'),
+                        Text(AttendanceStrings.tabPunch),
                       ],
                     ),
                   ),
@@ -173,7 +174,7 @@ class _AttendanceViewState extends State<_AttendanceView>
                       children: [
                         Icon(Icons.calendar_today_outlined, size: 16),
                         SizedBox(width: 6),
-                        Text('History'),
+                        Text(AttendanceStrings.tabHistory),
                       ],
                     ),
                   ),
@@ -184,7 +185,7 @@ class _AttendanceViewState extends State<_AttendanceView>
                       children: [
                         Icon(Icons.bar_chart_rounded, size: 17),
                         SizedBox(width: 6),
-                        Text('Summary'),
+                        Text(AttendanceStrings.tabSummary),
                       ],
                     ),
                   ),
@@ -195,7 +196,7 @@ class _AttendanceViewState extends State<_AttendanceView>
                       children: [
                         Icon(Icons.verified_user_outlined, size: 16),
                         SizedBox(width: 6),
-                        Text('Safety Talk'),
+                        Text(AttendanceStrings.tabSafetyTalk),
                       ],
                     ),
                   ),
@@ -465,7 +466,7 @@ class _PunchTabState extends State<_PunchTab> {
                   access.hasOperation(OperationKeys.selfAttendancePunch),
               child: active == null
                   ? AppButton(
-                      text: 'Punch In',
+                      text: AttendanceStrings.punchIn,
                       icon: Icons.login_rounded,
                       isLoading: state.isSubmitting,
                       onPressed: () {
@@ -518,7 +519,7 @@ class _PunchTabState extends State<_PunchTab> {
                             ),
                             const SizedBox(height: 16),
                             AppButton(
-                              text: 'Start Break',
+                              text: AttendanceStrings.startBreak,
                               isOutlined: true,
                               icon: Icons.play_circle_outline_rounded,
                               isLoading: state.isSubmitting,
@@ -532,7 +533,7 @@ class _PunchTabState extends State<_PunchTab> {
                             ),
                           ] else
                             AppButton(
-                              text: 'End Break',
+                              text: AttendanceStrings.endBreak,
                               isOutlined: true,
                               icon: Icons.stop_circle_outlined,
                               isLoading: state.isSubmitting,
@@ -545,7 +546,7 @@ class _PunchTabState extends State<_PunchTab> {
                           const SizedBox(height: 12),
                         ],
                         AppButton(
-                          text: 'Punch Out',
+                          text: AttendanceStrings.punchOut,
                           icon: Icons.logout_rounded,
                           backgroundColor: context.semanticColors.danger,
                           isLoading: state.isSubmitting,
@@ -894,13 +895,13 @@ class _HistoryTab extends StatelessWidget {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Regularize Session'),
+        title: const Text(AttendanceStrings.regularizeSession),
         content: Form(
           key: formKey,
           child: AppTextField(
             controller: remarksController,
-            labelText: 'Remarks (required)',
-            hintText: 'Reason for correction (min 3 chars)',
+            labelText: AttendanceStrings.remarksRequiredLabel,
+            hintText: AttendanceStrings.remarksCorrectionHint,
             maxLines: 3,
             validator: (v) {
               if (v == null || v.trim().length < 3) {
@@ -913,7 +914,7 @@ class _HistoryTab extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: const Text(AttendanceStrings.cancel),
           ),
           FilledButton(
             onPressed: () {
@@ -927,7 +928,7 @@ class _HistoryTab extends StatelessWidget {
               );
               Navigator.of(dialogContext).pop();
             },
-            child: const Text('Submit'),
+            child: const Text(AttendanceStrings.submit),
           ),
         ],
       ),
@@ -942,7 +943,9 @@ class _HistoryTab extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
     if (state.sessions.isEmpty) {
-      return const Center(child: Text('No attendance sessions found.'));
+      return const Center(
+        child: Text(AttendanceStrings.noAttendanceSessions),
+      );
     }
 
     return ListView.separated(
@@ -960,7 +963,7 @@ class _HistoryTab extends StatelessWidget {
                       .add(const LoadMoreSessionsRequested()),
               child: state.isLoadingMore
                   ? const CircularProgressIndicator()
-                  : const Text('Load More'),
+                  : const Text(AttendanceStrings.loadMore),
             ),
           );
         }
@@ -1028,14 +1031,14 @@ class _SiteSummaryTab extends StatelessWidget {
     final summary = state.dailySummary;
 
     if (siteId == null || siteId.isEmpty) {
-      return const Center(child: Text('Select a site on the Punch tab first.'));
+      return const Center(child: Text(AttendanceStrings.selectSiteFirst));
     }
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         AppButton(
-          text: 'Refresh Summary ($today)',
+          text: AttendanceStrings.refreshSummary(today),
           isOutlined: true,
           isLoading: state.isLoading,
           onPressed: () {
@@ -1076,7 +1079,7 @@ class _SiteSummaryTab extends StatelessWidget {
           const Center(
             child: Padding(
               padding: EdgeInsets.all(24),
-              child: Text('Tap Refresh Summary to load today’s site stats.'),
+              child: Text(AttendanceStrings.tapRefreshSummary),
             ),
           ),
       ],
@@ -1143,7 +1146,7 @@ class _TvtTab extends StatelessWidget {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Record Safety Talk (TVT)'),
+        title: const Text(AttendanceStrings.recordSafetyTalk),
         content: Form(
           key: formKey,
           child: Column(
@@ -1151,15 +1154,15 @@ class _TvtTab extends StatelessWidget {
             children: [
               AppTextField(
                 controller: topicController,
-                labelText: 'Safety Topic',
-                hintText: 'e.g. Working at heights — harness check',
+                labelText: AttendanceStrings.safetyTopicLabel,
+                hintText: AttendanceStrings.safetyTopicHint,
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'Required' : null,
               ),
               const SizedBox(height: 12),
               AppTextField(
                 controller: remarksController,
-                labelText: 'Remarks (optional)',
+                labelText: AttendanceStrings.remarksOptionalLabel,
               ),
             ],
           ),
@@ -1167,7 +1170,7 @@ class _TvtTab extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: const Text(AttendanceStrings.cancel),
           ),
           FilledButton(
             onPressed: () {
@@ -1181,7 +1184,7 @@ class _TvtTab extends StatelessWidget {
               );
               Navigator.of(dialogContext).pop();
             },
-            child: const Text('Create'),
+            child: const Text(AttendanceStrings.create),
           ),
         ],
       ),
@@ -1197,7 +1200,7 @@ class _TvtTab extends StatelessWidget {
     final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
 
     if (siteId == null || siteId.isEmpty) {
-      return const Center(child: Text('Select a site on the Punch tab first.'));
+      return const Center(child: Text(AttendanceStrings.selectSiteFirst));
     }
 
     return ListView(
@@ -1207,7 +1210,7 @@ class _TvtTab extends StatelessWidget {
           children: [
             Expanded(
               child: AppButton(
-                text: 'Load TVTs',
+                text: AttendanceStrings.loadTvts,
                 isOutlined: true,
                 onPressed: () {
                   context.read<AttendanceBloc>().add(
@@ -1224,7 +1227,7 @@ class _TvtTab extends StatelessWidget {
               child: OperationGate(
                 permission: 'ATTENDANCE_RECORD',
                 child: AppButton(
-                  text: 'New TVT',
+                  text: AttendanceStrings.newTvt,
                   icon: Icons.add,
                   onPressed: () => _showCreateTvtDialog(context, siteId),
                 ),
@@ -1237,7 +1240,7 @@ class _TvtTab extends StatelessWidget {
           const Center(
             child: Padding(
               padding: EdgeInsets.all(24),
-              child: Text('No TVT briefings loaded for today.'),
+              child: Text(AttendanceStrings.noTvtBriefings),
             ),
           )
         else

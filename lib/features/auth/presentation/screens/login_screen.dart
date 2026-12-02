@@ -8,6 +8,7 @@ import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.dart';
+import 'package:sarjan_construction/features/auth/presentation/constants/auth_strings.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -136,7 +137,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? null
                             : () => context.push('/verify-employee'),
                         icon: const Icon(Icons.badge_outlined, size: 18),
-                        label: const Text('Have an invite code? Activate account'),
+                        label: const Text(AuthStrings.activateInviteAccount),
                       ),
                     ],
                   ),

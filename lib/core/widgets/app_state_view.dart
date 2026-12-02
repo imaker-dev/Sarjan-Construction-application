@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_spacing.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 
@@ -120,7 +121,7 @@ class AppErrorView extends StatelessWidget {
             if (onRetry != null) ...[
               const SizedBox(height: AppSpacing.md),
               AppButton(
-                text: 'Retry',
+                text: AppStrings.retry,
                 icon: Icons.refresh_rounded,
                 width: 160,
                 onPressed: onRetry,

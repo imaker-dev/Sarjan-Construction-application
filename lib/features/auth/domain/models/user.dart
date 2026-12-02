@@ -164,7 +164,12 @@ class AuthUser extends Equatable {
   final String id;
   final String name;
   final String email;
+  final String? loginIdType;
+  final String? status;
   final String role;
+  final String? roleName;
+  final String? functionalRoleKey;
+  final String? functionalCategory;
   final List<String> roles;
   final String department;
   final String companyId;
@@ -175,6 +180,10 @@ class AuthUser extends Equatable {
   final String? employeeId;
   final String? employeeCode;
   final String? designation;
+  final String? tradeCategory;
+  final String? contactPhone;
+  final String? contactEmail;
+  final String? joiningDate;
   final String? headOfficeId;
   final String? headOfficeName;
   final String? siteId;
@@ -187,6 +196,7 @@ class AuthUser extends Equatable {
   final DelegationFlags? delegations;
   final List<RoleAssignment> assignments;
   final List<DepartmentMembership> departments;
+  final DepartmentMembership? primaryDepartment;
   final List<String> _authorizedProjects;
   final Map<String, List<String>> _authorizedSitesByProject;
 
@@ -194,7 +204,12 @@ class AuthUser extends Equatable {
     required this.id,
     required this.name,
     required this.email,
+    this.loginIdType,
+    this.status,
     required this.role,
+    this.roleName,
+    this.functionalRoleKey,
+    this.functionalCategory,
     this.roles = const [],
     this.department = 'Store',
     this.companyId = '',
@@ -205,6 +220,10 @@ class AuthUser extends Equatable {
     this.employeeId,
     this.employeeCode,
     this.designation,
+    this.tradeCategory,
+    this.contactPhone,
+    this.contactEmail,
+    this.joiningDate,
     this.headOfficeId,
     this.headOfficeName,
     this.siteId,
@@ -217,6 +236,7 @@ class AuthUser extends Equatable {
     this.delegations,
     this.assignments = const [],
     this.departments = const [],
+    this.primaryDepartment,
     List<String> authorizedProjects = const [],
     Map<String, List<String>> authorizedSitesByProject = const {},
   })  : _authorizedProjects = authorizedProjects,
@@ -226,7 +246,12 @@ class AuthUser extends Equatable {
       : id = '',
         name = 'User',
         email = '',
+        loginIdType = null,
+        status = null,
         role = 'User',
+        roleName = null,
+        functionalRoleKey = null,
+        functionalCategory = null,
         roles = const [],
         department = 'Store',
         companyId = '',
@@ -237,6 +262,10 @@ class AuthUser extends Equatable {
         employeeId = null,
         employeeCode = null,
         designation = null,
+        tradeCategory = null,
+        contactPhone = null,
+        contactEmail = null,
+        joiningDate = null,
         headOfficeId = null,
         headOfficeName = null,
         siteId = null,
@@ -249,6 +278,7 @@ class AuthUser extends Equatable {
         delegations = null,
         assignments = const [],
         departments = const [],
+        primaryDepartment = null,
         _authorizedProjects = const [],
         _authorizedSitesByProject = const {};
 
@@ -278,45 +308,83 @@ class AuthUser extends Equatable {
       role.toLowerCase().contains('admin') ||
       role.toLowerCase().contains('owner');
 
-  bool get isMachineryUser {
+  static bool _matchesMachinery(String value) {
+    final upper = value.toUpperCase();
+    return upper.contains('MACHIN') ||
+        upper.contains('EQUIP') ||
+        upper.contains('PLANT') ||
+        upper.contains('P&M') ||
+        upper.contains('FLEET');
+  }
+
+  static bool _matchesSafety(String value) {
+    return value.toUpperCase().contains('SAFETY');
+  }
+
+  static bool _matchesStore(String value) {
+    final upper = value.toUpperCase();
+    return upper.contains('STORE') ||
+        upper.contains('INVENT') ||
+        upper.contains('WAREHOUSE') ||
+        upper.contains('MATERIAL');
+  }
+
+  /// Resolves the module key ('MACHINERY', 'SAFETY', 'STORE') dynamically,
+  /// prioritizing backend `functionalRoleKey`, `functionalCategory`, and `primaryDepartment`.
+  String get resolvedModuleKey {
     if (AppConstants.demoDepartmentOverride != null) {
-      final override = AppConstants.demoDepartmentOverride!.toLowerCase();
-      return override.contains('machin') || override.contains('equip');
+      final override = AppConstants.demoDepartmentOverride!;
+      if (_matchesMachinery(override)) return 'MACHINERY';
+      if (_matchesSafety(override)) return 'SAFETY';
+      return 'STORE';
     }
-    final deptLower = department.toLowerCase();
-    final roleLower = role.toLowerCase();
-    return deptLower.contains('machin') ||
-        deptLower.contains('equip') ||
-        deptLower.contains('plant') ||
-        deptLower.contains('p&m') ||
-        deptLower.contains('fleet') ||
-        roleLower.contains('machin') ||
-        roleLower.contains('operator') ||
-        roleLower.contains('fleet') ||
-        roleType == UserRole.machineryManager ||
+
+    final candidates = [
+      functionalRoleKey,
+      functionalCategory,
+      primaryDepartment?.category,
+      primaryDepartment?.departmentName,
+      department,
+      roleName,
+      role,
+    ];
+    for (final candidate in candidates) {
+      if (candidate == null || candidate.trim().isEmpty) continue;
+      if (_matchesMachinery(candidate)) return 'MACHINERY';
+      if (_matchesSafety(candidate)) return 'SAFETY';
+      if (_matchesStore(candidate)) return 'STORE';
+    }
+
+    if (roleType == UserRole.machineryManager ||
         roleType == UserRole.machinerySupervisor ||
         roleType == UserRole.machineryOperator ||
-        permissions.any((p) =>
-            p.toUpperCase().startsWith('MACH_') ||
-            p.toUpperCase().startsWith('EQUIP_'));
-  }
-
-  bool get isSafetyUser {
-    if (AppConstants.demoDepartmentOverride != null) {
-      return AppConstants.demoDepartmentOverride!.toLowerCase().contains('safety');
+        operations.any((o) {
+          final u = o.toUpperCase();
+          return u.startsWith('MACH_') || u.startsWith('EQUIP_');
+        }) ||
+        permissions.any((p) {
+          final u = p.toUpperCase();
+          return u.startsWith('MACH_') || u.startsWith('EQUIP_');
+        })) {
+      return 'MACHINERY';
     }
-    if (isMachineryUser) return false;
-    final deptLower = department.toLowerCase();
-    final roleLower = role.toLowerCase();
-    return deptLower.contains('safety') ||
-        roleLower.contains('safety') ||
-        roleType == UserRole.safetyOfficer ||
+
+    if (roleType == UserRole.safetyOfficer ||
         roleType == UserRole.safetySupervisor ||
         roleType == UserRole.safetyManager ||
-        permissions.any((p) => p.toUpperCase().startsWith('SAFETY_'));
+        operations.any((o) => o.toUpperCase().contains('SAFETY')) ||
+        permissions.any((p) => p.toUpperCase().startsWith('SAFETY_'))) {
+      return 'SAFETY';
+    }
+
+    return 'STORE';
   }
 
-  bool get isStoreUser => !isSafetyUser && !isMachineryUser;
+  bool get isMachineryUser => resolvedModuleKey == 'MACHINERY';
+
+  bool get isSafetyUser => resolvedModuleKey == 'SAFETY';
+
+  bool get isStoreUser => resolvedModuleKey == 'STORE';
 
   bool hasPermission(String permissionKey) {
     if (isAdmin) return true;
@@ -358,28 +426,56 @@ class AuthUser extends Equatable {
   AttendanceAnchorResolution resolveAttendanceAnchor() =>
       toAccessContext().resolveAnchor();
 
-  UserAccessContext toAccessContext() => UserAccessContext(
-        employeeId: employeeId,
-        companyId: companyId.isEmpty ? null : companyId,
-        headOfficeId: headOfficeId,
-        headOfficeName: headOfficeName,
-        siteId: siteId,
-        siteName: siteName,
-        sites: sites,
-        isCompanyScoped: isCompanyScoped,
-        roles: Set<String>.from(roles.isNotEmpty ? roles : [role]),
-        permissions: Set<String>.from(permissions),
-        operations: Set<String>.from(operations),
-        delegations: delegations,
-        assignments: assignments,
-        departments: departments,
+  UserAccessContext toAccessContext() {
+    final effectiveDepartments = <DepartmentMembership>[...departments];
+    if (primaryDepartment != null &&
+        !effectiveDepartments.any(
+          (d) => d.departmentId == primaryDepartment!.departmentId,
+        )) {
+      effectiveDepartments.insert(0, primaryDepartment!);
+    } else if (primaryDepartment != null) {
+      final idx = effectiveDepartments.indexWhere(
+        (d) => d.departmentId == primaryDepartment!.departmentId,
       );
+      if (idx != -1 &&
+          (effectiveDepartments[idx].siteId == null ||
+              effectiveDepartments[idx].siteId!.isEmpty) &&
+          primaryDepartment!.siteId != null &&
+          primaryDepartment!.siteId!.isNotEmpty) {
+        effectiveDepartments[idx] = primaryDepartment!;
+      }
+    }
+
+    return UserAccessContext(
+      employeeId: employeeId,
+      companyId: companyId.isEmpty ? null : companyId,
+      headOfficeId: headOfficeId ?? primaryDepartment?.headOfficeId,
+      headOfficeName: headOfficeName ?? primaryDepartment?.headOfficeName,
+      siteId: siteId ?? primaryDepartment?.siteId,
+      siteName: siteName ??
+          primaryDepartment?.siteName ??
+          primaryDepartment?.departmentName,
+      sites: sites,
+      isCompanyScoped: isCompanyScoped,
+      roles: Set<String>.from(roles.isNotEmpty ? roles : [role]),
+      permissions: Set<String>.from(permissions),
+      operations: Set<String>.from(operations),
+      delegations: delegations,
+      assignments: assignments,
+      departments: effectiveDepartments,
+    );
+  }
 
   AuthUser copyWith({
     String? id,
     String? name,
     String? email,
+    String? loginIdType,
+    String? status,
     String? role,
+    String? roleName,
+    String? functionalRoleKey,
+    String? functionalCategory,
     List<String>? roles,
     String? department,
     String? companyId,
@@ -390,6 +486,10 @@ class AuthUser extends Equatable {
     String? employeeId,
     String? employeeCode,
     String? designation,
+    String? tradeCategory,
+    String? contactPhone,
+    String? contactEmail,
+    String? joiningDate,
     String? headOfficeId,
     String? headOfficeName,
     String? siteId,
@@ -402,6 +502,7 @@ class AuthUser extends Equatable {
     DelegationFlags? delegations,
     List<RoleAssignment>? assignments,
     List<DepartmentMembership>? departments,
+    DepartmentMembership? primaryDepartment,
     List<String>? authorizedProjects,
     Map<String, List<String>>? authorizedSitesByProject,
   }) {
@@ -409,7 +510,12 @@ class AuthUser extends Equatable {
       id: id ?? this.id,
       name: name ?? this.name,
       email: email ?? this.email,
+      loginIdType: loginIdType ?? this.loginIdType,
+      status: status ?? this.status,
       role: role ?? this.role,
+      roleName: roleName ?? this.roleName,
+      functionalRoleKey: functionalRoleKey ?? this.functionalRoleKey,
+      functionalCategory: functionalCategory ?? this.functionalCategory,
       roles: roles ?? this.roles,
       department: department ?? this.department,
       companyId: companyId ?? this.companyId,
@@ -420,6 +526,10 @@ class AuthUser extends Equatable {
       employeeId: employeeId ?? this.employeeId,
       employeeCode: employeeCode ?? this.employeeCode,
       designation: designation ?? this.designation,
+      tradeCategory: tradeCategory ?? this.tradeCategory,
+      contactPhone: contactPhone ?? this.contactPhone,
+      contactEmail: contactEmail ?? this.contactEmail,
+      joiningDate: joiningDate ?? this.joiningDate,
       headOfficeId: headOfficeId ?? this.headOfficeId,
       headOfficeName: headOfficeName ?? this.headOfficeName,
       siteId: siteId ?? this.siteId,
@@ -432,6 +542,7 @@ class AuthUser extends Equatable {
       delegations: delegations ?? this.delegations,
       assignments: assignments ?? this.assignments,
       departments: departments ?? this.departments,
+      primaryDepartment: primaryDepartment ?? this.primaryDepartment,
       authorizedProjects: authorizedProjects ?? _authorizedProjects,
       authorizedSitesByProject:
           authorizedSitesByProject ?? _authorizedSitesByProject,
@@ -442,7 +553,12 @@ class AuthUser extends Equatable {
         'id': id,
         'name': name,
         'email': email,
+        'loginIdType': loginIdType,
+        'status': status,
         'role': role,
+        'roleName': roleName,
+        'functionalRoleKey': functionalRoleKey,
+        'functionalCategory': functionalCategory,
         'roles': roles,
         'department': department,
         'permissions': permissions,
@@ -450,6 +566,10 @@ class AuthUser extends Equatable {
         'employeeId': employeeId,
         'employeeCode': employeeCode,
         'designation': designation,
+        'tradeCategory': tradeCategory,
+        'contactPhone': contactPhone,
+        'contactEmail': contactEmail,
+        'joiningDate': joiningDate,
         'companyId': companyId,
         'companyCode': companyCode,
         'companyName': companyName,
@@ -467,6 +587,7 @@ class AuthUser extends Equatable {
         'delegations': delegations?.toJson(),
         'assignments': assignments.map((a) => a.toJson()).toList(),
         'departments': departments.map((d) => d.toJson()).toList(),
+        'primaryDepartment': primaryDepartment?.toJson(),
         'authorizedProjects': _authorizedProjects,
         'authorizedSitesByProject': _authorizedSitesByProject,
       };
@@ -544,6 +665,12 @@ class AuthUser extends Equatable {
             .toList() ??
         const <DepartmentMembership>[];
 
+    final primaryDepartmentJson =
+        json['primaryDepartment'] as Map<String, dynamic>?;
+    final primaryDepartmentObj = primaryDepartmentJson != null
+        ? DepartmentMembership.fromJson(primaryDepartmentJson)
+        : null;
+
     final permissionsRaw = <String>[];
     final rawPerms = json['permissions'] ??
         json['authorities'] ??
@@ -562,13 +689,24 @@ class AuthUser extends Equatable {
     }
 
     final deptFromJson = extractString(json['department']);
-    final primaryDept = departmentsList.where((d) => d.isPrimary).firstOrNull ??
+    final primaryDept = primaryDepartmentObj ??
+        departmentsList.where((d) => d.isPrimary).firstOrNull ??
         departmentsList.firstOrNull;
+    final functionalRoleKeyRaw =
+        json['functionalRoleKey']?.toString().trim();
+    final functionalCategoryRaw =
+        json['functionalCategory']?.toString().trim();
     String departmentRaw;
     if (deptFromJson.isNotEmpty) {
       departmentRaw = deptFromJson;
     } else if (primaryDept != null && primaryDept.departmentName.isNotEmpty) {
       departmentRaw = primaryDept.departmentName;
+    } else if (functionalCategoryRaw != null &&
+        functionalCategoryRaw.isNotEmpty) {
+      departmentRaw = functionalCategoryRaw;
+    } else if (functionalRoleKeyRaw != null &&
+        functionalRoleKeyRaw.isNotEmpty) {
+      departmentRaw = functionalRoleKeyRaw;
     } else {
       final roleLower = primaryRole.toLowerCase();
       if (roleLower.contains('safety')) {
@@ -617,7 +755,12 @@ class AuthUser extends Equatable {
               json['adminLoginId'] ??
               '')
           .toString(),
+      loginIdType: json['loginIdType']?.toString(),
+      status: json['status']?.toString(),
       role: primaryRole,
+      roleName: json['roleName']?.toString(),
+      functionalRoleKey: functionalRoleKeyRaw,
+      functionalCategory: functionalCategoryRaw,
       roles: parsedRoles.isNotEmpty ? parsedRoles : [primaryRole],
       department: departmentRaw,
       permissions: permissionsRaw,
@@ -629,6 +772,10 @@ class AuthUser extends Equatable {
       employeeCode:
           (json['employeeCode'] ?? employeeMap?['code'])?.toString(),
       designation: json['designation']?.toString(),
+      tradeCategory: json['tradeCategory']?.toString(),
+      contactPhone: json['contactPhone']?.toString(),
+      contactEmail: json['contactEmail']?.toString(),
+      joiningDate: json['joiningDate']?.toString(),
       companyId: (companyMap?['id'] ?? json['companyId'] ?? '').toString(),
       companyCode: (companyMap?['code'] ?? json['companyCode'])?.toString(),
       companyName: (companyMap?['name'] ??
@@ -637,22 +784,27 @@ class AuthUser extends Equatable {
               'Sarjan Construction')
           .toString(),
       headOfficeId: (json['headOfficeId'] ??
+              primaryDepartmentObj?.headOfficeId ??
               employeeMap?['headOfficeId'] ??
               companyMap?['headOfficeId'] ??
               headOfficeMap?['id'])
           ?.toString(),
       headOfficeName: (json['headOfficeName'] ??
+              primaryDepartmentObj?.headOfficeName ??
               employeeMap?['headOfficeName'] ??
               companyMap?['headOfficeName'] ??
               headOfficeMap?['name'])
           ?.toString(),
       siteId: (json['siteId'] ??
               json['primarySiteId'] ??
+              primaryDepartmentObj?.siteId ??
               employeeMap?['siteId'] ??
               employeeMap?['primarySiteId'] ??
               siteMap?['id'])
           ?.toString(),
       siteName: (json['siteName'] ??
+              primaryDepartmentObj?.siteName ??
+              primaryDepartmentObj?.departmentName ??
               employeeMap?['siteName'] ??
               siteMap?['name'])
           ?.toString(),
@@ -667,6 +819,7 @@ class AuthUser extends Equatable {
           : null,
       assignments: assignmentsList,
       departments: departmentsList,
+      primaryDepartment: primaryDepartmentObj,
       authorizedProjects: authorizedProjectsRaw,
       authorizedSitesByProject: sitesMapRaw,
     );
@@ -677,7 +830,12 @@ class AuthUser extends Equatable {
         id,
         name,
         email,
+        loginIdType,
+        status,
         role,
+        roleName,
+        functionalRoleKey,
+        functionalCategory,
         roles,
         department,
         permissions,

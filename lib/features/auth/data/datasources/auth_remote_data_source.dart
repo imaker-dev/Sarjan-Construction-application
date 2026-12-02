@@ -107,7 +107,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       companyIdOverride: companyId,
     );
     final data = jsonDecode(response.body) as Map<String, dynamic>;
-    print("Auth Response: ${data.toString()}");
+    debugPrint("User Response: $data", wrapWidth: 1024);
     return AuthUser.fromJson(data);
   }
 

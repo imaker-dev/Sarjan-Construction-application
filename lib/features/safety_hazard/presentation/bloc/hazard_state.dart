@@ -10,6 +10,10 @@ class HazardState extends Equatable {
   final List<Hazard> filteredHazards;
   final Hazard? selectedHazard;
   final HazardFilter filter;
+  final String? nextCursor;
+  final bool isLoadingMore;
+  final String? activeSiteId;
+  final String? activeProjectId;
   final String? successMessage;
   final String? errorMessage;
   final bool isSubmitting;
@@ -20,10 +24,16 @@ class HazardState extends Equatable {
     this.filteredHazards = const [],
     this.selectedHazard,
     this.filter = HazardFilter.empty,
+    this.nextCursor,
+    this.isLoadingMore = false,
+    this.activeSiteId,
+    this.activeProjectId,
     this.successMessage,
     this.errorMessage,
     this.isSubmitting = false,
   });
+
+  bool get hasMore => nextCursor != null && nextCursor!.isNotEmpty;
 
   int get totalCount => allHazards.where((h) => !h.isDraft).length;
 
@@ -46,7 +56,8 @@ class HazardState extends Equatable {
   int get verificationPendingCount => allHazards
       .where((h) =>
           !h.isDraft &&
-          h.workflowStatus == HazardWorkflowStatus.resolutionSubmitted)
+          (h.workflowStatus == HazardWorkflowStatus.resolutionSubmitted ||
+              h.workflowStatus == HazardWorkflowStatus.underVerification))
       .length;
 
   int get closedCount => allHazards
@@ -69,6 +80,11 @@ class HazardState extends Equatable {
     List<Hazard>? filteredHazards,
     Hazard? selectedHazard,
     HazardFilter? filter,
+    String? nextCursor,
+    bool clearNextCursor = false,
+    bool? isLoadingMore,
+    String? activeSiteId,
+    String? activeProjectId,
     String? successMessage,
     String? errorMessage,
     bool? isSubmitting,
@@ -82,6 +98,10 @@ class HazardState extends Equatable {
           ? null
           : (selectedHazard ?? this.selectedHazard),
       filter: filter ?? this.filter,
+      nextCursor: clearNextCursor ? null : (nextCursor ?? this.nextCursor),
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      activeSiteId: activeSiteId ?? this.activeSiteId,
+      activeProjectId: activeProjectId ?? this.activeProjectId,
       successMessage: successMessage,
       errorMessage: errorMessage,
       isSubmitting: isSubmitting ?? this.isSubmitting,
@@ -95,6 +115,10 @@ class HazardState extends Equatable {
         filteredHazards,
         selectedHazard,
         filter,
+        nextCursor,
+        isLoadingMore,
+        activeSiteId,
+        activeProjectId,
         successMessage,
         errorMessage,
         isSubmitting,

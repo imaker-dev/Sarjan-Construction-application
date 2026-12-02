@@ -20,8 +20,8 @@ import 'package:sarjan_construction/features/safety_dashboard/data/repositories/
 import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_bloc.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_event.dart';
 import 'package:sarjan_construction/features/safety_hazard/data/repositories/hazard_repository_impl.dart';
+import 'package:sarjan_construction/features/safety_hazard/domain/repositories/hazard_repository.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_bloc.dart';
-import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_event.dart';
 import 'package:sarjan_construction/features/tasks/data/repositories/tasks_repository_impl.dart';
 import 'package:sarjan_construction/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:sarjan_construction/features/tasks/presentation/bloc/tasks_event.dart';
@@ -114,8 +114,8 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
     )..add(const LoadWorkforceEvent());
 
     _hazardBloc = HazardBloc(
-      repository: HazardRepositoryImpl(),
-    )..add(const LoadHazards());
+      repository: sl.maybeGet<HazardRepository>() ?? HazardRepositoryImpl(),
+    );
 
     _safetyOperationsBloc = SafetyOperationsBloc(
       repository: SafetyRepositoryImpl(),

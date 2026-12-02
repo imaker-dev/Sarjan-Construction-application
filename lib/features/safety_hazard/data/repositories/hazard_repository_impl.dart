@@ -1,12 +1,19 @@
+import 'package:sarjan_construction/features/safety_hazard/data/datasources/hazard_remote_data_source.dart';
 import 'package:sarjan_construction/features/safety_hazard/domain/models/hazard.dart';
 import 'package:sarjan_construction/features/safety_hazard/domain/models/hazard_filter.dart';
 import 'package:sarjan_construction/features/safety_hazard/domain/repositories/hazard_repository.dart';
+import 'package:uuid/uuid.dart';
 
 class HazardRepositoryImpl implements HazardRepository {
+  final HazardRemoteDataSource? _remoteDataSource;
   final List<Hazard> _hazards = [];
+  final Uuid _uuid = const Uuid();
 
-  HazardRepositoryImpl() {
-    _initializeSeedData();
+  HazardRepositoryImpl({HazardRemoteDataSource? remoteDataSource})
+      : _remoteDataSource = remoteDataSource {
+    if (_remoteDataSource == null) {
+      _initializeSeedData();
+    }
   }
 
   void _initializeSeedData() {
@@ -516,14 +523,9 @@ class HazardRepositoryImpl implements HazardRepository {
     ]);
   }
 
-  @override
-  Future<List<Hazard>> getHazards({HazardFilter? filter}) async {
-    await Future<void>.delayed(const Duration(milliseconds: 150));
-    var result = List<Hazard>.from(_hazards);
-
-    if (filter == null) {
-      return result;
-    }
+  List<Hazard> _applyLocalFilter(List<Hazard> source, HazardFilter? filter) {
+    var result = List<Hazard>.from(source);
+    if (filter == null) return result;
 
     if (filter.searchQuery.trim().isNotEmpty) {
       final q = filter.searchQuery.trim().toLowerCase();
@@ -580,8 +582,75 @@ class HazardRepositoryImpl implements HazardRepository {
     return result;
   }
 
+  void _upsertLocal(Hazard hazard) {
+    final idx = _hazards.indexWhere((h) => h.id == hazard.id);
+    if (idx != -1) {
+      _hazards[idx] = hazard;
+    } else {
+      _hazards.insert(0, hazard);
+    }
+  }
+
+  @override
+  Future<({List<Hazard> items, String? nextCursor})> fetchHazards({
+    HazardFilter? filter,
+    String? siteId,
+    String? projectId,
+    String? cursor,
+    int limit = 50,
+  }) async {
+    if (_remoteDataSource != null) {
+      final res = await _remoteDataSource.listHazards(
+        siteId: siteId,
+        projectId: projectId,
+        status: filter?.status?.apiValue,
+        severity: filter?.severity?.apiValue,
+        cursor: cursor,
+        limit: limit,
+      );
+      if (cursor == null || cursor.isEmpty) {
+        final drafts = _hazards.where((h) => h.isDraft).toList();
+        _hazards
+          ..clear()
+          ..addAll(drafts)
+          ..addAll(res.items);
+      } else {
+        for (final item in res.items) {
+          _upsertLocal(item);
+        }
+      }
+      return (
+        items: _applyLocalFilter(res.items, filter),
+        nextCursor: res.nextCursor,
+      );
+    }
+
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    return (items: _applyLocalFilter(_hazards, filter), nextCursor: null);
+  }
+
+  @override
+  Future<List<Hazard>> getHazards({
+    HazardFilter? filter,
+    String? siteId,
+    String? projectId,
+  }) async {
+    final res = await fetchHazards(
+      filter: filter,
+      siteId: siteId,
+      projectId: projectId,
+    );
+    return res.items;
+  }
+
   @override
   Future<Hazard?> getHazardById(String id) async {
+    if (_remoteDataSource != null && !id.startsWith('DFT-')) {
+      final detail = await _remoteDataSource.getHazardDetail(id);
+      _upsertLocal(detail);
+      return detail;
+    }
+
     await Future<void>.delayed(const Duration(milliseconds: 100));
     try {
       return _hazards.firstWhere((h) => h.id == id);
@@ -591,7 +660,25 @@ class HazardRepositoryImpl implements HazardRepository {
   }
 
   @override
-  Future<Hazard> reportHazard(Hazard hazard) async {
+  Future<Hazard> reportHazard(Hazard hazard, {String? idempotencyKey}) async {
+    if (_remoteDataSource != null) {
+      final effectiveSiteId = hazard.siteId ?? hazard.site;
+      final created = await _remoteDataSource.reportHazard(
+        siteId: effectiveSiteId,
+        title: hazard.title,
+        description: hazard.description,
+        location: hazard.exactLocation.isNotEmpty
+            ? hazard.exactLocation
+            : hazard.workArea,
+        category: hazard.category.apiCode,
+        severity: hazard.severity.apiValue,
+        documentIds: hazard.documentIds,
+        idempotencyKey: idempotencyKey ?? _uuid.v4(),
+      );
+      _upsertLocal(created);
+      return created;
+    }
+
     await Future<void>.delayed(const Duration(milliseconds: 300));
     final id = hazard.id.isNotEmpty
         ? hazard.id
@@ -751,9 +838,94 @@ class HazardRepositoryImpl implements HazardRepository {
   }
 
   @override
+  Future<Hazard> reviewHazard({
+    required String hazardId,
+    required String status,
+    required String notes,
+    required int expectedVersion,
+  }) async {
+    if (_remoteDataSource != null) {
+      final updated = await _remoteDataSource.reviewHazard(
+        id: hazardId,
+        status: status,
+        notes: notes,
+        expectedVersion: expectedVersion,
+      );
+      _upsertLocal(updated);
+      return updated;
+    }
+
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    final index = _hazards.indexWhere((h) => h.id == hazardId);
+    if (index == -1) throw Exception('Hazard not found: $hazardId');
+    final current = _hazards[index];
+    final workflow = HazardWorkflowStatus.fromApiStatus(status);
+    final updated = current.copyWith(
+      apiStatus: status,
+      workflowStatus: workflow,
+      reviewNotes: notes,
+      version: current.version + 1,
+    );
+    _hazards[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<Hazard> closeHazard({
+    required String hazardId,
+    required String closureNotes,
+    required int expectedVersion,
+  }) async {
+    if (_remoteDataSource != null) {
+      final updated = await _remoteDataSource.closeHazard(
+        id: hazardId,
+        closureNotes: closureNotes,
+        expectedVersion: expectedVersion,
+      );
+      _upsertLocal(updated);
+      return updated;
+    }
+
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    final index = _hazards.indexWhere((h) => h.id == hazardId);
+    if (index == -1) throw Exception('Hazard not found: $hazardId');
+    final current = _hazards[index];
+    final updated = current.copyWith(
+      apiStatus: 'CLOSED',
+      workflowStatus: HazardWorkflowStatus.closed,
+      resolutionStatus: ResolutionStatus.completed,
+      verificationStatus: VerificationStatus.approved,
+      closureNotes: closureNotes,
+      version: current.version + 1,
+    );
+    _hazards[index] = updated;
+    return updated;
+  }
+
+  @override
   Future<Hazard> verifyResolution({
     required HazardVerification verification,
   }) async {
+    if (_remoteDataSource != null) {
+      final current = await getHazardById(verification.hazardId);
+      final expectedVersion = current?.version ?? 0;
+      if (verification.isApproved) {
+        return closeHazard(
+          hazardId: verification.hazardId,
+          closureNotes: verification.verificationNotes.isNotEmpty
+              ? verification.verificationNotes
+              : 'Verified and closed on site',
+          expectedVersion: expectedVersion,
+        );
+      }
+      return reviewHazard(
+        hazardId: verification.hazardId,
+        status: 'UNDER_REVIEW',
+        notes: verification.verificationNotes,
+        expectedVersion: expectedVersion,
+      );
+    }
+
     await Future<void>.delayed(const Duration(milliseconds: 300));
     final index = _hazards.indexWhere((h) => h.id == verification.hazardId);
     if (index == -1) throw Exception('Hazard not found: ${verification.hazardId}');

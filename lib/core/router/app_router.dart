@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sarjan_construction/core/auth/access_controller.dart';
+import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/features/attendance/presentation/screens/attendance_screen.dart';
 import 'package:sarjan_construction/features/attendance/presentation/screens/daily_reports_screen.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
@@ -126,7 +127,7 @@ class AppRouter {
         GoRoute(
           path: '/unauthorized',
           builder: (context, state) => Scaffold(
-            appBar: AppBar(title: const Text('Access Restricted')),
+            appBar: AppBar(title: const Text(AppStrings.accessRestricted)),
             body: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -136,13 +137,13 @@ class AppRouter {
                     const Icon(Icons.lock_outline_rounded, size: 56),
                     const SizedBox(height: 16),
                     const Text(
-                      'You do not have access to this page.',
+                      AppStrings.noPageAccess,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: () => context.go('/main'),
-                      child: const Text('Back to Home'),
+                      child: const Text(AppStrings.backToHome),
                     ),
                   ],
                 ),
@@ -153,7 +154,7 @@ class AppRouter {
       ],
       errorBuilder: (context, state) => Scaffold(
         body: Center(
-          child: Text('Route not found: ${state.uri.path}'),
+          child: Text(AppStrings.routeNotFound(state.uri.path)),
         ),
       ),
     );

@@ -10,11 +10,27 @@ abstract class HazardEvent extends Equatable {
 }
 
 class LoadHazards extends HazardEvent {
-  const LoadHazards();
+  final String? siteId;
+  final String? projectId;
+
+  const LoadHazards({this.siteId, this.projectId});
+
+  @override
+  List<Object?> get props => [siteId, projectId];
+}
+
+class LoadMoreHazards extends HazardEvent {
+  const LoadMoreHazards();
 }
 
 class RefreshHazards extends HazardEvent {
-  const RefreshHazards();
+  final String? siteId;
+  final String? projectId;
+
+  const RefreshHazards({this.siteId, this.projectId});
+
+  @override
+  List<Object?> get props => [siteId, projectId];
 }
 
 class SearchHazards extends HazardEvent {
@@ -47,10 +63,44 @@ class SelectHazard extends HazardEvent {
 
 class ReportHazardEvent extends HazardEvent {
   final Hazard hazard;
-  const ReportHazardEvent(this.hazard);
+  final String? idempotencyKey;
+
+  const ReportHazardEvent(this.hazard, {this.idempotencyKey});
 
   @override
-  List<Object?> get props => [hazard];
+  List<Object?> get props => [hazard, idempotencyKey];
+}
+
+class ReviewHazardEvent extends HazardEvent {
+  final String hazardId;
+  final String status;
+  final String notes;
+  final int expectedVersion;
+
+  const ReviewHazardEvent({
+    required this.hazardId,
+    required this.status,
+    required this.notes,
+    required this.expectedVersion,
+  });
+
+  @override
+  List<Object?> get props => [hazardId, status, notes, expectedVersion];
+}
+
+class CloseHazardEvent extends HazardEvent {
+  final String hazardId;
+  final String closureNotes;
+  final int expectedVersion;
+
+  const CloseHazardEvent({
+    required this.hazardId,
+    required this.closureNotes,
+    required this.expectedVersion,
+  });
+
+  @override
+  List<Object?> get props => [hazardId, closureNotes, expectedVersion];
 }
 
 class SaveDraftEvent extends HazardEvent {

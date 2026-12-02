@@ -2,7 +2,6 @@ import 'package:sarjan_construction/features/home/presentation/constants/home_st
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sarjan_construction/core/config/app_constants.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/theme/bloc/theme_bloc.dart';
@@ -14,6 +13,7 @@ import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
 import 'package:sarjan_construction/features/attendance/domain/repositories/attendance_repository.dart';
 import 'package:sarjan_construction/features/attendance/presentation/screens/attendance_screen.dart';
 import 'package:sarjan_construction/features/attendance/presentation/screens/daily_reports_screen.dart';
+import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
@@ -81,7 +81,14 @@ class MainNavScreen extends StatefulWidget {
 
 class _MainNavScreenState extends State<MainNavScreen> {
   int _currentIndex = 0;
-  ActiveDepartment? _interactiveDepartmentOverride;
+
+  ActiveDepartment _resolveDepartment(AuthUser? user) {
+    if (user != null) {
+      if (user.isMachineryUser) return ActiveDepartment.machinery;
+      if (user.isSafetyUser) return ActiveDepartment.safety;
+    }
+    return ActiveDepartment.store;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,81 +96,35 @@ class _MainNavScreenState extends State<MainNavScreen> {
     final authState = context.watch<AuthBloc>().state;
     final currentUser = authState.user;
 
-    final ActiveDepartment effectiveDept;
-    if (_interactiveDepartmentOverride != null) {
-      effectiveDept = _interactiveDepartmentOverride!;
-    } else if (AppConstants.demoDepartmentOverride != null) {
-      final override = AppConstants.demoDepartmentOverride!.toLowerCase();
-      if (override.contains('machin') || override.contains('equip')) {
-        effectiveDept = ActiveDepartment.machinery;
-      } else if (override.contains('safety')) {
-        effectiveDept = ActiveDepartment.safety;
-      } else {
-        effectiveDept = ActiveDepartment.store;
-      }
-    } else if (currentUser != null) {
-      if (currentUser.isMachineryUser) {
-        effectiveDept = ActiveDepartment.machinery;
-      } else if (currentUser.isSafetyUser) {
-        effectiveDept = ActiveDepartment.safety;
-      } else {
-        effectiveDept = ActiveDepartment.store;
-      }
-    } else {
-      effectiveDept = ActiveDepartment.store;
-    }
+    final effectiveDept = _resolveDepartment(currentUser);
 
     final isSafety = effectiveDept == ActiveDepartment.safety;
     final isMachinery = effectiveDept == ActiveDepartment.machinery;
 
     final List<Widget> pages;
     if (isMachinery) {
-      pages = [
-        const MachineryDashboardScreen(),
-        const MachineryRegisterScreen(),
-        const MachineBookingInboxScreen(),
-        const MachineOperationsScreen(),
-        SettingsTab(
-          activeDepartment: ActiveDepartment.machinery,
-          onDepartmentChanged: (dept) {
-            setState(() {
-              _interactiveDepartmentOverride = dept;
-              _currentIndex = 0;
-            });
-          },
-        ),
+      pages = const [
+        MachineryDashboardScreen(),
+        MachineryRegisterScreen(),
+        MachineBookingInboxScreen(),
+        MachineOperationsScreen(),
+        SettingsTab(),
       ];
     } else if (isSafety) {
-      pages = [
-        const HomeScreen(),
-        const WorkforceScreen(),
-        const HazardRegisterScreen(),
-        const TasksScreen(),
-        SettingsTab(
-          activeDepartment: ActiveDepartment.safety,
-          onDepartmentChanged: (dept) {
-            setState(() {
-              _interactiveDepartmentOverride = dept;
-              _currentIndex = 0;
-            });
-          },
-        ),
+      pages = const [
+        HomeScreen(),
+        WorkforceScreen(),
+        HazardRegisterScreen(),
+        TasksScreen(),
+        SettingsTab(),
       ];
     } else {
-      pages = [
-        const StoreDashboardScreen(),
-        const InventoryRegisterScreen(),
-        const DepartmentRequestInboxScreen(),
-        const RetainableRegisterScreen(),
-        SettingsTab(
-          activeDepartment: ActiveDepartment.store,
-          onDepartmentChanged: (dept) {
-            setState(() {
-              _interactiveDepartmentOverride = dept;
-              _currentIndex = 0;
-            });
-          },
-        ),
+      pages = const [
+        StoreDashboardScreen(),
+        InventoryRegisterScreen(),
+        DepartmentRequestInboxScreen(),
+        RetainableRegisterScreen(),
+        SettingsTab(),
       ];
     }
 
@@ -259,14 +220,7 @@ class _MainNavScreenState extends State<MainNavScreen> {
 }
 
 class SettingsTab extends StatefulWidget {
-  final ActiveDepartment? activeDepartment;
-  final ValueChanged<ActiveDepartment>? onDepartmentChanged;
-
-  const SettingsTab({
-    super.key,
-    this.activeDepartment,
-    this.onDepartmentChanged,
-  });
+  const SettingsTab({super.key});
 
   @override
   State<SettingsTab> createState() => _SettingsTabState();
@@ -308,9 +262,7 @@ class _SettingsTabState extends State<SettingsTab> {
     }
 
     final ActiveDepartment effectiveDept;
-    if (widget.activeDepartment != null) {
-      effectiveDept = widget.activeDepartment!;
-    } else if (currentUser != null && currentUser.isMachineryUser) {
+    if (currentUser != null && currentUser.isMachineryUser) {
       effectiveDept = ActiveDepartment.machinery;
     } else if (currentUser != null && currentUser.isSafetyUser) {
       effectiveDept = ActiveDepartment.safety;
@@ -438,29 +390,22 @@ class _SettingsTabState extends State<SettingsTab> {
                                       ),
                                     ),
                                     const SizedBox(width: 6),
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(12),
-                                      onTap: () {
-                                        if (widget.onDepartmentChanged != null) {
-                                          final nextDept = isStore
-                                              ? ActiveDepartment.safety
+                                    AppStatusChip(
+                                      label: (currentUser.functionalRoleKey
+                                                  ?.isNotEmpty ??
+                                              false)
+                                          ? currentUser.functionalRoleKey!
+                                              .toUpperCase()
+                                          : (isMachinery
+                                              ? HomeStrings.machineryBadge
                                               : (isSafety
-                                                  ? ActiveDepartment.machinery
-                                                  : ActiveDepartment.store);
-                                          widget.onDepartmentChanged!(nextDept);
-                                        }
-                                      },
-                                      child: Tooltip(
-                                        message: HomeStrings.tapToSwitchDepartmentViewDemo,
-                                        child: AppStatusChip(
-                                          label: isMachinery
-                                              ? 'MACHINERY • SWITCH'
-                                              : (isSafety ? HomeStrings.safetySwitch : HomeStrings.storeSwitch),
-                                          color: isMachinery
-                                              ? Colors.amber.shade800
-                                              : (isSafety ? AppPalette.success : Colors.teal),
-                                        ),
-                                      ),
+                                                  ? HomeStrings.safetyBadge
+                                                  : HomeStrings.storeBadge)),
+                                      color: isMachinery
+                                          ? Colors.amber.shade800
+                                          : (isSafety
+                                              ? AppPalette.success
+                                              : Colors.teal),
                                     ),
                                   ],
                                 ),
@@ -490,7 +435,7 @@ class _SettingsTabState extends State<SettingsTab> {
                           children: [
                             Expanded(
                               child: Text(
-                                '${currentUser.role} • ${currentUser.department}',
+                                '${(currentUser.roleName?.isNotEmpty ?? false) ? currentUser.roleName! : currentUser.role} • ${currentUser.department}',
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
@@ -589,7 +534,7 @@ class _SettingsTabState extends State<SettingsTab> {
               const SizedBox(height: 14),
 
               if (attendanceRepository != null) ...[
-                const AppSectionHeader(title: 'Attendance & Time'),
+                const AppSectionHeader(title: HomeStrings.attendanceAndTime),
                 const SizedBox(height: 6),
                 Container(
                   decoration: BoxDecoration(
@@ -607,13 +552,13 @@ class _SettingsTabState extends State<SettingsTab> {
                           color: theme.colorScheme.primary,
                         ),
                         title: Text(
-                          'Self Attendance & Punch',
+                          HomeStrings.selfAttendanceAndPunch,
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         subtitle: Text(
-                          'GPS punch in/out, breaks, summary & TVT briefings',
+                          HomeStrings.selfAttendanceSubtitle,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -637,13 +582,13 @@ class _SettingsTabState extends State<SettingsTab> {
                           color: theme.colorScheme.primary,
                         ),
                         title: Text(
-                          'Daily Site Reports (DSR)',
+                          HomeStrings.dailySiteReportsDsr,
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         subtitle: Text(
-                          'Calculate, edit, submit & approve site reports',
+                          HomeStrings.dailySiteReportsSubtitle,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -780,77 +725,13 @@ class _SettingsTabState extends State<SettingsTab> {
                         context.read<ThemeBloc>().add(const ToggleThemeMode());
                       },
                     ),
-                    Divider(height: 1, color: theme.colorScheme.outline.withValues(alpha: 0.15)),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isMachinery
-                                ? Icons.precision_manufacturing_rounded
-                                : (isStore ? Icons.storefront_rounded : Icons.health_and_safety_rounded),
-                            color: isMachinery
-                                ? Colors.amber.shade800
-                                : (isStore ? Colors.teal : AppPalette.success),
-                            size: 22,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  HomeStrings.customerPresentationView,
-                                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                                ),
-                                Text(
-                                  isMachinery
-                                      ? 'Showing Machinery Department'
-                                      : (isStore ? HomeStrings.showingStoreDepartment : HomeStrings.showingSafetyDepartment),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          SegmentedButton<ActiveDepartment>(
-                            showSelectedIcon: false,
-                            style: SegmentedButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
-                            ),
-                            segments: const [
-                              ButtonSegment(
-                                value: ActiveDepartment.store,
-                                label: Text(HomeStrings.store, style: TextStyle(fontSize: 10.5)),
-                              ),
-                              ButtonSegment(
-                                value: ActiveDepartment.safety,
-                                label: Text(HomeStrings.safety, style: TextStyle(fontSize: 10.5)),
-                              ),
-                              ButtonSegment(
-                                value: ActiveDepartment.machinery,
-                                label: Text(HomeStrings.machinery, style: TextStyle(fontSize: 10.5)),
-                              ),
-                            ],
-                            selected: {effectiveDept},
-                            onSelectionChanged: (Set<ActiveDepartment> newSelection) {
-                              if (widget.onDepartmentChanged != null) {
-                                widget.onDepartmentChanged!(newSelection.first);
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ),
 
               if (hasMfaCubit) ...[
                 const SizedBox(height: 14),
-                const AppSectionHeader(title: 'Account Security'),
+                const AppSectionHeader(title: HomeStrings.accountSecurity),
                 const SizedBox(height: 6),
                 const SecuritySettingsCard(),
               ],
@@ -859,10 +740,10 @@ class _SettingsTabState extends State<SettingsTab> {
 
               AppSectionHeader(
                 title: isMachinery
-                    ? 'Machinery Department Hub'
+                    ? HomeStrings.machineryHubTitle
                     : (isStore ? AppStrings.storeHubTitle : AppStrings.safetyHubTitle),
                 badge: isMachinery
-                    ? 'MACH-001 - 071'
+                    ? HomeStrings.machinery001071
                     : (isStore ? HomeStrings.store001064 : HomeStrings.modules519),
               ),
               const SizedBox(height: 8),
