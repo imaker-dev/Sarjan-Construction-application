@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/theme/app_spacing.dart';
 import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/mfa_settings_cubit.dart';
+import 'package:sarjan_construction/features/auth/presentation/constants/auth_strings.dart';
 
 class MfaSetupDialog extends StatefulWidget {
   final String maskedEmail;
@@ -29,7 +30,7 @@ class _MfaSetupDialogState extends State<MfaSetupDialog> {
     return BlocBuilder<MfaSettingsCubit, MfaSettingsState>(
       builder: (context, state) {
         return AlertDialog(
-          title: const Text('Verify Email OTP'),
+          title: const Text(AuthStrings.verifyEmailOtp),
           content: Form(
             key: _formKey,
             child: Column(
@@ -37,12 +38,12 @@ class _MfaSetupDialogState extends State<MfaSetupDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Enter the 6-digit code sent to ${widget.maskedEmail} to enable Two-Factor Authentication.',
+                  AuthStrings.verifyEmailOtpPrompt(widget.maskedEmail),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 AppTextField(
                   controller: _codeController,
-                  labelText: '6-Digit Code',
+                  labelText: AuthStrings.sixDigitCode,
                   hintText: '000000',
                   keyboardType: TextInputType.number,
                   inputFormatters: [
@@ -51,7 +52,7 @@ class _MfaSetupDialogState extends State<MfaSetupDialog> {
                   ],
                   validator: (value) {
                     if ((value?.trim() ?? '').length != 6) {
-                      return 'Enter 6-digit code';
+                      return AuthStrings.enter6DigitCode;
                     }
                     return null;
                   },
@@ -64,7 +65,7 @@ class _MfaSetupDialogState extends State<MfaSetupDialog> {
               onPressed: state.isSubmitting
                   ? null
                   : () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
+              child: const Text(AuthStrings.cancel),
             ),
             FilledButton(
               onPressed: state.isSubmitting
@@ -84,7 +85,7 @@ class _MfaSetupDialogState extends State<MfaSetupDialog> {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Verify & Enable'),
+                  : const Text(AuthStrings.verifyAndEnable),
             ),
           ],
         );

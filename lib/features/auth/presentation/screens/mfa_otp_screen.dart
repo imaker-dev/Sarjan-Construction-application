@@ -7,6 +7,7 @@ import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.dart';
+import 'package:sarjan_construction/features/auth/presentation/constants/auth_strings.dart';
 
 class MfaOtpScreen extends StatefulWidget {
   const MfaOtpScreen({super.key});
@@ -97,7 +98,7 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Two-Factor Verification'),
+        title: const Text(AuthStrings.twoFactorVerification),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () {
@@ -134,7 +135,8 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
           },
           builder: (context, state) {
             final challenge = state.mfaChallenge;
-            final maskedEmail = challenge?.maskedEmail ?? 'your email';
+            final maskedEmail =
+                challenge?.maskedEmail ?? AuthStrings.yourEmailFallback;
 
             return Center(
               child: ConstrainedBox(
@@ -153,7 +155,7 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Enter Verification Code',
+                          AuthStrings.enterVerificationCode,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.bold,
@@ -161,7 +163,7 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'We sent a 6-digit code to $maskedEmail',
+                          AuthStrings.codeSentTo(maskedEmail),
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurface
@@ -184,8 +186,9 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
                             ),
                             child: Text(
                               _expirySecondsLeft == 0
-                                  ? 'Code expired — please resend'
-                                  : 'Expires in ${_formatDuration(_expirySecondsLeft)}',
+                                  ? AuthStrings.codeExpiredResend
+                                  : AuthStrings.expiresIn(
+                                      _formatDuration(_expirySecondsLeft)),
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: _expirySecondsLeft == 0
                                     ? theme.colorScheme.error
@@ -198,8 +201,8 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
                         const SizedBox(height: 24),
                         AppTextField(
                           controller: _codeController,
-                          labelText: '6-Digit OTP Code',
-                          hintText: '000000',
+                          labelText: AuthStrings.sixDigitOtpLabel,
+                          hintText: AuthStrings.otpHint,
                           prefixIcon: Icons.pin_outlined,
                           keyboardType: TextInputType.number,
                           textInputAction: TextInputAction.done,
@@ -210,7 +213,7 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
                           validator: (value) {
                             final text = value?.trim() ?? '';
                             if (text.length != 6) {
-                              return 'Enter the 6-digit verification code';
+                              return AuthStrings.enterSixDigitOtpError;
                             }
                             return null;
                           },
@@ -218,7 +221,7 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
                         ),
                         const SizedBox(height: 24),
                         AppButton(
-                          text: 'Verify & Sign In',
+                          text: AuthStrings.verifyAndSignIn,
                           isLoading: state.isLoading,
                           onPressed: _expirySecondsLeft == 0 ? null : _submitOtp,
                         ),
@@ -234,8 +237,9 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
                                     },
                           child: Text(
                             _resendCooldownSeconds > 0
-                                ? 'Resend code in ${_resendCooldownSeconds}s'
-                                : 'Resend verification code',
+                                ? AuthStrings.resendCodeIn(
+                                    _resendCooldownSeconds)
+                                : AuthStrings.resendVerificationCode,
                           ),
                         ),
                       ],

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/widgets/app_card.dart';
 import 'package:sarjan_construction/core/widgets/app_dialog.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/mfa_settings_cubit.dart';
+import 'package:sarjan_construction/features/auth/presentation/constants/auth_strings.dart';
 import 'package:sarjan_construction/features/auth/presentation/widgets/change_password_dialog.dart';
 import 'package:sarjan_construction/features/auth/presentation/widgets/mfa_setup_dialog.dart';
 
@@ -17,10 +18,9 @@ class SecuritySettingsCard extends StatelessWidget {
     if (state.mfaEnabled) {
       final confirmed = await AppDialogs.confirm(
         context,
-        title: 'Disable Two-Factor Auth?',
-        message:
-            'Your account will no longer require an email OTP code when signing in.',
-        confirmLabel: 'Disable',
+        title: AuthStrings.disableTwoFactorTitle,
+        message: AuthStrings.disableTwoFactorMessage,
+        confirmLabel: AuthStrings.disableAction,
         isDestructive: true,
       );
       if (confirmed) {
@@ -82,15 +82,17 @@ class SecuritySettingsCard extends StatelessWidget {
             children: [
               SwitchListTile(
                 title: const Text(
-                  'Two-Factor Authentication',
+                  AuthStrings.twoFactorAuthentication,
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
                   state.isLoading
-                      ? 'Checking MFA status...'
+                      ? AuthStrings.checkingMfaStatus
                       : state.mfaEnabled
-                          ? 'Enabled (${state.mfaType ?? "EMAIL_OTP"})'
-                          : 'Protect your account with email OTP',
+                          ? AuthStrings.mfaEnabledWithType(
+                              state.mfaType ?? AuthStrings.defaultMfaType,
+                            )
+                          : AuthStrings.mfaProtectedSubtitle,
                   style: theme.textTheme.bodySmall,
                 ),
                 secondary: Icon(
@@ -112,7 +114,7 @@ class SecuritySettingsCard extends StatelessWidget {
                   color: theme.colorScheme.primary,
                 ),
                 title: const Text(
-                  'Change Password',
+                  AuthStrings.changePassword,
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),

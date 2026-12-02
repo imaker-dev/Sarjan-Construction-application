@@ -138,17 +138,153 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     );
   }
 
+  Future<void> _showReviewDialog(BuildContext context, Hazard hazard) async {
+    final notesController = TextEditingController();
+    String selectedStatus =
+        hazard.apiStatus == 'OPEN' ? 'MITIGATED' : 'MITIGATED';
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text(SafetyHazardStrings.reviewMitigateHazard),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: selectedStatus,
+                decoration: const InputDecoration(
+                  labelText: SafetyHazardStrings.targetStatus,
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'UNDER_REVIEW',
+                    child: Text(SafetyHazardStrings.statusUnderReview),
+                  ),
+                  DropdownMenuItem(
+                    value: 'MITIGATED',
+                    child: Text(SafetyHazardStrings.statusMitigated),
+                  ),
+                ],
+                onChanged: (v) {
+                  if (v != null) setDialogState(() => selectedStatus = v);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: notesController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: SafetyHazardStrings.reviewMitigationNotes,
+                  hintText: SafetyHazardStrings.reviewNotesHint,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text(AppStrings.cancel),
+            ),
+            FilledButton(
+              onPressed: () {
+                final notes = notesController.text.trim();
+                Navigator.of(ctx).pop();
+                context.read<HazardBloc>().add(
+                      ReviewHazardEvent(
+                        hazardId: hazard.id,
+                        status: selectedStatus,
+                        notes: notes.isNotEmpty
+                            ? notes
+                            : 'Reviewed on site ($selectedStatus)',
+                        expectedVersion: hazard.version,
+                      ),
+                    );
+              },
+              child: const Text(SafetyHazardStrings.submitReview),
+            ),
+          ],
+        ),
+      ),
+    );
+    notesController.dispose();
+  }
+
+  Future<void> _showCloseDialog(BuildContext context, Hazard hazard) async {
+    final notesController = TextEditingController();
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(SafetyHazardStrings.closeHazard),
+        content: TextField(
+          controller: notesController,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: SafetyHazardStrings.closureNotes,
+            hintText: SafetyHazardStrings.closureNotesHint,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text(AppStrings.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppPalette.success),
+            onPressed: () {
+              final notes = notesController.text.trim();
+              Navigator.of(ctx).pop();
+              context.read<HazardBloc>().add(
+                    CloseHazardEvent(
+                      hazardId: hazard.id,
+                      closureNotes: notes.isNotEmpty
+                          ? notes
+                          : 'Verified safe on site',
+                      expectedVersion: hazard.version,
+                    ),
+                  );
+            },
+            child: const Text('Close Hazard'),
+          ),
+        ],
+      ),
+    );
+    notesController.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    return BlocBuilder<AuthBloc, AuthState>(
-      builder: (context, authState) {
-        final currentUser = authState.user ?? const AuthUser.empty();
+    return BlocListener<HazardBloc, HazardState>(
+      listener: (context, state) {
+        if (state.errorMessage != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.errorMessage!),
+              backgroundColor: AppPalette.danger,
+            ),
+          );
+          context.read<HazardBloc>().add(const ClearHazardMessages());
+        } else if (state.successMessage != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.successMessage!),
+              backgroundColor: AppPalette.success,
+            ),
+          );
+          context.read<HazardBloc>().add(const ClearHazardMessages());
+        }
+      },
+      child: BlocBuilder<AuthBloc, AuthState>(
+        builder: (context, authState) {
+          final currentUser = authState.user ?? const AuthUser.empty();
 
-        return BlocBuilder<HazardBloc, HazardState>(
-          builder: (context, state) {
+          return BlocBuilder<HazardBloc, HazardState>(
+            builder: (context, state) {
 
             final hazard = state.allHazards.firstWhere(
               (h) => h.id == widget.hazardId,
@@ -193,6 +329,12 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                 currentUser.roleType == UserRole.safetySupervisor ||
                 currentUser.roleType == UserRole.safetyManager ||
                 currentUser.roleType == UserRole.admin;
+
+            final canReviewOrClose =
+                authState.access.hasOperation('SAFETY_HAZARD_REVIEW') ||
+                    currentUser.roleType == UserRole.safetyOfficer ||
+                    currentUser.roleType == UserRole.safetyManager ||
+                    currentUser.roleType == UserRole.admin;
 
             return Scaffold(
               appBar: AppBar(
@@ -284,6 +426,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                 canResolve: canResolve,
                 canVerify: canVerify,
                 canAssign: canAssign,
+                canReviewOrClose: canReviewOrClose,
               ),
               body: TabBarView(
                 controller: _tabController,
@@ -730,6 +873,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
           },
         );
       },
+    ),
     );
   }
 
@@ -1098,6 +1242,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     required bool canResolve,
     required bool canVerify,
     required bool canAssign,
+    required bool canReviewOrClose,
   }) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -1119,7 +1264,30 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
       actions.add(const SizedBox(width: 8));
     }
 
-    if (canResolve) {
+    if (!hazard.isClosed && canReviewOrClose) {
+      if (hazard.apiStatus != 'MITIGATED') {
+        actions.add(
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => _showReviewDialog(context, hazard),
+              icon: const Icon(Icons.rate_review_outlined, size: 17),
+              label: const Text(SafetyHazardStrings.reviewMitigate),
+            ),
+          ),
+        );
+        actions.add(const SizedBox(width: 8));
+      }
+      actions.add(
+        Expanded(
+          child: AppButton(
+            text: SafetyHazardStrings.closeHazard,
+            icon: Icons.check_circle_outline_rounded,
+            backgroundColor: AppPalette.success,
+            onPressed: () => _showCloseDialog(context, hazard),
+          ),
+        ),
+      );
+    } else if (canResolve) {
       actions.add(
         Expanded(
           child: AppButton(

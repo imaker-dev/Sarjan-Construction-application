@@ -151,9 +151,12 @@ class DepartmentMembership extends Equatable {
   final String? departmentCode;
   final String departmentName;
   final String? category;
+  final String? categoryLabel;
+  final String? scopeType;
   final bool isPrimary;
   final String? headOfficeId;
   final String? headOfficeName;
+  final String? projectId;
   final String? siteId;
   final String? siteName;
 
@@ -162,15 +165,19 @@ class DepartmentMembership extends Equatable {
     this.departmentCode,
     required this.departmentName,
     this.category,
+    this.categoryLabel,
+    this.scopeType,
     this.isPrimary = false,
     this.headOfficeId,
     this.headOfficeName,
+    this.projectId,
     this.siteId,
     this.siteName,
   });
 
   factory DepartmentMembership.fromJson(Map<String, dynamic> json) {
     final headOfficeMap = json['headOffice'] as Map<String, dynamic>?;
+    final projectMap = json['project'] as Map<String, dynamic>?;
     final siteMap = json['site'] as Map<String, dynamic>?;
     return DepartmentMembership(
       departmentId:
@@ -180,11 +187,14 @@ class DepartmentMembership extends Equatable {
       departmentName:
           (json['departmentName'] ?? json['name'])?.toString() ?? '',
       category: json['category']?.toString(),
+      categoryLabel: json['categoryLabel']?.toString(),
+      scopeType: json['scopeType']?.toString(),
       isPrimary: json['isPrimary'] as bool? ?? false,
       headOfficeId:
           (json['headOfficeId'] ?? headOfficeMap?['id'])?.toString(),
       headOfficeName:
           (json['headOfficeName'] ?? headOfficeMap?['name'])?.toString(),
+      projectId: (json['projectId'] ?? projectMap?['id'])?.toString(),
       siteId: (json['siteId'] ?? siteMap?['id'])?.toString(),
       siteName: (json['siteName'] ?? siteMap?['name'])?.toString(),
     );
@@ -195,9 +205,12 @@ class DepartmentMembership extends Equatable {
         'departmentCode': departmentCode,
         'departmentName': departmentName,
         'category': category,
+        'categoryLabel': categoryLabel,
+        'scopeType': scopeType,
         'isPrimary': isPrimary,
         'headOfficeId': headOfficeId,
         'headOfficeName': headOfficeName,
+        'projectId': projectId,
         'siteId': siteId,
         'siteName': siteName,
       };
@@ -208,9 +221,12 @@ class DepartmentMembership extends Equatable {
         departmentCode,
         departmentName,
         category,
+        categoryLabel,
+        scopeType,
         isPrimary,
         headOfficeId,
         headOfficeName,
+        projectId,
         siteId,
         siteName,
       ];
@@ -423,6 +439,8 @@ class UserAccessContext extends Equatable {
     final delegationsJson = json['delegations'] as Map<String, dynamic>?;
     final assignmentsJson = json['assignments'] as List<dynamic>? ?? const [];
     final departmentsJson = json['departments'] as List<dynamic>? ?? const [];
+    final primaryDepartmentJson =
+        json['primaryDepartment'] as Map<String, dynamic>?;
 
     final parsedAssignments = assignmentsJson
         .whereType<Map<String, dynamic>>()
@@ -432,6 +450,26 @@ class UserAccessContext extends Equatable {
         .whereType<Map<String, dynamic>>()
         .map(DepartmentMembership.fromJson)
         .toList();
+    final primaryDepartment = primaryDepartmentJson != null
+        ? DepartmentMembership.fromJson(primaryDepartmentJson)
+        : null;
+    if (primaryDepartment != null &&
+        !parsedDepartments.any(
+          (d) => d.departmentId == primaryDepartment.departmentId,
+        )) {
+      parsedDepartments.insert(0, primaryDepartment);
+    } else if (primaryDepartment != null) {
+      final idx = parsedDepartments.indexWhere(
+        (d) => d.departmentId == primaryDepartment.departmentId,
+      );
+      if (idx != -1 &&
+          (parsedDepartments[idx].siteId == null ||
+              parsedDepartments[idx].siteId!.isEmpty) &&
+          primaryDepartment.siteId != null &&
+          primaryDepartment.siteId!.isNotEmpty) {
+        parsedDepartments[idx] = primaryDepartment;
+      }
+    }
 
     final parsedSites = <String, String>{};
     for (final rawList in [
@@ -452,11 +490,14 @@ class UserAccessContext extends Equatable {
 
     final resolvedSiteId = (json['siteId'] ??
             json['primarySiteId'] ??
+            primaryDepartment?.siteId ??
             employee?['siteId'] ??
             employee?['primarySiteId'] ??
             site?['id'])
         ?.toString();
     final resolvedSiteName = (json['siteName'] ??
+            primaryDepartment?.siteName ??
+            primaryDepartment?.departmentName ??
             employee?['siteName'] ??
             site?['name'])
         ?.toString();

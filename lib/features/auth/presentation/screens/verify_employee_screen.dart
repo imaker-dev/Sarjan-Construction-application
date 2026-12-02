@@ -7,6 +7,7 @@ import 'package:sarjan_construction/features/auth/domain/repositories/auth_repos
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/claim_cubit.dart';
+import 'package:sarjan_construction/features/auth/presentation/constants/auth_strings.dart';
 
 class VerifyEmployeeScreen extends StatelessWidget {
   final String? initialToken;
@@ -63,7 +64,7 @@ class _VerifyEmployeeViewState extends State<_VerifyEmployeeView> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Accept Invitation'),
+        title: const Text(AuthStrings.acceptInvitation),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () {
@@ -107,12 +108,12 @@ class _VerifyEmployeeViewState extends State<_VerifyEmployeeView> {
                         children: [
                           CircularProgressIndicator(),
                           SizedBox(height: 16),
-                          Text('Verifying your invitation...'),
+                          Text(AuthStrings.verifyingInvitation),
                         ],
                       ),
                     ClaimStep.invalidOrExpired => _InvalidClaimView(
                         message: state.errorMessage ??
-                            'This invitation link is invalid or expired. Please contact your manager to resend the invite.',
+                            AuthStrings.invalidInviteFallback,
                         onTryAnother: () {
                           _tokenController.clear();
                           context.read<ClaimCubit>().resetToManualEntry();
@@ -149,7 +150,7 @@ class _VerifyEmployeeViewState extends State<_VerifyEmployeeView> {
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              'Enter Invitation Code',
+                              AuthStrings.enterInvitationCode,
                               textAlign: TextAlign.center,
                               style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.bold,
@@ -157,7 +158,7 @@ class _VerifyEmployeeViewState extends State<_VerifyEmployeeView> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Paste the one-time claim code from your invitation email to activate your account.',
+                              AuthStrings.enterInviteSubtitle,
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: theme.colorScheme.onSurface
@@ -167,13 +168,13 @@ class _VerifyEmployeeViewState extends State<_VerifyEmployeeView> {
                             const SizedBox(height: 24),
                             AppTextField(
                               controller: _tokenController,
-                              labelText: 'Invitation Code',
-                              hintText: 'Paste 64-character invite code',
+                              labelText: AuthStrings.invitationCodeLabel,
+                              hintText: AuthStrings.invitationCodeHint,
                               prefixIcon: Icons.vpn_key_outlined,
                               textInputAction: TextInputAction.done,
                               validator: (v) {
                                 if (v == null || v.trim().isEmpty) {
-                                  return 'Please enter your invitation code';
+                                  return AuthStrings.enterInvitationCodeError;
                                 }
                                 return null;
                               },
@@ -188,7 +189,7 @@ class _VerifyEmployeeViewState extends State<_VerifyEmployeeView> {
                             ),
                             const SizedBox(height: 24),
                             AppButton(
-                              text: 'Verify Invitation',
+                              text: AuthStrings.verifyInvitation,
                               onPressed: () {
                                 if (_tokenFormKey.currentState?.validate() ??
                                     false) {
@@ -236,7 +237,7 @@ class _InvalidClaimView extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          'Invitation Unavailable',
+          AuthStrings.invitationUnavailable,
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.bold,
@@ -252,12 +253,12 @@ class _InvalidClaimView extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         AppButton(
-          text: 'Enter Another Code',
+          text: AuthStrings.enterAnotherCode,
           onPressed: onTryAnother,
         ),
         const SizedBox(height: 12),
         AppButton(
-          text: 'Back to Sign In',
+          text: AuthStrings.backToSignIn,
           isOutlined: true,
           onPressed: onBackToLogin,
         ),
@@ -335,17 +336,17 @@ class _SetPasswordForm extends StatelessWidget {
           const SizedBox(height: 24),
           AppTextField(
             controller: passwordController,
-            labelText: 'New Password',
-            hintText: 'Minimum 8 characters',
+            labelText: AuthStrings.newPasswordLabel,
+            hintText: AuthStrings.newPasswordHint,
             prefixIcon: Icons.lock_outline_rounded,
             isPassword: true,
             validator: (value) {
               final text = value ?? '';
               if (text.length < 8) {
-                return 'Password must be at least 8 characters';
+                return AuthStrings.passwordMinError;
               }
               if (text.length > 128) {
-                return 'Password must be at most 128 characters';
+                return AuthStrings.passwordMaxError;
               }
               return null;
             },
@@ -353,14 +354,14 @@ class _SetPasswordForm extends StatelessWidget {
           const SizedBox(height: 16),
           AppTextField(
             controller: confirmPasswordController,
-            labelText: 'Confirm Password',
-            hintText: 'Re-enter your password',
+            labelText: AuthStrings.confirmPasswordLabel,
+            hintText: AuthStrings.confirmPasswordHint,
             prefixIcon: Icons.lock_reset_rounded,
             isPassword: true,
             textInputAction: TextInputAction.done,
             validator: (value) {
               if (value != passwordController.text) {
-                return 'Passwords do not match';
+                return AuthStrings.passwordsDoNotMatch;
               }
               return null;
             },
@@ -368,7 +369,7 @@ class _SetPasswordForm extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           AppButton(
-            text: 'Activate & Sign In',
+            text: AuthStrings.activateAndSignIn,
             isLoading: isSubmitting,
             onPressed: onSubmit,
           ),

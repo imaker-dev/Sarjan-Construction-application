@@ -59,8 +59,11 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen> {
   void initState() {
     super.initState();
     final bloc = context.read<HazardBloc>();
-    if (bloc.state.status == HazardStatus.initial) {
-      bloc.add(const LoadHazards());
+    final siteId =
+        context.read<AuthBloc>().state.user?.resolveAttendanceAnchor().siteId;
+    if (bloc.state.status == HazardStatus.initial ||
+        bloc.state.status == HazardStatus.failure) {
+      bloc.add(LoadHazards(siteId: siteId));
     }
     final safetyBloc = context.read<SafetyOperationsBloc>();
     if (safetyBloc.state.status == SafetyOperationsStatus.initial) {
@@ -420,7 +423,9 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen> {
                   body: RefreshIndicator(
                     onRefresh: () async {
                       if (_activeSafetyTab == 0) {
-                        context.read<HazardBloc>().add(const RefreshHazards());
+                        context.read<HazardBloc>().add(
+                              RefreshHazards(siteId: currentUser.resolveAttendanceAnchor().siteId),
+                            );
                       } else {
                         context.read<SafetyOperationsBloc>().add(const LoadSafetyOperationsEvent());
                       }
@@ -814,6 +819,29 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen> {
                                   );
                                 },
                                 childCount: state.filteredHazards.length,
+                              ),
+                            ),
+
+                          if (state.hasMore)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 10),
+                                child: state.isLoadingMore
+                                    ? const Center(
+                                        child: CircularProgressIndicator(),
+                                      )
+                                    : OutlinedButton.icon(
+                                        onPressed: () {
+                                          context
+                                              .read<HazardBloc>()
+                                              .add(const LoadMoreHazards());
+                                        },
+                                        icon: const Icon(Icons.expand_more_rounded),
+                                        label: const Text(
+                                          SafetyHazardStrings.loadMoreHazards,
+                                        ),
+                                      ),
                               ),
                             ),
 

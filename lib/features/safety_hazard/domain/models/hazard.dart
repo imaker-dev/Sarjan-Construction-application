@@ -10,6 +10,8 @@ enum HazardSeverity {
   final int level;
   const HazardSeverity(this.label, this.level);
 
+  String get apiValue => name.toUpperCase();
+
   static HazardSeverity fromString(String val) {
     return HazardSeverity.values.firstWhere(
       (s) => s.name.toLowerCase() == val.toLowerCase() || s.label.toLowerCase() == val.toLowerCase(),
@@ -37,23 +39,29 @@ enum HazardPriority {
 }
 
 enum HazardCategory {
-  workingAtHeight('Working at Height'),
-  electricalSafety('Electrical Safety'),
-  scaffoldingDefect('Scaffolding Defect'),
-  excavationTrenching('Excavation & Trenching'),
-  heavyMachinery('Heavy Machinery & Plant'),
-  fireHazard('Fire & Explosion'),
-  ppeViolation('PPE Non-Compliance'),
-  chemicalHazard('Chemical & Hazardous Substances'),
-  materialHandling('Material Handling & Rigging'),
-  housekeeping('Housekeeping & Slip/Trip');
+  workingAtHeight('Working at Height', 'WORKING_AT_HEIGHT'),
+  electricalSafety('Electrical Safety', 'ELECTRICAL'),
+  scaffoldingDefect('Scaffolding Defect', 'SCAFFOLDING'),
+  excavationTrenching('Excavation & Trenching', 'EXCAVATION'),
+  heavyMachinery('Heavy Machinery & Plant', 'MACHINERY'),
+  fireHazard('Fire & Explosion', 'FIRE'),
+  ppeViolation('PPE Non-Compliance', 'PPE'),
+  chemicalHazard('Chemical & Hazardous Substances', 'CHEMICAL'),
+  materialHandling('Material Handling & Rigging', 'MATERIAL_HANDLING'),
+  housekeeping('Housekeeping & Slip/Trip', 'HOUSEKEEPING');
 
   final String label;
-  const HazardCategory(this.label);
+  final String apiCode;
+  const HazardCategory(this.label, this.apiCode);
 
   static HazardCategory fromString(String val) {
+    final norm = val.toLowerCase().trim();
     return HazardCategory.values.firstWhere(
-      (c) => c.name.toLowerCase() == val.toLowerCase() || c.label.toLowerCase() == val.toLowerCase(),
+      (c) =>
+          c.name.toLowerCase() == norm ||
+          c.label.toLowerCase() == norm ||
+          c.apiCode.toLowerCase() == norm ||
+          (norm.isNotEmpty && c.apiCode.toLowerCase().contains(norm)),
       orElse: () => HazardCategory.workingAtHeight,
     );
   }
@@ -71,6 +79,30 @@ enum HazardWorkflowStatus {
 
   final String label;
   const HazardWorkflowStatus(this.label);
+
+  String get apiValue {
+    return switch (this) {
+      HazardWorkflowStatus.underVerification => 'UNDER_REVIEW',
+      HazardWorkflowStatus.resolutionSubmitted => 'MITIGATED',
+      HazardWorkflowStatus.closed => 'CLOSED',
+      _ => 'OPEN',
+    };
+  }
+
+  static HazardWorkflowStatus fromApiStatus(String status) {
+    switch (status.toUpperCase().trim()) {
+      case 'OPEN':
+        return HazardWorkflowStatus.reported;
+      case 'UNDER_REVIEW':
+        return HazardWorkflowStatus.underVerification;
+      case 'MITIGATED':
+        return HazardWorkflowStatus.resolutionSubmitted;
+      case 'CLOSED':
+        return HazardWorkflowStatus.closed;
+      default:
+        return fromString(status);
+    }
+  }
 
   static HazardWorkflowStatus fromString(String val) {
     return HazardWorkflowStatus.values.firstWhere(
@@ -394,6 +426,8 @@ class Hazard extends Equatable {
   final String id;
   final String title;
   final HazardCategory category;
+  final String? siteId;
+  final String? projectId;
   final String site;
   final String workArea;
   final String exactLocation;
@@ -406,6 +440,7 @@ class Hazard extends Equatable {
   final String reportedByRole;
   final DateTime reportedAt;
   final List<String> attachments;
+  final List<String> documentIds;
   final String immediateControls;
   final bool workStoppageRequired;
   final String? assignedSiteEngineer;
@@ -413,6 +448,10 @@ class Hazard extends Equatable {
   final DateTime? assignmentDate;
   final DateTime targetResolutionDate;
   final String? additionalRemarks;
+  final String? reviewNotes;
+  final String? closureNotes;
+  final String apiStatus;
+  final int version;
   final HazardWorkflowStatus workflowStatus;
   final ResolutionStatus resolutionStatus;
   final VerificationStatus verificationStatus;
@@ -425,6 +464,8 @@ class Hazard extends Equatable {
     required this.id,
     required this.title,
     required this.category,
+    this.siteId,
+    this.projectId,
     required this.site,
     required this.workArea,
     required this.exactLocation,
@@ -437,6 +478,7 @@ class Hazard extends Equatable {
     required this.reportedByRole,
     required this.reportedAt,
     this.attachments = const [],
+    this.documentIds = const [],
     required this.immediateControls,
     this.workStoppageRequired = false,
     this.assignedSiteEngineer,
@@ -444,6 +486,10 @@ class Hazard extends Equatable {
     this.assignmentDate,
     required this.targetResolutionDate,
     this.additionalRemarks,
+    this.reviewNotes,
+    this.closureNotes,
+    this.apiStatus = 'OPEN',
+    this.version = 0,
     this.workflowStatus = HazardWorkflowStatus.reported,
     this.resolutionStatus = ResolutionStatus.pendingAssignment,
     this.verificationStatus = VerificationStatus.notStarted,
@@ -452,6 +498,164 @@ class Hazard extends Equatable {
     this.timeline = const [],
     this.isDraft = false,
   });
+
+  factory Hazard.fromApiJson(Map<String, dynamic> json) {
+    final siteMap = json['site'] is Map<String, dynamic>
+        ? json['site'] as Map<String, dynamic>
+        : null;
+    final projectMap = json['project'] is Map<String, dynamic>
+        ? json['project'] as Map<String, dynamic>
+        : null;
+    final reportedByMap = json['reportedBy'] is Map<String, dynamic>
+        ? json['reportedBy'] as Map<String, dynamic>
+        : (json['createdBy'] is Map<String, dynamic>
+            ? json['createdBy'] as Map<String, dynamic>
+            : null);
+
+    final statusRaw = (json['status'] ?? 'OPEN').toString().toUpperCase().trim();
+    final workflow = HazardWorkflowStatus.fromApiStatus(statusRaw);
+    final severityObj =
+        HazardSeverity.fromString((json['severity'] ?? 'MEDIUM').toString());
+    final priorityObj = json['priority'] != null
+        ? HazardPriority.fromString(json['priority'].toString())
+        : switch (severityObj) {
+            HazardSeverity.critical => HazardPriority.p1Immediate,
+            HazardSeverity.high => HazardPriority.p2High,
+            HazardSeverity.medium => HazardPriority.p3Normal,
+            HazardSeverity.low => HazardPriority.p4Low,
+          };
+
+    final reportedAtVal = DateTime.tryParse(
+          (json['reportedAt'] ?? json['createdAt'] ?? '').toString(),
+        ) ??
+        DateTime.now();
+
+    final parsedDocs = <String>[];
+    final rawDocIds = json['documentIds'] ?? json['documents'];
+    if (rawDocIds is List) {
+      for (final d in rawDocIds) {
+        if (d is String && d.isNotEmpty) {
+          parsedDocs.add(d);
+        } else if (d is Map<String, dynamic>) {
+          final id = (d['id'] ?? d['documentId'])?.toString();
+          if (id != null && id.isNotEmpty) parsedDocs.add(id);
+        }
+      }
+    }
+
+    final reviewNotesVal = (json['reviewNotes'] ?? json['notes'])?.toString();
+    final closureNotesVal = json['closureNotes']?.toString();
+    final reporterName = (reportedByMap?['displayName'] ??
+            reportedByMap?['name'] ??
+            json['reportedByName'] ??
+            (json['reportedBy'] is String ? json['reportedBy'] : null) ??
+            'Safety Officer')
+        .toString();
+    final reporterRole = (reportedByMap?['roleName'] ??
+            reportedByMap?['role'] ??
+            json['reportedByRole'] ??
+            'SAFETY')
+        .toString();
+
+    final parsedTimeline = (json['timeline'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(HazardTimelineEvent.fromJson)
+            .toList() ??
+        <HazardTimelineEvent>[
+          HazardTimelineEvent(
+            id: 'evt_reported',
+            eventType: 'reported',
+            title: 'Hazard Reported',
+            description: (json['description'] ?? '').toString(),
+            actorName: reporterName,
+            actorRole: reporterRole,
+            timestamp: reportedAtVal,
+          ),
+          if (reviewNotesVal != null && reviewNotesVal.isNotEmpty)
+            HazardTimelineEvent(
+              id: 'evt_reviewed',
+              eventType: 'reviewed',
+              title: statusRaw == 'MITIGATED'
+                  ? 'Hazard Mitigated'
+                  : 'Hazard Under Review',
+              description: reviewNotesVal,
+              actorName: 'Safety Reviewer',
+              actorRole: 'SAFETY',
+              timestamp: DateTime.tryParse(
+                    (json['reviewedAt'] ?? json['updatedAt'] ?? '').toString(),
+                  ) ??
+                  reportedAtVal,
+              notes: reviewNotesVal,
+            ),
+          if (closureNotesVal != null && closureNotesVal.isNotEmpty)
+            HazardTimelineEvent(
+              id: 'evt_closed',
+              eventType: 'verifiedApproved',
+              title: 'Hazard Closed',
+              description: closureNotesVal,
+              actorName: 'Safety Reviewer',
+              actorRole: 'SAFETY',
+              timestamp: DateTime.tryParse(
+                    (json['closedAt'] ?? json['updatedAt'] ?? '').toString(),
+                  ) ??
+                  reportedAtVal,
+              notes: closureNotesVal,
+            ),
+        ];
+
+    final resolutionSt = switch (statusRaw) {
+      'MITIGATED' => ResolutionStatus.submitted,
+      'CLOSED' => ResolutionStatus.completed,
+      'UNDER_REVIEW' => ResolutionStatus.workInProgress,
+      _ => ResolutionStatus.pendingAssignment,
+    };
+
+    final verificationSt = switch (statusRaw) {
+      'UNDER_REVIEW' => VerificationStatus.underVerification,
+      'MITIGATED' => VerificationStatus.underVerification,
+      'CLOSED' => VerificationStatus.approved,
+      _ => VerificationStatus.notStarted,
+    };
+
+    return Hazard(
+      id: json['id']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      category: HazardCategory.fromString(
+        (json['category'] ?? '').toString(),
+      ),
+      siteId: (json['siteId'] ?? siteMap?['id'])?.toString(),
+      projectId: (json['projectId'] ?? projectMap?['id'])?.toString(),
+      site: (json['siteName'] ?? siteMap?['name'] ?? json['siteId'] ?? 'Site')
+          .toString(),
+      workArea:
+          (json['workArea'] ?? json['location'] ?? 'General Area').toString(),
+      exactLocation: (json['location'] ?? json['exactLocation'] ?? '').toString(),
+      description: json['description']?.toString() ?? '',
+      severity: severityObj,
+      priority: priorityObj,
+      reportedBy: reporterName,
+      reportedByRole: reporterRole,
+      reportedAt: reportedAtVal,
+      attachments: parsedDocs,
+      documentIds: parsedDocs,
+      immediateControls:
+          (json['immediateControls'] ?? reviewNotesVal ?? 'Reported on site')
+              .toString(),
+      targetResolutionDate: DateTime.tryParse(
+            (json['targetResolutionDate'] ?? '').toString(),
+          ) ??
+          reportedAtVal.add(const Duration(days: 2)),
+      additionalRemarks: json['additionalRemarks']?.toString(),
+      reviewNotes: reviewNotesVal,
+      closureNotes: closureNotesVal,
+      apiStatus: statusRaw,
+      version: (json['version'] as num?)?.toInt() ?? 0,
+      workflowStatus: workflow,
+      resolutionStatus: resolutionSt,
+      verificationStatus: verificationSt,
+      timeline: parsedTimeline,
+    );
+  }
 
   bool get isOverdue {
     if (workflowStatus == HazardWorkflowStatus.closed) return false;
@@ -469,6 +673,8 @@ class Hazard extends Equatable {
     String? id,
     String? title,
     HazardCategory? category,
+    String? siteId,
+    String? projectId,
     String? site,
     String? workArea,
     String? exactLocation,
@@ -481,6 +687,7 @@ class Hazard extends Equatable {
     String? reportedByRole,
     DateTime? reportedAt,
     List<String>? attachments,
+    List<String>? documentIds,
     String? immediateControls,
     bool? workStoppageRequired,
     String? assignedSiteEngineer,
@@ -488,6 +695,10 @@ class Hazard extends Equatable {
     DateTime? assignmentDate,
     DateTime? targetResolutionDate,
     String? additionalRemarks,
+    String? reviewNotes,
+    String? closureNotes,
+    String? apiStatus,
+    int? version,
     HazardWorkflowStatus? workflowStatus,
     ResolutionStatus? resolutionStatus,
     VerificationStatus? verificationStatus,
@@ -501,6 +712,8 @@ class Hazard extends Equatable {
       id: id ?? this.id,
       title: title ?? this.title,
       category: category ?? this.category,
+      siteId: siteId ?? this.siteId,
+      projectId: projectId ?? this.projectId,
       site: site ?? this.site,
       workArea: workArea ?? this.workArea,
       exactLocation: exactLocation ?? this.exactLocation,
@@ -513,6 +726,7 @@ class Hazard extends Equatable {
       reportedByRole: reportedByRole ?? this.reportedByRole,
       reportedAt: reportedAt ?? this.reportedAt,
       attachments: attachments ?? this.attachments,
+      documentIds: documentIds ?? this.documentIds,
       immediateControls: immediateControls ?? this.immediateControls,
       workStoppageRequired: workStoppageRequired ?? this.workStoppageRequired,
       assignedSiteEngineer: clearAssignedEngineer
@@ -524,6 +738,10 @@ class Hazard extends Equatable {
       assignmentDate: assignmentDate ?? this.assignmentDate,
       targetResolutionDate: targetResolutionDate ?? this.targetResolutionDate,
       additionalRemarks: additionalRemarks ?? this.additionalRemarks,
+      reviewNotes: reviewNotes ?? this.reviewNotes,
+      closureNotes: closureNotes ?? this.closureNotes,
+      apiStatus: apiStatus ?? this.apiStatus,
+      version: version ?? this.version,
       workflowStatus: workflowStatus ?? this.workflowStatus,
       resolutionStatus: resolutionStatus ?? this.resolutionStatus,
       verificationStatus: verificationStatus ?? this.verificationStatus,
@@ -539,6 +757,8 @@ class Hazard extends Equatable {
         id,
         title,
         category,
+        siteId,
+        projectId,
         site,
         workArea,
         exactLocation,
@@ -551,6 +771,7 @@ class Hazard extends Equatable {
         reportedByRole,
         reportedAt,
         attachments,
+        documentIds,
         immediateControls,
         workStoppageRequired,
         assignedSiteEngineer,
@@ -558,6 +779,10 @@ class Hazard extends Equatable {
         assignmentDate,
         targetResolutionDate,
         additionalRemarks,
+        reviewNotes,
+        closureNotes,
+        apiStatus,
+        version,
         workflowStatus,
         resolutionStatus,
         verificationStatus,

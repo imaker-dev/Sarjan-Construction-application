@@ -141,4 +141,19 @@ class HomeStrings {
   static const String storeSwitch = 'STORE • SWITCH';
   static const String store001064 = 'STORE-001 - 064';
   static const String modules519 = 'Modules 5-19';
+  static const String attendanceAndTime = 'Attendance & Time';
+  static const String selfAttendanceAndPunch = 'Self Attendance & Punch';
+  static const String selfAttendanceSubtitle =
+      'GPS punch in/out, breaks, summary & TVT briefings';
+  static const String dailySiteReportsDsr = 'Daily Site Reports (DSR)';
+  static const String dailySiteReportsSubtitle =
+      'Calculate, edit, submit & approve site reports';
+  static const String accountSecurity = 'Account Security';
+  static const String machineryBadge = 'MACHINERY';
+  static const String safetyBadge = 'SAFETY';
+  static const String storeBadge = 'STORE';
+  static const String machineryHubTitle = 'Machinery Department Hub';
+  static const String machinery001071 = 'MACH-001 - 071';
+  static const String showingMachineryDepartment =
+      'Showing Machinery Department';
 }

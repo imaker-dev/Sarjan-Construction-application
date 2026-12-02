@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sarjan_construction/core/errors/exceptions.dart';
 import 'package:sarjan_construction/features/safety_hazard/domain/models/hazard.dart';
 import 'package:sarjan_construction/features/safety_hazard/domain/models/hazard_filter.dart';
 import 'package:sarjan_construction/features/safety_hazard/domain/repositories/hazard_repository.dart';
@@ -12,12 +13,15 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
       : _repository = repository,
         super(const HazardState()) {
     on<LoadHazards>(_onLoadHazards);
+    on<LoadMoreHazards>(_onLoadMoreHazards);
     on<RefreshHazards>(_onRefreshHazards);
     on<SearchHazards>(_onSearchHazards);
     on<ApplyHazardFilter>(_onApplyHazardFilter);
     on<ResetHazardFilter>(_onResetHazardFilter);
     on<SelectHazard>(_onSelectHazard);
     on<ReportHazardEvent>(_onReportHazard);
+    on<ReviewHazardEvent>(_onReviewHazard);
+    on<CloseHazardEvent>(_onCloseHazard);
     on<SaveDraftEvent>(_onSaveDraft);
     on<AssignEngineerEvent>(_onAssignEngineer);
     on<SubmitResolutionEvent>(_onSubmitResolution);
@@ -28,23 +32,89 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     on<ClearHazardMessages>(_onClearHazardMessages);
   }
 
+  String _formatError(Object e) {
+    if (e is ForbiddenException) return e.message;
+    if (e is UnauthorizedException) return e.message;
+    if (e is RateLimitException) return e.message;
+    if (e is NetworkException) return e.message;
+    if (e is ServerException) return e.message;
+    return e.toString();
+  }
+
   Future<void> _onLoadHazards(
     LoadHazards event,
     Emitter<HazardState> emit,
   ) async {
-    emit(state.copyWith(status: HazardStatus.loading));
+    final siteId = event.siteId ?? state.activeSiteId;
+    final projectId = event.projectId ?? state.activeProjectId;
+
+    emit(state.copyWith(
+      status: HazardStatus.loading,
+      activeSiteId: siteId,
+      activeProjectId: projectId,
+      clearNextCursor: true,
+    ));
     try {
-      final all = await _repository.getHazards();
-      final filtered = await _repository.getHazards(filter: state.filter);
+      final res = await _repository.fetchHazards(
+        filter: state.filter,
+        siteId: siteId,
+        projectId: projectId,
+      );
+      final all = state.filter.hasActiveFilters
+          ? await _repository.getHazards(
+              siteId: siteId,
+              projectId: projectId,
+            )
+          : res.items;
       emit(state.copyWith(
         status: HazardStatus.success,
         allHazards: all,
-        filteredHazards: filtered,
+        filteredHazards: res.items,
+        nextCursor: res.nextCursor,
+        clearNextCursor: res.nextCursor == null,
       ));
     } catch (e) {
       emit(state.copyWith(
         status: HazardStatus.failure,
-        errorMessage: 'Failed to load hazards: ${e.toString()}',
+        errorMessage: 'Failed to load hazards: ${_formatError(e)}',
+      ));
+    }
+  }
+
+  Future<void> _onLoadMoreHazards(
+    LoadMoreHazards event,
+    Emitter<HazardState> emit,
+  ) async {
+    if (state.isLoadingMore || !state.hasMore) return;
+    emit(state.copyWith(isLoadingMore: true));
+    try {
+      final res = await _repository.fetchHazards(
+        filter: state.filter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+        cursor: state.nextCursor,
+      );
+      final existingIds = state.filteredHazards.map((h) => h.id).toSet();
+      final appended = [
+        ...state.filteredHazards,
+        ...res.items.where((h) => !existingIds.contains(h.id)),
+      ];
+      final existingAllIds = state.allHazards.map((h) => h.id).toSet();
+      final appendedAll = [
+        ...state.allHazards,
+        ...res.items.where((h) => !existingAllIds.contains(h.id)),
+      ];
+      emit(state.copyWith(
+        isLoadingMore: false,
+        allHazards: appendedAll,
+        filteredHazards: appended,
+        nextCursor: res.nextCursor,
+        clearNextCursor: res.nextCursor == null,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingMore: false,
+        errorMessage: 'Failed to load more hazards: ${_formatError(e)}',
       ));
     }
   }
@@ -53,22 +123,37 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     RefreshHazards event,
     Emitter<HazardState> emit,
   ) async {
+    final siteId = event.siteId ?? state.activeSiteId;
+    final projectId = event.projectId ?? state.activeProjectId;
+
     try {
-      final all = await _repository.getHazards();
-      final filtered = await _repository.getHazards(filter: state.filter);
+      final res = await _repository.fetchHazards(
+        filter: state.filter,
+        siteId: siteId,
+        projectId: projectId,
+      );
+      final all = state.filter.hasActiveFilters
+          ? await _repository.getHazards(
+              siteId: siteId,
+              projectId: projectId,
+            )
+          : res.items;
       Hazard? updatedSelected = state.selectedHazard;
       if (updatedSelected != null) {
         updatedSelected = await _repository.getHazardById(updatedSelected.id) ??
             updatedSelected;
       }
       emit(state.copyWith(
+        status: HazardStatus.success,
         allHazards: all,
-        filteredHazards: filtered,
+        filteredHazards: res.items,
+        nextCursor: res.nextCursor,
+        clearNextCursor: res.nextCursor == null,
         selectedHazard: updatedSelected,
       ));
     } catch (e) {
       emit(state.copyWith(
-        errorMessage: 'Refresh failed: ${e.toString()}',
+        errorMessage: 'Refresh failed: ${_formatError(e)}',
       ));
     }
   }
@@ -78,29 +163,46 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     Emitter<HazardState> emit,
   ) async {
     final newFilter = state.filter.copyWith(searchQuery: event.query);
-    final filtered = await _repository.getHazards(filter: newFilter);
-    emit(state.copyWith(
-      filter: newFilter,
-      filteredHazards: filtered,
-    ));
+    try {
+      final filtered = await _repository.getHazards(
+        filter: newFilter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
+      emit(state.copyWith(
+        filter: newFilter,
+        filteredHazards: filtered,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        filter: newFilter,
+        errorMessage: 'Search failed: ${_formatError(e)}',
+      ));
+    }
   }
 
   Future<void> _onApplyHazardFilter(
     ApplyHazardFilter event,
     Emitter<HazardState> emit,
   ) async {
-    emit(state.copyWith(status: HazardStatus.loading));
+    emit(state.copyWith(status: HazardStatus.loading, clearNextCursor: true));
     try {
-      final filtered = await _repository.getHazards(filter: event.filter);
+      final res = await _repository.fetchHazards(
+        filter: event.filter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
       emit(state.copyWith(
         status: HazardStatus.success,
         filter: event.filter,
-        filteredHazards: filtered,
+        filteredHazards: res.items,
+        nextCursor: res.nextCursor,
+        clearNextCursor: res.nextCursor == null,
       ));
     } catch (e) {
       emit(state.copyWith(
         status: HazardStatus.failure,
-        errorMessage: 'Failed to apply filter: ${e.toString()}',
+        errorMessage: 'Failed to apply filter: ${_formatError(e)}',
       ));
     }
   }
@@ -109,19 +211,26 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     ResetHazardFilter event,
     Emitter<HazardState> emit,
   ) async {
-    emit(state.copyWith(status: HazardStatus.loading));
+    emit(state.copyWith(status: HazardStatus.loading, clearNextCursor: true));
     try {
       const resetFilter = HazardFilter.empty;
-      final filtered = await _repository.getHazards(filter: resetFilter);
+      final res = await _repository.fetchHazards(
+        filter: resetFilter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
       emit(state.copyWith(
         status: HazardStatus.success,
         filter: resetFilter,
-        filteredHazards: filtered,
+        allHazards: res.items,
+        filteredHazards: res.items,
+        nextCursor: res.nextCursor,
+        clearNextCursor: res.nextCursor == null,
       ));
     } catch (e) {
       emit(state.copyWith(
         status: HazardStatus.failure,
-        errorMessage: 'Failed to reset filter: ${e.toString()}',
+        errorMessage: 'Failed to reset filter: ${_formatError(e)}',
       ));
     }
   }
@@ -130,8 +239,16 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     SelectHazard event,
     Emitter<HazardState> emit,
   ) async {
-    final hazard = await _repository.getHazardById(event.hazardId);
-    emit(state.copyWith(selectedHazard: hazard));
+    try {
+      final hazard = await _repository.getHazardById(event.hazardId);
+      if (hazard != null) {
+        emit(state.copyWith(selectedHazard: hazard));
+      }
+    } catch (e) {
+      emit(state.copyWith(
+        errorMessage: 'Failed to load hazard detail: ${_formatError(e)}',
+      ));
+    }
   }
 
   Future<void> _onReportHazard(
@@ -140,20 +257,116 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
   ) async {
     emit(state.copyWith(isSubmitting: true));
     try {
-      final created = await _repository.reportHazard(event.hazard);
-      final all = await _repository.getHazards();
-      final filtered = await _repository.getHazards(filter: state.filter);
+      final created = await _repository.reportHazard(
+        event.hazard,
+        idempotencyKey: event.idempotencyKey,
+      );
+      final res = await _repository.fetchHazards(
+        filter: state.filter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
+      final all = state.filter.hasActiveFilters
+          ? await _repository.getHazards(
+              siteId: state.activeSiteId,
+              projectId: state.activeProjectId,
+            )
+          : res.items;
       emit(state.copyWith(
         isSubmitting: false,
         allHazards: all,
-        filteredHazards: filtered,
+        filteredHazards: res.items,
+        nextCursor: res.nextCursor,
+        clearNextCursor: res.nextCursor == null,
         selectedHazard: created,
         successMessage: 'Hazard ${created.id} reported successfully!',
       ));
     } catch (e) {
+      print('Failed to report hazard: ${_formatError(e)}');
       emit(state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Failed to report hazard: ${e.toString()}',
+        errorMessage: 'Failed to report hazard: ${_formatError(e)}',
+      ));
+    }
+  }
+
+  Future<void> _onReviewHazard(
+    ReviewHazardEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      final updated = await _repository.reviewHazard(
+        hazardId: event.hazardId,
+        status: event.status,
+        notes: event.notes,
+        expectedVersion: event.expectedVersion,
+      );
+      final res = await _repository.fetchHazards(
+        filter: state.filter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
+      final all = state.filter.hasActiveFilters
+          ? await _repository.getHazards(
+              siteId: state.activeSiteId,
+              projectId: state.activeProjectId,
+            )
+          : res.items;
+      emit(state.copyWith(
+        isSubmitting: false,
+        allHazards: all,
+        filteredHazards: res.items,
+        nextCursor: res.nextCursor,
+        clearNextCursor: res.nextCursor == null,
+        selectedHazard: updated,
+        successMessage: event.status == 'MITIGATED'
+            ? 'Hazard marked as MITIGATED.'
+            : 'Hazard moved to UNDER REVIEW.',
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: 'Review failed: ${_formatError(e)}',
+      ));
+    }
+  }
+
+  Future<void> _onCloseHazard(
+    CloseHazardEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      final updated = await _repository.closeHazard(
+        hazardId: event.hazardId,
+        closureNotes: event.closureNotes,
+        expectedVersion: event.expectedVersion,
+      );
+      final res = await _repository.fetchHazards(
+        filter: state.filter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
+      final all = state.filter.hasActiveFilters
+          ? await _repository.getHazards(
+              siteId: state.activeSiteId,
+              projectId: state.activeProjectId,
+            )
+          : res.items;
+      emit(state.copyWith(
+        isSubmitting: false,
+        allHazards: all,
+        filteredHazards: res.items,
+        nextCursor: res.nextCursor,
+        clearNextCursor: res.nextCursor == null,
+        selectedHazard: updated,
+        successMessage: 'Hazard closed successfully.',
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: 'Close failed: ${_formatError(e)}',
       ));
     }
   }
@@ -165,8 +378,15 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     emit(state.copyWith(isSubmitting: true));
     try {
       final draft = await _repository.saveDraft(event.hazard);
-      final all = await _repository.getHazards();
-      final filtered = await _repository.getHazards(filter: state.filter);
+      final all = await _repository.getHazards(
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
+      final filtered = await _repository.getHazards(
+        filter: state.filter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
       emit(state.copyWith(
         isSubmitting: false,
         allHazards: all,
@@ -177,7 +397,7 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     } catch (e) {
       emit(state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Failed to save draft: ${e.toString()}',
+        errorMessage: 'Failed to save draft: ${_formatError(e)}',
       ));
     }
   }
@@ -195,8 +415,15 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         assignedBy: event.assignedBy,
         assignedByRole: event.assignedByRole,
       );
-      final all = await _repository.getHazards();
-      final filtered = await _repository.getHazards(filter: state.filter);
+      final all = await _repository.getHazards(
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
+      final filtered = await _repository.getHazards(
+        filter: state.filter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
       emit(state.copyWith(
         isSubmitting: false,
         allHazards: all,
@@ -208,7 +435,7 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     } catch (e) {
       emit(state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Failed to assign engineer: ${e.toString()}',
+        errorMessage: 'Failed to assign engineer: ${_formatError(e)}',
       ));
     }
   }
@@ -222,8 +449,15 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
       final updated = await _repository.submitResolution(
         resolution: event.resolution,
       );
-      final all = await _repository.getHazards();
-      final filtered = await _repository.getHazards(filter: state.filter);
+      final all = await _repository.getHazards(
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
+      final filtered = await _repository.getHazards(
+        filter: state.filter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
       emit(state.copyWith(
         isSubmitting: false,
         allHazards: all,
@@ -235,7 +469,7 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     } catch (e) {
       emit(state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Failed to submit resolution: ${e.toString()}',
+        errorMessage: 'Failed to submit resolution: ${_formatError(e)}',
       ));
     }
   }
@@ -249,8 +483,15 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
       final updated = await _repository.verifyResolution(
         verification: event.verification,
       );
-      final all = await _repository.getHazards();
-      final filtered = await _repository.getHazards(filter: state.filter);
+      final all = await _repository.getHazards(
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
+      final filtered = await _repository.getHazards(
+        filter: state.filter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
 
       final msg = event.verification.isApproved
           ? 'Hazard ${updated.id} verified and CLOSED successfully!'
@@ -266,7 +507,7 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     } catch (e) {
       emit(state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Failed to verify resolution: ${e.toString()}',
+        errorMessage: 'Failed to verify resolution: ${_formatError(e)}',
       ));
     }
   }
@@ -283,8 +524,15 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         escalatedBy: event.escalatedBy,
         escalatedByRole: event.escalatedByRole,
       );
-      final all = await _repository.getHazards();
-      final filtered = await _repository.getHazards(filter: state.filter);
+      final all = await _repository.getHazards(
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
+      final filtered = await _repository.getHazards(
+        filter: state.filter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
       emit(state.copyWith(
         isSubmitting: false,
         allHazards: all,
@@ -295,7 +543,7 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     } catch (e) {
       emit(state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Failed to escalate hazard: ${e.toString()}',
+        errorMessage: 'Failed to escalate hazard: ${_formatError(e)}',
       ));
     }
   }
@@ -312,8 +560,15 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         requestedBy: event.requestedBy,
         requestedByRole: event.requestedByRole,
       );
-      final all = await _repository.getHazards();
-      final filtered = await _repository.getHazards(filter: state.filter);
+      final all = await _repository.getHazards(
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
+      final filtered = await _repository.getHazards(
+        filter: state.filter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
       emit(state.copyWith(
         isSubmitting: false,
         allHazards: all,
@@ -324,7 +579,7 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     } catch (e) {
       emit(state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Failed to request info: ${e.toString()}',
+        errorMessage: 'Failed to request info: ${_formatError(e)}',
       ));
     }
   }
@@ -340,8 +595,15 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         authorizedBy: event.authorizedBy,
         authorizedByRole: event.authorizedByRole,
       );
-      final all = await _repository.getHazards();
-      final filtered = await _repository.getHazards(filter: state.filter);
+      final all = await _repository.getHazards(
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
+      final filtered = await _repository.getHazards(
+        filter: state.filter,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+      );
       emit(state.copyWith(
         isSubmitting: false,
         allHazards: all,
@@ -353,7 +615,7 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     } catch (e) {
       emit(state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Failed to authorize return to work: ${e.toString()}',
+        errorMessage: 'Failed to authorize return to work: ${_formatError(e)}',
       ));
     }
   }
