@@ -1,7 +1,13 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sarjan_construction/core/auth/access_controller.dart';
+import 'package:sarjan_construction/features/attendance/presentation/screens/attendance_screen.dart';
+import 'package:sarjan_construction/features/attendance/presentation/screens/daily_reports_screen.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/screens/login_screen.dart';
+import 'package:sarjan_construction/features/auth/presentation/screens/mfa_otp_screen.dart';
+import 'package:sarjan_construction/features/auth/presentation/screens/verify_employee_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/theme_selection_screen.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/screens/engineer_resolution_screen.dart';
@@ -13,20 +19,79 @@ import 'package:sarjan_construction/features/safety_hazard/presentation/screens/
 class AppRouter {
   AppRouter._();
 
+  static String? guardOperation({
+    required AccessController access,
+    required String requiredOperation,
+    String fallbackRoute = '/unauthorized',
+  }) {
+    if (!access.isLoaded) return '/login';
+    return access.hasOperation(requiredOperation) ? null : fallbackRoute;
+  }
+
   static GoRouter createRouter({
     required AuthBloc authBloc,
   }) {
+    final refreshListenable = _GoRouterRefreshStream(authBloc.stream);
+
     return GoRouter(
       initialLocation: '/login',
       debugLogDiagnostics: false,
+      refreshListenable: refreshListenable,
+      redirect: (context, state) {
+        final authState = authBloc.state;
+        final location = state.uri.path;
+
+        final isPublicAuthRoute = location == '/login' ||
+            location == '/mfa-verify' ||
+            location == '/verify-employee';
+
+        if (authState.isMfaRequired) {
+          return location == '/mfa-verify' ? null : '/mfa-verify';
+        }
+
+        if (authState.isAuthenticated) {
+          if (isPublicAuthRoute) {
+            return '/main';
+          }
+          return null;
+        }
+
+        if (!isPublicAuthRoute) {
+          return '/login';
+        }
+
+        if (location == '/mfa-verify') {
+          return '/login';
+        }
+
+        return null;
+      },
       routes: [
         GoRoute(
           path: '/login',
           builder: (context, state) => const LoginScreen(),
         ),
         GoRoute(
+          path: '/mfa-verify',
+          builder: (context, state) => const MfaOtpScreen(),
+        ),
+        GoRoute(
+          path: '/verify-employee',
+          builder: (context, state) => VerifyEmployeeScreen(
+            initialToken: state.uri.queryParameters['token'],
+          ),
+        ),
+        GoRoute(
           path: '/main',
           builder: (context, state) => const MainNavScreen(),
+        ),
+        GoRoute(
+          path: '/attendance',
+          builder: (context, state) => const AttendanceScreen(),
+        ),
+        GoRoute(
+          path: '/daily-reports',
+          builder: (context, state) => const DailyReportsScreen(),
         ),
         GoRoute(
           path: '/theme-selection',
@@ -58,6 +123,33 @@ class AppRouter {
             hazardId: state.pathParameters['id'] ?? '',
           ),
         ),
+        GoRoute(
+          path: '/unauthorized',
+          builder: (context, state) => Scaffold(
+            appBar: AppBar(title: const Text('Access Restricted')),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.lock_outline_rounded, size: 56),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'You do not have access to this page.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () => context.go('/main'),
+                      child: const Text('Back to Home'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
       errorBuilder: (context, state) => Scaffold(
         body: Center(
@@ -65,5 +157,19 @@ class AppRouter {
         ),
       ),
     );
+  }
+}
+
+class _GoRouterRefreshStream extends ChangeNotifier {
+  late final StreamSubscription<dynamic> _subscription;
+
+  _GoRouterRefreshStream(Stream<dynamic> stream) {
+    _subscription = stream.asBroadcastStream().listen((_) => notifyListeners());
+  }
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
   }
 }

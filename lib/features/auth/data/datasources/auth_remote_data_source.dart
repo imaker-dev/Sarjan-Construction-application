@@ -1,11 +1,46 @@
 import 'dart:convert';
+import 'package:flutter/cupertino.dart';
 import 'package:sarjan_construction/core/config/app_urls.dart';
 import 'package:sarjan_construction/core/network/api_client.dart';
+import 'package:sarjan_construction/features/auth/domain/models/auth_models.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 
 abstract class AuthRemoteDataSource {
-  Future<({AuthUser user, String token, String refreshToken})> login({
-    required String email,
+  Future<LoginResult> login({
+    required String loginId,
+    required String password,
+  });
+
+  Future<LoginSuccess> verifyMfaOtp({
+    required String mfaToken,
+    required String code,
+  });
+
+  Future<MfaChallenge> resendMfaOtp({
+    required String mfaToken,
+  });
+
+  Future<AuthUser> fetchMe({String? companyId});
+
+  Future<void> logout();
+
+  Future<String> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
+  Future<MfaStatus> getMfaStatus();
+
+  Future<MfaChallenge> setupMfa();
+
+  Future<MfaStatus> enableMfa({String? mfaToken, String? code});
+
+  Future<MfaStatus> disableMfa();
+
+  Future<ClaimVerification> verifyClaimToken({required String token});
+
+  Future<void> acceptClaim({
+    required String token,
     required String password,
   });
 }
@@ -16,111 +51,141 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   AuthRemoteDataSourceImpl({required ApiClient apiClient})
       : _apiClient = apiClient;
 
-  ApiClient get apiClient => _apiClient;
-
   @override
-  Future<({AuthUser user, String token, String refreshToken})> login({
-    required String email,
+  Future<LoginResult> login({
+    required String loginId,
     required String password,
   }) async {
-
     final response = await _apiClient.post(
       AppUrls.login,
+      skipAuth: true,
       body: {
-        'loginId': email.trim(),
+        'loginId': loginId,
         'password': password,
       },
-      isAuthEndpoint: true,
     );
-
-    final dynamic decoded = jsonDecode(response.body);
-    final Map<String, dynamic> data = decoded is Map<String, dynamic> ? decoded : {};
-    final Map<String, dynamic> innerData = (data['data'] is Map<String, dynamic>)
-        ? data['data'] as Map<String, dynamic>
-        : {};
-
-    final token = (data['accessToken'] ??
-            data['token'] ??
-            data['access_token'] ??
-            innerData['accessToken'] ??
-            innerData['token'] ??
-            innerData['access_token'] ??
-            '')
-        .toString();
-
-    final refreshToken = (data['refreshToken'] ??
-            data['refresh_token'] ??
-            innerData['refreshToken'] ??
-            innerData['refresh_token'] ??
-            '')
-        .toString();
-
-    final jwtClaims = _decodeJwt(token);
-
-    Map<String, dynamic> profileData = {};
-    if (token.isNotEmpty) {
-      try {
-        final profileUri = _apiClient.resolveUri(AppUrls.userProfile);
-        final profileRes = await _apiClient.client.get(
-          profileUri,
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'Authorization': 'Bearer $token',
-            if (jwtClaims['companyId'] != null)
-              'x-company-id': jwtClaims['companyId'].toString(),
-          },
-        );
-        if (profileRes.statusCode == 200) {
-          final body = jsonDecode(profileRes.body);
-          if (body is Map<String, dynamic>) {
-            profileData = body['data'] is Map<String, dynamic>
-                ? body['data'] as Map<String, dynamic>
-                : body;
-          }
-        }
-      } catch (_) {
-
-      }
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (data['mfaRequired'] == true) {
+      return LoginMfaRequired(MfaChallenge.fromJson(data));
     }
-
-    final merged = <String, dynamic>{
-      'loginId': email.trim(),
-      ...jwtClaims,
-      ...innerData,
-      ...profileData,
-      if (data['user'] is Map<String, dynamic>)
-        ...(data['user'] as Map<String, dynamic>),
-      if (innerData['user'] is Map<String, dynamic>)
-        ...(innerData['user'] as Map<String, dynamic>),
-      if (data['userInfo'] is Map<String, dynamic>)
-        ...(data['userInfo'] as Map<String, dynamic>),
-      if (innerData['userInfo'] is Map<String, dynamic>)
-        ...(innerData['userInfo'] as Map<String, dynamic>),
-      if (data['companyId'] != null) 'companyId': data['companyId'],
-      ...data,
-    };
-
-    final user = AuthUser.fromJson(merged);
-
-    return (
-      user: user,
-      token: token,
-      refreshToken: refreshToken,
-    );
+    debugPrint("Login Response: ${data.toString()}",wrapWidth: 1024);
+    return LoginSuccess.fromJson(data);
   }
 
-  Map<String, dynamic> _decodeJwt(String token) {
-    try {
-      final parts = token.split('.');
-      if (parts.length != 3) return const {};
-      final normalized = base64Url.normalize(parts[1]);
-      final payload = utf8.decode(base64Url.decode(normalized));
-      final decoded = jsonDecode(payload);
-      if (decoded is Map<String, dynamic>) {
-        return decoded;
-      }
-    } catch (_) {}
-    return const {};
+  @override
+  Future<LoginSuccess> verifyMfaOtp({
+    required String mfaToken,
+    required String code,
+  }) async {
+    final response = await _apiClient.post(
+      AppUrls.mfaVerify,
+      skipAuth: true,
+      body: {
+        'mfaToken': mfaToken,
+        'code': code,
+      },
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return LoginSuccess.fromJson(data);
+  }
+
+  @override
+  Future<MfaChallenge> resendMfaOtp({required String mfaToken}) async {
+    final response = await _apiClient.post(
+      AppUrls.mfaSendOtp,
+      skipAuth: true,
+      body: {'mfaToken': mfaToken},
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return MfaChallenge.fromJson(data);
+  }
+
+  @override
+  Future<AuthUser> fetchMe({String? companyId}) async {
+    final response = await _apiClient.get(
+      AppUrls.userProfile,
+      companyIdOverride: companyId,
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    print("Auth Response: ${data.toString()}");
+    return AuthUser.fromJson(data);
+  }
+
+  @override
+  Future<void> logout() async {
+    await _apiClient.post(AppUrls.logout, body: const {});
+  }
+
+  @override
+  Future<String> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final response = await _apiClient.post(
+      AppUrls.changePassword,
+      body: {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      },
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return data['message']?.toString() ?? 'Password changed successfully';
+  }
+
+  @override
+  Future<MfaStatus> getMfaStatus() async {
+    final response = await _apiClient.get(AppUrls.mfaStatus);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return MfaStatus.fromJson(data);
+  }
+
+  @override
+  Future<MfaChallenge> setupMfa() async {
+    final response = await _apiClient.post(AppUrls.mfaSetup, body: const {});
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return MfaChallenge.fromJson(data);
+  }
+
+  @override
+  Future<MfaStatus> enableMfa({String? mfaToken, String? code}) async {
+    final body = (mfaToken != null && code != null)
+        ? {'mfaToken': mfaToken, 'code': code}
+        : const <String, dynamic>{};
+    final response = await _apiClient.post(AppUrls.mfaEnable, body: body);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return MfaStatus.fromJson(data);
+  }
+
+  @override
+  Future<MfaStatus> disableMfa() async {
+    final response = await _apiClient.post(AppUrls.mfaDisable, body: const {});
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return MfaStatus.fromJson(data);
+  }
+
+  @override
+  Future<ClaimVerification> verifyClaimToken({required String token}) async {
+    final response = await _apiClient.get(
+      AppUrls.claimVerify,
+      skipAuth: true,
+      queryParameters: {'token': token},
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return ClaimVerification.fromJson(data);
+  }
+
+  @override
+  Future<void> acceptClaim({
+    required String token,
+    required String password,
+  }) async {
+    await _apiClient.post(
+      AppUrls.claimAccept,
+      skipAuth: true,
+      body: {
+        'token': token,
+        'password': password,
+      },
+    );
   }
 }

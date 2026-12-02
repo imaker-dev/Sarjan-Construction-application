@@ -1,8 +1,9 @@
+import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/theme/app_theme.dart';
 
-class ThemeState {
+class ThemeState extends Equatable {
   final AppColorTheme colorTheme;
   final ThemeMode themeMode;
 
@@ -28,4 +29,7 @@ class ThemeState {
       themeMode: themeMode ?? this.themeMode,
     );
   }
+
+  @override
+  List<Object?> get props => [colorTheme, themeMode];
 }

@@ -74,3 +74,65 @@ class AppPalette {
   static const Color grey800 = Color(0xFF45414D);
   static const Color grey900 = Color(0xFF29262F);
 }
+
+class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
+  final Color success;
+  final Color warning;
+  final Color danger;
+  final Color info;
+
+  const AppSemanticColors({
+    required this.success,
+    required this.warning,
+    required this.danger,
+    required this.info,
+  });
+
+  static const AppSemanticColors light = AppSemanticColors(
+    success: AppPalette.success,
+    warning: AppPalette.warning,
+    danger: AppPalette.danger,
+    info: AppPalette.info,
+  );
+
+  static const AppSemanticColors dark = AppSemanticColors(
+    success: Color(0xFF4ADE80),
+    warning: Color(0xFFFBBF24),
+    danger: Color(0xFFF87171),
+    info: Color(0xFF60A5FA),
+  );
+
+  @override
+  AppSemanticColors copyWith({
+    Color? success,
+    Color? warning,
+    Color? danger,
+    Color? info,
+  }) {
+    return AppSemanticColors(
+      success: success ?? this.success,
+      warning: warning ?? this.warning,
+      danger: danger ?? this.danger,
+      info: info ?? this.info,
+    );
+  }
+
+  @override
+  AppSemanticColors lerp(
+    covariant ThemeExtension<AppSemanticColors>? other,
+    double t,
+  ) {
+    if (other is! AppSemanticColors) return this;
+    return AppSemanticColors(
+      success: Color.lerp(success, other.success, t) ?? success,
+      warning: Color.lerp(warning, other.warning, t) ?? warning,
+      danger: Color.lerp(danger, other.danger, t) ?? danger,
+      info: Color.lerp(info, other.info, t) ?? info,
+    );
+  }
+}
+
+extension SemanticColorsExtension on BuildContext {
+  AppSemanticColors get semanticColors =>
+      Theme.of(this).extension<AppSemanticColors>() ?? AppSemanticColors.light;
+}

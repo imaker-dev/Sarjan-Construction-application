@@ -1,0 +1,102 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sarjan_construction/core/network/api_client.dart';
+import 'package:sarjan_construction/core/services/device_info_service.dart';
+import 'package:sarjan_construction/core/services/location_service.dart';
+import 'package:sarjan_construction/core/services/package_info_service.dart';
+import 'package:sarjan_construction/core/storage/secure_storage_service.dart';
+import 'package:sarjan_construction/features/attendance/data/datasources/attendance_remote_data_source.dart';
+import 'package:sarjan_construction/features/attendance/data/repositories/attendance_repository_impl.dart';
+import 'package:sarjan_construction/features/attendance/domain/repositories/attendance_repository.dart';
+import 'package:sarjan_construction/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:sarjan_construction/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
+
+class ServiceLocator {
+  ServiceLocator._();
+
+  static final ServiceLocator instance = ServiceLocator._();
+
+  final Map<Type, Object> _singletons = <Type, Object>{};
+  final Map<Type, Object Function()> _factories = <Type, Object Function()>{};
+
+  void registerSingleton<T extends Object>(T value) {
+    _singletons[T] = value;
+  }
+
+  void registerLazySingleton<T extends Object>(T Function() builder) {
+    _factories[T] = builder;
+  }
+
+  T get<T extends Object>() {
+    final existing = _singletons[T];
+    if (existing != null) return existing as T;
+
+    final factory = _factories[T];
+    if (factory != null) {
+      final created = factory() as T;
+      _singletons[T] = created;
+      return created;
+    }
+
+    throw StateError('ServiceLocator: $T is not registered.');
+  }
+
+  T? maybeGet<T extends Object>() {
+    final existing = _singletons[T];
+    if (existing != null) return existing as T;
+    final factory = _factories[T];
+    if (factory != null) {
+      final created = factory() as T;
+      _singletons[T] = created;
+      return created;
+    }
+    return null;
+  }
+
+  void reset() {
+    _singletons.clear();
+    _factories.clear();
+  }
+}
+
+Future<void> configureDependencies({
+  SharedPreferences? prefsOverride,
+}) async {
+  final sl = ServiceLocator.instance;
+  sl.reset();
+
+  final prefs = prefsOverride ?? await SharedPreferences.getInstance();
+  final packageInfoService = PackageInfoService();
+  await packageInfoService.init();
+
+  final deviceInfoService = DeviceInfoService(prefs: prefs);
+  final secureStorage = SecureStorageService();
+
+  final apiClient = ApiClient(
+    secureStorage: secureStorage,
+    deviceInfoService: deviceInfoService,
+    packageInfoService: packageInfoService,
+  );
+
+  sl.registerSingleton<SharedPreferences>(prefs);
+  sl.registerSingleton<PackageInfoService>(packageInfoService);
+  sl.registerSingleton<DeviceInfoService>(deviceInfoService);
+  sl.registerSingleton<SecureStorageService>(secureStorage);
+  sl.registerSingleton<ApiClient>(apiClient);
+  sl.registerLazySingleton<LocationService>(() => GeolocatorLocationService());
+
+  sl.registerLazySingleton<AuthRepository>(
+    () => AuthRepositoryImpl(
+      remoteDataSource: AuthRemoteDataSourceImpl(apiClient: sl.get<ApiClient>()),
+      secureStorage: sl.get<SecureStorageService>(),
+      prefs: sl.get<SharedPreferences>(),
+    ),
+  );
+
+  sl.registerLazySingleton<AttendanceRepository>(
+    () => AttendanceRepositoryImpl(
+      remoteDataSource:
+          AttendanceRemoteDataSourceImpl(apiClient: sl.get<ApiClient>()),
+    ),
+  );
+}

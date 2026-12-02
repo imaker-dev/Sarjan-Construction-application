@@ -11,8 +11,14 @@ import 'package:sarjan_construction/core/theme/bloc/theme_state.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
+import 'package:sarjan_construction/features/attendance/domain/repositories/attendance_repository.dart';
+import 'package:sarjan_construction/features/attendance/presentation/screens/attendance_screen.dart';
+import 'package:sarjan_construction/features/attendance/presentation/screens/daily_reports_screen.dart';
+import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
+import 'package:sarjan_construction/features/auth/presentation/bloc/mfa_settings_cubit.dart';
+import 'package:sarjan_construction/features/auth/presentation/widgets/security_settings_card.dart';
 import 'package:sarjan_construction/features/contractor_safety/presentation/screens/contractor_profile_screen.dart';
 import 'package:sarjan_construction/features/emergency/presentation/screens/emergency_dashboard_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/home_screen.dart';
@@ -271,9 +277,35 @@ class _SettingsTabState extends State<SettingsTab> {
 
   @override
   Widget build(BuildContext context) {
+    AuthRepository? authRepository;
+    try {
+      authRepository = context.read<AuthRepository>();
+    } catch (_) {
+      authRepository = null;
+    }
+
+    if (authRepository == null) {
+      return _buildContent(context, hasMfaCubit: false);
+    }
+
+    return BlocProvider(
+      create: (_) =>
+          MfaSettingsCubit(authRepository: authRepository!)..loadStatus(),
+      child: _buildContent(context, hasMfaCubit: true),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, {required bool hasMfaCubit}) {
     final theme = Theme.of(context);
     final authState = context.watch<AuthBloc>().state;
     final currentUser = authState.user;
+
+    AttendanceRepository? attendanceRepository;
+    try {
+      attendanceRepository = context.read<AttendanceRepository>();
+    } catch (_) {
+      attendanceRepository = null;
+    }
 
     final ActiveDepartment effectiveDept;
     if (widget.activeDepartment != null) {
@@ -556,6 +588,81 @@ class _SettingsTabState extends State<SettingsTab> {
 
               const SizedBox(height: 14),
 
+              if (attendanceRepository != null) ...[
+                const AppSectionHeader(title: 'Attendance & Time'),
+                const SizedBox(height: 6),
+                Container(
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: theme.colorScheme.outline.withValues(alpha: 0.18),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: Icon(
+                          Icons.access_time_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
+                        title: Text(
+                          'Self Attendance & Punch',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'GPS punch in/out, breaks, summary & TVT briefings',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AttendanceScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      Divider(
+                        height: 1,
+                        color: theme.colorScheme.outline.withValues(alpha: 0.15),
+                      ),
+                      ListTile(
+                        leading: Icon(
+                          Icons.assignment_turned_in_outlined,
+                          color: theme.colorScheme.primary,
+                        ),
+                        title: Text(
+                          'Daily Site Reports (DSR)',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'Calculate, edit, submit & approve site reports',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const DailyReportsScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+
               const AppSectionHeader(title: AppStrings.appearanceAndTheme),
               const SizedBox(height: 6),
 
@@ -740,6 +847,13 @@ class _SettingsTabState extends State<SettingsTab> {
                   ],
                 ),
               ),
+
+              if (hasMfaCubit) ...[
+                const SizedBox(height: 14),
+                const AppSectionHeader(title: 'Account Security'),
+                const SizedBox(height: 6),
+                const SecuritySettingsCard(),
+              ],
 
               const SizedBox(height: 14),
 

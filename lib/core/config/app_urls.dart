@@ -3,27 +3,46 @@ import 'package:sarjan_construction/core/config/app_flavor.dart';
 class AppUrls {
   AppUrls._();
 
-  static const String devBaseUrl = 'https://pete-sufficiently-routing-teenage.trycloudflare.com/api/v1';
+  static const String devBaseUrl =
+      'https://doors-shaved-queens-arkansas.trycloudflare.com/api/v1';
 
-  static const String stagingBaseUrl = ' https://pete-sufficiently-routing-teenage.trycloudflare.com/api/v1';
+  static const String stagingBaseUrl =
+      'https://doors-shaved-queens-arkansas.trycloudflare.com/api/v1';
 
-  static const String prodBaseUrl = 'https://pete-sufficiently-routing-teenage.trycloudflare.com/api/v1';
+  static const String prodBaseUrl =
+      'https://doors-shaved-queens-arkansas.trycloudflare.com/api/v1';
 
-  static String get baseUrl {
-    switch (AppConfig.instance.flavor) {
-      case Flavor.dev:
-        return devBaseUrl;
-      case Flavor.staging:
-        return stagingBaseUrl;
-      case Flavor.prod:
-        return prodBaseUrl;
-    }
-  }
+  static String get baseUrl => AppConfig.instance.apiBaseUrl;
 
   static const String login = '/auth/login';
   static const String logout = '/auth/logout';
   static const String refreshToken = '/auth/refresh';
+  static const String changePassword = '/auth/change-password';
   static const String userProfile = '/auth/me';
+
+  static const String mfaVerify = '/auth/mfa/verify';
+  static const String mfaSendOtp = '/auth/mfa/send-otp';
+  static const String mfaStatus = '/auth/mfa/status';
+  static const String mfaSetup = '/auth/mfa/setup';
+  static const String mfaEnable = '/auth/mfa/enable';
+  static const String mfaDisable = '/auth/mfa/disable';
+
+  static const String claimVerify = '/auth/claim/verify';
+  static const String claimAccept = '/auth/claim';
+
+  static const String sites = '/org/sites';
+
+  static const String attendanceEffectivePolicy =
+      '/attendance/policies/effective';
+  static const String attendanceTvt = '/attendance/tvt';
+  static const String attendancePunchIn = '/attendance/punch-in';
+  static const String attendancePunchOut = '/attendance/punch-out';
+  static const String attendanceBreaksStart = '/attendance/breaks/start';
+  static const String attendanceBreaksEnd = '/attendance/breaks/end';
+  static const String attendanceActiveSession = '/attendance/sessions/active';
+  static const String attendanceSessions = '/attendance/sessions';
+  static const String attendanceDailySummary = '/attendance/daily-summary';
+  static const String attendanceDailyReports = '/attendance/daily-reports';
 
   static const String privacyPolicy = 'https://sarjanconstruction.com/privacy';
   static const String termsOfService = 'https://sarjanconstruction.com/terms';

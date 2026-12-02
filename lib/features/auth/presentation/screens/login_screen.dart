@@ -33,7 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
       context.read<AuthBloc>().add(
             LoginSubmitted(
               email: _emailController.text.trim(),
-              password: _passwordController.text.trim(),
+              password: _passwordController.text,
             ),
           );
     }
@@ -49,7 +49,10 @@ class _LoginScreenState extends State<LoginScreen> {
           listener: (context, state) {
             if (state.isAuthenticated) {
               context.go('/main');
-            } else if (state.isFailure && state.errorMessage != null) {
+            } else if (state.isMfaRequired) {
+              context.go('/mfa-verify');
+            } else if (state.errorMessage != null &&
+                (state.isFailure || state.isUnauthenticated)) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(state.errorMessage!),
@@ -126,6 +129,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         text: AppStrings.signIn,
                         isLoading: state.isLoading,
                         onPressed: _handleLogin,
+                      ),
+                      const SizedBox(height: 16),
+                      TextButton.icon(
+                        onPressed: state.isLoading
+                            ? null
+                            : () => context.push('/verify-employee'),
+                        icon: const Icon(Icons.badge_outlined, size: 18),
+                        label: const Text('Have an invite code? Activate account'),
                       ),
                     ],
                   ),

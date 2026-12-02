@@ -1,62 +1,81 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show SocketException;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:sarjan_construction/core/config/app_constants.dart';
 import 'package:sarjan_construction/core/config/app_flavor.dart';
+import 'package:sarjan_construction/core/config/app_urls.dart';
 import 'package:sarjan_construction/core/errors/exceptions.dart';
 import 'package:sarjan_construction/core/services/device_info_service.dart';
 import 'package:sarjan_construction/core/services/package_info_service.dart';
 import 'package:sarjan_construction/core/storage/secure_storage_service.dart';
+
+typedef ForbiddenCallback = void Function(String? errorCode, String message);
 
 class ApiClient {
   final http.Client _client;
   final SecureStorageService _secureStorage;
   final DeviceInfoService _deviceInfoService;
   final PackageInfoService _packageInfoService;
-  final VoidCallback? _onUnauthorized;
+  AsyncCallback? _onUnauthorized;
+  ForbiddenCallback? _onForbidden;
+
+  Future<bool>? _refreshFuture;
 
   ApiClient({
     http.Client? client,
     required SecureStorageService secureStorage,
     required DeviceInfoService deviceInfoService,
     required PackageInfoService packageInfoService,
-    VoidCallback? onUnauthorized,
+    AsyncCallback? onUnauthorized,
+    ForbiddenCallback? onForbidden,
   })  : _client = client ?? http.Client(),
         _secureStorage = secureStorage,
         _deviceInfoService = deviceInfoService,
         _packageInfoService = packageInfoService,
-        _onUnauthorized = onUnauthorized;
+        _onUnauthorized = onUnauthorized,
+        _onForbidden = onForbidden;
 
-  http.Client get client => _client;
+  void setOnUnauthorized(AsyncCallback callback) {
+    _onUnauthorized = callback;
+  }
+
+  void setOnForbidden(ForbiddenCallback callback) {
+    _onForbidden = callback;
+  }
 
   String get _baseUrl => AppConfig.instance.apiBaseUrl;
+  Duration get _timeout => AppConfig.instance.receiveTimeout;
 
-  Uri resolveUri(String path, [Map<String, dynamic>? queryParameters]) =>
-      _resolveUri(path, queryParameters);
-
-  Future<Map<String, String>> _buildHeaders({bool isAuthEndpoint = false}) async {
+  Future<Map<String, String>> _buildHeaders({
+    bool skipAuth = false,
+    String? companyIdOverride,
+  }) async {
     final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     };
 
-    if (!isAuthEndpoint) {
-
+    if (!skipAuth) {
       final token = await _secureStorage.getToken();
       if (token != null && token.isNotEmpty) {
         headers[AppConstants.headerAuthorization] = 'Bearer $token';
       }
 
-      final companyId = await _secureStorage.getCompanyId();
+      final companyId =
+          companyIdOverride ?? await _secureStorage.getCompanyId();
       if (companyId != null && companyId.isNotEmpty) {
         headers[AppConstants.headerCompanyId] = companyId;
       }
     }
 
-    if (!kIsWeb && !isAuthEndpoint) {
-      headers[AppConstants.headerDeviceId] = await _deviceInfoService.getDeviceId();
+    if (!kIsWeb) {
+      headers[AppConstants.headerDeviceId] =
+          await _deviceInfoService.getDeviceId();
       headers[AppConstants.headerAppVersion] = _packageInfoService.appVersion;
-      headers[AppConstants.headerPlatform] = _deviceInfoService.getPlatformName();
+      headers[AppConstants.headerPlatform] =
+          _deviceInfoService.getPlatformName();
     }
 
     return headers;
@@ -76,83 +95,236 @@ class ApiClient {
     return uri;
   }
 
-  http.Response _handleResponse(http.Response response, {bool isAuthEndpoint = false}) {
-    if (response.statusCode == 401) {
-      if (!isAuthEndpoint) {
-        _onUnauthorized?.call();
+  ({String message, String? code}) _parseErrorBody(http.Response response) {
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        final errorObj = decoded['error'];
+        if (errorObj is Map<String, dynamic>) {
+          return (
+            message: errorObj['message']?.toString() ??
+                'Request failed (${response.statusCode})',
+            code: errorObj['code']?.toString(),
+          );
+        }
+        if (decoded['message'] != null) {
+          return (
+            message: decoded['message'].toString(),
+            code: decoded['code']?.toString(),
+          );
+        }
       }
-      final msg = _extractErrorMessage(response) ?? 'Invalid credentials or session expired';
-      throw UnauthorizedException(message: msg);
+    } catch (_) {
+    }
+    return (
+      message: 'Server error: ${response.statusCode}',
+      code: null,
+    );
+  }
+
+  Future<bool> _refreshAccessToken() {
+    if (_refreshFuture != null) {
+      return _refreshFuture!;
+    }
+    _refreshFuture = _performTokenRefresh().whenComplete(() {
+      _refreshFuture = null;
+    });
+    return _refreshFuture!;
+  }
+
+  Future<bool> _performTokenRefresh() async {
+    final refreshToken = await _secureStorage.getRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) {
+      return false;
+    }
+
+    try {
+      final headers = await _buildHeaders(skipAuth: true);
+      final uri = _resolveUri(AppUrls.refreshToken);
+      final response = await _client
+          .post(
+            uri,
+            headers: headers,
+            body: jsonEncode({'refreshToken': refreshToken}),
+          )
+          .timeout(_timeout);
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final newAccess = data['accessToken'] as String?;
+        final newRefresh = data['refreshToken'] as String?;
+        if (newAccess != null &&
+            newAccess.isNotEmpty &&
+            newRefresh != null &&
+            newRefresh.isNotEmpty) {
+          await _secureStorage.saveTokens(
+            accessToken: newAccess,
+            refreshToken: newRefresh,
+          );
+          return true;
+        }
+      }
+    } catch (_) {
+    }
+    return false;
+  }
+
+  Future<http.Response> _sendWithRetry(
+    Future<http.Response> Function(Map<String, String> headers) requestFn, {
+    required bool skipAuth,
+    String? companyIdOverride,
+  }) async {
+    http.Response response;
+    try {
+      final headers = await _buildHeaders(
+        skipAuth: skipAuth,
+        companyIdOverride: companyIdOverride,
+      );
+      response = await requestFn(headers).timeout(_timeout);
+    } on SocketException {
+      throw const NetworkException();
+    } on TimeoutException {
+      throw const NetworkException(
+        message: 'Request timed out. Please try again.',
+      );
+    }
+
+    if (response.statusCode == 401 && !skipAuth) {
+      final refreshed = await _refreshAccessToken();
+      if (refreshed) {
+        try {
+          final retryHeaders = await _buildHeaders(
+            skipAuth: false,
+            companyIdOverride: companyIdOverride,
+          );
+          response = await requestFn(retryHeaders).timeout(_timeout);
+        } on SocketException {
+          throw const NetworkException();
+        } on TimeoutException {
+          throw const NetworkException(
+            message: 'Request timed out. Please try again.',
+          );
+        }
+      } else {
+        await _onUnauthorized?.call();
+        final parsed = _parseErrorBody(response);
+        throw UnauthorizedException(
+          message: parsed.message,
+          errorCode: parsed.code,
+        );
+      }
+    }
+
+    return _handleResponse(response, skipAuth: skipAuth);
+  }
+
+  Future<http.Response> _handleResponse(
+    http.Response response, {
+    required bool skipAuth,
+  }) async {
+    if (response.statusCode == 403) {
+      final parsed = _parseErrorBody(response);
+      _onForbidden?.call(parsed.code, parsed.message);
+      throw ForbiddenException(
+        message: parsed.message,
+        errorCode: parsed.code,
+      );
+    }
+    if (response.statusCode == 429) {
+      final parsed = _parseErrorBody(response);
+      throw RateLimitException(message: parsed.message);
+    }
+    if (response.statusCode == 401) {
+      if (!skipAuth) {
+        await _onUnauthorized?.call();
+      }
+      final parsed = _parseErrorBody(response);
+      throw UnauthorizedException(
+        message: parsed.message,
+        errorCode: parsed.code,
+      );
     }
     if (response.statusCode >= 400) {
-      final msg = _extractErrorMessage(response) ??
-          'Server error: ${response.statusCode} - ${response.body}';
+      final parsed = _parseErrorBody(response);
       throw ServerException(
-        message: msg,
+        message: parsed.message,
         statusCode: response.statusCode,
+        errorCode: parsed.code,
       );
     }
     return response;
   }
 
-  String? _extractErrorMessage(http.Response response) {
-    try {
-      final decoded = jsonDecode(response.body);
-      if (decoded is Map<String, dynamic>) {
-        if (decoded['error'] is Map) {
-          final errMap = decoded['error'] as Map<String, dynamic>;
-          if (errMap['message'] != null) return errMap['message'].toString();
-        }
-        if (decoded['message'] != null) return decoded['message'].toString();
-        if (decoded['error'] is String) return decoded['error'].toString();
-      }
-    } catch (_) {}
-    return null;
-  }
-
-  Future<http.Response> get(String path, {
+  Future<http.Response> get(
+    String path, {
     Map<String, dynamic>? queryParameters,
-    bool isAuthEndpoint = false,
-  }) async {
-    final headers = await _buildHeaders(isAuthEndpoint: isAuthEndpoint);
+    bool skipAuth = false,
+    String? companyIdOverride,
+  }) {
     final uri = _resolveUri(path, queryParameters);
-    final response = await _client.get(uri, headers: headers);
-    return _handleResponse(response, isAuthEndpoint: isAuthEndpoint);
-  }
-
-  Future<http.Response> post(String path, {
-    Object? body,
-    bool isAuthEndpoint = false,
-  }) async {
-    final headers = await _buildHeaders(isAuthEndpoint: isAuthEndpoint);
-    final uri = _resolveUri(path);
-    final response = await _client.post(
-      uri,
-      headers: headers,
-      body: body is Map || body is List ? jsonEncode(body) : body,
+    return _sendWithRetry(
+      (headers) => _client.get(uri, headers: headers),
+      skipAuth: skipAuth,
+      companyIdOverride: companyIdOverride,
     );
-    return _handleResponse(response, isAuthEndpoint: isAuthEndpoint);
   }
 
-  Future<http.Response> put(String path, {
+  Future<http.Response> post(
+    String path, {
     Object? body,
-    bool isAuthEndpoint = false,
-  }) async {
-    final headers = await _buildHeaders(isAuthEndpoint: isAuthEndpoint);
+    bool skipAuth = false,
+    String? companyIdOverride,
+  }) {
     final uri = _resolveUri(path);
-    final response = await _client.put(
-      uri,
-      headers: headers,
-      body: body is Map || body is List ? jsonEncode(body) : body,
+    final encodedBody = body is Map || body is List ? jsonEncode(body) : body;
+    return _sendWithRetry(
+      (headers) => _client.post(uri, headers: headers, body: encodedBody),
+      skipAuth: skipAuth,
+      companyIdOverride: companyIdOverride,
     );
-    return _handleResponse(response, isAuthEndpoint: isAuthEndpoint);
   }
 
-  Future<http.Response> delete(String path, {bool isAuthEndpoint = false}) async {
-    final headers = await _buildHeaders(isAuthEndpoint: isAuthEndpoint);
+  Future<http.Response> put(
+    String path, {
+    Object? body,
+    bool skipAuth = false,
+    String? companyIdOverride,
+  }) {
     final uri = _resolveUri(path);
-    final response = await _client.delete(uri, headers: headers);
-    return _handleResponse(response, isAuthEndpoint: isAuthEndpoint);
+    final encodedBody = body is Map || body is List ? jsonEncode(body) : body;
+    return _sendWithRetry(
+      (headers) => _client.put(uri, headers: headers, body: encodedBody),
+      skipAuth: skipAuth,
+      companyIdOverride: companyIdOverride,
+    );
+  }
+
+  Future<http.Response> patch(
+    String path, {
+    Object? body,
+    bool skipAuth = false,
+    String? companyIdOverride,
+  }) {
+    final uri = _resolveUri(path);
+    final encodedBody = body is Map || body is List ? jsonEncode(body) : body;
+    return _sendWithRetry(
+      (headers) => _client.patch(uri, headers: headers, body: encodedBody),
+      skipAuth: skipAuth,
+      companyIdOverride: companyIdOverride,
+    );
+  }
+
+  Future<http.Response> delete(
+    String path, {
+    bool skipAuth = false,
+    String? companyIdOverride,
+  }) {
+    final uri = _resolveUri(path);
+    return _sendWithRetry(
+      (headers) => _client.delete(uri, headers: headers),
+      skipAuth: skipAuth,
+      companyIdOverride: companyIdOverride,
+    );
   }
 
   void close() {

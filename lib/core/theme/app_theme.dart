@@ -16,6 +16,7 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: const Color(0xFFF9FAFB),
+      extensions: const [AppSemanticColors.light],
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF111827),
@@ -80,6 +81,7 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppPalette.darkBackground,
+      extensions: const [AppSemanticColors.dark],
       dialogTheme: const DialogThemeData(backgroundColor: AppPalette.darkDialog),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppPalette.darkBackground,

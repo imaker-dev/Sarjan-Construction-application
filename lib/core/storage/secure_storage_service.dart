@@ -17,11 +17,21 @@ class SecureStorageService {
   Future<String?> getToken() =>
       _storage.read(key: AppConstants.keyAccessToken);
 
-  Future<void> saveRefreshToken(String token) =>
-      _storage.write(key: AppConstants.keyRefreshToken, value: token);
+  Future<void> saveRefreshToken(String refreshToken) =>
+      _storage.write(key: AppConstants.keyRefreshToken, value: refreshToken);
 
   Future<String?> getRefreshToken() =>
       _storage.read(key: AppConstants.keyRefreshToken);
+
+  Future<void> saveTokens({
+    required String accessToken,
+    required String refreshToken,
+  }) async {
+    await Future.wait([
+      saveToken(accessToken),
+      saveRefreshToken(refreshToken),
+    ]);
+  }
 
   Future<void> saveCompanyId(String companyId) =>
       _storage.write(key: AppConstants.keyCompanyId, value: companyId);

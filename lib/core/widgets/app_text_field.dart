@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class AppTextField extends StatefulWidget {
   final TextEditingController? controller;
@@ -15,6 +16,7 @@ class AppTextField extends StatefulWidget {
   final bool enabled;
   final bool readOnly;
   final int maxLines;
+  final List<TextInputFormatter>? inputFormatters;
 
   const AppTextField({
     super.key,
@@ -32,6 +34,7 @@ class AppTextField extends StatefulWidget {
     this.enabled = true,
     this.readOnly = false,
     this.maxLines = 1,
+    this.inputFormatters,
   });
 
   @override
@@ -89,6 +92,7 @@ class _AppTextFieldState extends State<AppTextField> {
           enabled: widget.enabled,
           readOnly: widget.readOnly,
           maxLines: widget.isPassword ? 1 : widget.maxLines,
+          inputFormatters: widget.inputFormatters,
           style: TextStyle(
             fontSize: 14,
             color: theme.colorScheme.onSurface,
