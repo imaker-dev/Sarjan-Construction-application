@@ -5,6 +5,7 @@ import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
 import 'package:sarjan_construction/features/machinery/data/repositories/machinery_repository_impl.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machinery_models.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/add_machinery_screen.dart';
@@ -63,7 +64,26 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
+        leading: IconButton(
+          onPressed: () => MainNavScreen.openUserDrawer(context),
+          icon: CircleAvatar(
+            radius: 16,
+            backgroundColor: theme.colorScheme.primary,
+            child: Text(
+              (currentUser?.name.isNotEmpty ?? false)
+                  ? currentUser!.name[0].toUpperCase()
+                  : 'U',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+        title: GestureDetector(
+          onTap: () => MainNavScreen.openUserDrawer(context),
+          child: Column(
           children: [
             Text(
               MachineryStrings.moduleTitle,
@@ -79,6 +99,7 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
               ),
             ),
           ],
+        ),
         ),
         centerTitle: true,
         actions: [

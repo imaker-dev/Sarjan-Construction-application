@@ -171,9 +171,16 @@ class ApiClient {
 
   Future<http.Response> _sendWithRetry(
     Future<http.Response> Function(Map<String, String> headers) requestFn, {
+    required String method,
+    required Uri uri,
+    Object? requestBody,
     required bool skipAuth,
     String? companyIdOverride,
   }) async {
+    debugPrint(
+      'API Request [$method] $uri'
+      '${requestBody != null ? '\nRequest Body: $requestBody' : ''}',
+    );
     http.Response response;
     try {
       final headers = await _buildHeaders(
@@ -181,6 +188,10 @@ class ApiClient {
         companyIdOverride: companyIdOverride,
       );
       response = await requestFn(headers).timeout(_timeout);
+      debugPrint(
+        'API Response [$method] $uri (${response.statusCode})\n'
+        'Response Body: ${response.body}',
+      );
     } on SocketException {
       throw const NetworkException();
     } on TimeoutException {
@@ -198,6 +209,10 @@ class ApiClient {
             companyIdOverride: companyIdOverride,
           );
           response = await requestFn(retryHeaders).timeout(_timeout);
+          debugPrint(
+            'API Retry Response [$method] $uri (${response.statusCode})\n'
+            'Response Body: ${response.body}',
+          );
         } on SocketException {
           throw const NetworkException();
         } on TimeoutException {
@@ -264,6 +279,8 @@ class ApiClient {
     final uri = _resolveUri(path, queryParameters);
     return _sendWithRetry(
       (headers) => _client.get(uri, headers: headers),
+      method: 'GET',
+      uri: uri,
       skipAuth: skipAuth,
       companyIdOverride: companyIdOverride,
     );
@@ -279,6 +296,9 @@ class ApiClient {
     final encodedBody = body is Map || body is List ? jsonEncode(body) : body;
     return _sendWithRetry(
       (headers) => _client.post(uri, headers: headers, body: encodedBody),
+      method: 'POST',
+      uri: uri,
+      requestBody: encodedBody,
       skipAuth: skipAuth,
       companyIdOverride: companyIdOverride,
     );
@@ -294,6 +314,9 @@ class ApiClient {
     final encodedBody = body is Map || body is List ? jsonEncode(body) : body;
     return _sendWithRetry(
       (headers) => _client.put(uri, headers: headers, body: encodedBody),
+      method: 'PUT',
+      uri: uri,
+      requestBody: encodedBody,
       skipAuth: skipAuth,
       companyIdOverride: companyIdOverride,
     );
@@ -309,6 +332,9 @@ class ApiClient {
     final encodedBody = body is Map || body is List ? jsonEncode(body) : body;
     return _sendWithRetry(
       (headers) => _client.patch(uri, headers: headers, body: encodedBody),
+      method: 'PATCH',
+      uri: uri,
+      requestBody: encodedBody,
       skipAuth: skipAuth,
       companyIdOverride: companyIdOverride,
     );
@@ -322,6 +348,8 @@ class ApiClient {
     final uri = _resolveUri(path);
     return _sendWithRetry(
       (headers) => _client.delete(uri, headers: headers),
+      method: 'DELETE',
+      uri: uri,
       skipAuth: skipAuth,
       companyIdOverride: companyIdOverride,
     );

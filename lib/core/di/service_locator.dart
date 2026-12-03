@@ -10,6 +10,9 @@ import 'package:sarjan_construction/features/attendance/domain/repositories/atte
 import 'package:sarjan_construction/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:sarjan_construction/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
+import 'package:sarjan_construction/features/leave/data/datasources/leave_remote_data_source.dart';
+import 'package:sarjan_construction/features/leave/data/repositories/leave_repository_impl.dart';
+import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
 import 'package:sarjan_construction/features/safety/data/datasources/safety_remote_data_source.dart';
 import 'package:sarjan_construction/features/safety/data/repositories/safety_repository_impl.dart';
 import 'package:sarjan_construction/features/safety/domain/repositories/safety_repository.dart';
@@ -117,6 +120,13 @@ Future<void> configureDependencies({
     () => SafetyRepositoryImpl(
       remoteDataSource:
           SafetyRemoteDataSourceImpl(apiClient: sl.get<ApiClient>()),
+    ),
+  );
+
+  sl.registerLazySingleton<LeaveRepository>(
+    () => LeaveRepositoryImpl(
+      remoteDataSource:
+          LeaveRemoteDataSourceImpl(apiClient: sl.get<ApiClient>()),
     ),
   );
 }

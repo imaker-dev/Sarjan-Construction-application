@@ -15,6 +15,7 @@ import 'package:sarjan_construction/features/attendance/presentation/bloc/attend
 import 'package:sarjan_construction/features/attendance/presentation/bloc/attendance_event.dart';
 import 'package:sarjan_construction/features/attendance/presentation/bloc/attendance_state.dart';
 import 'package:sarjan_construction/features/attendance/presentation/constants/attendance_strings.dart';
+import 'package:sarjan_construction/features/attendance/presentation/screens/daily_reports_screen.dart';
 import 'package:sarjan_construction/features/auth/domain/models/access_context.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 
@@ -74,6 +75,19 @@ class AttendanceScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text(AttendanceStrings.attendanceAndTime),
+        actions: [
+          IconButton(
+            tooltip: AttendanceStrings.dailySiteReports,
+            icon: const Icon(Icons.assignment_turned_in_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const DailyReportsScreen(),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: view,
     );

@@ -10,9 +10,6 @@ import 'package:sarjan_construction/core/theme/bloc/theme_state.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
-import 'package:sarjan_construction/features/attendance/domain/repositories/attendance_repository.dart';
-import 'package:sarjan_construction/features/attendance/presentation/screens/attendance_screen.dart';
-import 'package:sarjan_construction/features/attendance/presentation/screens/daily_reports_screen.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
@@ -23,6 +20,7 @@ import 'package:sarjan_construction/features/contractor_safety/presentation/scre
 import 'package:sarjan_construction/features/emergency/presentation/screens/emergency_dashboard_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/home_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/theme_selection_screen.dart';
+import 'package:sarjan_construction/features/home/presentation/widgets/app_user_drawer.dart';
 import 'package:sarjan_construction/features/housekeeping/presentation/screens/housekeeping_screen.dart';
 import 'package:sarjan_construction/features/labour_transfer/presentation/screens/labour_transfer_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_dashboard_screen.dart';
@@ -75,12 +73,24 @@ enum ActiveDepartment { safety, store, machinery }
 class MainNavScreen extends StatefulWidget {
   const MainNavScreen({super.key});
 
+  static bool openUserDrawer(BuildContext context) {
+    final state = context.findAncestorStateOfType<_MainNavScreenState>();
+    if (state == null) return false;
+    state.openDrawer();
+    return true;
+  }
+
   @override
   State<MainNavScreen> createState() => _MainNavScreenState();
 }
 
 class _MainNavScreenState extends State<MainNavScreen> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _currentIndex = 0;
+
+  void openDrawer() {
+    _scaffoldKey.currentState?.openDrawer();
+  }
 
   ActiveDepartment _resolveDepartment(AuthUser? user) {
     if (user != null) {
@@ -203,6 +213,8 @@ class _MainNavScreenState extends State<MainNavScreen> {
     final safeIndex = _currentIndex.clamp(0, pages.length - 1);
 
     return Scaffold(
+      key: _scaffoldKey,
+      drawer: const AppUserDrawer(),
       body: pages[safeIndex],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: safeIndex,
@@ -253,13 +265,6 @@ class _SettingsTabState extends State<SettingsTab> {
     final theme = Theme.of(context);
     final authState = context.watch<AuthBloc>().state;
     final currentUser = authState.user;
-
-    AttendanceRepository? attendanceRepository;
-    try {
-      attendanceRepository = context.read<AttendanceRepository>();
-    } catch (_) {
-      attendanceRepository = null;
-    }
 
     final ActiveDepartment effectiveDept;
     if (currentUser != null && currentUser.isMachineryUser) {
@@ -532,81 +537,6 @@ class _SettingsTabState extends State<SettingsTab> {
               ),
 
               const SizedBox(height: 14),
-
-              if (attendanceRepository != null) ...[
-                const AppSectionHeader(title: HomeStrings.attendanceAndTime),
-                const SizedBox(height: 6),
-                Container(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.18),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: Icon(
-                          Icons.access_time_rounded,
-                          color: theme.colorScheme.primary,
-                        ),
-                        title: Text(
-                          HomeStrings.selfAttendanceAndPunch,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: Text(
-                          HomeStrings.selfAttendanceSubtitle,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const AttendanceScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                      Divider(
-                        height: 1,
-                        color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                      ),
-                      ListTile(
-                        leading: Icon(
-                          Icons.assignment_turned_in_outlined,
-                          color: theme.colorScheme.primary,
-                        ),
-                        title: Text(
-                          HomeStrings.dailySiteReportsDsr,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: Text(
-                          HomeStrings.dailySiteReportsSubtitle,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const DailyReportsScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
 
               const AppSectionHeader(title: AppStrings.appearanceAndTheme),
               const SizedBox(height: 6),

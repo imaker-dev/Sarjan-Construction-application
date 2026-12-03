@@ -45,6 +45,9 @@ class AppUrls {
   static const String attendanceDailyReports = '/attendance/daily-reports';
   static const String attendanceMusterRoll = '/attendance/muster-roll';
   static const String leaveRequests = '/leave/requests';
+  static const String leaveBalances = '/leave/balances';
+  static const String leaveEffectivePolicy = '/leave/policies/effective';
+  static const String leaveTypes = '/leave/types';
 
   static const String safetyHazards = '/safety/hazards';
   static const String safetyIncidents = '/safety/incidents';

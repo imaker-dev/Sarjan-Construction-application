@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
+import 'package:sarjan_construction/features/auth/domain/models/user.dart';
+import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
 import 'package:sarjan_construction/features/store/data/repositories/store_repository_impl.dart';
 import 'package:sarjan_construction/features/store/domain/models/store_models.dart';
 import 'package:sarjan_construction/features/store/presentation/constants/store_strings.dart';
@@ -33,9 +37,36 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
     final pendingRequestsCount = requests.where((r) => r.status == MaterialRequestStatus.pending).length;
     final assignedAssetsCount = assets.where((a) => a.status == AssetStatus.assigned).length;
 
+    AuthUser? currentUser;
+    try {
+      currentUser = context.watch<AuthBloc>().state.user;
+    } catch (_) {
+      currentUser = null;
+    }
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text(StoreStrings.storeDashboardTitle),
+        leading: IconButton(
+          onPressed: () => MainNavScreen.openUserDrawer(context),
+          icon: CircleAvatar(
+            radius: 16,
+            backgroundColor: theme.colorScheme.primary,
+            child: Text(
+              (currentUser?.name.isNotEmpty ?? false)
+                  ? currentUser!.name[0].toUpperCase()
+                  : 'U',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+        title: GestureDetector(
+          onTap: () => MainNavScreen.openUserDrawer(context),
+          child: const Text(StoreStrings.storeDashboardTitle),
+        ),
         centerTitle: false,
         actions: [
           IconButton(

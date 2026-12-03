@@ -72,4 +72,23 @@ class AuthStrings {
   static const String verifyAndEnable = 'Verify & Enable';
   static String verifyEmailOtpPrompt(String maskedEmail) =>
       'Enter the 6-digit code sent to $maskedEmail to enable Two-Factor Authentication.';
+
+  static const String profileTitle = 'My Profile';
+  static const String personalAndContact = 'Personal & Contact';
+  static const String organizationAndDepartment = 'Organization & Department';
+  static const String assignmentsAndAccess = 'Assignments & Access';
+  static const String employeeCodeLabel = 'Employee Code';
+  static const String designationLabel = 'Designation';
+  static const String tradeCategoryLabel = 'Trade Category';
+  static const String joiningDateLabel = 'Joining Date';
+  static const String contactEmailLabel = 'Contact Email';
+  static const String contactPhoneLabel = 'Contact Phone';
+  static const String loginIdLabel = 'Login ID';
+  static const String companyLabel = 'Company';
+  static const String primaryDepartmentLabel = 'Primary Department';
+  static const String departmentsLabel = 'Departments';
+  static const String roleLabel = 'Role';
+  static const String functionalRoleLabel = 'Functional Role';
+  static const String permissionsLabel = 'Permissions';
+  static const String operationsLabel = 'Operations';
 }

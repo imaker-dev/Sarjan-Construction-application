@@ -13,6 +13,7 @@ import 'package:sarjan_construction/features/attendance/domain/repositories/atte
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
+import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
 import 'package:sarjan_construction/features/safety/data/repositories/safety_repository_impl.dart';
 import 'package:sarjan_construction/features/safety/domain/repositories/safety_repository.dart';
 import 'package:sarjan_construction/features/safety/presentation/bloc/safety_operations_bloc.dart';
@@ -53,6 +54,7 @@ class SarjanApp extends StatefulWidget {
 class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
   late final AuthRepository _authRepository;
   late final AttendanceRepository? _attendanceRepository;
+  late final LeaveRepository? _leaveRepository;
   late final LocationService _locationService;
   late final AuthBloc _authBloc;
   late final ThemeBloc _themeBloc;
@@ -74,6 +76,7 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
     _authRepository = widget.authRepository ?? sl.get<AuthRepository>();
     _attendanceRepository =
         widget.attendanceRepository ?? sl.maybeGet<AttendanceRepository>();
+    _leaveRepository = sl.maybeGet<LeaveRepository>();
     _locationService = widget.locationService ??
         sl.maybeGet<LocationService>() ??
         GeolocatorLocationService();
@@ -160,6 +163,10 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
         if (_attendanceRepository != null)
           RepositoryProvider<AttendanceRepository>.value(
             value: _attendanceRepository,
+          ),
+        if (_leaveRepository != null)
+          RepositoryProvider<LeaveRepository>.value(
+            value: _leaveRepository,
           ),
         RepositoryProvider<LocationService>.value(value: _locationService),
       ],

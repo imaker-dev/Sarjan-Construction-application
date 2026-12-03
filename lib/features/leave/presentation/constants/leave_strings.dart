@@ -1,0 +1,30 @@
+abstract final class LeaveStrings {
+  static const String leaveTitle = 'Leave Management';
+  static const String myLeavesTab = 'My Leaves';
+  static const String balancesTab = 'Balances';
+  static const String applyLeave = 'Apply Leave';
+  static const String leaveTypeLabel = 'Leave Type';
+  static const String startDateLabel = 'Start Date';
+  static const String endDateLabel = 'End Date';
+  static const String halfDayLabel = 'Half Day';
+  static const String halfDayPortionLabel = 'Half Day Portion';
+  static const String firstHalf = 'First Half';
+  static const String secondHalf = 'Second Half';
+  static const String reasonLabel = 'Reason';
+  static const String reasonHint = 'Enter reason (minimum 3 characters)';
+  static const String reasonError = 'Please enter at least 3 characters';
+  static const String submitRequest = 'Submit Request';
+  static const String cancelRequest = 'Cancel Request';
+  static const String resubmitRequest = 'Resubmit';
+  static const String approve = 'Approve';
+  static const String reject = 'Reject';
+  static const String cancel = 'Cancel';
+  static const String noLeaveRequests = 'No leave requests found.';
+  static const String noLeaveBalances = 'No leave balances allocated for this year.';
+  static const String availableDays = 'Available';
+  static const String usedDays = 'Used';
+  static const String pendingDays = 'Pending';
+  static const String allocatedDays = 'Allocated';
+  static const String carriedOverDays = 'Carried Over';
+  static const String filterAll = 'All';
+}

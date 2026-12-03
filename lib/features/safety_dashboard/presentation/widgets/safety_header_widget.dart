@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
+import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/safety_filter.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/notifications_bottom_sheet.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/quick_action_dialogs.dart';
@@ -21,6 +22,7 @@ class SafetyHeaderWidget extends StatelessWidget {
   });
 
   void _showUserDetails(BuildContext context) {
+    if (MainNavScreen.openUserDrawer(context)) return;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
