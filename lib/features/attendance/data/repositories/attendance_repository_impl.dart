@@ -24,6 +24,10 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
       );
 
   @override
+  Future<ActiveSessionPayload> getActiveSessionPayload({String? employeeId}) =>
+      _remoteDataSource.getActiveSessionPayload(employeeId: employeeId);
+
+  @override
   Future<AttendanceSession?> getActiveSession({String? employeeId}) =>
       _remoteDataSource.getActiveSession(employeeId: employeeId);
 
@@ -48,6 +52,7 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
   @override
   Future<AttendanceSession> punchOut({
     String? siteId,
+    String? headOfficeId,
     String? sessionId,
     required double latitude,
     required double longitude,
@@ -55,6 +60,7 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
   }) =>
       _remoteDataSource.punchOut(
         siteId: siteId,
+        headOfficeId: headOfficeId,
         sessionId: sessionId,
         latitude: latitude,
         longitude: longitude,
@@ -199,4 +205,34 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
   @override
   Future<DailySiteReport> lockDailyReport(String reportId, {String? reason}) =>
       _remoteDataSource.lockDailyReport(reportId, reason: reason);
+
+  @override
+  Future<AttendanceSession> getSessionById(String sessionId) =>
+      _remoteDataSource.getSessionById(sessionId);
+
+  @override
+  Future<MusterRollResponse> getMusterRoll({
+    required String employeeId,
+    String period = 'MONTHLY',
+    required String date,
+  }) =>
+      _remoteDataSource.getMusterRoll(
+        employeeId: employeeId,
+        period: period,
+        date: date,
+      );
+
+  @override
+  Future<List<LeaveRequestItem>> getApprovedLeaves({
+    required String employeeId,
+    required String from,
+    required String to,
+    int limit = 100,
+  }) =>
+      _remoteDataSource.getApprovedLeaves(
+        employeeId: employeeId,
+        from: from,
+        to: to,
+        limit: limit,
+      );
 }

@@ -170,6 +170,20 @@ class AttendanceSession extends Equatable {
   final String? autoClosedBy;
   final List<AttendanceBreak> breaks;
   final int version;
+  final int? lateMins;
+  final int? earlyLeaveMins;
+  final bool isLate;
+  final bool isEarlyLeave;
+  final DateTime? scheduledStartAt;
+  final DateTime? scheduledEndAt;
+  final int? graceInMins;
+  final int? graceOutMins;
+  final double? punchInLatitude;
+  final double? punchInLongitude;
+  final double? punchOutLatitude;
+  final double? punchOutLongitude;
+  final bool? isDelayedClockIn;
+  final int? targetWorkDurationMins;
 
   const AttendanceSession({
     required this.id,
@@ -200,7 +214,41 @@ class AttendanceSession extends Equatable {
     this.autoClosedBy,
     this.breaks = const [],
     this.version = 0,
+    this.lateMins,
+    this.earlyLeaveMins,
+    this.isLate = false,
+    this.isEarlyLeave = false,
+    this.scheduledStartAt,
+    this.scheduledEndAt,
+    this.graceInMins,
+    this.graceOutMins,
+    this.punchInLatitude,
+    this.punchInLongitude,
+    this.punchOutLatitude,
+    this.punchOutLongitude,
+    this.isDelayedClockIn,
+    this.targetWorkDurationMins,
   });
+
+  bool get hasLateOrEarlyIndicator {
+    if ((lateMins ?? 0) > 0 || isLate) return true;
+    if ((earlyLeaveMins ?? 0) > 0 || isEarlyLeave) return true;
+    if (punchInAt != null && scheduledStartAt != null) {
+      final cutoff =
+          scheduledStartAt!.toUtc().add(Duration(minutes: graceInMins ?? 0));
+      if (punchInAt!.toUtc().isAfter(cutoff)) return true;
+    }
+    if (punchOutAt != null && scheduledEndAt != null) {
+      final cutoff = scheduledEndAt!
+          .toUtc()
+          .subtract(Duration(minutes: graceOutMins ?? 0));
+      if (punchOutAt!.toUtc().isBefore(cutoff)) return true;
+    }
+    return false;
+  }
+
+  bool get hasOvertimeIndicator =>
+      (overtimePUnits ?? 0) > 0 || (overtimeHours ?? 0) > 0;
 
   bool get isInProgress => status == 'IN_PROGRESS';
 
@@ -291,6 +339,27 @@ class AttendanceSession extends Equatable {
               .toList() ??
           const [],
       version: (json['version'] as num?)?.toInt() ?? 0,
+      lateMins: (json['lateMins'] as num?)?.toInt(),
+      earlyLeaveMins: (json['earlyLeaveMins'] as num?)?.toInt(),
+      isLate: json['isLate'] as bool? ?? false,
+      isEarlyLeave: json['isEarlyLeave'] as bool? ?? false,
+      scheduledStartAt: json['scheduledStartAt'] != null
+          ? DateTime.tryParse(json['scheduledStartAt'].toString())
+          : null,
+      scheduledEndAt: json['scheduledEndAt'] != null
+          ? DateTime.tryParse(json['scheduledEndAt'].toString())
+          : null,
+      graceInMins: (json['graceInMins'] as num?)?.toInt(),
+      graceOutMins: (json['graceOutMins'] as num?)?.toInt(),
+      punchInLatitude: _toDouble(json['punchInLat'] ?? json['punchInLatitude']),
+      punchInLongitude:
+          _toDouble(json['punchInLng'] ?? json['punchInLongitude']),
+      punchOutLatitude:
+          _toDouble(json['punchOutLat'] ?? json['punchOutLatitude']),
+      punchOutLongitude:
+          _toDouble(json['punchOutLng'] ?? json['punchOutLongitude']),
+      isDelayedClockIn: json['isDelayedClockIn'] as bool?,
+      targetWorkDurationMins: (json['targetWorkDurationMins'] as num?)?.toInt(),
     );
   }
 
@@ -504,4 +573,379 @@ class DailySiteReport extends Equatable {
         workProgressNotes,
         version,
       ];
+}
+
+class AttendanceActivityItem extends Equatable {
+  final String id;
+  final String type; // clock_in | clock_out | break_start | break_end
+  final DateTime? at;
+  final String? siteName;
+  final int? distanceM;
+  final bool? withinGeofence;
+  final String? remarks;
+  final int? durationMins;
+
+  const AttendanceActivityItem({
+    required this.id,
+    required this.type,
+    this.at,
+    this.siteName,
+    this.distanceM,
+    this.withinGeofence,
+    this.remarks,
+    this.durationMins,
+  });
+
+  static String _normalizeType(String raw) {
+    return switch (raw.toUpperCase().trim()) {
+      'CHECK_IN' || 'CLOCK_IN' => 'clock_in',
+      'CHECK_OUT' || 'CLOCK_OUT' => 'clock_out',
+      'BREAK_START' => 'break_start',
+      'BREAK_END' => 'break_end',
+      _ => raw.toLowerCase().trim(),
+    };
+  }
+
+  factory AttendanceActivityItem.fromJson(Map<String, dynamic> json) {
+    final rawAt = json['at'] ?? json['timestamp'];
+    final rawId = json['id'] ??
+        '${json['sessionId'] ?? ''}_${json['breakId'] ?? ''}_${rawAt ?? ''}';
+    return AttendanceActivityItem(
+      id: rawId.toString(),
+      type: _normalizeType((json['type'] ?? 'clock_in').toString()),
+      at: rawAt != null ? DateTime.tryParse(rawAt.toString()) : null,
+      siteName: json['siteName']?.toString(),
+      distanceM: (json['distanceM'] as num?)?.toInt(),
+      withinGeofence: json['withinGeofence'] as bool?,
+      remarks: json['remarks']?.toString(),
+      durationMins: (json['durationMins'] as num?)?.toInt(),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        id,
+        type,
+        at,
+        siteName,
+        distanceM,
+        withinGeofence,
+        remarks,
+        durationMins,
+      ];
+}
+
+class WeeklyProgress extends Equatable {
+  final String weekStartDate;
+  final String weekEndDate;
+  final double targetWeeklyHours;
+  final double completedWeeklyHours;
+  final double priorDaysCompletedWeeklyHours;
+  final double todayCompletedHours;
+  final int remainingWorkDaysInWeek;
+  final bool isLastWorkingDay;
+  final String status;
+
+  const WeeklyProgress({
+    required this.weekStartDate,
+    required this.weekEndDate,
+    this.targetWeeklyHours = 0,
+    this.completedWeeklyHours = 0,
+    this.priorDaysCompletedWeeklyHours = 0,
+    this.todayCompletedHours = 0,
+    this.remainingWorkDaysInWeek = 0,
+    this.isLastWorkingDay = false,
+    this.status = 'ON_TRACK',
+  });
+
+  static double _toDouble(dynamic v) {
+    if (v == null) return 0;
+    if (v is num) return v.toDouble();
+    return double.tryParse(v.toString()) ?? 0;
+  }
+
+  factory WeeklyProgress.fromJson(Map<String, dynamic> json) {
+    return WeeklyProgress(
+      weekStartDate: json['weekStartDate']?.toString() ?? '',
+      weekEndDate: json['weekEndDate']?.toString() ?? '',
+      targetWeeklyHours: _toDouble(json['targetWeeklyHours']),
+      completedWeeklyHours: _toDouble(json['completedWeeklyHours']),
+      priorDaysCompletedWeeklyHours:
+          _toDouble(json['priorDaysCompletedWeeklyHours']),
+      todayCompletedHours: _toDouble(json['todayCompletedHours']),
+      remainingWorkDaysInWeek:
+          (json['remainingWorkDaysInWeek'] as num?)?.toInt() ?? 0,
+      isLastWorkingDay: json['isLastWorkingDay'] as bool? ?? false,
+      status: json['status']?.toString() ?? 'ON_TRACK',
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        weekStartDate,
+        weekEndDate,
+        targetWeeklyHours,
+        completedWeeklyHours,
+        priorDaysCompletedWeeklyHours,
+        todayCompletedHours,
+        remainingWorkDaysInWeek,
+        isLastWorkingDay,
+        status,
+      ];
+}
+
+class ActiveSessionPayload extends Equatable {
+  final AttendanceSession? session;
+  final List<AttendanceActivityItem> activityLog;
+  final WeeklyProgress? weeklyProgress;
+  final bool isDelayedClockIn;
+  final DateTime? scheduledClockInAt;
+  final int? targetWorkDurationMins;
+
+  const ActiveSessionPayload({
+    this.session,
+    this.activityLog = const [],
+    this.weeklyProgress,
+    this.isDelayedClockIn = false,
+    this.scheduledClockInAt,
+    this.targetWorkDurationMins,
+  });
+
+  factory ActiveSessionPayload.fromJson(Map<String, dynamic> json) {
+    final sessionMap = json['session'] is Map<String, dynamic>
+        ? json['session'] as Map<String, dynamic>
+        : null;
+    final parsedSession =
+        sessionMap != null ? AttendanceSession.fromJson(sessionMap) : null;
+
+    final rawLog = (json['activityLog'] ?? sessionMap?['activityLog'])
+            as List<dynamic>? ??
+        const [];
+    final parsedLog = rawLog
+        .whereType<Map<String, dynamic>>()
+        .map(AttendanceActivityItem.fromJson)
+        .toList();
+
+    final weeklyMap = json['weeklyProgress'] ?? sessionMap?['weeklyProgress'];
+    final parsedWeekly = weeklyMap is Map<String, dynamic>
+        ? WeeklyProgress.fromJson(weeklyMap)
+        : null;
+
+    final rawScheduled =
+        json['scheduledClockInAt'] ?? sessionMap?['scheduledClockInAt'];
+
+    return ActiveSessionPayload(
+      session: parsedSession,
+      activityLog: parsedLog,
+      weeklyProgress: parsedWeekly,
+      isDelayedClockIn: json['isDelayedClockIn'] as bool? ??
+          parsedSession?.isDelayedClockIn ??
+          false,
+      scheduledClockInAt: rawScheduled != null
+          ? DateTime.tryParse(rawScheduled.toString())
+          : null,
+      targetWorkDurationMins:
+          (json['targetWorkDurationMins'] as num?)?.toInt() ??
+              parsedSession?.targetWorkDurationMins,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        session,
+        activityLog,
+        weeklyProgress,
+        isDelayedClockIn,
+        scheduledClockInAt,
+        targetWorkDurationMins,
+      ];
+}
+
+class MusterRollDay extends Equatable {
+  final String businessDate;
+  final String status; // PRESENT | ABSENT | LEAVE | HOLIDAY | REST_DAY | WEEKLY_OFF
+  final String? sessionId;
+  final String? leaveCode;
+  final String? leaveName;
+  final bool isLate;
+  final bool isEarlyLeave;
+  final double overtimePUnits;
+
+  const MusterRollDay({
+    required this.businessDate,
+    required this.status,
+    this.sessionId,
+    this.leaveCode,
+    this.leaveName,
+    this.isLate = false,
+    this.isEarlyLeave = false,
+    this.overtimePUnits = 0,
+  });
+
+  factory MusterRollDay.fromJson(Map<String, dynamic> json) {
+    return MusterRollDay(
+      businessDate: json['businessDate']?.toString() ?? '',
+      status: (json['status'] ?? 'ABSENT').toString().toUpperCase().trim(),
+      sessionId: json['sessionId']?.toString(),
+      leaveCode: json['leaveCode']?.toString(),
+      leaveName: json['leaveName']?.toString(),
+      isLate: json['isLate'] as bool? ?? false,
+      isEarlyLeave: json['isEarlyLeave'] as bool? ?? false,
+      overtimePUnits:
+          (json['overtimePUnits'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        businessDate,
+        status,
+        sessionId,
+        leaveCode,
+        leaveName,
+        isLate,
+        isEarlyLeave,
+        overtimePUnits,
+      ];
+}
+
+class MusterHoliday extends Equatable {
+  final String date;
+  final String name;
+  final String? calendarName;
+  final String? categoryName;
+
+  const MusterHoliday({
+    required this.date,
+    required this.name,
+    this.calendarName,
+    this.categoryName,
+  });
+
+  factory MusterHoliday.fromJson(Map<String, dynamic> json) {
+    final calMap = json['calendar'] as Map<String, dynamic>?;
+    final catMap = json['category'] as Map<String, dynamic>?;
+    final rawDate = (json['date'] ?? json['holidayDate'] ?? '').toString();
+    final normalizedDate =
+        rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
+    return MusterHoliday(
+      date: normalizedDate,
+      name: json['name']?.toString() ?? 'Holiday',
+      calendarName: calMap?['name']?.toString(),
+      categoryName: catMap?['name']?.toString(),
+    );
+  }
+
+  @override
+  List<Object?> get props => [date, name, calendarName, categoryName];
+}
+
+class LeaveRequestItem extends Equatable {
+  final String id;
+  final String status;
+  final String startDate;
+  final String endDate;
+  final String? leaveCode;
+  final String? leaveType;
+  final String? reason;
+
+  const LeaveRequestItem({
+    required this.id,
+    required this.status,
+    required this.startDate,
+    required this.endDate,
+    this.leaveCode,
+    this.leaveType,
+    this.reason,
+  });
+
+  factory LeaveRequestItem.fromJson(Map<String, dynamic> json) {
+    final leaveTypeMap = json['leaveType'] as Map<String, dynamic>?;
+    final typeDefMap = json['typeDef'] as Map<String, dynamic>?;
+    final code = (leaveTypeMap?['code'] ??
+            typeDefMap?['code'] ??
+            json['leaveCode'] ??
+            'L')
+        .toString();
+    final name = (leaveTypeMap?['name'] ??
+            typeDefMap?['name'] ??
+            json['leaveName'] ??
+            (json['leaveType'] is String ? json['leaveType'] : null) ??
+            'Leave')
+        .toString();
+
+    return LeaveRequestItem(
+      id: json['id']?.toString() ?? '',
+      status: (json['status'] ?? 'APPROVED').toString().toUpperCase().trim(),
+      startDate: (json['startDate'] ?? json['fromDate'] ?? '').toString(),
+      endDate: (json['endDate'] ?? json['toDate'] ?? '').toString(),
+      leaveCode: code,
+      leaveType: name,
+      reason: json['reason']?.toString(),
+    );
+  }
+
+  bool coversDate(String yyyyMmDd) {
+    if (startDate.isEmpty || endDate.isEmpty) return false;
+    final start = startDate.length >= 10 ? startDate.substring(0, 10) : startDate;
+    final end = endDate.length >= 10 ? endDate.substring(0, 10) : endDate;
+    return yyyyMmDd.compareTo(start) >= 0 && yyyyMmDd.compareTo(end) <= 0;
+  }
+
+  @override
+  List<Object?> get props =>
+      [id, status, startDate, endDate, leaveCode, leaveType, reason];
+}
+
+class MusterRollResponse extends Equatable {
+  final List<int> weeklyOffDays;
+  final List<MusterRollDay> days;
+  final List<AttendanceSession> sessions;
+  final List<MusterHoliday> holidays;
+  final List<LeaveRequestItem> leaves;
+
+  const MusterRollResponse({
+    this.weeklyOffDays = const [],
+    this.days = const [],
+    this.sessions = const [],
+    this.holidays = const [],
+    this.leaves = const [],
+  });
+
+  factory MusterRollResponse.fromJson(Map<String, dynamic> json) {
+    final source = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : json;
+    return MusterRollResponse(
+      weeklyOffDays: (source['weeklyOffDays'] as List<dynamic>?)
+              ?.whereType<num>()
+              .map((n) => n.toInt())
+              .toList() ??
+          const [],
+      days: (source['days'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(MusterRollDay.fromJson)
+              .toList() ??
+          const [],
+      sessions: (source['sessions'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(AttendanceSession.fromJson)
+              .toList() ??
+          const [],
+      holidays: (source['holidays'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(MusterHoliday.fromJson)
+              .toList() ??
+          const [],
+      leaves: (source['leaves'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(LeaveRequestItem.fromJson)
+              .toList() ??
+          const [],
+    );
+  }
+
+  @override
+  List<Object?> get props =>
+      [weeklyOffDays, days, sessions, holidays, leaves];
 }

@@ -4,13 +4,13 @@ class AppUrls {
   AppUrls._();
 
   static const String devBaseUrl =
-      'https://doors-shaved-queens-arkansas.trycloudflare.com/api/v1';
+      'https://babies-widely-design-everybody.trycloudflare.com/api/v1';
 
   static const String stagingBaseUrl =
-      'https://doors-shaved-queens-arkansas.trycloudflare.com/api/v1';
+      'https://babies-widely-design-everybody.trycloudflare.com/api/v1';
 
   static const String prodBaseUrl =
-      'https://doors-shaved-queens-arkansas.trycloudflare.com/api/v1';
+      'https://babies-widely-design-everybody.trycloudflare.com/api/v1';
 
   static String get baseUrl => AppConfig.instance.apiBaseUrl;
 
@@ -43,6 +43,8 @@ class AppUrls {
   static const String attendanceSessions = '/attendance/sessions';
   static const String attendanceDailySummary = '/attendance/daily-summary';
   static const String attendanceDailyReports = '/attendance/daily-reports';
+  static const String attendanceMusterRoll = '/attendance/muster-roll';
+  static const String leaveRequests = '/leave/requests';
 
   static const String safetyHazards = '/safety/hazards';
   static const String safetyIncidents = '/safety/incidents';

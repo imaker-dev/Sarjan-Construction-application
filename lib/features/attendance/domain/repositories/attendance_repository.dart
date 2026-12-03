@@ -8,6 +8,8 @@ abstract class AttendanceRepository {
     String? employeeId,
   });
 
+  Future<ActiveSessionPayload> getActiveSessionPayload({String? employeeId});
+
   Future<AttendanceSession?> getActiveSession({String? employeeId});
 
   Future<AttendanceSession> punchIn({
@@ -21,6 +23,7 @@ abstract class AttendanceRepository {
 
   Future<AttendanceSession> punchOut({
     String? siteId,
+    String? headOfficeId,
     String? sessionId,
     required double latitude,
     required double longitude,
@@ -46,6 +49,21 @@ abstract class AttendanceRepository {
     String? status,
     int limit = 30,
     String? cursor,
+  });
+
+  Future<AttendanceSession> getSessionById(String sessionId);
+
+  Future<MusterRollResponse> getMusterRoll({
+    required String employeeId,
+    String period = 'MONTHLY',
+    required String date,
+  });
+
+  Future<List<LeaveRequestItem>> getApprovedLeaves({
+    required String employeeId,
+    required String from,
+    required String to,
+    int limit = 100,
   });
 
   Future<DailySummary> getDailySummary({

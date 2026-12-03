@@ -1233,69 +1233,79 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen> {
 
                           Row(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? Colors.grey.shade800
-                                      : Colors.grey.shade100,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
+                              Expanded(
+                                child: Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
-                                    Icon(
-                                      Icons.search_rounded,
-                                      size: 12,
-                                      color: incident.investigationStatus ==
-                                              InvestigationStatus.completed
-                                          ? AppPalette.success
-                                          : Colors.amber.shade800,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Investigation: ${incident.investigationStatus.label}',
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: incident.investigationStatus ==
-                                                InvestigationStatus.completed
-                                            ? AppPalette.success
-                                            : Colors.amber.shade800,
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: isDark
+                                            ? Colors.grey.shade800
+                                            : Colors.grey.shade100,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.search_rounded,
+                                            size: 12,
+                                            color: incident.investigationStatus ==
+                                                    InvestigationStatus.completed
+                                                ? AppPalette.success
+                                                : Colors.amber.shade800,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              'Investigation: ${incident.investigationStatus.label}',
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: incident.investigationStatus ==
+                                                        InvestigationStatus.completed
+                                                    ? AppPalette.success
+                                                    : Colors.amber.shade800,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
+                                    if (incident.hasInjury)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: AppPalette.danger.withValues(alpha: 0.1),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.medical_services_outlined,
+                                                size: 11, color: AppPalette.danger),
+                                            SizedBox(width: 3),
+                                            Text(
+                                              SafetyHazardStrings.injuryLogged,
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.bold,
+                                                color: AppPalette.danger,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                   ],
                                 ),
                               ),
-                              if (incident.hasInjury) ...[
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: AppPalette.danger.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.medical_services_outlined,
-                                          size: 11, color: AppPalette.danger),
-                                      SizedBox(width: 3),
-                                      Text(
-                                        SafetyHazardStrings.injuryLogged,
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppPalette.danger,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                              const Spacer(),
+                              const SizedBox(width: 4),
                               const Icon(Icons.chevron_right,
                                   size: 18, color: Colors.grey),
                             ],

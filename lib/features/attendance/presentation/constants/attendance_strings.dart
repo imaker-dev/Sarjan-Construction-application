@@ -52,4 +52,19 @@ class AttendanceStrings {
   static const String lock = 'Lock';
   static String calculateTodaysDsr(String date) =>
       'Calculate Today’s DSR ($date)';
+
+  static const String weeklyProgressTitle = 'Weekly Progress';
+  static const String todaysActivityLogTitle = 'Today’s Activity Log';
+  static const String monthlyCalendarTitle = 'Monthly Attendance Calendar';
+  static const String sessionDetailsTitle = 'Session Details';
+  static const String noSessionForDay = 'No attendance session recorded for this day.';
+  static const String delayedClockInBadge = 'Delayed Clock-In';
+  static const String earlyLeaveBadge = 'Early Leave';
+  static const String lateBadge = 'Late';
+  static const String overtimeBadge = 'OT';
+  static const String statusPresent = 'Present';
+  static const String statusLeave = 'Leave';
+  static const String statusHoliday = 'Holiday';
+  static const String statusWeeklyOff = 'Off';
+  static const String statusAbsent = 'Absent';
 }
