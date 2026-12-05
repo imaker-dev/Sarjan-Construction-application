@@ -860,8 +860,12 @@ class LeaveRequestItem extends Equatable {
   });
 
   factory LeaveRequestItem.fromJson(Map<String, dynamic> json) {
-    final leaveTypeMap = json['leaveType'] as Map<String, dynamic>?;
-    final typeDefMap = json['typeDef'] as Map<String, dynamic>?;
+    final leaveTypeMap = json['leaveType'] is Map<String, dynamic>
+        ? json['leaveType'] as Map<String, dynamic>
+        : null;
+    final typeDefMap = json['typeDef'] is Map<String, dynamic>
+        ? json['typeDef'] as Map<String, dynamic>
+        : null;
     final code = (leaveTypeMap?['code'] ??
             typeDefMap?['code'] ??
             json['leaveCode'] ??

@@ -13,6 +13,10 @@ import 'package:sarjan_construction/features/auth/domain/repositories/auth_repos
 import 'package:sarjan_construction/features/leave/data/datasources/leave_remote_data_source.dart';
 import 'package:sarjan_construction/features/leave/data/repositories/leave_repository_impl.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
+import 'package:sarjan_construction/features/notifications/data/datasources/notifications_remote_data_source.dart';
+import 'package:sarjan_construction/features/notifications/data/repositories/notifications_repository_impl.dart';
+import 'package:sarjan_construction/features/notifications/data/services/local_notification_service.dart';
+import 'package:sarjan_construction/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:sarjan_construction/features/safety/data/datasources/safety_remote_data_source.dart';
 import 'package:sarjan_construction/features/safety/data/repositories/safety_repository_impl.dart';
 import 'package:sarjan_construction/features/safety/domain/repositories/safety_repository.dart';
@@ -127,6 +131,17 @@ Future<void> configureDependencies({
     () => LeaveRepositoryImpl(
       remoteDataSource:
           LeaveRemoteDataSourceImpl(apiClient: sl.get<ApiClient>()),
+    ),
+  );
+  sl.registerLazySingleton<LocalNotificationService>(
+    () => LocalNotificationService(),
+  );
+  sl.registerLazySingleton<NotificationsRepository>(
+    () => NotificationsRepositoryImpl(
+      remoteDataSource: NotificationsRemoteDataSourceImpl(
+        apiClient: sl.get<ApiClient>(),
+        secureStorage: sl.get<SecureStorageService>(),
+      ),
     ),
   );
 }

@@ -190,7 +190,7 @@ class ApiClient {
       response = await requestFn(headers).timeout(_timeout);
       debugPrint(
         'API Response [$method] $uri (${response.statusCode})\n'
-        'Response Body: ${response.body}',
+        'Response Body: ${response.body}',wrapWidth: 1024
       );
     } on SocketException {
       throw const NetworkException();

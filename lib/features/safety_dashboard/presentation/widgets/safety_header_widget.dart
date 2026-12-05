@@ -1,11 +1,10 @@
 import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/safety_filter.dart';
-import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/notifications_bottom_sheet.dart';
+import 'package:sarjan_construction/features/notifications/presentation/widgets/notification_bell_button.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/quick_action_dialogs.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/user_details_bottom_sheet.dart';
 
@@ -129,38 +128,7 @@ class SafetyHeaderWidget extends StatelessWidget {
                 },
               ),
 
-              Stack(
-                children: [
-                  IconButton(
-                      icon: Icon(
-                      Icons.notifications_none_rounded,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
-                      size: 22,
-                    ),
-                    onPressed: () {
-                      showModalBottomSheet<void>(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: Colors.transparent,
-                        builder: (_) => const NotificationsBottomSheet(),
-                      );
-                    },
-                    tooltip: SafetyDashboardStrings.notifications,
-                  ),
-                  Positioned(
-                    right: 10,
-                    top: 10,
-                    child: Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                        color: AppPalette.danger,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              const NotificationBellButton(),
             ],
           ),
 

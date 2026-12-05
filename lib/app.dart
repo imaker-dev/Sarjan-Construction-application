@@ -13,7 +13,13 @@ import 'package:sarjan_construction/features/attendance/domain/repositories/atte
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
+import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
+import 'package:sarjan_construction/features/leave/presentation/screens/leave_screen.dart';
+import 'package:sarjan_construction/features/notifications/data/services/local_notification_service.dart';
+import 'package:sarjan_construction/features/notifications/domain/repositories/notifications_repository.dart';
+import 'package:sarjan_construction/features/notifications/presentation/bloc/notifications_bloc.dart';
+import 'package:sarjan_construction/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:sarjan_construction/features/safety/data/repositories/safety_repository_impl.dart';
 import 'package:sarjan_construction/features/safety/domain/repositories/safety_repository.dart';
 import 'package:sarjan_construction/features/safety/presentation/bloc/safety_operations_bloc.dart';
@@ -55,6 +61,8 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
   late final AuthRepository _authRepository;
   late final AttendanceRepository? _attendanceRepository;
   late final LeaveRepository? _leaveRepository;
+  late final NotificationsRepository? _notificationsRepository;
+  late final LocalNotificationService? _localNotificationService;
   late final LocationService _locationService;
   late final AuthBloc _authBloc;
   late final ThemeBloc _themeBloc;
@@ -63,7 +71,10 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
   late final HazardBloc _hazardBloc;
   late final SafetyOperationsBloc _safetyOperationsBloc;
   late final TasksBloc _tasksBloc;
+  late final NotificationsBloc? _notificationsBloc;
   late final GoRouter _router;
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
 
   @override
   void initState() {
@@ -77,6 +88,15 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
     _attendanceRepository =
         widget.attendanceRepository ?? sl.maybeGet<AttendanceRepository>();
     _leaveRepository = sl.maybeGet<LeaveRepository>();
+    _notificationsRepository = sl.maybeGet<NotificationsRepository>();
+    _localNotificationService = sl.maybeGet<LocalNotificationService>();
+    _notificationsBloc = _notificationsRepository != null
+        ? NotificationsBloc(
+            repository: _notificationsRepository,
+            localNotificationService: _localNotificationService,
+          )
+        : null;
+    _localNotificationService?.init(onNotificationTap: _handleNotificationTap);
     _locationService = widget.locationService ??
         sl.maybeGet<LocationService>() ??
         GeolocatorLocationService();
@@ -84,6 +104,12 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
     _themeBloc = ThemeBloc(prefs: prefs);
     _authBloc = AuthBloc(authRepository: _authRepository)
       ..add(const CheckAuthStatus());
+
+    if (_authBloc.state.isAuthenticated &&
+        _notificationsBloc != null &&
+        !_notificationsBloc.isClosed) {
+      _notificationsBloc.add(const StartNotificationsRealtime());
+    }
 
     apiClient?.setOnUnauthorized(() async {
       if (!_authBloc.isClosed) {
@@ -134,16 +160,51 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
     );
   }
 
+  void _handleNotificationTap(Map<String, dynamic> payload) {
+    final id = payload['id']?.toString();
+    if (id != null &&
+        id.isNotEmpty &&
+        _notificationsBloc != null &&
+        !_notificationsBloc.isClosed) {
+      _notificationsBloc.add(MarkNotificationReadRequested(id));
+    }
+
+    final navigator = _router.routerDelegate.navigatorKey.currentState;
+    if (navigator == null) return;
+
+    final resourceType = payload['resourceType']?.toString();
+    if (resourceType == 'LEAVE_REQUEST' && _leaveRepository != null) {
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const LeaveScreen(),
+        ),
+      );
+      return;
+    }
+
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => const NotificationsScreen(),
+      ),
+    );
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && !_authBloc.isClosed) {
       _authBloc.add(const AccessContextRefreshRequested());
+      if (_authBloc.state.isAuthenticated &&
+          _notificationsBloc != null &&
+          !_notificationsBloc.isClosed) {
+        _notificationsBloc.add(const StartNotificationsRealtime());
+      }
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _notificationsBloc?.close();
     _safetyOperationsBloc.close();
     _tasksBloc.close();
     _hazardBloc.close();
@@ -168,6 +229,10 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
           RepositoryProvider<LeaveRepository>.value(
             value: _leaveRepository,
           ),
+        if (_notificationsRepository != null)
+          RepositoryProvider<NotificationsRepository>.value(
+            value: _notificationsRepository,
+          ),
         RepositoryProvider<LocationService>.value(value: _locationService),
       ],
       child: MultiBlocProvider(
@@ -181,18 +246,39 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
             value: _safetyOperationsBloc,
           ),
           BlocProvider<TasksBloc>.value(value: _tasksBloc),
+          if (_notificationsBloc != null)
+            BlocProvider<NotificationsBloc>.value(value: _notificationsBloc),
         ],
-        child: BlocBuilder<ThemeBloc, ThemeState>(
-          builder: (context, themeState) {
-            return MaterialApp.router(
-              title: AppConfig.instance.appTitle,
-              debugShowCheckedModeBanner: !AppConfig.instance.isProd,
-              theme: themeState.lightTheme,
-              darkTheme: themeState.darkTheme,
-              themeMode: themeState.themeMode,
-              routerConfig: _router,
-            );
-          },
+        child: MultiBlocListener(
+          listeners: [
+            BlocListener<AuthBloc, AuthState>(
+              listenWhen: (previous, current) =>
+                  previous.isAuthenticated != current.isAuthenticated ||
+                  previous.isUnauthenticated != current.isUnauthenticated,
+              listener: (context, authState) {
+                final notifBloc = _notificationsBloc;
+                if (notifBloc == null || notifBloc.isClosed) return;
+                if (authState.isAuthenticated) {
+                  notifBloc.add(const StartNotificationsRealtime());
+                } else if (authState.isUnauthenticated) {
+                  notifBloc.add(const StopNotificationsRealtime());
+                }
+              },
+            ),
+          ],
+          child: BlocBuilder<ThemeBloc, ThemeState>(
+            builder: (context, themeState) {
+              return MaterialApp.router(
+                scaffoldMessengerKey: _scaffoldMessengerKey,
+                title: AppConfig.instance.appTitle,
+                debugShowCheckedModeBanner: !AppConfig.instance.isProd,
+                theme: themeState.lightTheme,
+                darkTheme: themeState.darkTheme,
+                themeMode: themeState.themeMode,
+                routerConfig: _router,
+              );
+            },
+          ),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
+import 'package:sarjan_construction/features/notifications/presentation/widgets/notification_bell_button.dart';
 import 'package:sarjan_construction/features/store/data/repositories/store_repository_impl.dart';
 import 'package:sarjan_construction/features/store/domain/models/store_models.dart';
 import 'package:sarjan_construction/features/store/presentation/constants/store_strings.dart';
@@ -69,6 +70,7 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
         ),
         centerTitle: false,
         actions: [
+          const NotificationBellButton(),
           IconButton(
             icon: const Icon(Icons.qr_code_scanner_rounded),
             tooltip: StoreStrings.scanItemQrTooltip,

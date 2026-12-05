@@ -6,6 +6,7 @@ import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
+import 'package:sarjan_construction/features/notifications/presentation/widgets/notification_bell_button.dart';
 import 'package:sarjan_construction/features/machinery/data/repositories/machinery_repository_impl.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machinery_models.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/add_machinery_screen.dart';
@@ -103,6 +104,7 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
         ),
         centerTitle: true,
         actions: [
+          const NotificationBellButton(),
           IconButton(
             tooltip: MachineryStrings.calendarTitle,
             icon: const Icon(Icons.calendar_month_rounded),
