@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
-import 'package:sarjan_construction/core/widgets/app_card.dart';
 import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
@@ -25,27 +24,22 @@ class LeaveScreen extends StatelessWidget {
         context.select((AuthBloc b) => b.state.user?.employeeId);
     final repo = context.read<LeaveRepository>();
 
-    final view = BlocProvider(
+    return BlocProvider(
       create: (_) => LeaveBloc(repository: repo)
         ..add(LoadLeaveDataRequested(employeeId: employeeId)),
-      child: _LeaveView(employeeId: employeeId),
-    );
-
-    if (!showAppBar) return view;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(LeaveStrings.leaveTitle),
+      child: _LeaveView(
+        employeeId: employeeId,
+        showAppBar: showAppBar,
       ),
-      body: view,
     );
   }
 }
 
 class _LeaveView extends StatefulWidget {
   final String? employeeId;
+  final bool showAppBar;
 
-  const _LeaveView({this.employeeId});
+  const _LeaveView({this.employeeId, this.showAppBar = true});
 
   @override
   State<_LeaveView> createState() => _LeaveViewState();
@@ -115,53 +109,72 @@ class _LeaveViewState extends State<_LeaveView>
         }
       },
       builder: (context, state) {
-        return Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                border: Border(
-                  bottom: BorderSide(
-                    color: theme.colorScheme.outlineVariant
-                        .withValues(alpha: 0.45),
+        return Scaffold(
+          appBar: widget.showAppBar
+              ? AppBar(title: const Text(LeaveStrings.leaveTitle))
+              : null,
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: state.isSubmitting
+                ? null
+                : () => _showApplyLeaveDialog(context, state.leaveTypes),
+            icon: state.isSubmitting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.add_rounded),
+            label: const Text(LeaveStrings.applyLeave),
+          ),
+          body: Column(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: theme.colorScheme.outlineVariant
+                          .withValues(alpha: 0.45),
+                    ),
                   ),
                 ),
-              ),
-              child: TabBar(
-                controller: _tabController,
-                dividerColor: Colors.transparent,
-                indicatorSize: TabBarIndicatorSize.tab,
-                indicator: BoxDecoration(
-                  color: theme.colorScheme.primary,
-                  borderRadius: BorderRadius.circular(24),
+                child: TabBar(
+                  controller: _tabController,
+                  dividerColor: Colors.transparent,
+                  indicatorColor: theme.colorScheme.primary,
+                  indicatorWeight: 2.5,
+                  labelColor: theme.colorScheme.primary,
+                  unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+                  labelStyle: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  tabs: const [
+                    Tab(height: 42, text: LeaveStrings.myLeavesTab),
+                    Tab(height: 42, text: LeaveStrings.balancesTab),
+                  ],
                 ),
-                labelColor: Colors.white,
-                unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
-                tabs: const [
-                  Tab(height: 38, text: LeaveStrings.myLeavesTab),
-                  Tab(height: 38, text: LeaveStrings.balancesTab),
-                ],
               ),
-            ),
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _MyLeavesTab(
-                    state: state,
-                    employeeId: widget.employeeId,
-                    onApplyTap: () =>
-                        _showApplyLeaveDialog(context, state.leaveTypes),
-                  ),
-                  _BalancesTab(
-                    state: state,
-                    employeeId: widget.employeeId,
-                  ),
-                ],
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _MyLeavesTab(
+                      state: state,
+                      employeeId: widget.employeeId,
+                    ),
+                    _BalancesTab(
+                      state: state,
+                      employeeId: widget.employeeId,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -171,12 +184,10 @@ class _LeaveViewState extends State<_LeaveView>
 class _MyLeavesTab extends StatelessWidget {
   final LeaveState state;
   final String? employeeId;
-  final VoidCallback onApplyTap;
 
   const _MyLeavesTab({
     required this.state,
     required this.employeeId,
-    required this.onApplyTap,
   });
 
   Color _statusColor(String status) {
@@ -209,30 +220,24 @@ class _MyLeavesTab extends StatelessWidget {
             );
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
         children: [
-          _LeaveCompactHeader(
-            state: state,
-            onApplyTap: onApplyTap,
-          ),
-          const SizedBox(height: 10),
           SizedBox(
-            height: 34,
+            height: 36,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: statuses.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final s = statuses[index];
                 final label = s == null
                     ? LeaveStrings.filterAll
                     : '${s[0]}${s.substring(1).toLowerCase()}';
                 return ChoiceChip(
-                  label: Text(label, style: const TextStyle(fontSize: 12)),
+                  label: Text(label, style: const TextStyle(fontSize: 12.5)),
                   selected: state.statusFilter == s,
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
                   onSelected: (_) {
                     context.read<LeaveBloc>().add(
                           LoadLeaveDataRequested(
@@ -245,23 +250,37 @@ class _MyLeavesTab extends StatelessWidget {
               },
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           if (state.isLoading)
             const Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: EdgeInsets.all(32),
                 child: CircularProgressIndicator(),
               ),
             )
           else if (state.requests.isEmpty)
-            AppCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 48),
               child: Center(
-                child: Text(
-                  LeaveStrings.noLeaveRequests,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.event_note_outlined,
+                      size: 40,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurfaceVariant
+                          .withValues(alpha: 0.45),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      LeaveStrings.noLeaveRequests,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
                 ),
               ),
             )
@@ -272,87 +291,8 @@ class _MyLeavesTab extends StatelessWidget {
                 statusColor: _statusColor(req.status),
                 isSubmitting: state.isSubmitting,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
             ],
-        ],
-      ),
-    );
-  }
-}
-
-class _LeaveCompactHeader extends StatelessWidget {
-  final LeaveState state;
-  final VoidCallback onApplyTap;
-
-  const _LeaveCompactHeader({
-    required this.state,
-    required this.onApplyTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final totalAvailable = state.balances.fold<double>(
-      0,
-      (sum, b) => sum + b.availableDays,
-    );
-    final pendingCount =
-        state.requests.where((r) => r.status == 'PENDING').length;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Available: ${totalAvailable.toStringAsFixed(1)} days',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '$pendingCount pending · ${state.requests.length} total',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            onPressed: state.isSubmitting ? null : onApplyTap,
-            icon: state.isSubmitting
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Icon(Icons.add_rounded, size: 18),
-            label: const Text(
-              LeaveStrings.applyLeave,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-            ),
-          ),
         ],
       ),
     );
@@ -751,7 +691,7 @@ class _LeaveRequestCard extends StatelessWidget {
         request.status == 'APPROVED';
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -771,34 +711,48 @@ class _LeaveRequestCard extends StatelessWidget {
                           ? '${request.leaveType} (${request.leaveCode})'
                           : request.leaveType),
                   style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               AppStatusChip(label: request.status, color: statusColor),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            '${_formatDateLabel(request.startDate)} → ${_formatDateLabel(request.endDate)} · ${request.totalDays} day(s)'
-            '${request.isHalfDay ? ' (${request.halfDayPortion ?? 'Half Day'})' : ''}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
-            ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(
+                Icons.calendar_today_outlined,
+                size: 13.5,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '${_formatDateLabel(request.startDate)} – ${_formatDateLabel(request.endDate)} · ${request.totalDays} day(s)'
+                  '${request.isHalfDay ? ' (${request.halfDayPortion ?? 'Half Day'})' : ''}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
           ),
           if (request.reason != null && request.reason!.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               request.reason!,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 13,
+              ),
             ),
           ],
           if (request.reviewRemarks != null &&
               request.reviewRemarks!.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               'Remarks: ${request.reviewRemarks}',
               style: theme.textTheme.labelSmall?.copyWith(
@@ -807,6 +761,11 @@ class _LeaveRequestCard extends StatelessWidget {
             ),
           ],
           if (canCancel || request.status == 'RETURNED') ...[
+            const SizedBox(height: 8),
+            Divider(
+              height: 1,
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+            ),
             const SizedBox(height: 4),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -876,6 +835,10 @@ class _BalancesTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final totalAvailable = state.balances.fold<double>(
+      0,
+      (sum, b) => sum + b.availableDays,
+    );
     return RefreshIndicator(
       onRefresh: () async {
         context
@@ -883,25 +846,38 @@ class _BalancesTab extends StatelessWidget {
             .add(LoadLeaveDataRequested(employeeId: employeeId));
       },
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
         children: [
           if (state.isLoading)
             const Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: EdgeInsets.all(32),
                 child: CircularProgressIndicator(),
               ),
             )
           else if (state.balances.isEmpty)
-            const AppCard(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 48),
               child: Center(
-                child: Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Text(LeaveStrings.noLeaveBalances),
+                child: Text(
+                  LeaveStrings.noLeaveBalances,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             )
-          else
+          else ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                'Total Available: ${totalAvailable.toStringAsFixed(1)} days',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
             for (final bal in state.balances) ...[
               Builder(
                 builder: (context) {
@@ -909,7 +885,7 @@ class _BalancesTab extends StatelessWidget {
                       bal.allocatedDays > 0 ? bal.allocatedDays : 1.0;
                   final progress = (bal.usedDays / total).clamp(0.0, 1.0);
                   return Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.surface,
                       borderRadius: BorderRadius.circular(12),
@@ -930,28 +906,31 @@ class _BalancesTab extends StatelessWidget {
                                         ? '${bal.leaveType} (${bal.leaveCode})'
                                         : bal.leaveType),
                                 style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
-                            AppStatusChip(
-                              label:
-                                  '${LeaveStrings.availableDays}: ${bal.availableDays.toStringAsFixed(1)}',
-                              color: AppPalette.success,
+                            Text(
+                              '${bal.availableDays.toStringAsFixed(1)} left',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                color: AppPalette.success,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(4),
                           child: LinearProgressIndicator(
                             value: progress,
-                            minHeight: 5,
+                            minHeight: 4,
                             backgroundColor: theme.colorScheme.primary
                                 .withValues(alpha: 0.1),
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -980,8 +959,9 @@ class _BalancesTab extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
             ],
+          ],
         ],
       ),
     );
