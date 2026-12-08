@@ -13,6 +13,9 @@ import 'package:sarjan_construction/features/auth/domain/repositories/auth_repos
 import 'package:sarjan_construction/features/leave/data/datasources/leave_remote_data_source.dart';
 import 'package:sarjan_construction/features/leave/data/repositories/leave_repository_impl.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
+import 'package:sarjan_construction/features/labour_onboarding/data/datasources/labour_onboarding_remote_data_source.dart';
+import 'package:sarjan_construction/features/labour_onboarding/data/repositories/labour_onboarding_repository_impl.dart';
+import 'package:sarjan_construction/features/labour_onboarding/domain/repositories/labour_onboarding_repository.dart';
 import 'package:sarjan_construction/features/notifications/data/datasources/notifications_remote_data_source.dart';
 import 'package:sarjan_construction/features/notifications/data/repositories/notifications_repository_impl.dart';
 import 'package:sarjan_construction/features/notifications/data/services/local_notification_service.dart';
@@ -131,6 +134,13 @@ Future<void> configureDependencies({
     () => LeaveRepositoryImpl(
       remoteDataSource:
           LeaveRemoteDataSourceImpl(apiClient: sl.get<ApiClient>()),
+    ),
+  );
+  sl.registerLazySingleton<LabourOnboardingRepository>(
+    () => LabourOnboardingRepositoryImpl(
+      remoteDataSource: LabourOnboardingRemoteDataSourceImpl(
+        apiClient: sl.get<ApiClient>(),
+      ),
     ),
   );
   sl.registerLazySingleton<LocalNotificationService>(

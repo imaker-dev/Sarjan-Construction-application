@@ -26,7 +26,7 @@ class _GeofenceExceptionScreenState extends State<GeofenceExceptionScreen> {
     final evidenceController = TextEditingController();
     String selectedLabourId = state.allLabours.isNotEmpty
         ? state.allLabours.first.id
-        : 'LBR-1001';
+        : '';
 
     showModalBottomSheet<void>(
       context: context,

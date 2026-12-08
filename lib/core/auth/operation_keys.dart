@@ -32,6 +32,16 @@ abstract final class OperationKeys {
   static const String taskView = 'TASK_VIEW';
   static const String taskCreate = 'TASK_CREATE';
   static const String siteLogCreate = 'SITE_LOG_CREATE';
+
+  static const String employeeDirectoryView = 'EMPLOYEE_DIRECTORY_VIEW';
+  static const String labourRecordCreate = 'LABOUR_RECORD_CREATE';
+  static const String labourProjectAssign = 'LABOUR_PROJECT_ASSIGN';
+  static const String labourContractorLink = 'LABOUR_CONTRACTOR_LINK';
+  static const String labourContractorManage = 'LABOUR_CONTRACTOR_MANAGE';
+  static const String labourCardIssue = 'LABOUR_CARD_ISSUE';
+  static const String labourQrScan = 'LABOUR_QR_SCAN';
+  static const String employeeProfileUpdate = 'EMPLOYEE_PROFILE_UPDATE';
+  static const String labourSensitiveView = 'LABOUR_SENSITIVE_VIEW';
 }
 
 abstract final class PermissionKeys {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sarjan_construction/core/auth/operation_keys.dart';
 import 'package:sarjan_construction/core/config/app_flavor.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/network/api_client.dart';
@@ -14,6 +15,7 @@ import 'package:sarjan_construction/features/auth/domain/repositories/auth_repos
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.dart';
+import 'package:sarjan_construction/features/labour_onboarding/domain/repositories/labour_onboarding_repository.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
 import 'package:sarjan_construction/features/leave/presentation/screens/leave_screen.dart';
 import 'package:sarjan_construction/features/notifications/data/services/local_notification_service.dart';
@@ -141,6 +143,7 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
 
     _workforceBloc = WorkforceBloc(
       repository: WorkforceRepositoryImpl(),
+      apiRepository: sl.maybeGet<LabourOnboardingRepository>(),
     )..add(const LoadWorkforceEvent());
 
     _hazardBloc = HazardBloc(
@@ -260,6 +263,14 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
                 if (notifBloc == null || notifBloc.isClosed) return;
                 if (authState.isAuthenticated) {
                   notifBloc.add(const StartNotificationsRealtime());
+                  if (!_workforceBloc.isClosed) {
+                    _workforceBloc.add(
+                      LoadWorkforceEvent(
+                        includeDirectory: authState.access
+                            .hasOperation(OperationKeys.employeeDirectoryView),
+                      ),
+                    );
+                  }
                 } else if (authState.isUnauthenticated) {
                   notifBloc.add(const StopNotificationsRealtime());
                 }

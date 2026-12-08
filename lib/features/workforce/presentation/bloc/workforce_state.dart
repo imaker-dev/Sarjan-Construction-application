@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:sarjan_construction/features/labour_onboarding/domain/models/labour_onboarding_models.dart';
 import 'package:sarjan_construction/features/workforce/domain/models/attendance_entry.dart';
 import 'package:sarjan_construction/features/workforce/domain/models/attendance_exception_models.dart';
 import 'package:sarjan_construction/features/workforce/domain/models/labour.dart';
@@ -22,6 +23,19 @@ class WorkforceState extends Equatable {
   final Map<String, dynamic>? qrVerificationResult;
   final String? errorMessage;
   final String? successMessage;
+  final List<LabourSiteOption> sites;
+  final List<LabourDepartmentOption> eligibleDepartments;
+  final List<LabourContractor> contractors;
+  final List<LabourRecord> lookupMatches;
+  final bool hasRunLookup;
+  final bool isLookingUp;
+  final bool isLoadingDetail;
+  final bool isSubmittingOnboarding;
+  final LabourRecord? selectedLabourRecord;
+  final LabourRecord? lastRegisteredRecord;
+  final List<LabourEngagement> engagements;
+  final LabourCard? activeCard;
+  final String? lastDownloadedPdfPath;
 
   const WorkforceState({
     this.status = WorkforceStatus.initial,
@@ -40,6 +54,19 @@ class WorkforceState extends Equatable {
     this.qrVerificationResult,
     this.errorMessage,
     this.successMessage,
+    this.sites = const [],
+    this.eligibleDepartments = const [],
+    this.contractors = const [],
+    this.lookupMatches = const [],
+    this.hasRunLookup = false,
+    this.isLookingUp = false,
+    this.isLoadingDetail = false,
+    this.isSubmittingOnboarding = false,
+    this.selectedLabourRecord,
+    this.lastRegisteredRecord,
+    this.engagements = const [],
+    this.activeCard,
+    this.lastDownloadedPdfPath,
   });
 
   int get totalLabourCount => allLabours.length;
@@ -72,6 +99,21 @@ class WorkforceState extends Equatable {
     bool clearSelectedContractor = false,
     bool clearSelectedSkill = false,
     bool clearSelectedStatus = false,
+    List<LabourSiteOption>? sites,
+    List<LabourDepartmentOption>? eligibleDepartments,
+    List<LabourContractor>? contractors,
+    List<LabourRecord>? lookupMatches,
+    bool? hasRunLookup,
+    bool? isLookingUp,
+    bool? isLoadingDetail,
+    bool? isSubmittingOnboarding,
+    LabourRecord? selectedLabourRecord,
+    LabourRecord? lastRegisteredRecord,
+    bool clearLastRegisteredRecord = false,
+    List<LabourEngagement>? engagements,
+    LabourCard? activeCard,
+    bool clearActiveCard = false,
+    String? lastDownloadedPdfPath,
   }) {
     return WorkforceState(
       status: status ?? this.status,
@@ -94,6 +136,23 @@ class WorkforceState extends Equatable {
       qrVerificationResult: qrVerificationResult ?? this.qrVerificationResult,
       errorMessage: errorMessage,
       successMessage: successMessage,
+      sites: sites ?? this.sites,
+      eligibleDepartments: eligibleDepartments ?? this.eligibleDepartments,
+      contractors: contractors ?? this.contractors,
+      lookupMatches: lookupMatches ?? this.lookupMatches,
+      hasRunLookup: hasRunLookup ?? this.hasRunLookup,
+      isLookingUp: isLookingUp ?? this.isLookingUp,
+      isLoadingDetail: isLoadingDetail ?? this.isLoadingDetail,
+      isSubmittingOnboarding:
+          isSubmittingOnboarding ?? this.isSubmittingOnboarding,
+      selectedLabourRecord: selectedLabourRecord ?? this.selectedLabourRecord,
+      lastRegisteredRecord: clearLastRegisteredRecord
+          ? null
+          : (lastRegisteredRecord ?? this.lastRegisteredRecord),
+      engagements: engagements ?? this.engagements,
+      activeCard: clearActiveCard ? null : (activeCard ?? this.activeCard),
+      lastDownloadedPdfPath:
+          lastDownloadedPdfPath ?? this.lastDownloadedPdfPath,
     );
   }
 
@@ -115,5 +174,18 @@ class WorkforceState extends Equatable {
         qrVerificationResult,
         errorMessage,
         successMessage,
+        sites,
+        eligibleDepartments,
+        contractors,
+        lookupMatches,
+        hasRunLookup,
+        isLookingUp,
+        isLoadingDetail,
+        isSubmittingOnboarding,
+        selectedLabourRecord,
+        lastRegisteredRecord,
+        engagements,
+        activeCard,
+        lastDownloadedPdfPath,
       ];
 }

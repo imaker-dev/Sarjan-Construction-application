@@ -4,13 +4,13 @@ class AppUrls {
   AppUrls._();
 
   static const String devBaseUrl =
-      'https://convenience-cameras-funny-henry.trycloudflare.com/api/v1';
+      'https://calendars-over-jersey-cincinnati.trycloudflare.com/api/v1';
 
   static const String stagingBaseUrl =
-      'https://convenience-cameras-funny-henry.trycloudflare.com/api/v1';
+      'https://calendars-over-jersey-cincinnati.trycloudflare.com/api/v1';
 
   static const String prodBaseUrl =
-      'https://convenience-cameras-funny-henry.trycloudflare.com/api/v1';
+      'https://calendars-over-jersey-cincinnati.trycloudflare.com/api/v1';
 
   static String get baseUrl => AppConfig.instance.apiBaseUrl;
 
@@ -31,6 +31,11 @@ class AppUrls {
   static const String claimAccept = '/auth/claim';
 
   static const String sites = '/org/sites';
+  static const String departments = '/departments';
+  static const String labours = '/labours';
+  static const String laboursLookup = '/labours/lookup';
+  static const String labourContractors = '/labour-contractors';
+  static const String labourScan = '/labour/scan';
 
   static const String attendanceEffectivePolicy =
       '/attendance/policies/effective';

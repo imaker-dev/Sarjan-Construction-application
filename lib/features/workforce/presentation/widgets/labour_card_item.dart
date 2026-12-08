@@ -4,6 +4,7 @@ import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/features/workforce/domain/models/labour.dart';
+import 'package:sarjan_construction/features/workforce/presentation/widgets/labour_photo_widget.dart';
 
 class LabourCardItem extends StatelessWidget {
   final Labour labour;
@@ -54,26 +55,20 @@ class LabourCardItem extends StatelessWidget {
             Row(
               children: [
 
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.3),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      labour.name.isNotEmpty ? labour.name[0].toUpperCase() : 'W',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
+                LabourPhotoAvatar(
+                  key: ValueKey(
+                      '${labour.photoDocumentId ?? ''}|${labour.photoUrl ?? ''}'),
+                  name: labour.name,
+                  photoUrl: labour.photoUrl,
+                  size: 46,
+                  isCircular: true,
+                  backgroundColor:
+                      theme.colorScheme.primary.withValues(alpha: 0.12),
+                  textColor: theme.colorScheme.primary,
+                  fontSize: 18,
+                  border: Border.all(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.3),
+                    width: 1.5,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -97,19 +92,26 @@ class LabourCardItem extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primary.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              labour.id,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: theme.colorScheme.primary,
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.primary
+                                    .withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                labour.idDocNumber.isNotEmpty
+                                    ? labour.idDocNumber
+                                    : labour.id,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ),

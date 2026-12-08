@@ -1,3 +1,9 @@
+import 'dart:io';
+
+import 'package:sarjan_construction/core/errors/exceptions.dart';
+import 'package:sarjan_construction/features/labour_onboarding/domain/models/labour_onboarding_models.dart';
+import 'package:sarjan_construction/features/labour_onboarding/domain/repositories/labour_onboarding_repository.dart';
+import 'package:sarjan_construction/features/workforce/domain/models/labour.dart';
 import 'package:sarjan_construction/features/workforce/presentation/constants/workforce_strings.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/features/workforce/domain/repositories/workforce_repository.dart';
@@ -6,8 +12,12 @@ import 'package:sarjan_construction/features/workforce/presentation/bloc/workfor
 
 class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
   final WorkforceRepository repository;
+  final LabourOnboardingRepository? apiRepository;
 
-  WorkforceBloc({required this.repository}) : super(const WorkforceState()) {
+  WorkforceBloc({
+    required this.repository,
+    this.apiRepository,
+  }) : super(const WorkforceState()) {
     on<LoadWorkforceEvent>(_onLoadWorkforce);
     on<SearchLabourEvent>(_onSearchLabour);
     on<FilterLabourEvent>(_onFilterLabour);
@@ -23,43 +33,268 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     on<TriggerAutoCheckoutEvent>(_onTriggerAutoCheckout);
     on<RequestGeofenceExceptionEvent>(_onRequestGeofenceException);
     on<ReviewGeofenceExceptionEvent>(_onReviewGeofenceException);
+    on<LoadOnboardingDependenciesEvent>(_onLoadOnboardingDependencies);
+    on<LoadSiteEligibleDepartmentsEvent>(_onLoadSiteDepartments);
+    on<LookupDuplicateLaboursEvent>(_onLookupDuplicates);
+    on<SubmitRegisterLabourEvent>(_onSubmitRegisterLabour);
+    on<CreateLabourContractorEvent>(_onCreateContractor);
+    on<UpdateLabourContractorEvent>(_onUpdateContractor);
+    on<LoadLabourDetailApiEvent>(_onLoadDetailApi);
+    on<UpdateLabourProfileApiEvent>(_onUpdateProfileApi);
+    on<AssignLabourEngagementEvent>(_onAssignEngagement);
+    on<EndLabourEngagementEvent>(_onEndEngagement);
+    on<IssueLabourCardApiEvent>(_onIssueCardApi);
+    on<RevokeLabourCardApiEvent>(_onRevokeCardApi);
+    on<DownloadLabourCardPdfApiEvent>(_onDownloadCardPdfApi);
+    on<UploadLabourPhotoApiEvent>(_onUploadPhotoApi);
+  }
+
+  /// Maps a [LabourRecord] from the live API to the UI [Labour] model.
+  Labour mapRecordToLabour(
+    LabourRecord record, {
+    Labour? fallback,
+    LabourCard? activeCard,
+  }) {
+    final isActive = record.status.toUpperCase() == 'ACTIVE';
+    final shortId =
+        record.id.length > 8 ? record.id.substring(0, 8) : record.id;
+    final resolvedName = record.displayName.trim().isNotEmpty
+        ? record.displayName.trim()
+        : (fallback != null && fallback.name.trim().isNotEmpty
+            ? fallback.name.trim()
+            : (record.employeeCode?.isNotEmpty == true
+                ? record.employeeCode!
+                : (shortId.isNotEmpty ? 'Worker $shortId' : 'Worker')));
+    String pick(String? primary, String? secondary, [String def = '']) {
+      if (primary != null && primary.trim().isNotEmpty) return primary.trim();
+      if (secondary != null && secondary.trim().isNotEmpty) {
+        return secondary.trim();
+      }
+      return def;
+    }
+
+    final resolvedCardStatus = activeCard != null
+        ? (activeCard.status.toUpperCase() == 'ACTIVE'
+            ? LabourCardStatus.active
+            : LabourCardStatus.inactive)
+        : (isActive ? LabourCardStatus.active : LabourCardStatus.inactive);
+
+    final resolvedSiteName = record.siteName ??
+        (record.siteId != null
+            ? state.sites
+                .where((s) => s.id == record.siteId)
+                .map((s) => s.name)
+                .firstOrNull
+            : null);
+    final resolvedDeptName = record.departmentName ??
+        (record.departmentId != null
+            ? state.eligibleDepartments
+                .where((d) => d.id == record.departmentId)
+                .map((d) => d.name)
+                .firstOrNull
+            : null);
+    final resolvedContractorName = record.contractorName ??
+        (record.contractorId != null
+            ? state.contractors
+                .where((c) => c.id == record.contractorId)
+                .map((c) => c.name)
+                .firstOrNull
+            : null);
+
+    return Labour(
+      id: record.id.isNotEmpty ? record.id : (fallback?.id ?? ''),
+      name: resolvedName,
+      contractor: pick(
+        resolvedContractorName ?? record.source,
+        fallback?.contractor,
+        'INDIVIDUAL',
+      ),
+      project: pick(resolvedSiteName, fallback?.project),
+      site: pick(resolvedSiteName, fallback?.site),
+      department: pick(resolvedDeptName, fallback?.department),
+      skillCategory:
+          pick(record.skillCategory, fallback?.skillCategory, 'SKILLED'),
+      skillLevel: pick(record.skillLevel, fallback?.skillLevel),
+      jobRole:
+          pick(record.jobRole ?? record.tradeCategory, fallback?.jobRole),
+      mobileNumber: pick(record.contactPhone, fallback?.mobileNumber),
+      emergencyContactName:
+          pick(record.emergencyContactName, fallback?.emergencyContactName),
+      emergencyContactNumber:
+          pick(record.emergencyContactPhone, fallback?.emergencyContactNumber),
+      dob: pick(
+        record.profile?.dateOfBirth?.split('T').first,
+        fallback?.dob,
+      ),
+      gender: pick(record.profile?.gender, fallback?.gender),
+      bloodGroup: pick(record.profile?.bloodGroup, fallback?.bloodGroup),
+      currentAddress:
+          pick(record.profile?.currentAddress, fallback?.currentAddress),
+      permanentAddress:
+          pick(record.profile?.permanentAddress, fallback?.permanentAddress),
+      idDocType: fallback?.idDocType ?? '',
+      idDocNumber: pick(record.employeeCode, fallback?.idDocNumber),
+      joiningDate: pick(
+        record.joiningDate?.split('T').first,
+        fallback?.joiningDate,
+      ),
+      assignedSupervisor: fallback?.assignedSupervisor ?? '',
+      cardStatus: resolvedCardStatus,
+      inductionStatus: fallback?.inductionStatus ?? InductionStatus.pending,
+      medicalStatus: fallback?.medicalStatus ?? MedicalStatus.pendingReview,
+      attendanceStatus:
+          fallback?.attendanceStatus ?? LabourAttendanceStatus.notRecorded,
+      ppeCompliance: fallback?.ppeCompliance ?? false,
+      photoDocumentId: record.photoDocumentId ??
+          activeCard?.photoDocumentId ??
+          fallback?.photoDocumentId,
+      photoUrl: record.photoUrl ?? activeCard?.photoUrl ?? fallback?.photoUrl,
+    );
+  }
+
+  Labour _mapRecordToLabour(LabourRecord record) => mapRecordToLabour(record);
+
+  Future<List<LabourRecord>> _enrichRecordsWithDetails(
+    LabourOnboardingRepository api,
+    List<LabourRecord> items,
+  ) async {
+    if (items.isEmpty) return items;
+    return Future.wait(
+      items.map((item) async {
+        if (item.displayName.trim().isNotEmpty || item.id.isEmpty) {
+          return item;
+        }
+        try {
+          return await api.getLabourDetail(item.id);
+        } catch (_) {
+          return item;
+        }
+      }),
+    );
   }
 
   Future<void> _onLoadWorkforce(
     LoadWorkforceEvent event,
     Emitter<WorkforceState> emit,
   ) async {
+    final api = apiRepository;
+    if (api == null) {
+      emit(state.copyWith(
+        status: WorkforceStatus.failure,
+        labours: const [],
+        allLabours: const [],
+        attendanceEntries: const [],
+        sevenDayAbsenceList: const [],
+        corrections: const [],
+        autoCheckoutRecords: const [],
+        geofenceExceptions: const [],
+        errorMessage: 'API repository unavailable',
+      ));
+      return;
+    }
     emit(state.copyWith(status: WorkforceStatus.loading));
     try {
-      final labours = await repository.getLabourList();
-      final attendance = await repository.getAttendanceRegister();
-      final sevenDayAbsences = await repository.getSevenDayAbsenceList();
-      final corrections = await repository.getAttendanceCorrections();
-      final autoCheckouts = await repository.getAutoCheckoutRecords();
-      final geofenceExceptions = await repository.getGeofenceExceptions();
+      var sites = state.sites;
+      var departments = state.eligibleDepartments;
+      var contractors = state.contractors;
+      if (event.includeDirectory &&
+          (sites.isEmpty || departments.isEmpty || contractors.isEmpty)) {
+        try {
+          if (sites.isEmpty) {
+            sites = await api.listSites();
+          }
+        } catch (_) {}
+        try {
+          if (departments.isEmpty && sites.isNotEmpty) {
+            departments = await api.listEligibleDepartments(sites.first.id);
+          }
+        } catch (_) {}
+        try {
+          if (contractors.isEmpty) {
+            final cPage = await api.listContractors(status: 'ACTIVE');
+            contractors = cPage.items;
+          }
+        } catch (_) {}
+      }
 
+      final List<Labour> labours;
+      if (event.includeDirectory) {
+        final page = await api.listLabours(
+          status: state.selectedStatus == null
+              ? 'ACTIVE'
+              : state.selectedStatus!.name.toUpperCase(),
+          q: state.searchQuery.isEmpty ? null : state.searchQuery,
+          skillCategory:
+              state.selectedSkill == 'All' ? null : state.selectedSkill,
+        );
+        final enriched = await _enrichRecordsWithDetails(api, page.items);
+        labours = enriched.map(_mapRecordToLabour).toList();
+      } else {
+        labours = const [];
+      }
       emit(state.copyWith(
         status: WorkforceStatus.success,
         labours: labours,
         allLabours: labours,
-        attendanceEntries: attendance,
-        sevenDayAbsenceList: sevenDayAbsences,
-        corrections: corrections,
-        autoCheckoutRecords: autoCheckouts,
-        geofenceExceptions: geofenceExceptions,
+        sites: sites,
+        eligibleDepartments: departments,
+        contractors: contractors,
+        attendanceEntries: const [],
+        sevenDayAbsenceList: const [],
+        corrections: const [],
+        autoCheckoutRecords: const [],
+        geofenceExceptions: const [],
+      ));
+    } on ForbiddenException catch (_) {
+      emit(state.copyWith(
+        status: WorkforceStatus.success,
+        labours: const [],
+        allLabours: const [],
+        attendanceEntries: const [],
+        sevenDayAbsenceList: const [],
+        corrections: const [],
+        autoCheckoutRecords: const [],
+        geofenceExceptions: const [],
+        errorMessage: WorkforceStrings.directoryPermissionDenied,
       ));
     } catch (e) {
       emit(state.copyWith(
         status: WorkforceStatus.failure,
+        attendanceEntries: const [],
+        sevenDayAbsenceList: const [],
+        corrections: const [],
+        autoCheckoutRecords: const [],
+        geofenceExceptions: const [],
         errorMessage: 'Failed to load workforce data: $e',
       ));
     }
   }
 
-  void _onSearchLabour(
+  Future<void> _onSearchLabour(
     SearchLabourEvent event,
     Emitter<WorkforceState> emit,
-  ) {
+  ) async {
+    if (apiRepository != null) {
+      emit(state.copyWith(searchQuery: event.query));
+      try {
+        final page = await apiRepository!.listLabours(
+          status: state.selectedStatus == null
+              ? 'ACTIVE'
+              : state.selectedStatus!.name.toUpperCase(),
+          q: event.query.trim().isEmpty ? null : event.query.trim(),
+          skillCategory:
+              state.selectedSkill == 'All' ? null : state.selectedSkill,
+        );
+        final enriched =
+            await _enrichRecordsWithDetails(apiRepository!, page.items);
+        final mapped = enriched.map(_mapRecordToLabour).toList();
+        emit(state.copyWith(labours: mapped, allLabours: mapped));
+      } catch (e) {
+        emit(state.copyWith(errorMessage: '$e'));
+      }
+      return;
+    }
+
     final query = event.query.toLowerCase().trim();
     final filtered = state.allLabours.where((labour) {
       final matchesQuery = query.isEmpty ||
@@ -89,10 +324,43 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     ));
   }
 
-  void _onFilterLabour(
+  Future<void> _onFilterLabour(
     FilterLabourEvent event,
     Emitter<WorkforceState> emit,
-  ) {
+  ) async {
+    if (apiRepository != null) {
+      emit(state.copyWith(
+        selectedContractor: event.contractor,
+        selectedSkill: event.skill,
+        selectedStatus: event.status,
+        clearSelectedContractor: event.contractor == 'All',
+        clearSelectedSkill: event.skill == 'All',
+        clearSelectedStatus: event.status == null,
+      ));
+      try {
+        final page = await apiRepository!.listLabours(
+          status: event.status == null
+              ? 'ACTIVE'
+              : event.status!.name.toUpperCase(),
+          q: state.searchQuery.trim().isEmpty ? null : state.searchQuery.trim(),
+          skillCategory:
+              (event.skill == null || event.skill == 'All') ? null : event.skill,
+        );
+        final enriched =
+            await _enrichRecordsWithDetails(apiRepository!, page.items);
+        final mapped = enriched.map(_mapRecordToLabour).toList();
+        final filtered = (event.contractor == null || event.contractor == 'All')
+            ? mapped
+            : mapped
+                .where((l) => l.contractor == event.contractor)
+                .toList();
+        emit(state.copyWith(allLabours: mapped, labours: filtered));
+      } catch (e) {
+        emit(state.copyWith(errorMessage: '$e'));
+      }
+      return;
+    }
+
     final filtered = state.allLabours.where((labour) {
       final query = state.searchQuery.toLowerCase().trim();
       final matchesQuery = query.isEmpty ||
@@ -130,6 +398,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     RegisterNewLabourEvent event,
     Emitter<WorkforceState> emit,
   ) async {
+    if (apiRepository != null) return;
     emit(state.copyWith(status: WorkforceStatus.loading));
     try {
       final newLabour = await repository.registerLabour(event.labour);
@@ -153,6 +422,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     RecordManualAttendanceEvent event,
     Emitter<WorkforceState> emit,
   ) async {
+    if (apiRepository != null) return;
     try {
       await repository.recordManualAttendance(
         labourId: event.labourId,
@@ -180,6 +450,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     DeactivateLabourEvent event,
     Emitter<WorkforceState> emit,
   ) async {
+    if (apiRepository != null) return;
     try {
       await repository.deactivateLabour(event.labourId, event.reason);
       final updatedLabours = await repository.getLabourList();
@@ -200,6 +471,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     ReonboardLabourEvent event,
     Emitter<WorkforceState> emit,
   ) async {
+    if (apiRepository != null) return;
     try {
       await repository.reonboardLabour(event.labour);
       final updatedLabours = await repository.getLabourList();
@@ -222,9 +494,26 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     VerifyQrEvent event,
     Emitter<WorkforceState> emit,
   ) async {
+    final api = apiRepository;
+    if (api == null) {
+      emit(state.copyWith(errorMessage: 'API repository unavailable'));
+      return;
+    }
     try {
-      final res = await repository.verifyQrToken(event.qrToken);
-      emit(state.copyWith(qrVerificationResult: res));
+      final scan = await api.scanQr(event.qrToken);
+      emit(
+        state.copyWith(
+          qrVerificationResult: {
+            'valid': scan.valid,
+            'name': scan.displayName ?? '',
+            'code': scan.employeeCode ?? '',
+            'site': scan.siteName ?? '',
+            'status': scan.cardStatus ?? '',
+            'message': scan.message ??
+                (scan.valid ? 'Verified Worker' : 'Invalid Card'),
+          },
+        ),
+      );
     } catch (e) {
       emit(state.copyWith(
         errorMessage: 'Verification failed: $e',
@@ -246,6 +535,14 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     LoadAttendanceExceptionsEvent event,
     Emitter<WorkforceState> emit,
   ) async {
+    if (apiRepository != null) {
+      emit(state.copyWith(
+        corrections: const [],
+        autoCheckoutRecords: const [],
+        geofenceExceptions: const [],
+      ));
+      return;
+    }
     try {
       final corrections = await repository.getAttendanceCorrections();
       final autoCheckouts = await repository.getAutoCheckoutRecords();
@@ -264,6 +561,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     RequestAttendanceCorrectionEvent event,
     Emitter<WorkforceState> emit,
   ) async {
+    if (apiRepository != null) return;
     try {
       await repository.requestAttendanceCorrection(event.request);
       final updated = await repository.getAttendanceCorrections();
@@ -280,6 +578,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     ReviewAttendanceCorrectionEvent event,
     Emitter<WorkforceState> emit,
   ) async {
+    if (apiRepository != null) return;
     try {
       await repository.reviewAttendanceCorrection(
         requestId: event.requestId,
@@ -303,6 +602,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     TriggerAutoCheckoutEvent event,
     Emitter<WorkforceState> emit,
   ) async {
+    if (apiRepository != null) return;
     try {
       await repository.triggerSimulatedAutoCheckout();
       final updated = await repository.getAutoCheckoutRecords();
@@ -319,6 +619,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     RequestGeofenceExceptionEvent event,
     Emitter<WorkforceState> emit,
   ) async {
+    if (apiRepository != null) return;
     try {
       await repository.requestGeofenceException(event.request);
       final updated = await repository.getGeofenceExceptions();
@@ -335,6 +636,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     ReviewGeofenceExceptionEvent event,
     Emitter<WorkforceState> emit,
   ) async {
+    if (apiRepository != null) return;
     try {
       await repository.reviewGeofenceException(
         requestId: event.requestId,
@@ -349,6 +651,466 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
       ));
     } catch (e) {
       emit(state.copyWith(errorMessage: 'Geofence review failed: $e'));
+    }
+  }
+
+  Future<void> _onLoadOnboardingDependencies(
+    LoadOnboardingDependenciesEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(state.copyWith(isLoadingDetail: true));
+    try {
+      final sites = await api.listSites();
+      var contractors = state.contractors;
+      try {
+        final contractorPage = await api.listContractors(status: 'ACTIVE');
+        contractors = contractorPage.items;
+      } catch (_) {}
+
+      var departments = state.eligibleDepartments;
+      if (sites.isNotEmpty) {
+        try {
+          departments = await api.listEligibleDepartments(sites.first.id);
+        } catch (_) {}
+      }
+
+      emit(
+        state.copyWith(
+          sites: sites,
+          contractors: contractors,
+          eligibleDepartments: departments,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(errorMessage: '$e'));
+    }
+  }
+
+  Future<void> _onLoadSiteDepartments(
+    LoadSiteEligibleDepartmentsEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(state.copyWith(isLoadingDetail: true));
+    try {
+      final departments = await api.listEligibleDepartments(event.siteId);
+      emit(state.copyWith(eligibleDepartments: departments));
+    } catch (e) {
+      emit(state.copyWith(errorMessage: '$e'));
+    }
+  }
+
+  Future<void> _onLookupDuplicates(
+    LookupDuplicateLaboursEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(state.copyWith(isLookingUp: true));
+    try {
+      final matches = await api.lookupLabours(
+        displayName: event.displayName,
+        contactPhone: event.contactPhone,
+      );
+      emit(
+        state.copyWith(
+          lookupMatches: matches,
+          hasRunLookup: true,
+          isLookingUp: false,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(isLookingUp: false, errorMessage: '$e'));
+    }
+  }
+
+  Future<void> _onSubmitRegisterLabour(
+    SubmitRegisterLabourEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(
+      state.copyWith(
+        isSubmittingOnboarding: true,
+        clearLastRegisteredRecord: true,
+      ),
+    );
+    try {
+      var created = await api.registerLabour(event.request);
+      String? photoNote;
+      if (event.photoFilePath != null &&
+          event.photoFilePath!.isNotEmpty &&
+          created.id.isNotEmpty) {
+        try {
+          await api.uploadEmployeePhoto(
+            employeeId: created.id,
+            filePath: event.photoFilePath!,
+          );
+          created = await api.getLabourDetail(created.id);
+        } catch (photoErr) {
+          photoNote = ' (Photo upload skipped: $photoErr)';
+        }
+      }
+      final mapped = _mapRecordToLabour(created);
+      final updatedAll = [mapped, ...state.allLabours];
+      emit(
+        state.copyWith(
+          isSubmittingOnboarding: false,
+          lastRegisteredRecord: created,
+          allLabours: updatedAll,
+          labours: updatedAll,
+          successMessage:
+              'Worker ${created.displayName} registered successfully.${photoNote ?? ''}',
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSubmittingOnboarding: false,
+          errorMessage: '$e',
+        ),
+      );
+    }
+  }
+
+  Future<void> _onCreateContractor(
+    CreateLabourContractorEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(state.copyWith(isSubmittingOnboarding: true));
+    try {
+      final created = await api.createContractor(event.request);
+      emit(
+        state.copyWith(
+          contractors: [created, ...state.contractors],
+          isSubmittingOnboarding: false,
+          successMessage: 'Contractor ${created.name} created.',
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSubmittingOnboarding: false,
+          errorMessage: '$e',
+        ),
+      );
+    }
+  }
+
+  Future<void> _onUpdateContractor(
+    UpdateLabourContractorEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(state.copyWith(isSubmittingOnboarding: true));
+    try {
+      final updated =
+          await api.updateContractor(event.contractorId, event.payload);
+      final list = state.contractors
+          .map((c) => c.id == updated.id ? updated : c)
+          .toList();
+      emit(
+        state.copyWith(
+          contractors: list,
+          isSubmittingOnboarding: false,
+          successMessage: 'Contractor ${updated.name} updated.',
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSubmittingOnboarding: false,
+          errorMessage: '$e',
+        ),
+      );
+    }
+  }
+
+  Future<void> _onLoadDetailApi(
+    LoadLabourDetailApiEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(state.copyWith(isLoadingDetail: true));
+    try {
+      final detail = await api.getLabourDetail(event.labourId);
+      final engPage = await api.listEngagements(event.labourId);
+      final card = await api.getActiveCard(event.labourId);
+      List<Labour> replaceDetail(List<Labour> list) => list
+          .map((item) => item.id == detail.id
+              ? mapRecordToLabour(detail, fallback: item, activeCard: card)
+              : item)
+          .toList();
+      emit(
+        state.copyWith(
+          selectedLabourRecord: detail,
+          engagements: engPage.items,
+          activeCard: card,
+          clearActiveCard: card == null,
+          allLabours: replaceDetail(state.allLabours),
+          labours: replaceDetail(state.labours),
+          isLoadingDetail: false,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(isLoadingDetail: false, errorMessage: '$e'));
+    }
+  }
+
+  Future<void> _onUpdateProfileApi(
+    UpdateLabourProfileApiEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(state.copyWith(isSubmittingOnboarding: true));
+    try {
+      final updated = await api.updateLabourProfile(event.labourId, event.payload);
+      LabourRecord refreshed = updated;
+      try {
+        refreshed = await api.getLabourDetail(event.labourId);
+      } catch (_) {
+        // Keep updated response if detail refresh fails.
+      }
+      List<Labour> replaceDetail(List<Labour> list) => list
+          .map((item) => item.id == refreshed.id
+              ? mapRecordToLabour(
+                  refreshed,
+                  fallback: item,
+                  activeCard: state.activeCard,
+                )
+              : item)
+          .toList();
+      emit(
+        state.copyWith(
+          selectedLabourRecord: refreshed,
+          allLabours: replaceDetail(state.allLabours),
+          labours: replaceDetail(state.labours),
+          isSubmittingOnboarding: false,
+          successMessage: 'Labour profile updated.',
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSubmittingOnboarding: false,
+          errorMessage: '$e',
+        ),
+      );
+    }
+  }
+
+  Future<void> _onAssignEngagement(
+    AssignLabourEngagementEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(state.copyWith(isSubmittingOnboarding: true));
+    try {
+      await api.createEngagement(event.labourId, event.request);
+      final engPage = await api.listEngagements(event.labourId);
+      emit(
+        state.copyWith(
+          engagements: engPage.items,
+          isSubmittingOnboarding: false,
+          successMessage: 'Site engagement assigned.',
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSubmittingOnboarding: false,
+          errorMessage: '$e',
+        ),
+      );
+    }
+  }
+
+  Future<void> _onEndEngagement(
+    EndLabourEngagementEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(state.copyWith(isSubmittingOnboarding: true));
+    try {
+      await api.endEngagement(
+        event.labourId,
+        event.engagementId,
+        note: event.note,
+        expectedVersion: event.expectedVersion,
+      );
+      final engPage = await api.listEngagements(event.labourId);
+      emit(
+        state.copyWith(
+          engagements: engPage.items,
+          isSubmittingOnboarding: false,
+          successMessage: 'Engagement ended.',
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSubmittingOnboarding: false,
+          errorMessage: '$e',
+        ),
+      );
+    }
+  }
+
+  Future<void> _onIssueCardApi(
+    IssueLabourCardApiEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(state.copyWith(isSubmittingOnboarding: true));
+    try {
+      final card = await api.issueCard(event.labourId, reason: event.reason);
+      emit(
+        state.copyWith(
+          activeCard: card,
+          isSubmittingOnboarding: false,
+          successMessage: 'QR ID card issued.',
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSubmittingOnboarding: false,
+          errorMessage: '$e',
+        ),
+      );
+    }
+  }
+
+  Future<void> _onRevokeCardApi(
+    RevokeLabourCardApiEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(state.copyWith(isSubmittingOnboarding: true));
+    try {
+      await api.revokeCard(
+        event.labourId,
+        reason: event.reason,
+        expectedVersion: event.expectedVersion,
+      );
+      emit(
+        state.copyWith(
+          clearActiveCard: true,
+          isSubmittingOnboarding: false,
+          successMessage: 'QR ID card revoked.',
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSubmittingOnboarding: false,
+          errorMessage: '$e',
+        ),
+      );
+    }
+  }
+
+  Future<void> _onDownloadCardPdfApi(
+    DownloadLabourCardPdfApiEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(state.copyWith(isSubmittingOnboarding: true));
+    try {
+      final bytes = await api.downloadCardPdfBytes(
+        event.labourId,
+        includeContact: event.includeContact,
+        includeAddress: event.includeAddress,
+      );
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final fileName = 'labour_card_${event.labourId}_$timestamp.pdf';
+      File? savedFile;
+      if (Platform.isAndroid) {
+        final downloadDir = Directory('/storage/emulated/0/Download');
+        if (await downloadDir.exists()) {
+          try {
+            final candidate = File('${downloadDir.path}/$fileName');
+            await candidate.writeAsBytes(bytes, flush: true);
+            savedFile = candidate;
+          } catch (_) {
+            // Fall back to app temp directory if scoped storage blocks direct write.
+          }
+        }
+      }
+      if (savedFile == null) {
+        final fallback = File('${Directory.systemTemp.path}/$fileName');
+        await fallback.writeAsBytes(bytes, flush: true);
+        savedFile = fallback;
+      }
+      emit(
+        state.copyWith(
+          isSubmittingOnboarding: false,
+          lastDownloadedPdfPath: savedFile.path,
+          successMessage: 'Card PDF saved to ${savedFile.path}',
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSubmittingOnboarding: false,
+          errorMessage: '$e',
+        ),
+      );
+    }
+  }
+
+  Future<void> _onUploadPhotoApi(
+    UploadLabourPhotoApiEvent event,
+    Emitter<WorkforceState> emit,
+  ) async {
+    final api = apiRepository;
+    if (api == null) return;
+    emit(state.copyWith(isSubmittingOnboarding: true));
+    try {
+      await api.uploadEmployeePhoto(
+        employeeId: event.employeeId,
+        filePath: event.filePath,
+      );
+      final refreshed = await api.getLabourDetail(event.employeeId);
+      List<Labour> replaceDetail(List<Labour> list) => list
+          .map((item) => item.id == refreshed.id
+              ? mapRecordToLabour(
+                  refreshed,
+                  fallback: item,
+                  activeCard: state.activeCard,
+                )
+              : item)
+          .toList();
+      emit(
+        state.copyWith(
+          selectedLabourRecord: refreshed,
+          allLabours: replaceDetail(state.allLabours),
+          labours: replaceDetail(state.labours),
+          isSubmittingOnboarding: false,
+          successMessage: 'Worker photo uploaded successfully.',
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSubmittingOnboarding: false,
+          errorMessage: '$e',
+        ),
+      );
     }
   }
 }

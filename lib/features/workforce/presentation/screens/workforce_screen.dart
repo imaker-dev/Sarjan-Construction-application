@@ -1,3 +1,5 @@
+import 'package:sarjan_construction/core/auth/operation_keys.dart';
+import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/workforce/presentation/constants/workforce_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -34,24 +36,22 @@ class _WorkforceScreenState extends State<WorkforceScreen>
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
 
-  final List<String> _skillChips = [
+  final List<String> _skillChips = const [
     'All',
-    'Mason',
-    'Electrician',
-    'Steel Fixer',
-    'Scaffolder',
-    'Housekeeping',
-    'Helper',
+    'SKILLED',
+    'UNSKILLED',
+    'ALL_ROUNDER',
   ];
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
     final bloc = context.read<WorkforceBloc>();
-    if (bloc.state.status == WorkforceStatus.initial) {
-      bloc.add(const LoadWorkforceEvent());
-    }
+    _tabController = TabController(length: 2, vsync: this);
+    final access = context.read<AuthBloc>().state.access;
+    final canViewDirectory = !access.isLoaded ||
+        access.hasOperation(OperationKeys.employeeDirectoryView);
+    bloc.add(LoadWorkforceEvent(includeDirectory: canViewDirectory));
   }
 
   @override
@@ -62,6 +62,11 @@ class _WorkforceScreenState extends State<WorkforceScreen>
   }
 
   void _openFilterSheet(BuildContext context, WorkforceState state) {
+    final contractors = <String>[
+      'All',
+      'INDIVIDUAL',
+      ...state.contractors.map((c) => c.name),
+    ];
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -70,6 +75,8 @@ class _WorkforceScreenState extends State<WorkforceScreen>
         currentContractor: state.selectedContractor,
         currentSkill: state.selectedSkill,
         currentStatus: state.selectedStatus,
+        contractors: contractors,
+        skills: _skillChips,
         onApply: ({contractor, skill, status}) {
           context.read<WorkforceBloc>().add(
                 FilterLabourEvent(
@@ -87,30 +94,37 @@ class _WorkforceScreenState extends State<WorkforceScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final access = context.select((AuthBloc b) => b.state.access);
+    final canViewDirectory = !access.isLoaded ||
+        access.hasOperation(OperationKeys.employeeDirectoryView);
+    final canCreateLabour = !access.isLoaded ||
+        access.hasOperation(OperationKeys.labourRecordCreate);
+    final canScanQr =
+        !access.isLoaded || access.hasOperation(OperationKeys.labourQrScan);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text(AppStrings.workforceManagement),
         centerTitle: false,
         actions: [
-
-          IconButton(
-            icon: Icon(
-              Icons.qr_code_scanner_rounded,
-              color: theme.colorScheme.primary,
+          if (canScanQr)
+            IconButton(
+              icon: Icon(
+                Icons.qr_code_scanner_rounded,
+                color: theme.colorScheme.primary,
+              ),
+              tooltip: AppStrings.qrAttendanceScanner,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const QrAttendanceScannerScreen(),
+                  ),
+                );
+              },
             ),
-            tooltip: AppStrings.qrAttendanceScanner,
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const QrAttendanceScannerScreen(),
-                ),
-              );
-            },
-          ),
-
-          BlocBuilder<WorkforceBloc, WorkforceState>(
+          if (canViewDirectory)
+            BlocBuilder<WorkforceBloc, WorkforceState>(
             builder: (context, state) {
               final hasActiveFilter = (state.selectedContractor != null &&
                       state.selectedContractor != 'All') ||
@@ -162,25 +176,28 @@ class _WorkforceScreenState extends State<WorkforceScreen>
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => const NewLabourRegistrationScreen(),
-            ),
-          );
-        },
-        backgroundColor: theme.colorScheme.primary,
-        icon: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white),
-        label: const Text(
-          AppStrings.registerLabour,
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
+      floatingActionButton: canCreateLabour
+          ? FloatingActionButton.extended(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const NewLabourRegistrationScreen(),
+                  ),
+                );
+              },
+              backgroundColor: theme.colorScheme.primary,
+              icon: const Icon(Icons.person_add_alt_1_rounded,
+                  color: Colors.white),
+              label: const Text(
+                AppStrings.registerLabour,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            )
+          : null,
       body: SafeArea(
         child: BlocConsumer<WorkforceBloc, WorkforceState>(
           listener: (context, state) {
@@ -213,6 +230,46 @@ class _WorkforceScreenState extends State<WorkforceScreen>
               return const Center(child: CircularProgressIndicator());
             }
 
+            if (state.status == WorkforceStatus.failure &&
+                state.allLabours.isEmpty) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.error_outline_rounded,
+                        size: 48,
+                        color: theme.colorScheme.error,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        state.errorMessage ?? 'Failed to load data',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: () {
+                          final access = context.read<AuthBloc>().state.access;
+                          final canViewDirectory = !access.isLoaded ||
+                              access.hasOperation(
+                                  OperationKeys.employeeDirectoryView);
+                          context.read<WorkforceBloc>().add(
+                                LoadWorkforceEvent(
+                                    includeDirectory: canViewDirectory),
+                              );
+                        },
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+
             return TabBarView(
               controller: _tabController,
               children: [
@@ -232,9 +289,38 @@ class _WorkforceScreenState extends State<WorkforceScreen>
     WorkforceState state,
     bool isDark,
   ) {
+    final access = context.select((AuthBloc b) => b.state.access);
+    final canViewDirectory = !access.isLoaded ||
+        access.hasOperation(OperationKeys.employeeDirectoryView);
+
+    if (!canViewDirectory) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.lock_outline_rounded,
+                size: 44,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                WorkforceStrings.directoryPermissionDenied,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return RefreshIndicator(
       onRefresh: () async {
-        context.read<WorkforceBloc>().add(const LoadWorkforceEvent());
+        context
+            .read<WorkforceBloc>()
+            .add(LoadWorkforceEvent(includeDirectory: canViewDirectory));
       },
       child: ListView(
         padding: EdgeInsets.fromLTRB(
@@ -355,7 +441,12 @@ class _WorkforceScreenState extends State<WorkforceScreen>
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      WorkforceStrings.noLabourRecordsMatchYourSearchCriteria,
+                      (state.searchQuery.isEmpty &&
+                              state.selectedContractor == null &&
+                              state.selectedSkill == null &&
+                              state.selectedStatus == null)
+                          ? 'No data available'
+                          : WorkforceStrings.noLabourRecordsMatchYourSearchCriteria,
                       style: TextStyle(
                         fontSize: 13,
                         color:
@@ -680,9 +771,20 @@ class _WorkforceScreenState extends State<WorkforceScreen>
 
         const SizedBox(height: 12),
 
-        ...state.attendanceEntries.map((entry) {
-          return _AttendanceEntryCard(entry: entry, isDark: isDark);
-        }),
+        if (state.attendanceEntries.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: Center(
+              child: Text(
+                'No data available',
+                style: TextStyle(color: Colors.grey, fontSize: 13),
+              ),
+            ),
+          )
+        else
+          ...state.attendanceEntries.map((entry) {
+            return _AttendanceEntryCard(entry: entry, isDark: isDark);
+          }),
       ],
     );
   }

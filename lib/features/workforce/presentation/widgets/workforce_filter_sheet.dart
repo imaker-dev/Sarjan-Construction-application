@@ -7,6 +7,8 @@ class WorkforceFilterSheet extends StatefulWidget {
   final String? currentContractor;
   final String? currentSkill;
   final LabourCardStatus? currentStatus;
+  final List<String>? contractors;
+  final List<String>? skills;
   final void Function({
     String? contractor,
     String? skill,
@@ -18,6 +20,8 @@ class WorkforceFilterSheet extends StatefulWidget {
     this.currentContractor,
     this.currentSkill,
     this.currentStatus,
+    this.contractors,
+    this.skills,
     required this.onApply,
   });
 
@@ -30,26 +34,14 @@ class _WorkforceFilterSheetState extends State<WorkforceFilterSheet> {
   late String? _selectedSkill;
   late LabourCardStatus? _selectedStatus;
 
-  final List<String> _contractors = [
-    'All',
-    'Apex Infra Buildcon',
-    'Sarjan Steel Works',
-    'Mehsana Scaffolding Services',
-  ];
-
-  final List<String> _skills = [
-    'All',
-    'Mason',
-    'Electrician',
-    'Steel Fixer',
-    'Scaffolder',
-    'Housekeeping',
-    'Helper',
-  ];
+  late final List<String> _contractors;
+  late final List<String> _skills;
 
   @override
   void initState() {
     super.initState();
+    _contractors = widget.contractors ?? const ['All'];
+    _skills = widget.skills ?? const ['All'];
     _selectedContractor = widget.currentContractor ?? 'All';
     _selectedSkill = widget.currentSkill ?? 'All';
     _selectedStatus = widget.currentStatus;

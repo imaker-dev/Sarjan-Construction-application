@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io' show SocketException;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:sarjan_construction/core/config/app_constants.dart';
 import 'package:sarjan_construction/core/config/app_flavor.dart';
 import 'package:sarjan_construction/core/config/app_urls.dart';
@@ -350,6 +351,48 @@ class ApiClient {
       (headers) => _client.delete(uri, headers: headers),
       method: 'DELETE',
       uri: uri,
+      skipAuth: skipAuth,
+      companyIdOverride: companyIdOverride,
+    );
+  }
+
+  /// Sends a `multipart/form-data` POST request with [fields] and one [filePath].
+  Future<http.Response> postMultipart(
+    String path, {
+    Map<String, String> fields = const {},
+    required String fileField,
+    required String filePath,
+    bool skipAuth = false,
+    String? companyIdOverride,
+  }) {
+    final uri = _resolveUri(path);
+    return _sendWithRetry(
+      (headers) async {
+        final request = http.MultipartRequest('POST', uri);
+        final multipartHeaders = Map<String, String>.from(headers)
+          ..remove('Content-Type')
+          ..remove('content-type');
+        request.headers.addAll(multipartHeaders);
+        request.fields.addAll(fields);
+        final lower = filePath.toLowerCase();
+        final mediaType = lower.endsWith('.png')
+            ? MediaType('image', 'png')
+            : (lower.endsWith('.webp')
+                ? MediaType('image', 'webp')
+                : MediaType('image', 'jpeg'));
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            fileField,
+            filePath,
+            contentType: mediaType,
+          ),
+        );
+        final streamed = await _client.send(request);
+        return http.Response.fromStream(streamed);
+      },
+      method: 'POST',
+      uri: uri,
+      requestBody: fields,
       skipAuth: skipAuth,
       companyIdOverride: companyIdOverride,
     );

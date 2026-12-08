@@ -1,3 +1,5 @@
+import 'package:sarjan_construction/core/auth/access_controller.dart';
+import 'package:sarjan_construction/core/auth/operation_keys.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
@@ -22,27 +24,33 @@ class QuickActionsSection extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
+    final access = AccessController(user.toAccessContext());
+    final canCreateLabour = !access.isLoaded ||
+        access.hasOperation(OperationKeys.labourRecordCreate);
+
     final actions = [
-      _ActionItem(
-        title: SafetyDashboardStrings.registerLabour,
-        icon: Icons.person_add_alt_1_rounded,
-        color: const Color(0xFF2563EB),
-        permissionKey: 'register_labour',
-        requiredRole: 'Safety Officer / Supervisor',
-        onTap: () {
-          QuickActionDialogs.showActionDialog(
-            context: context,
-            actionTitle: 'Register New Labour',
-            icon: Icons.person_add_alt_1_rounded,
-            color: const Color(0xFF2563EB),
-            defaultFieldLabel: 'Full Name of Worker',
-            defaultFieldHint: 'e.g. Suresh Kumar',
-            secondaryFieldLabel: 'Aadhaar / National ID & Trade',
-            secondaryFieldHint: 'e.g. 4829-XXXX-XXXX | Carpenter',
-            successMessage: 'Labour Registered successfully for onboarding review!',
-          );
-        },
-      ),
+      if (canCreateLabour)
+        _ActionItem(
+          title: SafetyDashboardStrings.registerLabour,
+          icon: Icons.person_add_alt_1_rounded,
+          color: const Color(0xFF2563EB),
+          permissionKey: 'register_labour',
+          requiredRole: 'Safety Officer / Supervisor',
+          onTap: () {
+            QuickActionDialogs.showActionDialog(
+              context: context,
+              actionTitle: 'Register New Labour',
+              icon: Icons.person_add_alt_1_rounded,
+              color: const Color(0xFF2563EB),
+              defaultFieldLabel: 'Full Name of Worker',
+              defaultFieldHint: 'e.g. Suresh Kumar',
+              secondaryFieldLabel: 'Aadhaar / National ID & Trade',
+              secondaryFieldHint: 'e.g. 4829-XXXX-XXXX | Carpenter',
+              successMessage:
+                  'Labour Registered successfully for onboarding review!',
+            );
+          },
+        ),
       _ActionItem(
         title: SafetyDashboardStrings.markAttendance,
         icon: Icons.fingerprint_rounded,

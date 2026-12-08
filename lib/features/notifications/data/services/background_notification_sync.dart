@@ -83,7 +83,7 @@ void notificationsCallbackDispatcher() {
       final knownIds =
           (prefs.getStringList(_prefsNotifiedIdsKey) ?? <String>[]).toSet();
       final localService = LocalNotificationService();
-      await localService.init();
+      await localService.init(requestPermissions: false);
 
       bool updated = false;
       for (final item in items) {

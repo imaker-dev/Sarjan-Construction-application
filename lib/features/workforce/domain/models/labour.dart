@@ -70,6 +70,8 @@ class Labour extends Equatable {
   final int consecutiveAbsences;
   final String lastTvTDate;
   final List<String> issuedPpeList;
+  final String? photoDocumentId;
+  final String? photoUrl;
 
   const Labour({
     required this.id,
@@ -109,6 +111,8 @@ class Labour extends Equatable {
       'Safety Shoes',
       'Cotton Gloves'
     ],
+    this.photoDocumentId,
+    this.photoUrl,
   });
 
   Labour copyWith({
@@ -144,6 +148,8 @@ class Labour extends Equatable {
     int? consecutiveAbsences,
     String? lastTvTDate,
     List<String>? issuedPpeList,
+    String? photoDocumentId,
+    String? photoUrl,
   }) {
     return Labour(
       id: id ?? this.id,
@@ -179,6 +185,8 @@ class Labour extends Equatable {
       consecutiveAbsences: consecutiveAbsences ?? this.consecutiveAbsences,
       lastTvTDate: lastTvTDate ?? this.lastTvTDate,
       issuedPpeList: issuedPpeList ?? this.issuedPpeList,
+      photoDocumentId: photoDocumentId ?? this.photoDocumentId,
+      photoUrl: photoUrl ?? this.photoUrl,
     );
   }
 
@@ -216,5 +224,7 @@ class Labour extends Equatable {
         consecutiveAbsences,
         lastTvTDate,
         issuedPpeList,
+        photoDocumentId,
+        photoUrl,
       ];
 }

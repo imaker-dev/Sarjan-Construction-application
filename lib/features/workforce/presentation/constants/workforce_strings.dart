@@ -296,4 +296,42 @@ class WorkforceStrings {
   static const String approved = 'Approved';
   static const String rejected = 'Rejected';
   static const String approvedByPi = 'Approved by PI';
+
+  // Labour Onboarding API & Operation Gating Strings
+  static const String checkDuplicates = 'Check Duplicates';
+  static const String duplicateWorkersFound = 'Matching existing worker(s) found';
+  static const String addEngagement = 'Add Engagement';
+  static const String noDuplicatesFound = 'No duplicate worker found.';
+  static const String selectSite = 'Site *';
+  static const String selectWorkDepartment = 'Work Department (Active Site Dept) *';
+  static const String selectSiteAndDeptPrompt =
+      'Please select an active site and eligible work department.';
+  static const String workerSourceLabel = 'Source *';
+  static const String selectContractorPrompt = 'Please select a contractor.';
+  static const String newContractorTitle = 'New Contractor';
+  static const String contractorCodeLabel = 'Code (e.g. CON-01)';
+  static const String contractorNameLabel = 'Contractor Name';
+  static const String contractorTypeLabel = 'Type';
+  static const String parentContractorLabel = 'Parent Contractor (Optional)';
+  static const String workOrderRefLabel = 'Work Order Ref (Optional)';
+  static const String contactNameLabel = 'Contact Name (Optional)';
+  static const String contactPhoneLabel = 'Contact Phone';
+  static const String createAction = 'Create';
+  static const String engagementTypeLabel = 'Engagement Type';
+  static const String tradeCategoryLabel = 'Trade Category (e.g. Masonry)';
+  static const String skillLevelLabel = 'Skill Level (e.g. Mason Grade A)';
+  static const String issueQrCardAction = 'Issue QR Card';
+  static const String downloadCardPdfAction = 'Download Card PDF';
+  static const String revokeQrCardAction = 'Revoke QR Card';
+  static const String includeContactPdf = 'Include Contact in PDF';
+  static const String includeAddressPdf = 'Include Address in PDF';
+  static const String siteEngagementsTitle = 'Site Engagements';
+  static const String assignTransferSiteAction = 'Assign / Transfer Site';
+  static const String endEngagementAction = 'End';
+  static const String editProfileAction = 'Edit Profile';
+  static const String directoryPermissionDenied =
+      'Directory access (EMPLOYEE_DIRECTORY_VIEW) is not enabled for your department.';
+  static const String verifyGateQrTitle = 'Verify Gate QR';
+  static const String qrTokenInputLabel = 'QR Token / Value';
+  static const String qrTokenInputHint = 'Paste or scan worker QR token';
 }

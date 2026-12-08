@@ -19,6 +19,7 @@ class LocalNotificationService {
 
   Future<void> init({
     void Function(Map<String, dynamic> payload)? onNotificationTap,
+    bool requestPermissions = true,
   }) async {
     if (_initialized || kIsWeb) return;
 
@@ -54,12 +55,14 @@ class LocalNotificationService {
           enableVibration: true,
         ),
       );
-      await androidPlugin.requestNotificationsPermission();
+      if (requestPermissions) {
+        await androidPlugin.requestNotificationsPermission();
+      }
     }
 
     final iosPlugin = _plugin.resolvePlatformSpecificImplementation<
         IOSFlutterLocalNotificationsPlugin>();
-    if (iosPlugin != null) {
+    if (iosPlugin != null && requestPermissions) {
       await iosPlugin.requestPermissions(
         alert: true,
         badge: true,
