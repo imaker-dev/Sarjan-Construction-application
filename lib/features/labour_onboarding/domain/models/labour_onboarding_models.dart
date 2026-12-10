@@ -969,6 +969,11 @@ class LabourScanResult extends Equatable {
   final String? siteName;
   final String? contractorName;
   final String? skillCategory;
+  final String? skillLevel;
+  final String? tradeCategory;
+  final String? jobRole;
+  final String? fitnessStatus;
+  final String? fitnessUntil;
   final String? cardStatus;
   final String? photoDocumentId;
   final String? photoUrl;
@@ -983,6 +988,11 @@ class LabourScanResult extends Equatable {
     this.siteName,
     this.contractorName,
     this.skillCategory,
+    this.skillLevel,
+    this.tradeCategory,
+    this.jobRole,
+    this.fitnessStatus,
+    this.fitnessUntil,
     this.cardStatus,
     this.photoDocumentId,
     this.photoUrl,
@@ -1014,6 +1024,14 @@ class LabourScanResult extends Equatable {
           ?.toString(),
       skillCategory:
           (json['skillCategory'] ?? labour?['skillCategory'])?.toString(),
+      skillLevel: (json['skillLevel'] ?? labour?['skillLevel'])?.toString(),
+      tradeCategory:
+          (json['tradeCategory'] ?? labour?['tradeCategory'])?.toString(),
+      jobRole: (json['jobRole'] ?? labour?['jobRole'])?.toString(),
+      fitnessStatus:
+          (json['fitnessStatus'] ?? labour?['fitnessStatus'])?.toString(),
+      fitnessUntil:
+          (json['fitnessUntil'] ?? labour?['fitnessUntil'])?.toString(),
       cardStatus: (json['engagementStatus'] ??
               json['employeeStatus'] ??
               json['cardStatus'] ??
@@ -1042,6 +1060,11 @@ class LabourScanResult extends Equatable {
         siteName,
         contractorName,
         skillCategory,
+        skillLevel,
+        tradeCategory,
+        jobRole,
+        fitnessStatus,
+        fitnessUntil,
         cardStatus,
         photoDocumentId,
         photoUrl,

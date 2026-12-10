@@ -113,8 +113,8 @@ class _LabourPhotoAvatarState extends State<LabourPhotoAvatar> {
 
   @override
   Widget build(BuildContext context) {
-    final w = widget.width ?? widget.size ?? 44;
-    final h = widget.height ?? widget.size ?? 44;
+    final w = widget.width ?? widget.size ?? 50;
+    final h = widget.height ?? widget.size ?? 50;
     final letter =
         widget.name.trim().isNotEmpty ? widget.name.trim()[0].toUpperCase() : 'W';
     final effectiveFontSize = widget.fontSize ?? (w * 0.4).clamp(14.0, 32.0);
@@ -139,6 +139,7 @@ class _LabourPhotoAvatarState extends State<LabourPhotoAvatar> {
         width: w,
         height: h,
         fit: BoxFit.cover,
+        alignment: Alignment.center,
         errorBuilder: (_, __, ___) => fallback,
       );
     } else if (resolvedUrl != null) {
@@ -155,6 +156,7 @@ class _LabourPhotoAvatarState extends State<LabourPhotoAvatar> {
             width: w,
             height: h,
             fit: BoxFit.cover,
+            alignment: Alignment.center,
             loadingBuilder: (context, child, progress) {
               if (progress == null) return child;
               return fallback;
@@ -170,6 +172,13 @@ class _LabourPhotoAvatarState extends State<LabourPhotoAvatar> {
       content = fallback;
     }
 
+    final clippedChild = widget.isCircular
+        ? ClipOval(child: SizedBox.expand(child: content))
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(widget.borderRadius),
+            child: SizedBox.expand(child: content),
+          );
+
     return Container(
       width: w,
       height: h,
@@ -180,8 +189,7 @@ class _LabourPhotoAvatarState extends State<LabourPhotoAvatar> {
             widget.isCircular ? null : BorderRadius.circular(widget.borderRadius),
         border: widget.border,
       ),
-      clipBehavior: Clip.antiAlias,
-      child: content,
+      child: clippedChild,
     );
   }
 }

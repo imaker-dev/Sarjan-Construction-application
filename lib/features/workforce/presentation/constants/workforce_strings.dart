@@ -101,10 +101,7 @@ class WorkforceStrings {
   static const String txt1WearMandatoryPpeAtAllTimesN2MustAtte = '1. Wear mandatory PPE at all times.\n2. Must attend Daily TVT briefing at 8:00 AM.\n3. Report lost card immediately to Safety Officer.\n4. Non-transferable identity credential.';
   static const String propertyOfSarjanConstructionErpReturnIfF = 'Property of Sarjan Construction ERP • Return if found';
   static const String noLabourRecordsMatchYourSearchCriteria = 'No labour records match your search criteria';
-  static const String dailyToolboxTalkTvtSession = 'DAILY TOOLBOX TALK (TVT) SESSION';
   static const String active = 'ACTIVE';
-  static const String tvtBriefingWindow0800Am0830Am = 'TVT Briefing Window: 08:00 AM - 08:30 AM';
-  static const String businessDay800AmTo800AmNextDayAutoChecko = 'Business Day: 8:00 AM to 8:00 AM next day • Auto-checkout: 5:00 PM';
   static const String txt7DayConsecutiveTvtAbsenceWatch = '7-Day Consecutive TVT Absence Watch';
   static const String tvt = 'TVT';
   static const String tapToCorrect = 'Tap to correct';
@@ -271,7 +268,6 @@ class WorkforceStrings {
   static const String lastTvtSessionTime = 'Last TVT Session Time';
   static const String consecutiveAbsences = 'Consecutive Absences';
   static const String insideSiteBoundaryRadius50m = 'Inside Site Boundary (Radius: 50m)';
-  static const String txt0800Am0830Am = '08:00 AM - 08:30 AM';
   static const String safetyInduction = 'Safety Induction';
   static const String medicalExaminationDate = 'Medical Examination Date';
   static const String medicalCertificateValidUntil = 'Medical Certificate Valid Until';

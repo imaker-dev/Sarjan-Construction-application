@@ -26,6 +26,9 @@ import 'package:sarjan_construction/features/safety/domain/repositories/safety_r
 import 'package:sarjan_construction/features/safety_hazard/data/datasources/hazard_remote_data_source.dart';
 import 'package:sarjan_construction/features/safety_hazard/data/repositories/hazard_repository_impl.dart';
 import 'package:sarjan_construction/features/safety_hazard/domain/repositories/hazard_repository.dart';
+import 'package:sarjan_construction/features/tvt/data/datasources/tvt_remote_data_source.dart';
+import 'package:sarjan_construction/features/tvt/data/repositories/tvt_repository_impl.dart';
+import 'package:sarjan_construction/features/tvt/domain/repositories/tvt_repository.dart';
 
 class ServiceLocator {
   ServiceLocator._();
@@ -151,6 +154,13 @@ Future<void> configureDependencies({
       remoteDataSource: NotificationsRemoteDataSourceImpl(
         apiClient: sl.get<ApiClient>(),
         secureStorage: sl.get<SecureStorageService>(),
+      ),
+    ),
+  );
+  sl.registerLazySingleton<TvtRepository>(
+    () => TvtRepositoryImpl(
+      remoteDataSource: TvtRemoteDataSourceImpl(
+        apiClient: sl.get<ApiClient>(),
       ),
     ),
   );

@@ -40,6 +40,7 @@ class AppUrls {
   static const String attendanceEffectivePolicy =
       '/attendance/policies/effective';
   static const String attendanceTvt = '/attendance/tvt';
+  static const String tvtSessions = '/tvt/sessions';
   static const String attendancePunchIn = '/attendance/punch-in';
   static const String attendancePunchOut = '/attendance/punch-out';
   static const String attendanceBreaksStart = '/attendance/breaks/start';
