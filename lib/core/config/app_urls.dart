@@ -4,13 +4,13 @@ class AppUrls {
   AppUrls._();
 
   static const String devBaseUrl =
-      'https://calendars-over-jersey-cincinnati.trycloudflare.com/api/v1';
+      'https://sales-bee-coming-pointed.trycloudflare.com/api/v1';
 
   static const String stagingBaseUrl =
-      'https://calendars-over-jersey-cincinnati.trycloudflare.com/api/v1';
+      'https://sales-bee-coming-pointed.trycloudflare.com/api/v1';
 
   static const String prodBaseUrl =
-      'https://calendars-over-jersey-cincinnati.trycloudflare.com/api/v1';
+      'https://sales-bee-coming-pointed.trycloudflare.com/api/v1';
 
   static String get baseUrl => AppConfig.instance.apiBaseUrl;
 

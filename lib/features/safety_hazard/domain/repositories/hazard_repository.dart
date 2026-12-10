@@ -13,7 +13,7 @@ abstract class HazardRepository {
     String? siteId,
     String? projectId,
     String? cursor,
-    int limit = 50,
+    int limit = 5,
   });
 
   Future<Hazard?> getHazardById(String id);

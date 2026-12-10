@@ -73,7 +73,7 @@ class _EditLabourProfileScreenState extends State<EditLabourProfileScreen> {
     _designationCtrl = TextEditingController(text: r.jobRole ?? '');
     _tradeCtrl = TextEditingController(text: r.tradeCategory ?? '');
     _phoneCtrl = TextEditingController(text: r.contactPhone ?? '');
-    _emailCtrl = TextEditingController();
+    _emailCtrl = TextEditingController(text: r.contactEmail ?? '');
     _emergencyNameCtrl =
         TextEditingController(text: r.emergencyContactName ?? '');
     _emergencyPhoneCtrl =

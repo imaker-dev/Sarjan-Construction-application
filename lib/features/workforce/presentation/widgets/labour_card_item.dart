@@ -199,6 +199,26 @@ class LabourCardItem extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (labour.onboardingPendingCount != null &&
+                    labour.onboardingPendingCount! > 0) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppPalette.warning.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      '${labour.onboardingPendingCount} Pending',
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppPalette.warning,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(width: 8),
 
                 Expanded(

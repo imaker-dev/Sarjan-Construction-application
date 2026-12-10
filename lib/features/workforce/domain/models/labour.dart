@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:sarjan_construction/features/labour_onboarding/domain/models/labour_onboarding_models.dart';
 
 enum LabourCardStatus {
   active('Active'),
@@ -72,6 +73,9 @@ class Labour extends Equatable {
   final List<String> issuedPpeList;
   final String? photoDocumentId;
   final String? photoUrl;
+  final String? contactEmail;
+  final int? onboardingPendingCount;
+  final List<OnboardingMissingItem> onboardingMissing;
 
   const Labour({
     required this.id,
@@ -113,6 +117,9 @@ class Labour extends Equatable {
     ],
     this.photoDocumentId,
     this.photoUrl,
+    this.contactEmail,
+    this.onboardingPendingCount,
+    this.onboardingMissing = const [],
   });
 
   Labour copyWith({
@@ -150,6 +157,9 @@ class Labour extends Equatable {
     List<String>? issuedPpeList,
     String? photoDocumentId,
     String? photoUrl,
+    String? contactEmail,
+    int? onboardingPendingCount,
+    List<OnboardingMissingItem>? onboardingMissing,
   }) {
     return Labour(
       id: id ?? this.id,
@@ -187,6 +197,10 @@ class Labour extends Equatable {
       issuedPpeList: issuedPpeList ?? this.issuedPpeList,
       photoDocumentId: photoDocumentId ?? this.photoDocumentId,
       photoUrl: photoUrl ?? this.photoUrl,
+      contactEmail: contactEmail ?? this.contactEmail,
+      onboardingPendingCount:
+          onboardingPendingCount ?? this.onboardingPendingCount,
+      onboardingMissing: onboardingMissing ?? this.onboardingMissing,
     );
   }
 
@@ -226,5 +240,8 @@ class Labour extends Equatable {
         issuedPpeList,
         photoDocumentId,
         photoUrl,
+        contactEmail,
+        onboardingPendingCount,
+        onboardingMissing,
       ];
 }

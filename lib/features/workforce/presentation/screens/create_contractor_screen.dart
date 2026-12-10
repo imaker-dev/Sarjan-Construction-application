@@ -9,10 +9,12 @@ import 'package:sarjan_construction/features/workforce/presentation/constants/wo
 
 class CreateContractorScreen extends StatefulWidget {
   final String initialType;
+  final LabourContractor? contractor;
 
   const CreateContractorScreen({
     super.key,
     this.initialType = 'CONTRACTOR',
+    this.contractor,
   });
 
   @override
@@ -21,22 +23,108 @@ class CreateContractorScreen extends StatefulWidget {
 
 class _CreateContractorScreenState extends State<CreateContractorScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _codeCtrl = TextEditingController();
-  final _nameCtrl = TextEditingController();
-  final _workOrderCtrl = TextEditingController();
-  final _contactNameCtrl = TextEditingController();
-  final _contactPhoneCtrl = TextEditingController();
+  late final TextEditingController _codeCtrl;
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _workOrderCtrl;
+  late final TextEditingController _contactNameCtrl;
+  late final TextEditingController _contactPhoneCtrl;
+  late final TextEditingController _contactEmailCtrl;
+  late final TextEditingController _addressCtrl;
+  late final TextEditingController _cityCtrl;
+  late final TextEditingController _stateCtrl;
+  late final TextEditingController _pincodeCtrl;
+  late final TextEditingController _gstCtrl;
+  late final TextEditingController _panCtrl;
+  late final TextEditingController _licenceNoCtrl;
+  late final TextEditingController _licenceValidCtrl;
+  late final TextEditingController _pfCodeCtrl;
+  late final TextEditingController _esicCodeCtrl;
+  late final TextEditingController _wcPolicyNoCtrl;
+  late final TextEditingController _wcPolicyValidCtrl;
+  late final TextEditingController _bankAccNameCtrl;
+  late final TextEditingController _bankAccNoCtrl;
+  late final TextEditingController _bankIfscCtrl;
+  late final TextEditingController _bankNameCtrl;
+  late final TextEditingController _contractStartCtrl;
+  late final TextEditingController _contractEndCtrl;
+  late final TextEditingController _contractValueCtrl;
+  late final TextEditingController _headcountCtrl;
+  late final TextEditingController _paymentTermsCtrl;
 
   late String _type;
+  late String _status;
   String? _parentId;
+  late Set<String> _selectedSiteIds;
+  late Set<String> _selectedTrades;
   bool _submitted = false;
+
+  static const _tradeOptions = [
+    'CIVIL',
+    'MASONRY',
+    'STEEL',
+    'CARPENTRY',
+    'ELECTRICAL',
+    'PLUMBING',
+    'PAINTING',
+    'FINISHING',
+    'MEP',
+  ];
+
+  bool get _isEdit => widget.contractor != null;
 
   @override
   void initState() {
     super.initState();
-    _type = widget.initialType == 'SUBCONTRACTOR'
-        ? 'SUBCONTRACTOR'
-        : 'CONTRACTOR';
+    final bloc = context.read<WorkforceBloc>();
+    if (bloc.state.sites.isEmpty) {
+      bloc.add(const LoadOnboardingDependenciesEvent());
+    }
+    final c = widget.contractor;
+    _type = c?.type ??
+        (widget.initialType == 'SUBCONTRACTOR' ? 'SUBCONTRACTOR' : 'CONTRACTOR');
+    _status = c?.status ?? 'ACTIVE';
+    _parentId = c?.parentContractorId;
+    _selectedSiteIds = Set<String>.from(c?.siteIds ?? const []);
+    _selectedTrades = Set<String>.from(c?.tradeCategories ?? const []);
+    _codeCtrl = TextEditingController(text: c?.code ?? '');
+    _nameCtrl = TextEditingController(text: c?.name ?? '');
+    _workOrderCtrl = TextEditingController(text: c?.workOrderRef ?? '');
+    _contactNameCtrl = TextEditingController(text: c?.contactName ?? '');
+    _contactPhoneCtrl = TextEditingController(text: c?.contactPhone ?? '');
+    _contactEmailCtrl = TextEditingController(text: c?.contactEmail ?? '');
+    _addressCtrl = TextEditingController(text: c?.address ?? '');
+    _cityCtrl = TextEditingController(text: c?.city ?? '');
+    _stateCtrl = TextEditingController(text: c?.state ?? '');
+    _pincodeCtrl = TextEditingController(text: c?.pincode ?? '');
+    _gstCtrl = TextEditingController(text: c?.gstNumber ?? '');
+    _panCtrl = TextEditingController(text: c?.panNumber ?? '');
+    _licenceNoCtrl = TextEditingController(text: c?.labourLicenceNo ?? '');
+    _licenceValidCtrl = TextEditingController(
+      text: c?.labourLicenceValidUntil?.split('T').first ?? '',
+    );
+    _pfCodeCtrl = TextEditingController(text: c?.pfCode ?? '');
+    _esicCodeCtrl = TextEditingController(text: c?.esicCode ?? '');
+    _wcPolicyNoCtrl = TextEditingController(text: c?.wcPolicyNo ?? '');
+    _wcPolicyValidCtrl = TextEditingController(
+      text: c?.wcPolicyValidUntil?.split('T').first ?? '',
+    );
+    _bankAccNameCtrl = TextEditingController(text: c?.bankAccountName ?? '');
+    _bankAccNoCtrl = TextEditingController(text: c?.bankAccountNo ?? '');
+    _bankIfscCtrl = TextEditingController(text: c?.bankIfscCode ?? '');
+    _bankNameCtrl = TextEditingController(text: c?.bankName ?? '');
+    _contractStartCtrl = TextEditingController(
+      text: c?.contractStartDate?.split('T').first ?? '',
+    );
+    _contractEndCtrl = TextEditingController(
+      text: c?.contractEndDate?.split('T').first ?? '',
+    );
+    _contractValueCtrl = TextEditingController(text: c?.contractValue ?? '');
+    _headcountCtrl = TextEditingController(
+      text: c?.approvedHeadcount?.toString() ?? '',
+    );
+    _paymentTermsCtrl = TextEditingController(
+      text: c?.paymentTermsDays?.toString() ?? '',
+    );
   }
 
   @override
@@ -46,31 +134,257 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
     _workOrderCtrl.dispose();
     _contactNameCtrl.dispose();
     _contactPhoneCtrl.dispose();
+    _contactEmailCtrl.dispose();
+    _addressCtrl.dispose();
+    _cityCtrl.dispose();
+    _stateCtrl.dispose();
+    _pincodeCtrl.dispose();
+    _gstCtrl.dispose();
+    _panCtrl.dispose();
+    _licenceNoCtrl.dispose();
+    _licenceValidCtrl.dispose();
+    _pfCodeCtrl.dispose();
+    _esicCodeCtrl.dispose();
+    _wcPolicyNoCtrl.dispose();
+    _wcPolicyValidCtrl.dispose();
+    _bankAccNameCtrl.dispose();
+    _bankAccNoCtrl.dispose();
+    _bankIfscCtrl.dispose();
+    _bankNameCtrl.dispose();
+    _contractStartCtrl.dispose();
+    _contractEndCtrl.dispose();
+    _contractValueCtrl.dispose();
+    _headcountCtrl.dispose();
+    _paymentTermsCtrl.dispose();
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _pickDate(TextEditingController ctrl) async {
+    final now = DateTime.now();
+    final initial = DateTime.tryParse(ctrl.text.trim()) ?? now;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2040),
+    );
+    if (picked != null && mounted) {
+      final y = picked.year.toString().padLeft(4, '0');
+      final m = picked.month.toString().padLeft(2, '0');
+      final d = picked.day.toString().padLeft(2, '0');
+      setState(() => ctrl.text = '$y-$m-$d');
+    }
+  }
+
+  String? _optText(TextEditingController ctrl) {
+    final v = ctrl.text.trim();
+    return v.isEmpty ? null : v;
+  }
+
+  int? _optInt(TextEditingController ctrl) {
+    final v = ctrl.text.trim();
+    return v.isEmpty ? null : int.tryParse(v);
+  }
+
+  String? _deriveProjectId(List<LabourSiteOption> sites) {
+    if (_selectedSiteIds.isEmpty) return widget.contractor?.projectId;
+    for (final site in sites) {
+      if (_selectedSiteIds.contains(site.id) &&
+          site.projectId != null &&
+          site.projectId!.isNotEmpty) {
+        return site.projectId;
+      }
+    }
+    return widget.contractor?.projectId;
+  }
+
+  void _submit(List<LabourSiteOption> sites) {
     if (!_formKey.currentState!.validate()) return;
     _submitted = true;
-    context.read<WorkforceBloc>().add(
-          CreateLabourContractorEvent(
-            CreateContractorRequest(
-              code: _codeCtrl.text.trim(),
-              name: _nameCtrl.text.trim(),
-              type: _type,
-              workOrderRef: _workOrderCtrl.text.trim().isEmpty
-                  ? null
-                  : _workOrderCtrl.text.trim(),
-              contactName: _contactNameCtrl.text.trim().isEmpty
-                  ? null
-                  : _contactNameCtrl.text.trim(),
-              contactPhone: _contactPhoneCtrl.text.trim().isEmpty
-                  ? null
-                  : _contactPhoneCtrl.text.trim(),
-              parentContractorId: _type == 'SUBCONTRACTOR' ? _parentId : null,
+    final bloc = context.read<WorkforceBloc>();
+    final projectId = _deriveProjectId(sites);
+    final siteIds =
+        _selectedSiteIds.isEmpty ? null : _selectedSiteIds.toList();
+    final trades = _selectedTrades.isEmpty ? null : _selectedTrades.toList();
+
+    if (_isEdit) {
+      final c = widget.contractor!;
+      final payload = <String, dynamic>{
+        'name': _nameCtrl.text.trim(),
+        'status': _status,
+        'expectedVersion': c.version,
+        if (_optText(_workOrderCtrl) != null)
+          'workOrderRef': _optText(_workOrderCtrl),
+        if (_optText(_contactNameCtrl) != null)
+          'contactName': _optText(_contactNameCtrl),
+        if (_optText(_contactPhoneCtrl) != null)
+          'contactPhone': _optText(_contactPhoneCtrl),
+        if (_optText(_contactEmailCtrl) != null)
+          'contactEmail': _optText(_contactEmailCtrl),
+        if (_optText(_addressCtrl) != null) 'address': _optText(_addressCtrl),
+        if (_optText(_cityCtrl) != null) 'city': _optText(_cityCtrl),
+        if (_optText(_stateCtrl) != null) 'state': _optText(_stateCtrl),
+        if (_optText(_pincodeCtrl) != null) 'pincode': _optText(_pincodeCtrl),
+        if (_optText(_gstCtrl) != null) 'gstNumber': _optText(_gstCtrl),
+        if (_optText(_panCtrl) != null) 'panNumber': _optText(_panCtrl),
+        if (trades != null) 'tradeCategories': trades,
+        if (projectId != null) 'projectId': projectId,
+        if (siteIds != null) 'siteIds': siteIds,
+        if (_optText(_licenceNoCtrl) != null)
+          'labourLicenceNo': _optText(_licenceNoCtrl),
+        if (_optText(_licenceValidCtrl) != null)
+          'labourLicenceValidUntil': _optText(_licenceValidCtrl),
+        if (_optText(_pfCodeCtrl) != null) 'pfCode': _optText(_pfCodeCtrl),
+        if (_optText(_esicCodeCtrl) != null)
+          'esicCode': _optText(_esicCodeCtrl),
+        if (_optText(_wcPolicyNoCtrl) != null)
+          'wcPolicyNo': _optText(_wcPolicyNoCtrl),
+        if (_optText(_wcPolicyValidCtrl) != null)
+          'wcPolicyValidUntil': _optText(_wcPolicyValidCtrl),
+        if (_optText(_bankAccNameCtrl) != null)
+          'bankAccountName': _optText(_bankAccNameCtrl),
+        if (_optText(_bankAccNoCtrl) != null)
+          'bankAccountNo': _optText(_bankAccNoCtrl),
+        if (_optText(_bankIfscCtrl) != null)
+          'bankIfscCode': _optText(_bankIfscCtrl),
+        if (_optText(_bankNameCtrl) != null)
+          'bankName': _optText(_bankNameCtrl),
+        if (_optText(_contractStartCtrl) != null)
+          'contractStartDate': _optText(_contractStartCtrl),
+        if (_optText(_contractEndCtrl) != null)
+          'contractEndDate': _optText(_contractEndCtrl),
+        if (_optText(_contractValueCtrl) != null)
+          'contractValue': _optText(_contractValueCtrl),
+        if (_optInt(_headcountCtrl) != null)
+          'approvedHeadcount': _optInt(_headcountCtrl),
+        if (_optInt(_paymentTermsCtrl) != null)
+          'paymentTermsDays': _optInt(_paymentTermsCtrl),
+      };
+      bloc.add(UpdateLabourContractorEvent(c.id, payload));
+      return;
+    }
+
+    bloc.add(
+      CreateLabourContractorEvent(
+        CreateContractorRequest(
+          code: _codeCtrl.text.trim(),
+          name: _nameCtrl.text.trim(),
+          type: _type,
+          workOrderRef: _optText(_workOrderCtrl),
+          contactName: _optText(_contactNameCtrl),
+          contactPhone: _optText(_contactPhoneCtrl),
+          contactEmail: _optText(_contactEmailCtrl),
+          address: _optText(_addressCtrl),
+          city: _optText(_cityCtrl),
+          state: _optText(_stateCtrl),
+          pincode: _optText(_pincodeCtrl),
+          gstNumber: _optText(_gstCtrl),
+          panNumber: _optText(_panCtrl),
+          tradeCategories: trades,
+          projectId: projectId,
+          siteIds: siteIds,
+          contractStartDate: _optText(_contractStartCtrl),
+          contractEndDate: _optText(_contractEndCtrl),
+          contractValue: _optText(_contractValueCtrl),
+          approvedHeadcount: _optInt(_headcountCtrl),
+          labourLicenceNo: _optText(_licenceNoCtrl),
+          labourLicenceValidUntil: _optText(_licenceValidCtrl),
+          pfCode: _optText(_pfCodeCtrl),
+          esicCode: _optText(_esicCodeCtrl),
+          wcPolicyNo: _optText(_wcPolicyNoCtrl),
+          wcPolicyValidUntil: _optText(_wcPolicyValidCtrl),
+          bankAccountName: _optText(_bankAccNameCtrl),
+          bankAccountNo: _optText(_bankAccNoCtrl),
+          bankIfscCode: _optText(_bankIfscCtrl),
+          bankName: _optText(_bankNameCtrl),
+          paymentTermsDays: _optInt(_paymentTermsCtrl),
+          parentContractorId: _type == 'SUBCONTRACTOR' ? _parentId : null,
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionCard({
+    required IconData icon,
+    required String title,
+    required List<Widget> children,
+  }) {
+    final theme = Theme.of(context);
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: theme.colorScheme.outline.withValues(alpha: 0.16),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 18, color: theme.colorScheme.primary),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-          ),
-        );
+            const SizedBox(height: 14),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _field(
+    TextEditingController ctrl,
+    String label, {
+    TextInputType? keyboardType,
+    String? hint,
+    bool readOnly = false,
+    bool required = false,
+    VoidCallback? onTap,
+    Widget? suffixIcon,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: ctrl,
+        readOnly: readOnly,
+        onTap: onTap,
+        keyboardType: keyboardType,
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: hint,
+          suffixIcon: suffixIcon,
+          isDense: true,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        validator: required
+            ? (v) => (v == null || v.trim().isEmpty) ? 'Required' : null
+            : null,
+      ),
+    );
+  }
+
+  Widget _dateField(TextEditingController ctrl, String label) {
+    return _field(
+      ctrl,
+      label,
+      hint: 'YYYY-MM-DD',
+      readOnly: true,
+      onTap: () => _pickDate(ctrl),
+      suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+    );
   }
 
   @override
@@ -95,9 +409,12 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
           return;
         }
         if (mounted) {
-          final createdId =
-              state.contractors.isNotEmpty ? state.contractors.first.id : null;
-          Navigator.pop(context, createdId);
+          final resultId = _isEdit
+              ? widget.contractor!.id
+              : (state.contractors.isNotEmpty
+                  ? state.contractors.first.id
+                  : null);
+          Navigator.pop(context, resultId);
         }
       },
       builder: (context, state) {
@@ -107,7 +424,9 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text(WorkforceStrings.newContractorTitle),
+            title: Text(
+              _isEdit ? 'Edit Contractor' : WorkforceStrings.newContractorTitle,
+            ),
             centerTitle: true,
           ),
           body: SafeArea(
@@ -116,101 +435,293 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  TextFormField(
-                    controller: _codeCtrl,
-                    decoration: const InputDecoration(
-                      labelText: WorkforceStrings.contractorCodeLabel,
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: WorkforceStrings.contractorNameLabel,
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: _type,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: WorkforceStrings.contractorTypeLabel,
-                      border: OutlineInputBorder(),
-                    ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'CONTRACTOR',
-                        child: Text('CONTRACTOR'),
+                  _sectionCard(
+                    icon: Icons.business_outlined,
+                    title: 'Basic Information',
+                    children: [
+                      _field(
+                        _codeCtrl,
+                        WorkforceStrings.contractorCodeLabel,
+                        readOnly: _isEdit,
+                        required: true,
                       ),
-                      DropdownMenuItem(
-                        value: 'SUBCONTRACTOR',
-                        child: Text('SUBCONTRACTOR'),
+                      _field(
+                        _nameCtrl,
+                        WorkforceStrings.contractorNameLabel,
+                        required: true,
+                      ),
+                      DropdownButtonFormField<String>(
+                        initialValue: _type,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: WorkforceStrings.contractorTypeLabel,
+                          isDense: true,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'CONTRACTOR',
+                            child: Text('CONTRACTOR'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'SUBCONTRACTOR',
+                            child: Text('SUBCONTRACTOR'),
+                          ),
+                        ],
+                        onChanged: _isEdit
+                            ? null
+                            : (v) {
+                                if (v != null) setState(() => _type = v);
+                              },
+                      ),
+                      if (!_isEdit &&
+                          _type == 'SUBCONTRACTOR' &&
+                          parentContractors.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: _parentId,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: WorkforceStrings.parentContractorLabel,
+                            isDense: true,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          items: parentContractors
+                              .map(
+                                (c) => DropdownMenuItem<String>(
+                                  value: c.id,
+                                  child: Text(
+                                    '${c.name} (${c.code})',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) => setState(() => _parentId = v),
+                        ),
+                      ],
+                      if (_isEdit) ...[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: _status,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: 'Status',
+                            isDense: true,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'ACTIVE',
+                              child: Text('ACTIVE'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'INACTIVE',
+                              child: Text('INACTIVE'),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) setState(() => _status = v);
+                          },
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      _field(_workOrderCtrl, WorkforceStrings.workOrderRefLabel),
+                    ],
+                  ),
+                  _sectionCard(
+                    icon: Icons.location_city_outlined,
+                    title: 'Assigned Sites & Trades',
+                    children: [
+                      if (state.sites.isNotEmpty) ...[
+                        const Text(
+                          'Sites',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: state.sites.map((site) {
+                            final selected = _selectedSiteIds.contains(site.id);
+                            return FilterChip(
+                              label: Text(site.name),
+                              selected: selected,
+                              onSelected: (val) {
+                                setState(() {
+                                  if (val) {
+                                    _selectedSiteIds.add(site.id);
+                                  } else {
+                                    _selectedSiteIds.remove(site.id);
+                                  }
+                                });
+                              },
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      const Text(
+                        'Trade Categories',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: _tradeOptions.map((trade) {
+                          final selected = _selectedTrades.contains(trade);
+                          return FilterChip(
+                            label: Text(trade),
+                            selected: selected,
+                            onSelected: (val) {
+                              setState(() {
+                                if (val) {
+                                  _selectedTrades.add(trade);
+                                } else {
+                                  _selectedTrades.remove(trade);
+                                }
+                              });
+                            },
+                          );
+                        }).toList(),
                       ),
                     ],
-                    onChanged: (v) {
-                      if (v != null) setState(() => _type = v);
-                    },
                   ),
-                  if (_type == 'SUBCONTRACTOR' &&
-                      parentContractors.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      initialValue: _parentId,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: WorkforceStrings.parentContractorLabel,
-                        border: OutlineInputBorder(),
+                  _sectionCard(
+                    icon: Icons.contact_phone_outlined,
+                    title: 'Contact & Address',
+                    children: [
+                      _field(_contactNameCtrl, WorkforceStrings.contactNameLabel),
+                      _field(
+                        _contactPhoneCtrl,
+                        WorkforceStrings.contactPhoneLabel,
+                        keyboardType: TextInputType.phone,
                       ),
-                      items: parentContractors
-                          .map(
-                            (c) => DropdownMenuItem<String>(
-                              value: c.id,
-                              child: Text(
-                                '${c.name} (${c.code})',
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                      _field(
+                        _contactEmailCtrl,
+                        'Contact Email',
+                        keyboardType: TextInputType.emailAddress,
+                      ),
+                      _field(_addressCtrl, 'Address'),
+                      Row(
+                        children: [
+                          Expanded(child: _field(_cityCtrl, 'City')),
+                          const SizedBox(width: 10),
+                          Expanded(child: _field(_stateCtrl, 'State')),
+                        ],
+                      ),
+                      _field(
+                        _pincodeCtrl,
+                        'Pincode',
+                        keyboardType: TextInputType.number,
+                      ),
+                    ],
+                  ),
+                  _sectionCard(
+                    icon: Icons.verified_user_outlined,
+                    title: 'Compliance & Licences',
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: _field(_gstCtrl, 'GST Number')),
+                          const SizedBox(width: 10),
+                          Expanded(child: _field(_panCtrl, 'PAN Number')),
+                        ],
+                      ),
+                      _field(_licenceNoCtrl, 'Labour Licence No'),
+                      _dateField(
+                        _licenceValidCtrl,
+                        'Labour Licence Valid Until',
+                      ),
+                      Row(
+                        children: [
+                          Expanded(child: _field(_pfCodeCtrl, 'PF Code')),
+                          const SizedBox(width: 10),
+                          Expanded(child: _field(_esicCodeCtrl, 'ESIC Code')),
+                        ],
+                      ),
+                      _field(_wcPolicyNoCtrl, 'WC Policy No'),
+                      _dateField(_wcPolicyValidCtrl, 'WC Policy Valid Until'),
+                    ],
+                  ),
+                  _sectionCard(
+                    icon: Icons.account_balance_outlined,
+                    title: 'Bank & Contract Terms',
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _dateField(
+                              _contractStartCtrl,
+                              'Contract Start',
                             ),
-                          )
-                          .toList(),
-                      onChanged: (v) => setState(() => _parentId = v),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _workOrderCtrl,
-                    decoration: const InputDecoration(
-                      labelText: WorkforceStrings.workOrderRefLabel,
-                      border: OutlineInputBorder(),
-                    ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _dateField(_contractEndCtrl, 'Contract End'),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _field(
+                              _contractValueCtrl,
+                              'Contract Value',
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _field(
+                              _headcountCtrl,
+                              'Approved Headcount',
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                        ],
+                      ),
+                      _field(
+                        _paymentTermsCtrl,
+                        'Payment Terms (Days)',
+                        keyboardType: TextInputType.number,
+                      ),
+                      _field(_bankAccNameCtrl, 'Bank Account Name'),
+                      _field(
+                        _bankAccNoCtrl,
+                        'Bank Account No',
+                        keyboardType: TextInputType.number,
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _field(_bankIfscCtrl, 'Bank IFSC Code'),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(child: _field(_bankNameCtrl, 'Bank Name')),
+                        ],
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _contactNameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: WorkforceStrings.contactNameLabel,
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _contactPhoneCtrl,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: WorkforceStrings.contactPhoneLabel,
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 8),
                   SizedBox(
-                    height: 48,
+                    height: 50,
                     child: FilledButton(
-                      onPressed: isSaving ? null : _submit,
+                      onPressed:
+                          isSaving ? null : () => _submit(state.sites),
                       child: isSaving
                           ? const SizedBox(
                               width: 20,
@@ -220,9 +731,14 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text(WorkforceStrings.createAction),
+                          : Text(
+                              _isEdit
+                                  ? WorkforceStrings.save
+                                  : WorkforceStrings.createAction,
+                            ),
                     ),
                   ),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),

@@ -89,7 +89,12 @@ class ApiClient {
     if (queryParameters != null && queryParameters.isNotEmpty) {
       return uri.replace(
         queryParameters: queryParameters.map(
-          (k, v) => MapEntry(k, v?.toString() ?? ''),
+          (k, v) => MapEntry(
+            k,
+            v is Iterable
+                ? v.map((e) => e.toString()).toList()
+                : (v?.toString() ?? ''),
+          ),
         ),
       );
     }
@@ -375,11 +380,13 @@ class ApiClient {
         request.headers.addAll(multipartHeaders);
         request.fields.addAll(fields);
         final lower = filePath.toLowerCase();
-        final mediaType = lower.endsWith('.png')
-            ? MediaType('image', 'png')
-            : (lower.endsWith('.webp')
-                ? MediaType('image', 'webp')
-                : MediaType('image', 'jpeg'));
+        final mediaType = lower.endsWith('.pdf')
+            ? MediaType('application', 'pdf')
+            : lower.endsWith('.png')
+                ? MediaType('image', 'png')
+                : (lower.endsWith('.webp')
+                    ? MediaType('image', 'webp')
+                    : MediaType('image', 'jpeg'));
         request.files.add(
           await http.MultipartFile.fromPath(
             fileField,

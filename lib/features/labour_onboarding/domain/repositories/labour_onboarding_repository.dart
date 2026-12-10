@@ -12,15 +12,27 @@ abstract class LabourOnboardingRepository {
     String? contactPhone,
   });
 
-  Future<({List<LabourRecord> items, String? nextCursor})> listLabours({
+  Future<
+      ({
+        List<LabourRecord> items,
+        String? nextCursor,
+        ListPaginationMeta? pagination,
+        LabourListFiltersMeta? filters,
+      })> listLabours({
     String? siteId,
     String? projectId,
+    String? departmentId,
     String? status,
+    String? source,
     String? skillCategory,
+    String? tradeCategory,
     String? contractorId,
+    List<String>? contractorIds,
     String? q,
+    bool? onlyIncomplete,
+    int? page,
     String? cursor,
-    int limit = 50,
+    int limit = 5,
   });
 
   Future<LabourRecord> getLabourDetail(String id);
@@ -32,12 +44,27 @@ abstract class LabourOnboardingRepository {
     Map<String, dynamic> payload,
   );
 
-  Future<({List<LabourContractor> items, String? nextCursor})> listContractors({
-    String status = 'ACTIVE',
+  Future<
+      ({
+        List<LabourContractor> items,
+        String? nextCursor,
+        ListPaginationMeta? pagination,
+      })> listContractors({
+    String? status = 'ACTIVE',
     String? type,
+    String? siteId,
+    String? projectId,
+    String? tradeCategory,
+    String? city,
+    String? state,
+    String? q,
+    bool? onlyIncomplete,
+    int? page,
     String? cursor,
     int limit = 50,
   });
+
+  Future<LabourContractor> getContractorDetail(String id);
 
   Future<LabourContractor> createContractor(CreateContractorRequest request);
 
@@ -86,4 +113,37 @@ abstract class LabourOnboardingRepository {
     required String employeeId,
     required String filePath,
   });
+
+  Future<Uint8List> getLabourPhotoBytes(String labourId);
+
+  Future<({List<LabourDocument> items, List<LabourDocument> history})>
+      listLabourDocuments(String labourId);
+
+  Future<LabourDocument> uploadLabourDocument({
+    required String labourId,
+    required String filePath,
+    required String documentType,
+    String? title,
+    String? documentNumber,
+    String? expiryDate,
+  });
+
+  Future<Uint8List> downloadLabourDocumentBytes(String labourId, String docId);
+
+  Future<({List<ContractorDocument> items, List<ContractorDocument> history})>
+      listContractorDocuments(String contractorId);
+
+  Future<ContractorDocument> uploadContractorDocument({
+    required String contractorId,
+    required String filePath,
+    required String documentType,
+    String? title,
+    String? documentNumber,
+    String? expiryDate,
+  });
+
+  Future<Uint8List> downloadContractorDocumentBytes(
+    String contractorId,
+    String docId,
+  );
 }

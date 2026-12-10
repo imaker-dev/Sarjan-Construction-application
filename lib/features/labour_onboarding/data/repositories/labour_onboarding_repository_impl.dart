@@ -29,23 +29,41 @@ class LabourOnboardingRepositoryImpl implements LabourOnboardingRepository {
       );
 
   @override
-  Future<({List<LabourRecord> items, String? nextCursor})> listLabours({
+  Future<
+      ({
+        List<LabourRecord> items,
+        String? nextCursor,
+        ListPaginationMeta? pagination,
+        LabourListFiltersMeta? filters,
+      })> listLabours({
     String? siteId,
     String? projectId,
+    String? departmentId,
     String? status,
+    String? source,
     String? skillCategory,
+    String? tradeCategory,
     String? contractorId,
+    List<String>? contractorIds,
     String? q,
+    bool? onlyIncomplete,
+    int? page,
     String? cursor,
-    int limit = 50,
+    int limit = 5,
   }) =>
       _remoteDataSource.listLabours(
         siteId: siteId,
         projectId: projectId,
+        departmentId: departmentId,
         status: status,
+        source: source,
         skillCategory: skillCategory,
+        tradeCategory: tradeCategory,
         contractorId: contractorId,
+        contractorIds: contractorIds,
         q: q,
+        onlyIncomplete: onlyIncomplete,
+        page: page,
         cursor: cursor,
         limit: limit,
       );
@@ -66,18 +84,43 @@ class LabourOnboardingRepositoryImpl implements LabourOnboardingRepository {
       _remoteDataSource.updateLabourProfile(id, payload);
 
   @override
-  Future<({List<LabourContractor> items, String? nextCursor})> listContractors({
-    String status = 'ACTIVE',
+  Future<
+      ({
+        List<LabourContractor> items,
+        String? nextCursor,
+        ListPaginationMeta? pagination,
+      })> listContractors({
+    String? status = 'ACTIVE',
     String? type,
+    String? siteId,
+    String? projectId,
+    String? tradeCategory,
+    String? city,
+    String? state,
+    String? q,
+    bool? onlyIncomplete,
+    int? page,
     String? cursor,
-    int limit = 50,
+    int limit = 5,
   }) =>
       _remoteDataSource.listContractors(
         status: status,
         type: type,
+        siteId: siteId,
+        projectId: projectId,
+        tradeCategory: tradeCategory,
+        city: city,
+        state: state,
+        q: q,
+        onlyIncomplete: onlyIncomplete,
+        page: page,
         cursor: cursor,
         limit: limit,
       );
+
+  @override
+  Future<LabourContractor> getContractorDetail(String id) =>
+      _remoteDataSource.getContractorDetail(id);
 
   @override
   Future<LabourContractor> createContractor(CreateContractorRequest request) =>
@@ -168,4 +211,68 @@ class LabourOnboardingRepositoryImpl implements LabourOnboardingRepository {
         employeeId: employeeId,
         filePath: filePath,
       );
+
+  @override
+  Future<Uint8List> getLabourPhotoBytes(String labourId) =>
+      _remoteDataSource.getLabourPhotoBytes(labourId);
+
+  @override
+  Future<({List<LabourDocument> items, List<LabourDocument> history})>
+      listLabourDocuments(String labourId) =>
+          _remoteDataSource.listLabourDocuments(labourId);
+
+  @override
+  Future<LabourDocument> uploadLabourDocument({
+    required String labourId,
+    required String filePath,
+    required String documentType,
+    String? title,
+    String? documentNumber,
+    String? expiryDate,
+  }) =>
+      _remoteDataSource.uploadLabourDocument(
+        labourId: labourId,
+        filePath: filePath,
+        documentType: documentType,
+        title: title,
+        documentNumber: documentNumber,
+        expiryDate: expiryDate,
+      );
+
+  @override
+  Future<Uint8List> downloadLabourDocumentBytes(
+    String labourId,
+    String docId,
+  ) =>
+      _remoteDataSource.downloadLabourDocumentBytes(labourId, docId);
+
+  @override
+  Future<({List<ContractorDocument> items, List<ContractorDocument> history})>
+      listContractorDocuments(String contractorId) =>
+          _remoteDataSource.listContractorDocuments(contractorId);
+
+  @override
+  Future<ContractorDocument> uploadContractorDocument({
+    required String contractorId,
+    required String filePath,
+    required String documentType,
+    String? title,
+    String? documentNumber,
+    String? expiryDate,
+  }) =>
+      _remoteDataSource.uploadContractorDocument(
+        contractorId: contractorId,
+        filePath: filePath,
+        documentType: documentType,
+        title: title,
+        documentNumber: documentNumber,
+        expiryDate: expiryDate,
+      );
+
+  @override
+  Future<Uint8List> downloadContractorDocumentBytes(
+    String contractorId,
+    String docId,
+  ) =>
+      _remoteDataSource.downloadContractorDocumentBytes(contractorId, docId);
 }

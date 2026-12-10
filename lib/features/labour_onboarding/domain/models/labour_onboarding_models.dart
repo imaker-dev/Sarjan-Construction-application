@@ -65,6 +65,7 @@ class RegisterLabourRequest extends Equatable {
   final String? skillCategory;
   final String? skillLevel;
   final String? tradeCategory;
+  final String? designation;
   final String? jobRole;
   final String joiningDate;
   final String? contactPhone;
@@ -84,6 +85,7 @@ class RegisterLabourRequest extends Equatable {
     this.skillCategory,
     this.skillLevel,
     this.tradeCategory,
+    this.designation,
     this.jobRole,
     required this.joiningDate,
     this.contactPhone,
@@ -105,15 +107,18 @@ class RegisterLabourRequest extends Equatable {
             displayName != null &&
             displayName!.isNotEmpty)
           'displayName': displayName,
-        if (engagementType != null && engagementType!.isNotEmpty)
-          'engagementType': engagementType,
         if (skillCategory != null && skillCategory!.isNotEmpty)
           'skillCategory': skillCategory,
         if (skillLevel != null && skillLevel!.isNotEmpty)
           'skillLevel': skillLevel,
         if (tradeCategory != null && tradeCategory!.isNotEmpty)
           'tradeCategory': tradeCategory,
-        if (jobRole != null && jobRole!.isNotEmpty) 'jobRole': jobRole,
+        if ((designation != null && designation!.isNotEmpty) ||
+            (jobRole != null && jobRole!.isNotEmpty))
+          'designation':
+              (designation != null && designation!.isNotEmpty)
+                  ? designation
+                  : jobRole,
         'joiningDate': joiningDate,
         if (contactPhone != null && contactPhone!.isNotEmpty)
           'contactPhone': contactPhone,
@@ -137,6 +142,7 @@ class RegisterLabourRequest extends Equatable {
         skillCategory,
         skillLevel,
         tradeCategory,
+        designation,
         jobRole,
         joiningDate,
         contactPhone,
@@ -147,6 +153,29 @@ class RegisterLabourRequest extends Equatable {
       ];
 }
 
+class OnboardingMissingItem extends Equatable {
+  final String key;
+  final String label;
+  final String category;
+
+  const OnboardingMissingItem({
+    required this.key,
+    required this.label,
+    required this.category,
+  });
+
+  factory OnboardingMissingItem.fromJson(Map<String, dynamic> json) {
+    return OnboardingMissingItem(
+      key: (json['key'] ?? '').toString(),
+      label: (json['label'] ?? '').toString(),
+      category: (json['category'] ?? '').toString(),
+    );
+  }
+
+  @override
+  List<Object?> get props => [key, label, category];
+}
+
 class LabourContractor extends Equatable {
   final String id;
   final String code;
@@ -155,8 +184,36 @@ class LabourContractor extends Equatable {
   final String? workOrderRef;
   final String? contactName;
   final String? contactPhone;
+  final String? contactEmail;
+  final String? address;
+  final String? city;
+  final String? state;
+  final String? pincode;
+  final String? gstNumber;
+  final String? panNumber;
+  final List<String> tradeCategories;
+  final String? projectId;
+  final List<String> siteIds;
+  final String? contractStartDate;
+  final String? contractEndDate;
+  final String? contractValue;
+  final int? approvedHeadcount;
+  final String? labourLicenceNo;
+  final String? labourLicenceValidUntil;
+  final String? pfCode;
+  final String? esicCode;
+  final String? wcPolicyNo;
+  final String? wcPolicyValidUntil;
+  final String? bankAccountName;
+  final String? bankAccountNo;
+  final String? bankIfscCode;
+  final String? bankName;
+  final int? paymentTermsDays;
   final String? parentContractorId;
   final String status;
+  final int version;
+  final int? onboardingPendingCount;
+  final List<OnboardingMissingItem> onboardingMissing;
 
   const LabourContractor({
     required this.id,
@@ -166,11 +223,42 @@ class LabourContractor extends Equatable {
     this.workOrderRef,
     this.contactName,
     this.contactPhone,
+    this.contactEmail,
+    this.address,
+    this.city,
+    this.state,
+    this.pincode,
+    this.gstNumber,
+    this.panNumber,
+    this.tradeCategories = const [],
+    this.projectId,
+    this.siteIds = const [],
+    this.contractStartDate,
+    this.contractEndDate,
+    this.contractValue,
+    this.approvedHeadcount,
+    this.labourLicenceNo,
+    this.labourLicenceValidUntil,
+    this.pfCode,
+    this.esicCode,
+    this.wcPolicyNo,
+    this.wcPolicyValidUntil,
+    this.bankAccountName,
+    this.bankAccountNo,
+    this.bankIfscCode,
+    this.bankName,
+    this.paymentTermsDays,
     this.parentContractorId,
     this.status = 'ACTIVE',
+    this.version = 0,
+    this.onboardingPendingCount,
+    this.onboardingMissing = const [],
   });
 
   factory LabourContractor.fromJson(Map<String, dynamic> json) {
+    final rawTrades = json['tradeCategories'] as List<dynamic>? ?? const [];
+    final rawSites = json['siteIds'] as List<dynamic>? ?? const [];
+    final rawMissing = json['onboardingMissing'] as List<dynamic>? ?? const [];
     return LabourContractor(
       id: (json['id'] ?? '').toString(),
       code: (json['code'] ?? '').toString(),
@@ -179,8 +267,40 @@ class LabourContractor extends Equatable {
       workOrderRef: json['workOrderRef']?.toString(),
       contactName: json['contactName']?.toString(),
       contactPhone: json['contactPhone']?.toString(),
+      contactEmail: json['contactEmail']?.toString(),
+      address: json['address']?.toString(),
+      city: json['city']?.toString(),
+      state: json['state']?.toString(),
+      pincode: json['pincode']?.toString(),
+      gstNumber: json['gstNumber']?.toString(),
+      panNumber: json['panNumber']?.toString(),
+      tradeCategories: rawTrades.map((e) => e.toString()).toList(),
+      projectId: json['projectId']?.toString(),
+      siteIds: rawSites.map((e) => e.toString()).toList(),
+      contractStartDate: json['contractStartDate']?.toString(),
+      contractEndDate: json['contractEndDate']?.toString(),
+      contractValue: json['contractValue']?.toString(),
+      approvedHeadcount: (json['approvedHeadcount'] as num?)?.toInt(),
+      labourLicenceNo: json['labourLicenceNo']?.toString(),
+      labourLicenceValidUntil: json['labourLicenceValidUntil']?.toString(),
+      pfCode: json['pfCode']?.toString(),
+      esicCode: json['esicCode']?.toString(),
+      wcPolicyNo: json['wcPolicyNo']?.toString(),
+      wcPolicyValidUntil: json['wcPolicyValidUntil']?.toString(),
+      bankAccountName: json['bankAccountName']?.toString(),
+      bankAccountNo: json['bankAccountNo']?.toString(),
+      bankIfscCode: json['bankIfscCode']?.toString(),
+      bankName: json['bankName']?.toString(),
+      paymentTermsDays: (json['paymentTermsDays'] as num?)?.toInt(),
       parentContractorId: json['parentContractorId']?.toString(),
       status: (json['status'] ?? 'ACTIVE').toString(),
+      version: (json['version'] as num?)?.toInt() ?? 0,
+      onboardingPendingCount:
+          (json['onboardingPendingCount'] as num?)?.toInt(),
+      onboardingMissing: rawMissing
+          .whereType<Map<String, dynamic>>()
+          .map(OnboardingMissingItem.fromJson)
+          .toList(),
     );
   }
 
@@ -193,8 +313,36 @@ class LabourContractor extends Equatable {
         workOrderRef,
         contactName,
         contactPhone,
+        contactEmail,
+        address,
+        city,
+        state,
+        pincode,
+        gstNumber,
+        panNumber,
+        tradeCategories,
+        projectId,
+        siteIds,
+        contractStartDate,
+        contractEndDate,
+        contractValue,
+        approvedHeadcount,
+        labourLicenceNo,
+        labourLicenceValidUntil,
+        pfCode,
+        esicCode,
+        wcPolicyNo,
+        wcPolicyValidUntil,
+        bankAccountName,
+        bankAccountNo,
+        bankIfscCode,
+        bankName,
+        paymentTermsDays,
         parentContractorId,
         status,
+        version,
+        onboardingPendingCount,
+        onboardingMissing,
       ];
 }
 
@@ -205,6 +353,31 @@ class CreateContractorRequest extends Equatable {
   final String? workOrderRef;
   final String? contactName;
   final String? contactPhone;
+  final String? contactEmail;
+  final String? address;
+  final String? city;
+  final String? state;
+  final String? pincode;
+  final String? gstNumber;
+  final String? panNumber;
+  final List<String>? tradeCategories;
+  final String? projectId;
+  final List<String>? siteIds;
+  final String? contractStartDate;
+  final String? contractEndDate;
+  final String? contractValue;
+  final int? approvedHeadcount;
+  final String? labourLicenceNo;
+  final String? labourLicenceValidUntil;
+  final String? pfCode;
+  final String? esicCode;
+  final String? wcPolicyNo;
+  final String? wcPolicyValidUntil;
+  final String? bankAccountName;
+  final String? bankAccountNo;
+  final String? bankIfscCode;
+  final String? bankName;
+  final int? paymentTermsDays;
   final String? parentContractorId;
 
   const CreateContractorRequest({
@@ -214,6 +387,31 @@ class CreateContractorRequest extends Equatable {
     this.workOrderRef,
     this.contactName,
     this.contactPhone,
+    this.contactEmail,
+    this.address,
+    this.city,
+    this.state,
+    this.pincode,
+    this.gstNumber,
+    this.panNumber,
+    this.tradeCategories,
+    this.projectId,
+    this.siteIds,
+    this.contractStartDate,
+    this.contractEndDate,
+    this.contractValue,
+    this.approvedHeadcount,
+    this.labourLicenceNo,
+    this.labourLicenceValidUntil,
+    this.pfCode,
+    this.esicCode,
+    this.wcPolicyNo,
+    this.wcPolicyValidUntil,
+    this.bankAccountName,
+    this.bankAccountNo,
+    this.bankIfscCode,
+    this.bankName,
+    this.paymentTermsDays,
     this.parentContractorId,
   });
 
@@ -227,6 +425,44 @@ class CreateContractorRequest extends Equatable {
           'contactName': contactName,
         if (contactPhone != null && contactPhone!.isNotEmpty)
           'contactPhone': contactPhone,
+        if (contactEmail != null && contactEmail!.isNotEmpty)
+          'contactEmail': contactEmail,
+        if (address != null && address!.isNotEmpty) 'address': address,
+        if (city != null && city!.isNotEmpty) 'city': city,
+        if (state != null && state!.isNotEmpty) 'state': state,
+        if (pincode != null && pincode!.isNotEmpty) 'pincode': pincode,
+        if (gstNumber != null && gstNumber!.isNotEmpty) 'gstNumber': gstNumber,
+        if (panNumber != null && panNumber!.isNotEmpty) 'panNumber': panNumber,
+        if (tradeCategories != null && tradeCategories!.isNotEmpty)
+          'tradeCategories': tradeCategories,
+        if (projectId != null && projectId!.isNotEmpty) 'projectId': projectId,
+        if (siteIds != null && siteIds!.isNotEmpty) 'siteIds': siteIds,
+        if (contractStartDate != null && contractStartDate!.isNotEmpty)
+          'contractStartDate': contractStartDate,
+        if (contractEndDate != null && contractEndDate!.isNotEmpty)
+          'contractEndDate': contractEndDate,
+        if (contractValue != null && contractValue!.isNotEmpty)
+          'contractValue': contractValue,
+        if (approvedHeadcount != null) 'approvedHeadcount': approvedHeadcount,
+        if (labourLicenceNo != null && labourLicenceNo!.isNotEmpty)
+          'labourLicenceNo': labourLicenceNo,
+        if (labourLicenceValidUntil != null &&
+            labourLicenceValidUntil!.isNotEmpty)
+          'labourLicenceValidUntil': labourLicenceValidUntil,
+        if (pfCode != null && pfCode!.isNotEmpty) 'pfCode': pfCode,
+        if (esicCode != null && esicCode!.isNotEmpty) 'esicCode': esicCode,
+        if (wcPolicyNo != null && wcPolicyNo!.isNotEmpty)
+          'wcPolicyNo': wcPolicyNo,
+        if (wcPolicyValidUntil != null && wcPolicyValidUntil!.isNotEmpty)
+          'wcPolicyValidUntil': wcPolicyValidUntil,
+        if (bankAccountName != null && bankAccountName!.isNotEmpty)
+          'bankAccountName': bankAccountName,
+        if (bankAccountNo != null && bankAccountNo!.isNotEmpty)
+          'bankAccountNo': bankAccountNo,
+        if (bankIfscCode != null && bankIfscCode!.isNotEmpty)
+          'bankIfscCode': bankIfscCode,
+        if (bankName != null && bankName!.isNotEmpty) 'bankName': bankName,
+        if (paymentTermsDays != null) 'paymentTermsDays': paymentTermsDays,
         if (parentContractorId != null && parentContractorId!.isNotEmpty)
           'parentContractorId': parentContractorId,
       };
@@ -239,6 +475,31 @@ class CreateContractorRequest extends Equatable {
         workOrderRef,
         contactName,
         contactPhone,
+        contactEmail,
+        address,
+        city,
+        state,
+        pincode,
+        gstNumber,
+        panNumber,
+        tradeCategories,
+        projectId,
+        siteIds,
+        contractStartDate,
+        contractEndDate,
+        contractValue,
+        approvedHeadcount,
+        labourLicenceNo,
+        labourLicenceValidUntil,
+        pfCode,
+        esicCode,
+        wcPolicyNo,
+        wcPolicyValidUntil,
+        bankAccountName,
+        bankAccountNo,
+        bankIfscCode,
+        bankName,
+        paymentTermsDays,
         parentContractorId,
       ];
 }
@@ -329,12 +590,15 @@ class LabourRecord extends Equatable {
   final String? jobRole;
   final String? joiningDate;
   final String? contactPhone;
+  final String? contactEmail;
   final String? emergencyContactName;
   final String? emergencyContactPhone;
   final LabourProfilePayload? profile;
   final String? currentEngagementId;
   final String? photoDocumentId;
   final String? photoUrl;
+  final int? onboardingPendingCount;
+  final List<OnboardingMissingItem> onboardingMissing;
   final int version;
 
   const LabourRecord({
@@ -356,12 +620,15 @@ class LabourRecord extends Equatable {
     this.jobRole,
     this.joiningDate,
     this.contactPhone,
+    this.contactEmail,
     this.emergencyContactName,
     this.emergencyContactPhone,
     this.profile,
     this.currentEngagementId,
     this.photoDocumentId,
     this.photoUrl,
+    this.onboardingPendingCount,
+    this.onboardingMissing = const [],
     this.version = 0,
   });
 
@@ -393,8 +660,10 @@ class LabourRecord extends Equatable {
 
     return LabourRecord(
       id: (employee?['id'] ?? json['employeeId'] ?? json['id'] ?? '').toString(),
-      employeeCode:
-          (json['employeeCode'] ?? employee?['employeeCode'])?.toString(),
+      employeeCode: (json['employeeCode'] ??
+              employee?['employeeCode'] ??
+              json['labourId'])
+          ?.toString(),
       displayName: (json['displayName'] ??
               json['name'] ??
               employee?['displayName'] ??
@@ -443,8 +712,12 @@ class LabourRecord extends Equatable {
               employee?['joiningDate'] ??
               currentEng?['joiningDate'])
           ?.toString(),
-      contactPhone:
-          (json['contactPhone'] ?? employee?['contactPhone'])?.toString(),
+      contactPhone: (json['contactPhone'] ??
+              employee?['contactPhone'] ??
+              json['maskedPhone'])
+          ?.toString(),
+      contactEmail:
+          (json['contactEmail'] ?? employee?['contactEmail'])?.toString(),
       emergencyContactName: (json['emergencyContactName'] ??
               sensitive?['emergencyContactName'])
           ?.toString(),
@@ -464,6 +737,12 @@ class LabourRecord extends Equatable {
           ?.toString(),
       photoUrl: (json['photoUrl'] ?? employee?['photoUrl'] ?? card?['photoUrl'])
           ?.toString(),
+      onboardingPendingCount:
+          (json['onboardingPendingCount'] as num?)?.toInt(),
+      onboardingMissing: (json['onboardingMissing'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(OnboardingMissingItem.fromJson)
+          .toList(),
       version: ((json['version'] ?? employee?['version']) as num?)?.toInt() ?? 0,
     );
   }
@@ -488,12 +767,15 @@ class LabourRecord extends Equatable {
         jobRole,
         joiningDate,
         contactPhone,
+        contactEmail,
         emergencyContactName,
         emergencyContactPhone,
         profile,
         currentEngagementId,
         photoDocumentId,
         photoUrl,
+        onboardingPendingCount,
+        onboardingMissing,
         version,
       ];
 }
@@ -690,6 +972,7 @@ class LabourScanResult extends Equatable {
   final String? cardStatus;
   final String? photoDocumentId;
   final String? photoUrl;
+  final List<String> allowedActions;
   final String? message;
 
   const LabourScanResult({
@@ -703,6 +986,7 @@ class LabourScanResult extends Equatable {
     this.cardStatus,
     this.photoDocumentId,
     this.photoUrl,
+    this.allowedActions = const [],
     this.message,
   });
 
@@ -742,6 +1026,9 @@ class LabourScanResult extends Equatable {
       photoUrl:
           (json['photoUrl'] ?? labour?['photoUrl'] ?? card?['photoUrl'])
               ?.toString(),
+      allowedActions: (json['allowedActions'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
       message: json['message']?.toString(),
     );
   }
@@ -758,6 +1045,283 @@ class LabourScanResult extends Equatable {
         cardStatus,
         photoDocumentId,
         photoUrl,
+        allowedActions,
         message,
       ];
+}
+
+class LabourDocument extends Equatable {
+  static const List<String> documentTypes = [
+    'AADHAAR',
+    'PAN',
+    'VOTER_ID',
+    'PASSPORT',
+    'DRIVING_LICENSE',
+    'OPERATOR_LICENSE',
+    'TRADE_CERTIFICATE',
+    'ACADEMIC_CERTIFICATE',
+    'FITNESS_CERTIFICATE',
+    'POLICE_VERIFICATION',
+    'EMPLOYMENT_CONTRACT',
+    'BANK_DETAILS',
+    'PHOTO',
+  ];
+
+  static String formatType(String type) {
+    return type
+        .split('_')
+        .map((w) => w.isEmpty
+            ? ''
+            : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}')
+        .join(' ');
+  }
+
+  final String id;
+  final String? employeeId;
+  final String? documentId;
+  final String documentType;
+  final String? title;
+  final String? documentNumber;
+  final String? expiryDate;
+  final String? fileName;
+  final String? contentType;
+  final int? sizeBytes;
+  final String? downloadUrl;
+  final String? createdAt;
+  final bool isLatest;
+
+  const LabourDocument({
+    required this.id,
+    this.employeeId,
+    this.documentId,
+    required this.documentType,
+    this.title,
+    this.documentNumber,
+    this.expiryDate,
+    this.fileName,
+    this.contentType,
+    this.sizeBytes,
+    this.downloadUrl,
+    this.createdAt,
+    this.isLatest = true,
+  });
+
+  bool get isImage =>
+      (contentType ?? '').toLowerCase().startsWith('image/') ||
+      (fileName ?? '').toLowerCase().endsWith('.jpg') ||
+      (fileName ?? '').toLowerCase().endsWith('.jpeg') ||
+      (fileName ?? '').toLowerCase().endsWith('.png');
+
+  bool get isPdf =>
+      (contentType ?? '').toLowerCase().contains('pdf') ||
+      (fileName ?? '').toLowerCase().endsWith('.pdf');
+
+  factory LabourDocument.fromJson(Map<String, dynamic> json) {
+    return LabourDocument(
+      id: (json['id'] ?? json['documentId'] ?? '').toString(),
+      employeeId: json['employeeId']?.toString(),
+      documentId: (json['documentId'] ?? json['id'])?.toString(),
+      documentType: (json['documentType'] ?? 'AADHAAR').toString(),
+      title: json['title']?.toString(),
+      documentNumber: json['documentNumber']?.toString(),
+      expiryDate: json['expiryDate']?.toString(),
+      fileName: json['fileName']?.toString(),
+      contentType: json['contentType']?.toString(),
+      sizeBytes: (json['sizeBytes'] as num?)?.toInt(),
+      downloadUrl: json['downloadUrl']?.toString(),
+      createdAt: json['createdAt']?.toString(),
+      isLatest: json['isLatest'] as bool? ?? true,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        id,
+        employeeId,
+        documentId,
+        documentType,
+        title,
+        documentNumber,
+        expiryDate,
+        fileName,
+        contentType,
+        sizeBytes,
+        downloadUrl,
+        createdAt,
+        isLatest,
+      ];
+}
+
+class ContractorDocument extends Equatable {
+  static const List<String> documentTypes = [
+    'LABOUR_LICENCE',
+    'WC_POLICY',
+    'GST_CERTIFICATE',
+    'PAN_CARD',
+    'WORK_ORDER',
+    'BANK_PROOF',
+    'PF_REGISTRATION',
+    'ESIC_REGISTRATION',
+    'OTHER',
+  ];
+
+  static String formatType(String type) {
+    return type
+        .split('_')
+        .map((w) => w.isEmpty
+            ? ''
+            : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}')
+        .join(' ');
+  }
+
+  final String id;
+  final String? contractorId;
+  final String? documentId;
+  final String documentType;
+  final String? title;
+  final String? documentNumber;
+  final String? expiryDate;
+  final String? fileName;
+  final String? contentType;
+  final int? sizeBytes;
+  final String? downloadUrl;
+  final String? createdAt;
+  final bool isLatest;
+
+  const ContractorDocument({
+    required this.id,
+    this.contractorId,
+    this.documentId,
+    required this.documentType,
+    this.title,
+    this.documentNumber,
+    this.expiryDate,
+    this.fileName,
+    this.contentType,
+    this.sizeBytes,
+    this.downloadUrl,
+    this.createdAt,
+    this.isLatest = true,
+  });
+
+  bool get isImage =>
+      (contentType ?? '').toLowerCase().startsWith('image/') ||
+      (fileName ?? '').toLowerCase().endsWith('.jpg') ||
+      (fileName ?? '').toLowerCase().endsWith('.jpeg') ||
+      (fileName ?? '').toLowerCase().endsWith('.png');
+
+  bool get isPdf =>
+      (contentType ?? '').toLowerCase().contains('pdf') ||
+      (fileName ?? '').toLowerCase().endsWith('.pdf');
+
+  factory ContractorDocument.fromJson(Map<String, dynamic> json) {
+    return ContractorDocument(
+      id: (json['id'] ?? json['documentId'] ?? '').toString(),
+      contractorId: json['contractorId']?.toString(),
+      documentId: (json['documentId'] ?? json['id'])?.toString(),
+      documentType: (json['documentType'] ?? 'OTHER').toString(),
+      title: json['title']?.toString(),
+      documentNumber: json['documentNumber']?.toString(),
+      expiryDate: json['expiryDate']?.toString(),
+      fileName: json['fileName']?.toString(),
+      contentType: json['contentType']?.toString(),
+      sizeBytes: (json['sizeBytes'] as num?)?.toInt(),
+      downloadUrl: json['downloadUrl']?.toString(),
+      createdAt: json['createdAt']?.toString(),
+      isLatest: json['isLatest'] as bool? ?? true,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        id,
+        contractorId,
+        documentId,
+        documentType,
+        title,
+        documentNumber,
+        expiryDate,
+        fileName,
+        contentType,
+        sizeBytes,
+        downloadUrl,
+        createdAt,
+        isLatest,
+      ];
+}
+
+
+class ListPaginationMeta extends Equatable {
+  final int page;
+  final int limit;
+  final int total;
+  final int totalPages;
+  final bool hasNextPage;
+  final bool hasPrevPage;
+  final String? nextCursor;
+
+  const ListPaginationMeta({
+    this.page = 1,
+    this.limit = 50,
+    this.total = 0,
+    this.totalPages = 1,
+    this.hasNextPage = false,
+    this.hasPrevPage = false,
+    this.nextCursor,
+  });
+
+  factory ListPaginationMeta.fromJson(Map<String, dynamic> json) {
+    return ListPaginationMeta(
+      page: (json['page'] as num?)?.toInt() ?? 1,
+      limit: (json['limit'] as num?)?.toInt() ?? 50,
+      total: (json['total'] as num?)?.toInt() ?? 0,
+      totalPages: (json['totalPages'] as num?)?.toInt() ?? 1,
+      hasNextPage: json['hasNextPage'] as bool? ?? false,
+      hasPrevPage: json['hasPrevPage'] as bool? ?? false,
+      nextCursor: json['nextCursor']?.toString(),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage,
+        hasPrevPage,
+        nextCursor,
+      ];
+}
+
+
+class LabourListFiltersMeta extends Equatable {
+  final List<String> statuses;
+  final List<String> sources;
+  final List<String> skillCategories;
+
+  const LabourListFiltersMeta({
+    this.statuses = const [],
+    this.sources = const [],
+    this.skillCategories = const [],
+  });
+
+  factory LabourListFiltersMeta.fromJson(Map<String, dynamic> json) {
+    List<String> readList(String key) {
+      final raw = json[key];
+      if (raw is List) {
+        return raw.map((e) => e.toString()).toList();
+      }
+      return const [];
+    }
+
+    return LabourListFiltersMeta(
+      statuses: readList('statuses'),
+      sources: readList('sources'),
+      skillCategories: readList('skillCategories'),
+    );
+  }
+
+  @override
+  List<Object?> get props => [statuses, sources, skillCategories];
 }

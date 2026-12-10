@@ -13,6 +13,7 @@ import 'package:sarjan_construction/features/workforce/presentation/bloc/workfor
 import 'package:sarjan_construction/features/workforce/presentation/screens/attendance_correction_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/attendance_dashboard_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/auto_checkout_monitoring_screen.dart';
+import 'package:sarjan_construction/features/workforce/presentation/screens/contractors_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/digital_labour_card_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/geofence_exception_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/labour_details_screen.dart';
@@ -62,27 +63,32 @@ class _WorkforceScreenState extends State<WorkforceScreen>
   }
 
   void _openFilterSheet(BuildContext context, WorkforceState state) {
-    final contractors = <String>[
-      'All',
-      'INDIVIDUAL',
-      ...state.contractors.map((c) => c.name),
-    ];
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => WorkforceFilterSheet(
-        currentContractor: state.selectedContractor,
+        contractors: state.contractors,
+        selectedContractorIds: state.selectedContractorIds,
+        filtersMeta: state.labourFiltersMeta,
         currentSkill: state.selectedSkill,
-        currentStatus: state.selectedStatus,
-        contractors: contractors,
-        skills: _skillChips,
-        onApply: ({contractor, skill, status}) {
+        currentStatusFilter: state.selectedStatusFilter,
+        currentSource: state.selectedSource,
+        onlyIncomplete: state.onlyIncompleteLabours,
+        onApply: ({
+          required contractorIds,
+          skill,
+          statusFilter,
+          source,
+          required onlyIncomplete,
+        }) {
           context.read<WorkforceBloc>().add(
                 FilterLabourEvent(
-                  contractor: contractor,
+                  contractorIds: contractorIds,
                   skill: skill,
-                  status: status,
+                  statusFilter: statusFilter,
+                  source: source,
+                  onlyIncomplete: onlyIncomplete,
                 ),
               );
         },
@@ -107,6 +113,19 @@ class _WorkforceScreenState extends State<WorkforceScreen>
         title: const Text(AppStrings.workforceManagement),
         centerTitle: false,
         actions: [
+          if (canViewDirectory)
+            IconButton(
+              icon: const Icon(Icons.business_rounded),
+              tooltip: 'Contractors',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ContractorsScreen(),
+                  ),
+                );
+              },
+            ),
           if (canScanQr)
             IconButton(
               icon: Icon(
@@ -126,10 +145,14 @@ class _WorkforceScreenState extends State<WorkforceScreen>
           if (canViewDirectory)
             BlocBuilder<WorkforceBloc, WorkforceState>(
             builder: (context, state) {
-              final hasActiveFilter = (state.selectedContractor != null &&
+              final hasActiveFilter = state.selectedContractorIds.isNotEmpty ||
+                  (state.selectedContractor != null &&
                       state.selectedContractor != 'All') ||
                   (state.selectedSkill != null &&
                       state.selectedSkill != 'All') ||
+                  state.selectedStatusFilter != null ||
+                  state.selectedSource != null ||
+                  state.onlyIncompleteLabours ||
                   state.selectedStatus != null;
 
               return Stack(
@@ -322,7 +345,19 @@ class _WorkforceScreenState extends State<WorkforceScreen>
             .read<WorkforceBloc>()
             .add(LoadWorkforceEvent(includeDirectory: canViewDirectory));
       },
-      child: ListView(
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification.metrics.pixels >=
+                  notification.metrics.maxScrollExtent - 180 &&
+              state.labourHasNextPage &&
+              !state.isLoadingMoreLabours) {
+            context
+                .read<WorkforceBloc>()
+                .add(const LoadMoreLaboursEvent());
+          }
+          return false;
+        },
+        child: ListView(
         padding: EdgeInsets.fromLTRB(
           context.w(4),
           context.h(1.5),
@@ -390,39 +425,93 @@ class _WorkforceScreenState extends State<WorkforceScreen>
 
           SizedBox(
             height: 36,
-            child: ListView.builder(
+            child: ListView(
               scrollDirection: Axis.horizontal,
-              itemCount: _skillChips.length,
-              itemBuilder: (context, index) {
-                final skill = _skillChips[index];
-                final isSelected =
-                    (state.selectedSkill == null && skill == 'All') ||
-                        state.selectedSkill == skill;
-
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(
-                      skill,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight:
-                            isSelected ? FontWeight.bold : FontWeight.w500,
+              children: [
+                ...<String>[
+                  'All',
+                  ...(state.labourFiltersMeta?.skillCategories ??
+                      _skillChips.where((s) => s != 'All')),
+                ].map((skill) {
+                  final isSelected =
+                      (state.selectedSkill == null && skill == 'All') ||
+                          state.selectedSkill == skill;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(
+                        skill,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.w500,
+                        ),
                       ),
+                      selected: isSelected,
+                      onSelected: (_) {
+                        context.read<WorkforceBloc>().add(
+                              FilterLabourEvent(
+                                contractor: state.selectedContractor,
+                                skill: skill == 'All' ? null : skill,
+                                status: state.selectedStatus,
+                              ),
+                            );
+                      },
                     ),
-                    selected: isSelected,
+                  );
+                }),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    label: const Text(
+                      'Incomplete',
+                      style: TextStyle(fontSize: 11),
+                    ),
+                    selected: state.onlyIncompleteLabours,
                     onSelected: (val) {
                       context.read<WorkforceBloc>().add(
                             FilterLabourEvent(
                               contractor: state.selectedContractor,
-                              skill: skill == 'All' ? null : skill,
+                              skill: state.selectedSkill,
                               status: state.selectedStatus,
+                              onlyIncomplete: val,
                             ),
                           );
                     },
                   ),
-                );
-              },
+                ),
+                PopupMenuButton<String>(
+                  initialValue: state.labourSortBy,
+                  onSelected: (val) {
+                    context.read<WorkforceBloc>().add(SortLaboursEvent(val));
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'name_asc',
+                      child: Text('Sort: Name (A–Z)'),
+                    ),
+                    PopupMenuItem(
+                      value: 'name_desc',
+                      child: Text('Sort: Name (Z–A)'),
+                    ),
+                    PopupMenuItem(
+                      value: 'pending_desc',
+                      child: Text('Sort: Most Pending'),
+                    ),
+                  ],
+                  child: Chip(
+                    avatar: const Icon(Icons.sort_rounded, size: 15),
+                    label: Text(
+                      state.labourSortBy == 'name_desc'
+                          ? 'Z–A'
+                          : state.labourSortBy == 'pending_desc'
+                              ? 'Pending'
+                              : 'A–Z',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
 
@@ -482,7 +571,15 @@ class _WorkforceScreenState extends State<WorkforceScreen>
                 ),
               ),
             ),
+          if (state.isLoadingMoreLabours)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+            ),
         ],
+      ),
       ),
     );
   }

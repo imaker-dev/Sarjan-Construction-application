@@ -360,7 +360,7 @@ class SafetyRepositoryImpl implements SafetyRepository {
     String? status,
     String? severity,
     String? cursor,
-    int limit = 50,
+    int limit = 5,
   }) async {
     if (_remoteDataSource != null) {
       final result = await _remoteDataSource.listIncidents(

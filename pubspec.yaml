@@ -49,6 +49,9 @@ dependencies:
   workmanager: 0.7.0
   mobile_scanner: ^7.5.0
   http_parser: ^4.1.2
+  file_picker: ^11.0.3
+  path_provider: ^2.1.5
+  pdfrx: ^2.2.24
 
 dev_dependencies:
   flutter_test:

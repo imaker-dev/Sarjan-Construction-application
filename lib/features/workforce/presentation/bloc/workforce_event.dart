@@ -28,17 +28,54 @@ class SearchLabourEvent extends WorkforceEvent {
 
 class FilterLabourEvent extends WorkforceEvent {
   final String? contractor;
+  final List<String>? contractorIds;
   final String? skill;
   final LabourCardStatus? status;
+  final String? statusFilter;
+  final String? source;
+  final String? siteId;
+  final bool? onlyIncomplete;
+  final String? tradeCategory;
+  final String? sortBy;
 
   const FilterLabourEvent({
     this.contractor,
+    this.contractorIds,
     this.skill,
     this.status,
+    this.statusFilter,
+    this.source,
+    this.siteId,
+    this.onlyIncomplete,
+    this.tradeCategory,
+    this.sortBy,
   });
 
   @override
-  List<Object?> get props => [contractor, skill, status];
+  List<Object?> get props => [
+        contractor,
+        contractorIds,
+        skill,
+        status,
+        statusFilter,
+        source,
+        siteId,
+        onlyIncomplete,
+        tradeCategory,
+        sortBy,
+      ];
+}
+
+class LoadMoreLaboursEvent extends WorkforceEvent {
+  const LoadMoreLaboursEvent();
+}
+
+class SortLaboursEvent extends WorkforceEvent {
+  final String sortBy;
+  const SortLaboursEvent(this.sortBy);
+
+  @override
+  List<Object?> get props => [sortBy];
 }
 
 class RegisterNewLabourEvent extends WorkforceEvent {
@@ -202,12 +239,141 @@ class UploadLabourPhotoApiEvent extends WorkforceEvent {
   List<Object?> get props => [employeeId, filePath];
 }
 
+class LoadLabourDocumentsApiEvent extends WorkforceEvent {
+  final String labourId;
+  const LoadLabourDocumentsApiEvent(this.labourId);
+
+  @override
+  List<Object?> get props => [labourId];
+}
+
+class UploadLabourDocumentApiEvent extends WorkforceEvent {
+  final String labourId;
+  final String filePath;
+  final String documentType;
+  final String? title;
+  final String? documentNumber;
+  final String? expiryDate;
+
+  const UploadLabourDocumentApiEvent({
+    required this.labourId,
+    required this.filePath,
+    required this.documentType,
+    this.title,
+    this.documentNumber,
+    this.expiryDate,
+  });
+
+  @override
+  List<Object?> get props => [
+        labourId,
+        filePath,
+        documentType,
+        title,
+        documentNumber,
+        expiryDate,
+      ];
+}
+
 class CreateLabourContractorEvent extends WorkforceEvent {
   final CreateContractorRequest request;
   const CreateLabourContractorEvent(this.request);
 
   @override
   List<Object?> get props => [request];
+}
+
+class LoadContractorsApiEvent extends WorkforceEvent {
+  final String? status;
+  final String? type;
+  final String? siteId;
+  final String? projectId;
+  final String? tradeCategory;
+  final String? city;
+  final String? state;
+  final String? q;
+  final bool? onlyIncomplete;
+  final int page;
+  final int limit;
+  final bool loadMore;
+  final String? sortBy;
+
+  const LoadContractorsApiEvent({
+    this.status,
+    this.type,
+    this.siteId,
+    this.projectId,
+    this.tradeCategory,
+    this.city,
+    this.state,
+    this.q,
+    this.onlyIncomplete,
+    this.page = 1,
+    this.limit = 5,
+    this.loadMore = false,
+    this.sortBy,
+  });
+
+  @override
+  List<Object?> get props => [
+        status,
+        type,
+        siteId,
+        projectId,
+        tradeCategory,
+        city,
+        state,
+        q,
+        onlyIncomplete,
+        page,
+        limit,
+        loadMore,
+        sortBy,
+      ];
+}
+
+class LoadContractorDetailApiEvent extends WorkforceEvent {
+  final String contractorId;
+  const LoadContractorDetailApiEvent(this.contractorId);
+
+  @override
+  List<Object?> get props => [contractorId];
+}
+
+class LoadContractorDocumentsApiEvent extends WorkforceEvent {
+  final String contractorId;
+  const LoadContractorDocumentsApiEvent(this.contractorId);
+
+  @override
+  List<Object?> get props => [contractorId];
+}
+
+class UploadContractorDocumentApiEvent extends WorkforceEvent {
+  final String contractorId;
+  final String filePath;
+  final String documentType;
+  final String? title;
+  final String? documentNumber;
+  final String? expiryDate;
+
+  const UploadContractorDocumentApiEvent({
+    required this.contractorId,
+    required this.filePath,
+    required this.documentType,
+    this.title,
+    this.documentNumber,
+    this.expiryDate,
+  });
+
+  @override
+  List<Object?> get props => [
+        contractorId,
+        filePath,
+        documentType,
+        title,
+        documentNumber,
+        expiryDate,
+      ];
 }
 
 class UpdateLabourContractorEvent extends WorkforceEvent {
