@@ -21,6 +21,7 @@ abstract class LabourOnboardingRemoteDataSource {
         String? nextCursor,
         ListPaginationMeta? pagination,
         LabourListFiltersMeta? filters,
+        LabourListSummary? summary,
       })> listLabours({
     String? siteId,
     String? projectId,
@@ -196,6 +197,16 @@ class LabourOnboardingRemoteDataSourceImpl
     return null;
   }
 
+  LabourListSummary? _extractLabourSummary(dynamic decoded) {
+    if (decoded is Map<String, dynamic>) {
+      final s = decoded['summary'];
+      if (s is Map<String, dynamic>) {
+        return LabourListSummary.fromJson(s);
+      }
+    }
+    return null;
+  }
+
   @override
   Future<List<LabourSiteOption>> listSites() async {
     final res = await _apiClient.get(AppUrls.sites);
@@ -253,6 +264,7 @@ class LabourOnboardingRemoteDataSourceImpl
         String? nextCursor,
         ListPaginationMeta? pagination,
         LabourListFiltersMeta? filters,
+        LabourListSummary? summary,
       })> listLabours({
     String? siteId,
     String? projectId,
@@ -323,6 +335,7 @@ class LabourOnboardingRemoteDataSourceImpl
           hasPrevPage: (page ?? 1) > 1,
         ),
         filters: results.map((r) => r.filters).whereType<LabourListFiltersMeta>().firstOrNull,
+        summary: results.map((r) => r.summary).whereType<LabourListSummary>().firstOrNull,
       );
     }
 
@@ -358,6 +371,7 @@ class LabourOnboardingRemoteDataSourceImpl
       nextCursor: _extractNextCursor(decoded),
       pagination: _extractPagination(decoded),
       filters: _extractLabourFilters(decoded),
+      summary: _extractLabourSummary(decoded),
     );
   }
 

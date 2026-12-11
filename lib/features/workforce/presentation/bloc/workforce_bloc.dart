@@ -299,6 +299,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
       int totalCount = 0;
       bool hasNext = false;
       LabourListFiltersMeta? filtersMeta = state.labourFiltersMeta;
+      LabourListSummary? labourSummary = state.labourSummary;
       if (event.includeDirectory) {
         final contractorId = _resolveContractorIdByName(
           contractors,
@@ -332,6 +333,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
         totalCount = page.pagination?.total ?? labours.length;
         hasNext = page.pagination?.hasNextPage ?? false;
         filtersMeta = page.filters ?? filtersMeta;
+        labourSummary = page.summary ?? labourSummary;
       } else {
         labours = const [];
       }
@@ -344,6 +346,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
         labourTotalCount: totalCount,
         labourHasNextPage: hasNext,
         labourFiltersMeta: filtersMeta,
+        labourSummary: labourSummary,
         sites: sites,
         eligibleDepartments: departments,
         contractors: contractors,
@@ -421,6 +424,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
           labourTotalCount: page.pagination?.total ?? mapped.length,
           labourHasNextPage: page.pagination?.hasNextPage ?? false,
           labourFiltersMeta: page.filters ?? state.labourFiltersMeta,
+          labourSummary: page.summary ?? state.labourSummary,
         ));
       } catch (e) {
         emit(state.copyWith(errorMessage: '$e'));
@@ -529,6 +533,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
           labourTotalCount: page.pagination?.total ?? mapped.length,
           labourHasNextPage: page.pagination?.hasNextPage ?? false,
           labourFiltersMeta: page.filters ?? state.labourFiltersMeta,
+          labourSummary: page.summary ?? state.labourSummary,
         ));
       } catch (e) {
         emit(state.copyWith(errorMessage: '$e'));
@@ -615,6 +620,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
         labourTotalPages: page.pagination?.totalPages ?? state.labourTotalPages,
         labourTotalCount: page.pagination?.total ?? sorted.length,
         labourHasNextPage: page.pagination?.hasNextPage ?? false,
+        labourSummary: page.summary ?? state.labourSummary,
         isLoadingMoreLabours: false,
       ));
     } catch (e) {

@@ -1348,3 +1348,38 @@ class LabourListFiltersMeta extends Equatable {
   @override
   List<Object?> get props => [statuses, sources, skillCategories];
 }
+
+class LabourListSummary extends Equatable {
+  final int totalLabour;
+  final int activeLabour;
+  final int endedLabour;
+  final int presentToday;
+  final int absentToday;
+
+  const LabourListSummary({
+    this.totalLabour = 0,
+    this.activeLabour = 0,
+    this.endedLabour = 0,
+    this.presentToday = 0,
+    this.absentToday = 0,
+  });
+
+  factory LabourListSummary.fromJson(Map<String, dynamic> json) {
+    return LabourListSummary(
+      totalLabour: (json['totalLabour'] as num?)?.toInt() ?? 0,
+      activeLabour: (json['activeLabour'] as num?)?.toInt() ?? 0,
+      endedLabour: (json['endedLabour'] as num?)?.toInt() ?? 0,
+      presentToday: (json['presentToday'] as num?)?.toInt() ?? 0,
+      absentToday: (json['absentToday'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        totalLabour,
+        activeLabour,
+        endedLabour,
+        presentToday,
+        absentToday,
+      ];
+}

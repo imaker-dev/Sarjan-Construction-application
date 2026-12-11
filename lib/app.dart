@@ -17,11 +17,11 @@ import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.d
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.dart';
 import 'package:sarjan_construction/features/labour_onboarding/domain/repositories/labour_onboarding_repository.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
-import 'package:sarjan_construction/features/leave/presentation/screens/leave_screen.dart';
 import 'package:sarjan_construction/features/notifications/data/services/local_notification_service.dart';
 import 'package:sarjan_construction/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:sarjan_construction/features/notifications/presentation/bloc/notifications_bloc.dart';
 import 'package:sarjan_construction/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:sarjan_construction/features/notifications/presentation/utils/notification_navigator.dart';
 import 'package:sarjan_construction/features/safety/data/repositories/safety_repository_impl.dart';
 import 'package:sarjan_construction/features/safety/domain/repositories/safety_repository.dart';
 import 'package:sarjan_construction/features/safety/presentation/bloc/safety_operations_bloc.dart';
@@ -175,20 +175,29 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
     final navigator = _router.routerDelegate.navigatorKey.currentState;
     if (navigator == null) return;
 
+    final eventType = (payload['eventType'] ?? '').toString();
     final resourceType = payload['resourceType']?.toString();
-    if (resourceType == 'LEAVE_REQUEST' && _leaveRepository != null) {
+    final resourceId = payload['resourceId']?.toString();
+    final title = payload['title']?.toString();
+    final body = payload['body']?.toString();
+
+    if (eventType.isEmpty && (resourceType == null || resourceType.isEmpty)) {
       navigator.push(
         MaterialPageRoute<void>(
-          builder: (_) => const LeaveScreen(),
+          builder: (_) => const NotificationsScreen(),
         ),
       );
       return;
     }
 
-    navigator.push(
-      MaterialPageRoute<void>(
-        builder: (_) => const NotificationsScreen(),
-      ),
+    NotificationNavigator.openFromPayload(
+      navigator: navigator,
+      eventType: eventType,
+      resourceType: resourceType,
+      resourceId: resourceId,
+      title: title,
+      body: body,
+      hasLeaveRepository: _leaveRepository != null,
     );
   }
 
@@ -282,11 +291,12 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
               return MaterialApp.router(
                 scaffoldMessengerKey: _scaffoldMessengerKey,
                 title: AppConfig.instance.appTitle,
-                debugShowCheckedModeBanner: !AppConfig.instance.isProd,
+                debugShowCheckedModeBanner: /*!AppConfig.instance.isProd*/false,
                 theme: themeState.lightTheme,
                 darkTheme: themeState.darkTheme,
                 themeMode: themeState.themeMode,
                 routerConfig: _router,
+
               );
             },
           ),

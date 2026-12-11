@@ -18,6 +18,7 @@ abstract class LabourOnboardingRepository {
         String? nextCursor,
         ListPaginationMeta? pagination,
         LabourListFiltersMeta? filters,
+        LabourListSummary? summary,
       })> listLabours({
     String? siteId,
     String? projectId,

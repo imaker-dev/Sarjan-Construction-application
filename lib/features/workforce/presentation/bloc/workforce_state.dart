@@ -26,6 +26,7 @@ class WorkforceState extends Equatable {
   final String? selectedSiteId;
   final bool onlyIncompleteLabours;
   final LabourListFiltersMeta? labourFiltersMeta;
+  final LabourListSummary? labourSummary;
   final String labourSortBy;
   final int labourPage;
   final int labourTotalPages;
@@ -89,6 +90,7 @@ class WorkforceState extends Equatable {
     this.selectedSiteId,
     this.onlyIncompleteLabours = false,
     this.labourFiltersMeta,
+    this.labourSummary,
     this.labourSortBy = 'name_asc',
     this.labourPage = 1,
     this.labourTotalPages = 1,
@@ -133,11 +135,25 @@ class WorkforceState extends Equatable {
     this.lastDownloadedPdfPath,
   });
 
-  int get totalLabourCount => allLabours.length;
+  int get totalLabourCount =>
+      labourSummary?.totalLabour ??
+      (labourTotalCount > 0 ? labourTotalCount : allLabours.length);
+  int get activeLabourCount =>
+      labourSummary?.activeLabour ??
+      allLabours.where((l) => l.cardStatus == LabourCardStatus.active).length;
+  int get endedLabourCount =>
+      labourSummary?.endedLabour ??
+      allLabours.where((l) => l.cardStatus != LabourCardStatus.active).length;
   int get presentLabourCount =>
-      allLabours.where((l) => l.attendanceStatus == LabourAttendanceStatus.present).length;
+      labourSummary?.presentToday ??
+      allLabours
+          .where((l) => l.attendanceStatus == LabourAttendanceStatus.present)
+          .length;
   int get absentLabourCount =>
-      allLabours.where((l) => l.attendanceStatus == LabourAttendanceStatus.absent).length;
+      labourSummary?.absentToday ??
+      allLabours
+          .where((l) => l.attendanceStatus == LabourAttendanceStatus.absent)
+          .length;
   int get pendingOnboardingCount =>
       allLabours.where((l) => l.inductionStatus == InductionStatus.pending).length;
   int get blockedOrExpiredCount =>
@@ -163,6 +179,7 @@ class WorkforceState extends Equatable {
     String? selectedSiteId,
     bool? onlyIncompleteLabours,
     LabourListFiltersMeta? labourFiltersMeta,
+    LabourListSummary? labourSummary,
     String? labourSortBy,
     int? labourPage,
     int? labourTotalPages,
@@ -246,6 +263,7 @@ class WorkforceState extends Equatable {
       onlyIncompleteLabours:
           onlyIncompleteLabours ?? this.onlyIncompleteLabours,
       labourFiltersMeta: labourFiltersMeta ?? this.labourFiltersMeta,
+      labourSummary: labourSummary ?? this.labourSummary,
       labourSortBy: labourSortBy ?? this.labourSortBy,
       labourPage: labourPage ?? this.labourPage,
       labourTotalPages: labourTotalPages ?? this.labourTotalPages,
@@ -331,6 +349,7 @@ class WorkforceState extends Equatable {
         selectedSiteId,
         onlyIncompleteLabours,
         labourFiltersMeta,
+        labourSummary,
         labourSortBy,
         labourPage,
         labourTotalPages,

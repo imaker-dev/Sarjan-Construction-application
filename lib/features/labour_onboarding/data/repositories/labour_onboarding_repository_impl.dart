@@ -35,6 +35,7 @@ class LabourOnboardingRepositoryImpl implements LabourOnboardingRepository {
         String? nextCursor,
         ListPaginationMeta? pagination,
         LabourListFiltersMeta? filters,
+        LabourListSummary? summary,
       })> listLabours({
     String? siteId,
     String? projectId,

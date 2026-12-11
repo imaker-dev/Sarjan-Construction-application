@@ -6,6 +6,7 @@ import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/constants/auth_strings.dart';
+import 'package:sarjan_construction/features/auth/presentation/screens/profile_access_list_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -193,12 +194,36 @@ class ProfileScreen extends StatelessWidget {
                   icon: Icons.key_outlined,
                   label: AuthStrings.permissionsLabel,
                   value: '${user.permissions.length}',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => ProfileAccessListScreen(
+                          title: AuthStrings.permissionsLabel,
+                          items: user.permissions,
+                          icon: Icons.key_outlined,
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 const _ProfileDivider(),
                 _ProfileInfoRow(
                   icon: Icons.checklist_rounded,
                   label: AuthStrings.operationsLabel,
                   value: '${user.operations.length}',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => ProfileAccessListScreen(
+                          title: AuthStrings.operationsLabel,
+                          items: user.operations,
+                          icon: Icons.checklist_rounded,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
@@ -260,11 +285,13 @@ class _ProfileInfoRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
   const _ProfileInfoRow({
     required this.icon,
     required this.label,
     required this.value,
+    this.onTap,
   });
 
   @override
@@ -272,6 +299,7 @@ class _ProfileInfoRow extends StatelessWidget {
     final theme = Theme.of(context);
     return ListTile(
       dense: true,
+      onTap: onTap,
       leading: Icon(icon, size: 18, color: theme.colorScheme.primary),
       title: Text(
         label,
@@ -286,6 +314,13 @@ class _ProfileInfoRow extends StatelessWidget {
           color: theme.colorScheme.onSurface,
         ),
       ),
+      trailing: onTap != null
+          ? Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: theme.colorScheme.onSurfaceVariant,
+            )
+          : null,
     );
   }
 }

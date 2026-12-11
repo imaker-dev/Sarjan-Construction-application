@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
-import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
-import 'package:sarjan_construction/features/leave/presentation/screens/leave_screen.dart';
 import 'package:sarjan_construction/features/notifications/domain/models/app_notification.dart';
 import 'package:sarjan_construction/features/notifications/presentation/bloc/notifications_bloc.dart';
 import 'package:sarjan_construction/features/notifications/presentation/constants/notifications_strings.dart';
+import 'package:sarjan_construction/features/notifications/presentation/utils/notification_navigator.dart';
 
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
@@ -345,21 +344,7 @@ class NotificationsScreen extends StatelessWidget {
     if (item.isUnread) {
       bloc.add(MarkNotificationReadRequested(item.id));
     }
-
-    LeaveRepository? leaveRepo;
-    try {
-      leaveRepo = context.read<LeaveRepository>();
-    } catch (_) {
-      leaveRepo = null;
-    }
-
-    if (item.resourceType == 'LEAVE_REQUEST' && leaveRepo != null) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => const LeaveScreen(),
-        ),
-      );
-    }
+    NotificationNavigator.openFromNotification(context, item);
   }
 }
 

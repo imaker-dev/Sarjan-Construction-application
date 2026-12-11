@@ -91,4 +91,10 @@ class AuthStrings {
   static const String functionalRoleLabel = 'Functional Role';
   static const String permissionsLabel = 'Permissions';
   static const String operationsLabel = 'Operations';
+  static const String searchAccessHint = 'Search by name or key...';
+  static const String noMatchingItems = 'No items found.';
+  static const String granted = 'GRANTED';
+  static const String accessKeyLabel = 'Access Key';
+  static const String moduleLabel = 'Module';
+  static const String statusLabel = 'Status';
 }

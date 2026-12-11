@@ -198,6 +198,9 @@ class ApiClient {
         'API Response [$method] $uri (${response.statusCode})\n'
         'Response Body: ${response.body}',wrapWidth: 1024
       );
+      debugPrint(
+              'Response Body: ${response.body}',wrapWidth: 1024
+      );
     } on SocketException {
       throw const NetworkException();
     } on TimeoutException {

@@ -15,7 +15,6 @@ import 'package:sarjan_construction/features/workforce/presentation/screens/digi
 import 'package:sarjan_construction/features/workforce/presentation/screens/labour_details_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/new_labour_registration_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/qr_attendance_scanner_screen.dart';
-import 'package:sarjan_construction/features/workforce/presentation/screens/seven_day_absence_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/widgets/labour_card_item.dart';
 import 'package:sarjan_construction/features/workforce/presentation/widgets/workforce_filter_sheet.dart';
 import 'package:sarjan_construction/features/workforce/presentation/widgets/workforce_stats_header.dart';
@@ -406,17 +405,10 @@ class _WorkforceScreenState extends State<WorkforceScreen>
 
           WorkforceStatsHeader(
             totalLabour: state.totalLabourCount,
+            activeCount: state.activeLabourCount,
+            endedCount: state.endedLabourCount,
             presentCount: state.presentLabourCount,
             absentCount: state.absentLabourCount,
-            sevenDayWatchCount: state.sevenDayAbsenceList.length,
-            onSevenDayWatchTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const SevenDayAbsenceScreen(),
-                ),
-              );
-            },
           ),
 
           const SizedBox(height: 12),

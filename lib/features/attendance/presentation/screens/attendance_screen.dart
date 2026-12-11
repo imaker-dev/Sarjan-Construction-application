@@ -110,7 +110,7 @@ class _AttendanceViewState extends State<_AttendanceView>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -156,8 +156,8 @@ class _AttendanceViewState extends State<_AttendanceView>
               ),
               child: TabBar(
                 controller: _tabController,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
+                isScrollable: false,
+                tabAlignment: TabAlignment.fill,
                 dividerColor: Colors.transparent,
                 indicatorSize: TabBarIndicatorSize.tab,
                 indicator: BoxDecoration(
@@ -169,7 +169,7 @@ class _AttendanceViewState extends State<_AttendanceView>
                 labelStyle: theme.textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
-                labelPadding: const EdgeInsets.symmetric(horizontal: 14),
+                labelPadding: EdgeInsets.zero,
                 tabs: const [
                   Tab(
                     height: 38,
@@ -204,17 +204,6 @@ class _AttendanceViewState extends State<_AttendanceView>
                       ],
                     ),
                   ),
-                  Tab(
-                    height: 38,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.verified_user_outlined, size: 16),
-                        SizedBox(width: 6),
-                        Text(AttendanceStrings.tabSafetyTalk),
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -228,7 +217,6 @@ class _AttendanceViewState extends State<_AttendanceView>
                   ),
                   _HistoryTab(state: state),
                   _SiteSummaryTab(state: state),
-                  _TvtTab(state: state),
                 ],
               ),
             ),
@@ -320,19 +308,6 @@ class _PunchTabState extends State<_PunchTab> {
     final activeBreak = active?.activeBreak;
     final isOnBreak = _isOnBreakFromActivity(state);
 
-    final siteMap = <String, String>{...widget.anchor.availableSites};
-    for (final s in state.availableSites) {
-      siteMap[s.id] = s.name;
-    }
-    final activeSiteId = state.selectedSiteId ?? widget.anchor.siteId;
-    final hasResolvedSite = activeSiteId != null && activeSiteId.isNotEmpty;
-    final hasResolvedHo = (state.selectedHeadOfficeId ??
-            widget.anchor.headOfficeId) !=
-        null;
-    final resolvedAnchorLabel = active?.siteName ??
-        (hasResolvedSite ? (siteMap[activeSiteId] ?? widget.anchor.siteName) : null) ??
-        widget.anchor.headOfficeName;
-
     return RefreshIndicator(
       onRefresh: () async {
         context.read<AttendanceBloc>().add(
@@ -348,114 +323,10 @@ class _PunchTabState extends State<_PunchTab> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (state.isLoadingSites)
-            const LinearProgressIndicator(minHeight: 3)
-          else
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: resolvedAnchorLabel == null
-                      ? theme.colorScheme.error.withValues(alpha: 0.45)
-                      : theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    resolvedAnchorLabel == null
-                        ? Icons.warning_amber_rounded
-                        : (hasResolvedSite
-                            ? Icons.location_on_outlined
-                            : Icons.apartment_outlined),
-                    size: 22,
-                    color: resolvedAnchorLabel == null
-                        ? theme.colorScheme.error
-                        : theme.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: siteMap.length > 1
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Work Site',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              DropdownButtonHideUnderline(
-                                child: DropdownButton<String>(
-                                  value: siteMap.containsKey(state.selectedSiteId)
-                                      ? state.selectedSiteId
-                                      : null,
-                                  isDense: true,
-                                  isExpanded: true,
-                                  icon: Icon(
-                                    Icons.keyboard_arrow_down_rounded,
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                  items: siteMap.entries
-                                      .map(
-                                        (e) => DropdownMenuItem(
-                                          value: e.key,
-                                          child: Text(e.value),
-                                        ),
-                                      )
-                                      .toList(),
-                                  onChanged: (val) {
-                                    if (val != null) {
-                                      context
-                                          .read<AttendanceBloc>()
-                                          .add(AttendanceAnchorChanged(siteId: val));
-                                    }
-                                  },
-                                ),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                hasResolvedSite
-                                    ? 'Work Site'
-                                    : (hasResolvedHo ? 'Office' : 'Location'),
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                resolvedAnchorLabel ??
-                                    (widget.anchor.requiresSite
-                                        ? 'Site required. Contact admin.'
-                                        : 'No site or office assigned. Contact admin.'),
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 14),
+          if (state.isLoadingSites) ...[
+            const LinearProgressIndicator(minHeight: 3),
+            const SizedBox(height: 12),
+          ],
           if (state.isLoading)
             const Center(
               child: Padding(
@@ -2441,13 +2312,63 @@ class _SessionDetailModal extends StatelessWidget {
   }
 }
 
-class _SiteSummaryTab extends StatelessWidget {
+class _SiteSummaryTab extends StatefulWidget {
   final AttendanceState state;
 
   const _SiteSummaryTab({required this.state});
 
   @override
+  State<_SiteSummaryTab> createState() => _SiteSummaryTabState();
+}
+
+class _SiteSummaryTabState extends State<_SiteSummaryTab> {
+  String? _loadedForSiteId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeLoadSummary());
+  }
+
+  @override
+  void didUpdateWidget(covariant _SiteSummaryTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.state.selectedSiteId != oldWidget.state.selectedSiteId) {
+      _maybeLoadSummary();
+    }
+  }
+
+  void _maybeLoadSummary() {
+    if (!mounted) return;
+    final siteId = widget.state.selectedSiteId;
+    if (siteId == null || siteId.isEmpty) return;
+    if (_loadedForSiteId == siteId && widget.state.dailySummary != null) return;
+    _loadedForSiteId = siteId;
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    context.read<AttendanceBloc>().add(
+          LoadDailySummaryRequested(
+            siteId: siteId,
+            businessDate: today,
+          ),
+        );
+  }
+
+  Future<void> _refreshSummary() async {
+    final siteId = widget.state.selectedSiteId;
+    if (siteId == null || siteId.isEmpty) return;
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    context.read<AttendanceBloc>().add(
+          LoadDailySummaryRequested(
+            siteId: siteId,
+            businessDate: today,
+          ),
+        );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final state = widget.state;
     final siteId = state.selectedSiteId;
     final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
     final summary = state.dailySummary;
@@ -2456,55 +2377,232 @@ class _SiteSummaryTab extends StatelessWidget {
       return const Center(child: Text(AttendanceStrings.selectSiteFirst));
     }
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        AppButton(
-          text: AttendanceStrings.refreshSummary(today),
-          isOutlined: true,
-          isLoading: state.isLoading,
-          onPressed: () {
-            context.read<AttendanceBloc>().add(
-                  LoadDailySummaryRequested(
-                    siteId: siteId,
-                    businessDate: today,
-                  ),
-                );
-          },
-        ),
-        const SizedBox(height: 16),
-        if (summary != null) ...[
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
+    return RefreshIndicator(
+      onRefresh: _refreshSummary,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (state.isLoading) ...[
+            const LinearProgressIndicator(minHeight: 3),
+            const SizedBox(height: 12),
+          ],
+          Row(
             children: [
-              _MetricCard(label: 'Workers', value: '${summary.totalWorkers}'),
-              _MetricCard(
-                label: 'In Progress',
-                value: '${summary.inProgressSessions}',
+              Text(
+                AttendanceStrings.tabSummary,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              _MetricCard(
-                label: 'Completed',
-                value: '${summary.completedSessions}',
-              ),
-              _MetricCard(
-                label: 'Total P-Units',
-                value: summary.totalTotalPUnits.toStringAsFixed(1),
-              ),
-              _MetricCard(
-                label: 'OT Hours',
-                value: summary.totalOvertimeHours.toStringAsFixed(1),
+              const Spacer(),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.calendar_today_outlined,
+                      size: 13,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      today,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-        ] else
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(AttendanceStrings.tapRefreshSummary),
+          const SizedBox(height: 14),
+          if (summary != null) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color:
+                              theme.colorScheme.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.groups_rounded,
+                          color: theme.colorScheme.primary,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Workers',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            Text(
+                              '${summary.totalWorkers}',
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 22),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _SummaryMiniStat(
+                          label: 'In Progress',
+                          value: '${summary.inProgressSessions}',
+                          icon: Icons.play_circle_outline_rounded,
+                          color: AppPalette.warning,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _SummaryMiniStat(
+                          label: 'Completed',
+                          value: '${summary.completedSessions}',
+                          icon: Icons.check_circle_outline_rounded,
+                          color: AppPalette.success,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _MetricCard(
+                    label: 'Total P-Units',
+                    value: summary.totalTotalPUnits.toStringAsFixed(1),
+                    icon: Icons.calculate_outlined,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _MetricCard(
+                    label: 'OT Hours',
+                    value: summary.totalOvertimeHours.toStringAsFixed(1),
+                    icon: Icons.more_time_rounded,
+                  ),
+                ),
+              ],
+            ),
+          ] else if (!state.isLoading)
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.swipe_down_rounded,
+                    size: 28,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    AttendanceStrings.tapRefreshSummary,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryMiniStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  const _SummaryMiniStat({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  value,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: color,
+                  ),
+                ),
+              ],
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -2512,32 +2610,44 @@ class _SiteSummaryTab extends StatelessWidget {
 class _MetricCard extends StatelessWidget {
   final String label;
   final String value;
+  final IconData icon;
 
-  const _MetricCard({required this.label, required this.value});
+  const _MetricCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      width: 145,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.2),
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
-            ),
+          Row(
+            children: [
+              Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
             value,
             style: theme.textTheme.headlineSmall?.copyWith(
@@ -2547,137 +2657,6 @@ class _MetricCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _TvtTab extends StatelessWidget {
-  final AttendanceState state;
-
-  const _TvtTab({required this.state});
-
-  Future<void> _showCreateTvtDialog(
-    BuildContext context,
-    String siteId,
-  ) async {
-    final topicController = TextEditingController();
-    final remarksController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    final bloc = context.read<AttendanceBloc>();
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text(AttendanceStrings.recordSafetyTalk),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppTextField(
-                controller: topicController,
-                labelText: AttendanceStrings.safetyTopicLabel,
-                hintText: AttendanceStrings.safetyTopicHint,
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Required' : null,
-              ),
-              const SizedBox(height: 12),
-              AppTextField(
-                controller: remarksController,
-                labelText: AttendanceStrings.remarksOptionalLabel,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(AttendanceStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (!(formKey.currentState?.validate() ?? false)) return;
-              bloc.add(
-                CreateTvtRequested(
-                  siteId: siteId,
-                  topic: topicController.text.trim(),
-                  remarks: remarksController.text.trim(),
-                ),
-              );
-              Navigator.of(dialogContext).pop();
-            },
-            child: const Text(AttendanceStrings.create),
-          ),
-        ],
-      ),
-    );
-
-    topicController.dispose();
-    remarksController.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final siteId = state.selectedSiteId;
-    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
-
-    if (siteId == null || siteId.isEmpty) {
-      return const Center(child: Text(AttendanceStrings.selectSiteFirst));
-    }
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: AppButton(
-                text: AttendanceStrings.loadTvts,
-                isOutlined: true,
-                onPressed: () {
-                  context.read<AttendanceBloc>().add(
-                        LoadTvtSessionsRequested(
-                          siteId: siteId,
-                          businessDate: today,
-                        ),
-                      );
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OperationGate(
-                permission: 'ATTENDANCE_RECORD',
-                child: AppButton(
-                  text: AttendanceStrings.newTvt,
-                  icon: Icons.add,
-                  onPressed: () => _showCreateTvtDialog(context, siteId),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        if (state.tvtSessions.isEmpty)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(AttendanceStrings.noTvtBriefings),
-            ),
-          )
-        else
-          for (final tvt in state.tvtSessions)
-            Card(
-              elevation: 0,
-              child: ListTile(
-                leading: const Icon(Icons.health_and_safety_outlined),
-                title: Text(tvt.topic),
-                subtitle: Text(
-                  '${tvt.businessDate} · ${tvt.attendeeCount} attendees',
-                ),
-              ),
-            ),
-      ],
     );
   }
 }
