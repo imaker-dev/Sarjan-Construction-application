@@ -1135,7 +1135,7 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen> {
                                   children: [
                                     Flexible(
                                       child: Text(
-                                        incident.id,
+                                        incident.displayCode,
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,

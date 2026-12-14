@@ -75,6 +75,7 @@ enum IncidentClosureStatus {
 
 class SafetyIncident extends Equatable {
   final String id;
+  final String? code;
   final IncidentType type;
   final String title;
   final String description;
@@ -112,6 +113,7 @@ class SafetyIncident extends Equatable {
 
   const SafetyIncident({
     required this.id,
+    this.code,
     required this.type,
     required this.title,
     required this.description,
@@ -267,6 +269,7 @@ class SafetyIncident extends Equatable {
       reviewNotes: reviewNotesVal,
       auditTrail: trail,
       apiStatus: statusRaw,
+      code: json['code']?.toString(),
       version: (json['version'] as num?)?.toInt() ?? 0,
       occurredAt: occurredAtVal,
     );
@@ -274,6 +277,7 @@ class SafetyIncident extends Equatable {
 
   SafetyIncident copyWith({
     String? id,
+    String? code,
     IncidentType? type,
     String? title,
     String? description,
@@ -311,6 +315,7 @@ class SafetyIncident extends Equatable {
   }) {
     return SafetyIncident(
       id: id ?? this.id,
+      code: code ?? this.code,
       type: type ?? this.type,
       title: title ?? this.title,
       description: description ?? this.description,
@@ -350,12 +355,16 @@ class SafetyIncident extends Equatable {
     );
   }
 
+  String get displayCode =>
+      (code != null && code!.trim().isNotEmpty) ? code! : id;
+
   bool get hasInjury => isInjuryInvolved;
   String get location => exactLocation;
 
   @override
   List<Object?> get props => [
         id,
+        code,
         type,
         title,
         description,

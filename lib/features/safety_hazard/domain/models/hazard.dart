@@ -424,6 +424,7 @@ class HazardVerification extends Equatable {
 
 class Hazard extends Equatable {
   final String id;
+  final String? code;
   final String title;
   final HazardCategory category;
   final String? siteId;
@@ -462,6 +463,7 @@ class Hazard extends Equatable {
 
   const Hazard({
     required this.id,
+    this.code,
     required this.title,
     required this.category,
     this.siteId,
@@ -619,6 +621,7 @@ class Hazard extends Equatable {
 
     return Hazard(
       id: json['id']?.toString() ?? '',
+      code: json['code']?.toString(),
       title: json['title']?.toString() ?? '',
       category: HazardCategory.fromString(
         (json['category'] ?? '').toString(),
@@ -667,10 +670,14 @@ class Hazard extends Equatable {
       workflowStatus == HazardWorkflowStatus.underVerification ||
       workflowStatus == HazardWorkflowStatus.closed;
 
+  String get displayCode =>
+      (code != null && code!.trim().isNotEmpty) ? code! : id;
+
   bool get isClosed => workflowStatus == HazardWorkflowStatus.closed;
 
   Hazard copyWith({
     String? id,
+    String? code,
     String? title,
     HazardCategory? category,
     String? siteId,
@@ -710,6 +717,7 @@ class Hazard extends Equatable {
   }) {
     return Hazard(
       id: id ?? this.id,
+      code: code ?? this.code,
       title: title ?? this.title,
       category: category ?? this.category,
       siteId: siteId ?? this.siteId,
@@ -755,6 +763,7 @@ class Hazard extends Equatable {
   @override
   List<Object?> get props => [
         id,
+        code,
         title,
         category,
         siteId,

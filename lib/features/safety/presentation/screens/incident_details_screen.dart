@@ -74,7 +74,7 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  incident.id,
+                  incident.displayCode,
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 Text(

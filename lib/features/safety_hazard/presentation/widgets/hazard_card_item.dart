@@ -100,14 +100,18 @@ class HazardCardItem extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
 
-                        Text(
-                          hazard.id,
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12.5,
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.85),
+                        Flexible(
+                          child: Text(
+                            hazard.displayCode,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'monospace',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.5,
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.85),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),

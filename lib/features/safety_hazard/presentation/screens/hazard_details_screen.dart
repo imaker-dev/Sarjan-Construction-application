@@ -346,7 +346,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                       children: [
                         Flexible(
                           child: Text(
-                            hazard.id,
+                            hazard.displayCode,
                             style: const TextStyle(
                               fontSize: 16,
                               fontFamily: 'monospace',
@@ -445,7 +445,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                         title: SafetyHazardStrings.txt1HazardInformation,
                         icon: Icons.info_outline_rounded,
                         children: [
-                          _buildDetailRow(SafetyHazardStrings.hazardId, hazard.id,
+                          _buildDetailRow(SafetyHazardStrings.hazardId, hazard.displayCode,
                               isMonospace: true),
                           _buildDetailRow(SafetyHazardStrings.title, hazard.title),
                           _buildDetailRow(SafetyHazardStrings.category, hazard.category.label),

@@ -23,7 +23,6 @@ class CreateContractorScreen extends StatefulWidget {
 
 class _CreateContractorScreenState extends State<CreateContractorScreen> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _codeCtrl;
   late final TextEditingController _nameCtrl;
   late final TextEditingController _workOrderCtrl;
   late final TextEditingController _contactNameCtrl;
@@ -86,7 +85,6 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
     _parentId = c?.parentContractorId;
     _selectedSiteIds = Set<String>.from(c?.siteIds ?? const []);
     _selectedTrades = Set<String>.from(c?.tradeCategories ?? const []);
-    _codeCtrl = TextEditingController(text: c?.code ?? '');
     _nameCtrl = TextEditingController(text: c?.name ?? '');
     _workOrderCtrl = TextEditingController(text: c?.workOrderRef ?? '');
     _contactNameCtrl = TextEditingController(text: c?.contactName ?? '');
@@ -129,7 +127,6 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
 
   @override
   void dispose() {
-    _codeCtrl.dispose();
     _nameCtrl.dispose();
     _workOrderCtrl.dispose();
     _contactNameCtrl.dispose();
@@ -267,7 +264,6 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
     bloc.add(
       CreateLabourContractorEvent(
         CreateContractorRequest(
-          code: _codeCtrl.text.trim(),
           name: _nameCtrl.text.trim(),
           type: _type,
           workOrderRef: _optText(_workOrderCtrl),
@@ -350,6 +346,7 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
     String label, {
     TextInputType? keyboardType,
     String? hint,
+    String? helperText,
     bool readOnly = false,
     bool required = false,
     VoidCallback? onTap,
@@ -365,6 +362,7 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
         decoration: InputDecoration(
           labelText: label,
           hintText: hint,
+          helperText: helperText,
           suffixIcon: suffixIcon,
           isDense: true,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -439,12 +437,6 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
                     icon: Icons.business_outlined,
                     title: 'Basic Information',
                     children: [
-                      _field(
-                        _codeCtrl,
-                        WorkforceStrings.contractorCodeLabel,
-                        readOnly: _isEdit,
-                        required: true,
-                      ),
                       _field(
                         _nameCtrl,
                         WorkforceStrings.contractorNameLabel,

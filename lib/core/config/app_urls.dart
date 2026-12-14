@@ -4,13 +4,13 @@ class AppUrls {
   AppUrls._();
 
   static const String devBaseUrl =
-      'https://starring-welding-pregnant-sky.trycloudflare.com/api/v1';
+      'https://amendments-neither-licence-warming.trycloudflare.com/api/v1';
 
   static const String stagingBaseUrl =
-      'https://starring-welding-pregnant-sky.trycloudflare.com/api/v1';
+      'https://amendments-neither-licence-warming.trycloudflare.com/api/v1';
 
   static const String prodBaseUrl =
-      'https://starring-welding-pregnant-sky.trycloudflare.com/api/v1';
+      'https://amendments-neither-licence-warming.trycloudflare.com/api/v1';
 
   static String get baseUrl => AppConfig.instance.apiBaseUrl;
 

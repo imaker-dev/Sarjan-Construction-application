@@ -347,7 +347,7 @@ class LabourContractor extends Equatable {
 }
 
 class CreateContractorRequest extends Equatable {
-  final String code;
+  final String? code;
   final String name;
   final String type;
   final String? workOrderRef;
@@ -381,7 +381,7 @@ class CreateContractorRequest extends Equatable {
   final String? parentContractorId;
 
   const CreateContractorRequest({
-    required this.code,
+    this.code,
     required this.name,
     required this.type,
     this.workOrderRef,
@@ -416,7 +416,7 @@ class CreateContractorRequest extends Equatable {
   });
 
   Map<String, dynamic> toJson() => {
-        'code': code,
+        if (code != null && code!.trim().isNotEmpty) 'code': code!.trim(),
         'name': name,
         'type': type,
         if (workOrderRef != null && workOrderRef!.isNotEmpty)
