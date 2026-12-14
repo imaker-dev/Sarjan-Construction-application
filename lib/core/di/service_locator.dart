@@ -119,10 +119,13 @@ Future<void> configureDependencies({
     ),
   );
 
+  sl.registerLazySingleton<HazardRemoteDataSource>(
+    () => HazardRemoteDataSourceImpl(apiClient: sl.get<ApiClient>()),
+  );
+
   sl.registerLazySingleton<HazardRepository>(
     () => HazardRepositoryImpl(
-      remoteDataSource:
-          HazardRemoteDataSourceImpl(apiClient: sl.get<ApiClient>()),
+      remoteDataSource: sl.get<HazardRemoteDataSource>(),
     ),
   );
 

@@ -209,4 +209,37 @@ class SafetyHazardStrings {
   static const String closeHazard = 'Close Hazard';
   static const String closureNotes = 'Closure Notes';
   static const String closureNotesHint = 'e.g. Verified safe on site';
+  static const String sectionHazardIdentification = '1. Hazard Identification';
+  static const String sectionLocationAndTiming = '2. Location & Timing';
+  static const String sectionImmediateActionAndAudience =
+      '3. Immediate Action & Audience';
+  static const String sectionPhotoEvidenceRequired =
+      '4. Photo Evidence (Required)';
+  static const String severityLevel = 'Severity *';
+  static const String locationHintExample = 'e.g., Block B, Stair 2';
+  static const String floorOptional = 'Floor (Optional)';
+  static const String floorHintExample = 'e.g., B2';
+  static const String zoneOptional = 'Zone (Optional)';
+  static const String zoneHintExample = 'e.g., North Wing';
+  static const String observedTimezone = 'Observed Timezone';
+  static const String immediateActionHintExample =
+      'e.g., Area cordoned with tape';
+  static const String audienceModeLabel = 'Audience Mode';
+  static const String departmentIdLabel = 'Department ID *';
+  static const String employeeIdsLabel = 'Employee IDs *';
+  static const String uploadingPhoto = 'Uploading photo...';
+  static const String uploadHazardPhoto = 'Upload Hazard Photo *';
+  static const String hazardReportedSuccessfully = 'Hazard Reported Successfully';
+  static const String theHazardHasBeenLoggedIntoTheSiteRegisterAnd =
+      'The hazard has been logged into the site register and authorized users have been notified.';
+  static const String viewDetails = 'View Details';
+  static const String done = 'Done';
+  static const String detailedHazardDescription = 'Detailed Description *';
+  static const String describeTheUnsafeConditionEquipmentDefectO =
+      'Describe the unsafe condition or equipment defect...';
+  static const String pleaseDescribeTheHazard = 'Please describe the hazard';
+  static const String exactLocationGridReference = 'Exact Location *';
+  static const String pleaseEnterExactLocation = 'Please enter exact location';
+  static const String immediateControlsActionTaken =
+      'Immediate Action Taken (Optional)';
 }

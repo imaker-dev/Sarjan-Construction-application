@@ -1,8 +1,12 @@
+import 'dart:io';
 import 'package:sarjan_construction/features/safety_hazard/presentation/constants/safety_hazard_strings.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/widgets/hazard_document_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
+import 'package:sarjan_construction/core/services/media_upload_service.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/app_text_field.dart';
@@ -35,9 +39,9 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
   late DateTime _completionDate;
   bool _returnToWorkRequested = true;
 
-  final List<String> _afterPhotos = [
-    'assets/images/hazards/after_resolution_photo_1.jpg',
-  ];
+  final List<String> _afterPhotos = [];
+  final List<UploadedMediaFile> _uploadedAfterMedia = [];
+  bool _isUploadingPhoto = false;
 
   final List<String> _supportingDocs = [
     'PTW_Signed_Handover_Inspection.pdf',
@@ -128,6 +132,59 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
     }
   }
 
+  Future<void> _pickAndUploadAfterPhoto(Hazard hazard) async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Take Photo'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from Gallery'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    final picked = await ImagePicker().pickImage(
+      source: source,
+      imageQuality: 80,
+      maxWidth: 1600,
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() => _isUploadingPhoto = true);
+    try {
+      final uploaded = await MediaUploadService().uploadImage(
+        filePath: picked.path,
+        siteId: hazard.siteId,
+        projectId: hazard.projectId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _uploadedAfterMedia.add(uploaded);
+        _afterPhotos.add(uploaded.url);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Photo upload failed: $e'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isUploadingPhoto = false);
+    }
+  }
+
   void _submitResolution(Hazard hazard, AuthUser user) {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -139,23 +196,31 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
       return;
     }
 
-    final resolution = HazardResolution(
-      hazardId: hazard.id,
-      requiredCorrectiveAction:
-          'Standard corrective actions specified by site safety policy.',
-      workCompleted: _workCompletedController.text.trim(),
-      rootCause: _selectedRootCause,
-      resolutionNotes: _resolutionNotesController.text.trim(),
-      beforePhotos: hazard.attachments,
-      afterPhotos: _afterPhotos,
-      completionDate: _completionDate,
-      submittedBy: user.name,
-      submittedByRole: user.role,
-      supportingDocuments: _supportingDocs,
-      returnToWorkRequested: _returnToWorkRequested,
-    );
+    if (_uploadedAfterMedia.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please upload at least 1 after-resolution photo.'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+      return;
+    }
 
-    context.read<HazardBloc>().add(SubmitResolutionEvent(resolution));
+    final notesText = [
+      _workCompletedController.text.trim(),
+      if (_resolutionNotesController.text.trim().isNotEmpty)
+        _resolutionNotesController.text.trim(),
+    ].join('\n');
+
+    context.read<HazardBloc>().add(
+          SubmitHazardResolutionApiEvent(
+            hazardId: hazard.id,
+            notes: notesText,
+            documentIds:
+                _uploadedAfterMedia.map((m) => m.documentId).toList(),
+            expectedVersion: hazard.version,
+          ),
+        );
     Navigator.of(context).pop();
   }
 
@@ -571,7 +636,7 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                         Expanded(
                           child: Container(
                             height: 110,
-                            padding: const EdgeInsets.all(8),
+                            clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
                               color: isDark
                                   ? Colors.white.withValues(alpha: 0.04)
@@ -580,81 +645,145 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                               border: Border.all(
                                   color: Colors.red.withValues(alpha: 0.3)),
                             ),
-                            child: const Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.broken_image_outlined,
-                                    color: Colors.red, size: 30),
-                                SizedBox(height: 6),
-                                Text(
-                                  SafetyHazardStrings.beforeReported,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.red,
+                            child: (hazard.documentIds.isNotEmpty ||
+                                    hazard.attachments.isNotEmpty)
+                                ? HazardDocumentImage(
+                                    hazardId: hazard.id,
+                                    documentIdOrUrl:
+                                        hazard.documentIds.isNotEmpty
+                                            ? hazard.documentIds.first
+                                            : hazard.attachments.first,
+                                    width: double.infinity,
+                                    height: 110,
+                                    borderRadius: BorderRadius.circular(9),
+                                  )
+                                : const Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.broken_image_outlined,
+                                          color: Colors.red, size: 30),
+                                      SizedBox(height: 6),
+                                      Text(
+                                        SafetyHazardStrings.beforeReported,
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.red,
+                                        ),
+                                      ),
+                                      Text(
+                                        SafetyHazardStrings.initialEvidencePhoto,
+                                        style: TextStyle(
+                                            fontSize: 9.5, color: Colors.grey),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                Text(
-                                  SafetyHazardStrings.initialEvidencePhoto,
-                                  style: TextStyle(
-                                      fontSize: 9.5, color: Colors.grey),
-                                ),
-                              ],
-                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
 
                         Expanded(
                           child: InkWell(
-                            onTap: () {
-                              setState(() {
-                                _afterPhotos.add(
-                                  'assets/images/hazards/after_photo_${_afterPhotos.length + 1}.jpg',
-                                );
-                              });
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                      SafetyHazardStrings.resolvedAfterPhotoCapturedAndAttached),
-                                  duration: Duration(seconds: 1),
-                                ),
-                              );
-                            },
+                            onTap: _isUploadingPhoto
+                                ? null
+                                : () => _pickAndUploadAfterPhoto(hazard),
                             borderRadius: BorderRadius.circular(10),
                             child: Container(
                               height: 110,
-                              padding: const EdgeInsets.all(8),
+                              clipBehavior: Clip.antiAlias,
                               decoration: BoxDecoration(
                                 color: isDark
                                     ? Colors.white.withValues(alpha: 0.04)
                                     : Colors.green.withValues(alpha: 0.05),
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                    color: Colors.green.withValues(alpha: 0.4)),
+                                  color: _uploadedAfterMedia.isEmpty
+                                      ? AppPalette.danger.withValues(alpha: 0.5)
+                                      : Colors.green.withValues(alpha: 0.4),
+                                ),
                               ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.check_circle_outline_rounded,
-                                      color: Colors.green, size: 30),
-                                  const SizedBox(height: 6),
-                                  const Text(
-                                    SafetyHazardStrings.afterResolution,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.green,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${_afterPhotos.length} Photo Attached (Tap+)',
-                                    style: TextStyle(
-                                        fontSize: 9.5,
-                                        color: theme.colorScheme.primary),
-                                  ),
-                                ],
-                              ),
+                              child: _isUploadingPhoto
+                                  ? const Center(
+                                      child: SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2),
+                                      ),
+                                    )
+                                  : (_uploadedAfterMedia.isNotEmpty
+                                      ? Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            if (_uploadedAfterMedia
+                                                        .last.localPath !=
+                                                    null &&
+                                                File(_uploadedAfterMedia
+                                                        .last.localPath!)
+                                                    .existsSync())
+                                              Image.file(
+                                                File(_uploadedAfterMedia
+                                                    .last.localPath!),
+                                                fit: BoxFit.cover,
+                                              )
+                                            else
+                                              Image.network(
+                                                _uploadedAfterMedia.last.url,
+                                                fit: BoxFit.cover,
+                                              ),
+                                            Positioned(
+                                              bottom: 4,
+                                              right: 4,
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.black54,
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  '${_uploadedAfterMedia.length} +',
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        )
+                                      : Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            const Icon(
+                                                Icons
+                                                    .check_circle_outline_rounded,
+                                                color: Colors.green,
+                                                size: 30),
+                                            const SizedBox(height: 6),
+                                            const Text(
+                                              SafetyHazardStrings
+                                                  .afterResolution,
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: Colors.green,
+                                              ),
+                                            ),
+                                            Text(
+                                              'Tap to Upload Photo *',
+                                              style: TextStyle(
+                                                  fontSize: 9.5,
+                                                  color: theme
+                                                      .colorScheme.primary),
+                                            ),
+                                          ],
+                                        )),
                             ),
                           ),
                         ),

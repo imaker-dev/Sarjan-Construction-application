@@ -387,9 +387,11 @@ class ApiClient {
             ? MediaType('application', 'pdf')
             : lower.endsWith('.png')
                 ? MediaType('image', 'png')
-                : (lower.endsWith('.webp')
-                    ? MediaType('image', 'webp')
-                    : MediaType('image', 'jpeg'));
+                : lower.endsWith('.gif')
+                    ? MediaType('image', 'gif')
+                    : (lower.endsWith('.webp')
+                        ? MediaType('image', 'webp')
+                        : MediaType('image', 'jpeg'));
         request.files.add(
           await http.MultipartFile.fromPath(
             fileField,

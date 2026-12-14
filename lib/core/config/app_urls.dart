@@ -61,6 +61,7 @@ class AppUrls {
 
   static const String safetyHazards = '/safety/hazards';
   static const String safetyIncidents = '/safety/incidents';
+  static const String mediaUpload = '/media/upload';
 
   static const String privacyPolicy = 'https://sarjanconstruction.com/privacy';
   static const String termsOfService = 'https://sarjanconstruction.com/terms';

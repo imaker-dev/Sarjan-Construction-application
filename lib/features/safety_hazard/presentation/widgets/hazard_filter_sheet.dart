@@ -24,34 +24,7 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
   late HazardSeverity? _selectedSeverity;
   late HazardCategory? _selectedCategory;
   late HazardWorkflowStatus? _selectedStatus;
-  late String? _selectedSite;
-  late String? _selectedWorkArea;
-  late String? _selectedEngineer;
   late bool? _isOverdueOnly;
-
-  final List<String> _siteOptions = [
-    'All',
-    'Sarjan Sky Tower',
-    'Metro Line Phase 4',
-    'Riverfront Complex',
-  ];
-
-  final List<String> _workAreaOptions = [
-    'All',
-    'Tower A - High Rise Zone',
-    'Tower B - Foundation Zone',
-    'Basement Excavation Bay',
-    'Underground Station Pier 4',
-    'North Terminal Pier 12',
-    'Commercial Plaza Block 1',
-  ];
-
-  final List<String> _engineerOptions = [
-    'All',
-    'Kunal Dave',
-    'Amit Sharma',
-    'Rahul Verma',
-  ];
 
   @override
   void initState() {
@@ -59,9 +32,6 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
     _selectedSeverity = widget.currentFilter.severity;
     _selectedCategory = widget.currentFilter.category;
     _selectedStatus = widget.currentFilter.status;
-    _selectedSite = widget.currentFilter.site ?? 'All';
-    _selectedWorkArea = widget.currentFilter.workArea ?? 'All';
-    _selectedEngineer = widget.currentFilter.assignedEngineer ?? 'All';
     _isOverdueOnly = widget.currentFilter.isOverdueOnly;
   }
 
@@ -70,9 +40,6 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
       _selectedSeverity = null;
       _selectedCategory = null;
       _selectedStatus = null;
-      _selectedSite = 'All';
-      _selectedWorkArea = 'All';
-      _selectedEngineer = 'All';
       _isOverdueOnly = null;
     });
   }
@@ -82,9 +49,6 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
       severity: _selectedSeverity,
       category: _selectedCategory,
       status: _selectedStatus,
-      site: _selectedSite == 'All' ? null : _selectedSite,
-      workArea: _selectedWorkArea == 'All' ? null : _selectedWorkArea,
-      assignedEngineer: _selectedEngineer == 'All' ? null : _selectedEngineer,
       isOverdueOnly: _isOverdueOnly,
       searchQuery: widget.currentFilter.searchQuery,
     );
@@ -273,33 +237,6 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
                   ],
                 ),
 
-                const SizedBox(height: 18),
-
-                _buildSectionTitle(SafetyHazardStrings.authorizedSite1),
-                _buildDropdown(
-                  value: _selectedSite ?? 'All',
-                  items: _siteOptions,
-                  onChanged: (val) => setState(() => _selectedSite = val),
-                ),
-
-                const SizedBox(height: 18),
-
-                _buildSectionTitle(SafetyHazardStrings.workAreaLocation1),
-                _buildDropdown(
-                  value: _selectedWorkArea ?? 'All',
-                  items: _workAreaOptions,
-                  onChanged: (val) => setState(() => _selectedWorkArea = val),
-                ),
-
-                const SizedBox(height: 18),
-
-                _buildSectionTitle(SafetyHazardStrings.assignedSiteEngineer1),
-                _buildDropdown(
-                  value: _selectedEngineer ?? 'All',
-                  items: _engineerOptions,
-                  onChanged: (val) => setState(() => _selectedEngineer = val),
-                ),
-
                 const SizedBox(height: 24),
               ],
             ),
@@ -366,33 +303,6 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
             : Colors.grey.withValues(alpha: 0.3),
       ),
       onSelected: (_) => onTap(),
-    );
-  }
-
-  Widget _buildDropdown({
-    required String value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          isExpanded: true,
-          items: items.map((opt) {
-            return DropdownMenuItem<String>(
-              value: opt,
-              child: Text(opt, style: const TextStyle(fontSize: 13.5)),
-            );
-          }).toList(),
-          onChanged: onChanged,
-        ),
-      ),
     );
   }
 

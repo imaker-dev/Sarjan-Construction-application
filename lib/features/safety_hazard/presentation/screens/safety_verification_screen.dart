@@ -56,22 +56,22 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
       return;
     }
 
-    final verification = HazardVerification(
-      hazardId: hazard.id,
-      checklistItems: _checklist,
-      evidenceReviewed: true,
-      isApproved: _isApproved,
-      verificationNotes: _notesController.text.trim().isNotEmpty
-          ? _notesController.text.trim()
-          : (_isApproved
-              ? SafetyHazardStrings.physicalInspectionVerifiedAndAllChecklistC
-              : SafetyHazardStrings.correctiveWorkDoesNotSatisfySiteSafetyStan),
-      verifiedBy: user.name,
-      verifiedByRole: user.role,
-      verificationTimestamp: DateTime.now(),
-    );
+    final notes = _notesController.text.trim();
+    final resolvedNotes = notes.isNotEmpty
+        ? notes
+        : (_isApproved
+            ? SafetyHazardStrings.physicalInspectionVerifiedAndAllChecklistC
+            : SafetyHazardStrings.correctiveWorkDoesNotSatisfySiteSafetyStan);
 
-    context.read<HazardBloc>().add(VerifyResolutionEvent(verification));
+    context.read<HazardBloc>().add(
+          VerifyHazardApiEvent(
+            hazardId: hazard.id,
+            decision: _isApproved ? 'CLOSE' : 'RETURN',
+            reason: _isApproved ? null : resolvedNotes,
+            notes: resolvedNotes,
+            expectedVersion: hazard.version,
+          ),
+        );
     Navigator.of(context).pop();
   }
 

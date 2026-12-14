@@ -29,6 +29,12 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     on<EscalateHazardEvent>(_onEscalateHazard);
     on<RequestMoreInfoEvent>(_onRequestMoreInfo);
     on<ReturnToWorkEvent>(_onReturnToWork);
+    on<AcceptHazardEvent>(_onAcceptHazard);
+    on<StartHazardProgressEvent>(_onStartProgress);
+    on<SubmitHazardResolutionApiEvent>(_onSubmitResolutionApi);
+    on<VerifyHazardApiEvent>(_onVerifyHazardApi);
+    on<ReopenHazardEvent>(_onReopenHazard);
+    on<UpdateHazardEvent>(_onUpdateHazard);
     on<ClearHazardMessages>(_onClearHazardMessages);
   }
 
@@ -625,5 +631,160 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     Emitter<HazardState> emit,
   ) {
     emit(state.copyWith(successMessage: null, errorMessage: null));
+  }
+
+  Future<void> _refreshAfterMutation(
+    Emitter<HazardState> emit,
+    String hazardId,
+    String successMessage,
+  ) async {
+    final refreshed = await _repository.getHazardById(hazardId);
+    final all = await _repository.getHazards(
+      siteId: state.activeSiteId,
+      projectId: state.activeProjectId,
+    );
+    final filtered = await _repository.getHazards(
+      filter: state.filter,
+      siteId: state.activeSiteId,
+      projectId: state.activeProjectId,
+    );
+    emit(state.copyWith(
+      isSubmitting: false,
+      allHazards: all,
+      filteredHazards: filtered,
+      selectedHazard: refreshed,
+      successMessage: successMessage,
+    ));
+  }
+
+  Future<void> _onAcceptHazard(
+    AcceptHazardEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      await _repository.acceptHazard(
+        hazardId: event.hazardId,
+        expectedVersion: event.expectedVersion,
+      );
+      await _refreshAfterMutation(emit, event.hazardId, 'Hazard claimed.');
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  Future<void> _onStartProgress(
+    StartHazardProgressEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      await _repository.startProgress(
+        hazardId: event.hazardId,
+        note: event.note,
+        expectedVersion: event.expectedVersion,
+      );
+      await _refreshAfterMutation(emit, event.hazardId, 'Work started.');
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  Future<void> _onSubmitResolutionApi(
+    SubmitHazardResolutionApiEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      await _repository.submitResolutionApi(
+        hazardId: event.hazardId,
+        notes: event.notes,
+        documentIds: event.documentIds,
+        expectedVersion: event.expectedVersion,
+      );
+      await _refreshAfterMutation(
+        emit,
+        event.hazardId,
+        'Resolution submitted for verification.',
+      );
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  Future<void> _onVerifyHazardApi(
+    VerifyHazardApiEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      await _repository.verifyHazard(
+        hazardId: event.hazardId,
+        decision: event.decision,
+        reason: event.reason,
+        notes: event.notes,
+        expectedVersion: event.expectedVersion,
+      );
+      await _refreshAfterMutation(
+        emit,
+        event.hazardId,
+        event.decision == 'CLOSE'
+            ? 'Hazard verified & closed.'
+            : 'Hazard returned for correction.',
+      );
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  Future<void> _onReopenHazard(
+    ReopenHazardEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      await _repository.reopenHazard(
+        hazardId: event.hazardId,
+        reason: event.reason,
+        expectedVersion: event.expectedVersion,
+      );
+      await _refreshAfterMutation(emit, event.hazardId, 'Hazard reopened.');
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  Future<void> _onUpdateHazard(
+    UpdateHazardEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      await _repository.updateHazard(
+        hazardId: event.hazardId,
+        payload: event.payload,
+      );
+      await _refreshAfterMutation(emit, event.hazardId, 'Hazard updated.');
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: _formatError(e),
+      ));
+    }
   }
 }

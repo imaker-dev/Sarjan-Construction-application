@@ -70,4 +70,41 @@ abstract class HazardRepository {
     required String authorizedBy,
     required String authorizedByRole,
   });
+
+  Future<Hazard> acceptHazard({
+    required String hazardId,
+    required int expectedVersion,
+  });
+
+  Future<Hazard> startProgress({
+    required String hazardId,
+    required String note,
+    required int expectedVersion,
+  });
+
+  Future<Hazard> submitResolutionApi({
+    required String hazardId,
+    required String notes,
+    required List<String> documentIds,
+    required int expectedVersion,
+  });
+
+  Future<Hazard> verifyHazard({
+    required String hazardId,
+    required String decision,
+    String? reason,
+    String? notes,
+    required int expectedVersion,
+  });
+
+  Future<Hazard> reopenHazard({
+    required String hazardId,
+    required String reason,
+    required int expectedVersion,
+  });
+
+  Future<Hazard> updateHazard({
+    required String hazardId,
+    required Map<String, dynamic> payload,
+  });
 }
