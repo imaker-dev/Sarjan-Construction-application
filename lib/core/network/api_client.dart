@@ -196,10 +196,8 @@ class ApiClient {
       response = await requestFn(headers).timeout(_timeout);
       debugPrint(
         'API Response [$method] $uri (${response.statusCode})\n'
-        'Response Body: ${response.body}',wrapWidth: 1024
-      );
-      debugPrint(
-              'Response Body: ${response.body}',wrapWidth: 1024
+        'Response Body: ${_formatResponseBodyForLog(response)}',
+        wrapWidth: 1024,
       );
     } on SocketException {
       throw const NetworkException();
@@ -220,7 +218,8 @@ class ApiClient {
           response = await requestFn(retryHeaders).timeout(_timeout);
           debugPrint(
             'API Retry Response [$method] $uri (${response.statusCode})\n'
-            'Response Body: ${response.body}',
+            'Response Body: ${_formatResponseBodyForLog(response)}',
+            wrapWidth: 1024,
           );
         } on SocketException {
           throw const NetworkException();
@@ -408,6 +407,23 @@ class ApiClient {
       skipAuth: skipAuth,
       companyIdOverride: companyIdOverride,
     );
+  }
+
+  String _formatResponseBodyForLog(http.Response response) {
+    final contentType = (response.headers['content-type'] ?? '').toLowerCase();
+    final isBinaryType = contentType.startsWith('image/') ||
+        contentType.startsWith('video/') ||
+        contentType.startsWith('audio/') ||
+        contentType.contains('application/pdf') ||
+        contentType.contains('application/octet-stream');
+    final hasNullBytes = !contentType.contains('json') &&
+        !contentType.startsWith('text/') &&
+        response.bodyBytes.take(256).any((b) => b == 0);
+    if (isBinaryType || hasNullBytes) {
+      final typeLabel = contentType.isNotEmpty ? contentType : 'binary';
+      return '<$typeLabel, ${response.bodyBytes.length} bytes>';
+    }
+    return response.body;
   }
 
   void close() {

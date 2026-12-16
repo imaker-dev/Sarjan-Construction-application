@@ -186,7 +186,17 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     Emitter<NotificationsState> emit,
   ) {
     final incoming = AppNotification.fromSocketJson(event.payload);
-    if (incoming.id.isEmpty) return;
+    if (incoming.id.isEmpty) {
+      if (incoming.eventType.isNotEmpty) {
+        emit(
+          state.copyWith(
+            latestIncoming: incoming,
+            isSocketConnected: true,
+          ),
+        );
+      }
+      return;
+    }
 
     _knownIds.add(incoming.id);
     unawaited(BackgroundNotificationSync.saveNotifiedIds(_knownIds));

@@ -299,7 +299,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                     id: widget.hazardId,
                     title: SafetyHazardStrings.loading,
                     category: HazardCategory.workingAtHeight,
-                    site: 'Sarjan Sky Tower',
+                    site: '',
                     workArea: '',
                     exactLocation: '',
                     description: '',
@@ -322,19 +322,22 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                     hazard.workflowStatus ==
                         HazardWorkflowStatus.correctionRequired);
 
-            final canVerify = (currentUser.roleType == UserRole.safetyOfficer ||
-                    currentUser.roleType == UserRole.safetyManager ||
-                    currentUser.roleType == UserRole.admin) &&
+            final isCreator = hazard.isCreatedBy(
+              employeeId: currentUser.employeeId,
+              principalId: currentUser.id,
+            );
+
+            final canVerify = isCreator &&
                 (hazard.workflowStatus ==
                         HazardWorkflowStatus.resolutionSubmitted ||
                     hazard.workflowStatus ==
                         HazardWorkflowStatus.underVerification);
 
-            final canReviewOrClose =
-                authState.access.hasOperation('SAFETY_HAZARD_REVIEW') ||
+            final canReviewOrClose = isCreator &&
+                (authState.access.hasOperation('SAFETY_HAZARD_REVIEW') ||
                     currentUser.roleType == UserRole.safetyOfficer ||
                     currentUser.roleType == UserRole.safetyManager ||
-                    currentUser.roleType == UserRole.admin;
+                    currentUser.roleType == UserRole.admin);
 
             return Scaffold(
               appBar: AppBar(
@@ -390,13 +393,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                   ],
                 ),
                 actions: [
-                  if (hazard.apiStatus.toUpperCase() == 'OPEN' &&
-                      (((currentUser.employeeId ?? '').trim().isNotEmpty &&
-                              (hazard.reportedByEmployeeId ?? '').trim() ==
-                                  (currentUser.employeeId ?? '').trim()) ||
-                          (currentUser.id.trim().isNotEmpty &&
-                              (hazard.reportedByPrincipalId ?? '').trim() ==
-                                  currentUser.id.trim())))
+                  if (hazard.apiStatus.toUpperCase() == 'OPEN' && isCreator)
                     IconButton(
                       icon: const Icon(Icons.edit_outlined),
                       tooltip: 'Edit Hazard',
@@ -438,14 +435,28 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                 canResolve: canResolve,
                 canVerify: canVerify,
                 canReviewOrClose: canReviewOrClose,
+                isSubmitting: state.isSubmitting,
               ),
-              body: TabBarView(
-                controller: _tabController,
+              body: Column(
                 children: [
-
-                  ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
+                  if (state.status == HazardStatus.loading)
+                    const LinearProgressIndicator(minHeight: 2),
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        RefreshIndicator(
+                          onRefresh: () async {
+                            final bloc = context.read<HazardBloc>();
+                            bloc.add(SelectHazard(widget.hazardId));
+                            await bloc.stream.firstWhere(
+                              (s) => s.status != HazardStatus.loading,
+                            );
+                          },
+                          child: ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.all(16),
+                            children: [
 
                       _buildTopStatusBanner(
                           hazard, severityColor, statusColor, isDark),
@@ -489,9 +500,22 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                                 hazard.isOverdue ? AppPalette.danger : null,
                             suffixBadge: hazard.isOverdue ? 'OVERDUE' : null,
                           ),
-                          if (hazard.workActivity != null)
+                          if (hazard.projectName != null &&
+                              hazard.projectName!.isNotEmpty)
+                            _buildDetailRow('Project', hazard.projectName!),
+                          if (hazard.observedAt != null)
+                            _buildDetailRow(
+                              'Observed At',
+                              '${DateFormat('dd MMM yyyy, hh:mm a').format(hazard.observedAt!.toLocal())}${(hazard.observedTimezone ?? '').isNotEmpty ? ' (${hazard.observedTimezone})' : ''}',
+                            ),
+                          if (hazard.workActivity != null &&
+                              hazard.workActivity!.isNotEmpty)
                             _buildDetailRow(
                                 'Work Activity', hazard.workActivity!),
+                          if (hazard.linkedEquipment != null &&
+                              hazard.linkedEquipment!.isNotEmpty)
+                            _buildDetailRow(
+                                'Linked Equipment', hazard.linkedEquipment!),
                           if (hazard.additionalRemarks != null &&
                               hazard.additionalRemarks!.isNotEmpty)
                             _buildDetailRow(
@@ -506,9 +530,19 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                         icon: Icons.location_on_outlined,
                         children: [
                           _buildDetailRow(SafetyHazardStrings.site, hazard.site),
+                          if (hazard.floor != null && hazard.floor!.isNotEmpty)
+                            _buildDetailRow('Floor', hazard.floor!),
+                          if (hazard.zone != null && hazard.zone!.isNotEmpty)
+                            _buildDetailRow('Zone', hazard.zone!),
                           _buildDetailRow(SafetyHazardStrings.workArea, hazard.workArea),
                           _buildDetailRow(
                               'Exact Location', hazard.exactLocation),
+                          if (hazard.gpsLat != null && hazard.gpsLng != null)
+                            _buildDetailRow(
+                              'GPS Coordinates',
+                              '${hazard.gpsLat!.toStringAsFixed(6)}, ${hazard.gpsLng!.toStringAsFixed(6)}',
+                              isMonospace: true,
+                            ),
                           _buildDetailRow(
                               'Description', hazard.description),
                           const SizedBox(height: 8),
@@ -529,9 +563,9 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                             SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
                               child: Row(
-                                children: (hazard.documentIds.isNotEmpty
-                                        ? hazard.documentIds
-                                        : hazard.attachments)
+                                children: (hazard.attachments.isNotEmpty
+                                        ? hazard.attachments
+                                        : hazard.documentIds)
                                     .map((ref) {
                                   return Padding(
                                     padding: const EdgeInsets.only(right: 8),
@@ -567,26 +601,28 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                                 ? AppPalette.danger
                                 : null,
                           ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            SafetyHazardStrings.immediateRisksIdentified,
-                            style: TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 4),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            children: hazard.immediateRisks.map((risk) {
-                              return Chip(
-                                label: Text(risk,
-                                    style: const TextStyle(fontSize: 11)),
-                                visualDensity: VisualDensity.compact,
-                                backgroundColor:
-                                    severityColor.withValues(alpha: 0.1),
-                              );
-                            }).toList(),
-                          ),
+                          if (hazard.immediateRisks.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            const Text(
+                              SafetyHazardStrings.immediateRisksIdentified,
+                              style: TextStyle(
+                                  fontSize: 12, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: hazard.immediateRisks.map((risk) {
+                                return Chip(
+                                  label: Text(risk,
+                                      style: const TextStyle(fontSize: 11)),
+                                  visualDensity: VisualDensity.compact,
+                                  backgroundColor:
+                                      severityColor.withValues(alpha: 0.1),
+                                );
+                              }).toList(),
+                            ),
+                          ],
                         ],
                       ),
 
@@ -679,13 +715,20 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                               ),
                             )
                           else if (hazard.resolution == null) ...[
+                            if (hazard.resolutionSubmittedAt != null)
+                              _buildDetailRow(
+                                'Submitted At',
+                                DateFormat('dd MMM yyyy, hh:mm a').format(
+                                    hazard.resolutionSubmittedAt!.toLocal()),
+                              ),
                             if (hazard.resolutionNotes != null &&
                                 hazard.resolutionNotes!.isNotEmpty)
                               _buildDetailRow(
                                 SafetyHazardStrings.resolutionNotes,
                                 hazard.resolutionNotes!,
                               ),
-                            if (hazard.resolutionDocumentIds.isNotEmpty) ...[
+                            if (hazard.resolutionDocumentIds.isNotEmpty ||
+                                hazard.resolutionDocumentUrls.isNotEmpty) ...[
                               const SizedBox(height: 8),
                               const Text(
                                 SafetyHazardStrings.afterResolution,
@@ -696,13 +739,16 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                               SingleChildScrollView(
                                 scrollDirection: Axis.horizontal,
                                 child: Row(
-                                  children: hazard.resolutionDocumentIds
-                                      .map((docId) {
+                                  children: (hazard
+                                              .resolutionDocumentUrls.isNotEmpty
+                                          ? hazard.resolutionDocumentUrls
+                                          : hazard.resolutionDocumentIds)
+                                      .map((docRef) {
                                     return Padding(
                                       padding: const EdgeInsets.only(right: 8),
                                       child: HazardDocumentImage(
                                         hazardId: hazard.id,
-                                        documentIdOrUrl: docId,
+                                        documentIdOrUrl: docRef,
                                         width: 100,
                                         height: 85,
                                         borderRadius: BorderRadius.circular(8),
@@ -831,33 +877,76 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                         title: SafetyHazardStrings.txt7SafetyVerification,
                         icon: Icons.verified_outlined,
                         children: [
-                          if (hazard.verification == null)
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.shield_outlined,
-                                      color: Colors.grey),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      hazard.workflowStatus ==
-                                              HazardWorkflowStatus
-                                                  .resolutionSubmitted
-                                          ? SafetyHazardStrings.resolutionSubmittedReady
-                                          : SafetyHazardStrings.verificationWillCommence,
-                                      style: const TextStyle(
-                                          fontSize: 12.5, color: Colors.grey),
-                                    ),
+                          if (hazard.verification == null) ...[
+                            if ((hazard.returnReason ?? '').isNotEmpty ||
+                                (hazard.reviewNotes ?? '').isNotEmpty ||
+                                (hazard.closureNotes ?? '').isNotEmpty ||
+                                (hazard.reopenReason ?? '').isNotEmpty) ...[
+                              if ((hazard.returnReason ?? '').isNotEmpty) ...[
+                                _buildDetailRow(
+                                  'Verification Result',
+                                  SafetyHazardStrings
+                                      .rejectedReturnedForCorrection,
+                                  badgeColor: AppPalette.danger,
+                                ),
+                                _buildDetailRow(
+                                    'Return Reason', hazard.returnReason!),
+                                if (hazard.returnCount > 0)
+                                  _buildDetailRow(
+                                      'Return Count', '${hazard.returnCount}'),
+                              ],
+                              if ((hazard.reviewNotes ?? '').isNotEmpty) ...[
+                                _buildDetailRow(
+                                    'Review Notes', hazard.reviewNotes!),
+                                if (hazard.reviewedAt != null)
+                                  _buildDetailRow(
+                                    'Reviewed At',
+                                    DateFormat('dd MMM yyyy, hh:mm a').format(
+                                        hazard.reviewedAt!.toLocal()),
                                   ),
-                                ],
+                              ],
+                              if ((hazard.closureNotes ?? '').isNotEmpty) ...[
+                                _buildDetailRow(
+                                    'Closure Notes', hazard.closureNotes!),
+                                if (hazard.closedAt != null)
+                                  _buildDetailRow(
+                                    'Closed At',
+                                    DateFormat('dd MMM yyyy, hh:mm a').format(
+                                        hazard.closedAt!.toLocal()),
+                                  ),
+                              ],
+                              if ((hazard.reopenReason ?? '').isNotEmpty)
+                                _buildDetailRow(
+                                    'Reopen Reason', hazard.reopenReason!),
+                            ] else
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.shield_outlined,
+                                        color: Colors.grey),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        hazard.workflowStatus ==
+                                                HazardWorkflowStatus
+                                                    .resolutionSubmitted
+                                            ? SafetyHazardStrings
+                                                .resolutionSubmittedReady
+                                            : SafetyHazardStrings
+                                                .verificationWillCommence,
+                                        style: const TextStyle(
+                                            fontSize: 12.5, color: Colors.grey),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            )
-                          else ...[
+                          ] else ...[
                             _buildDetailRow(
                               'Verification Result',
                               hazard.verification!.isApproved
@@ -915,11 +1004,100 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                         ],
                       ),
 
+                      const SizedBox(height: 14),
+
+                      _buildSectionCard(
+                        title: '8. Progress & Activity Reports (${hazard.timeline.length})',
+                        icon: Icons.timeline_rounded,
+                        children: [
+                          if (hazard.timeline.isEmpty)
+                            const Text(
+                              'No progress or activity reports recorded yet.',
+                              style:
+                                  TextStyle(fontSize: 12.5, color: Colors.grey),
+                            )
+                          else
+                            ...hazard.timeline.map((evt) {
+                              final color = _timelineColor(evt.eventType);
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: color.withValues(alpha: 0.06),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: color.withValues(alpha: 0.25),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            _timelineIcon(evt.eventType),
+                                            size: 14,
+                                            color: color,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              evt.title,
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: color,
+                                              ),
+                                            ),
+                                          ),
+                                          Text(
+                                            DateFormat('dd MMM, hh:mm a').format(
+                                                evt.timestamp.toLocal()),
+                                            style: const TextStyle(
+                                              fontSize: 10.5,
+                                              color: Colors.grey,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      if (evt.description.trim().isNotEmpty) ...[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          evt.description,
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            height: 1.35,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }),
+                        ],
+                      ),
+
                       const SizedBox(height: 40),
                     ],
                   ),
+                        ),
 
-                  _buildActivityTimelineView(hazard, isDark),
+                        RefreshIndicator(
+                          onRefresh: () async {
+                            final bloc = context.read<HazardBloc>();
+                            bloc.add(SelectHazard(widget.hazardId));
+                            await bloc.stream.firstWhere(
+                              (s) => s.status != HazardStatus.loading,
+                            );
+                          },
+                          child: _buildActivityTimelineView(hazard, isDark),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             );
@@ -1231,7 +1409,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                             ),
                           ),
                           Text(
-                            dateFormat.format(evt.timestamp),
+                            dateFormat.format(evt.timestamp.toLocal()),
                             style: const TextStyle(
                                 fontSize: 10.5, color: Colors.grey),
                           ),
@@ -1295,6 +1473,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     required bool canResolve,
     required bool canVerify,
     required bool canReviewOrClose,
+    required bool isSubmitting,
   }) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -1304,7 +1483,9 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     if (hazard.workStoppageRequired) {
       actions.add(
         OutlinedButton.icon(
-          onPressed: () => _showReturnToWorkDialog(context, hazard, user),
+          onPressed: isSubmitting
+              ? null
+              : () => _showReturnToWorkDialog(context, hazard, user),
           icon: const Icon(Icons.play_circle_outline_rounded,
               size: 16, color: AppPalette.success),
           label: const Text(SafetyHazardStrings.liftStoppage, style: TextStyle(fontSize: 12)),
@@ -1355,8 +1536,14 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
       actions.add(
         Expanded(
           child: OutlinedButton.icon(
-            onPressed: () => _showReopenDialog(context, hazard),
-            icon: const Icon(Icons.refresh_rounded, color: AppPalette.danger),
+            onPressed: isSubmitting ? null : () => _showReopenDialog(context, hazard),
+            icon: isSubmitting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh_rounded, color: AppPalette.danger),
             label: const Text('Reopen Hazard'),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppPalette.danger,
@@ -1365,7 +1552,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
           ),
         ),
       );
-    } else if (apiStatus == 'RESOLUTION_SUBMITTED' || canVerify) {
+    } else if (canVerify) {
       actions.add(
         Expanded(
           child: AppButton(
@@ -1392,6 +1579,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
               text: 'Accept / Claim',
               icon: Icons.pan_tool_alt_outlined,
               backgroundColor: const Color(0xFF3B82F6),
+              isLoading: isSubmitting,
               onPressed: () {
                 context.read<HazardBloc>().add(
                       AcceptHazardEvent(
@@ -1412,6 +1600,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
               text: apiStatus == 'ACCEPTED' ? 'Start Work' : 'Resume Work',
               icon: Icons.play_arrow_rounded,
               backgroundColor: const Color(0xFF3B82F6),
+              isLoading: isSubmitting,
               onPressed: () => _showProgressDialog(context, hazard),
             ),
           ),
@@ -1422,8 +1611,16 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
         actions.add(
           Expanded(
             child: OutlinedButton.icon(
-              onPressed: () => _showProgressDialog(context, hazard),
-              icon: const Icon(Icons.trending_up_rounded, size: 18),
+              onPressed: isSubmitting
+                  ? null
+                  : () => _showProgressDialog(context, hazard),
+              icon: isSubmitting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.trending_up_rounded, size: 18),
               label: const Text('Update Progress'),
             ),
           ),
@@ -1453,7 +1650,8 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
         actions.add(
           Expanded(
             child: OutlinedButton.icon(
-              onPressed: () => _showReviewDialog(context, hazard),
+              onPressed:
+                  isSubmitting ? null : () => _showReviewDialog(context, hazard),
               icon: const Icon(Icons.rate_review_outlined, size: 17),
               label: const Text(SafetyHazardStrings.reviewMitigate),
             ),
@@ -1467,6 +1665,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
             text: SafetyHazardStrings.closeHazard,
             icon: Icons.check_circle_outline_rounded,
             backgroundColor: AppPalette.success,
+            isLoading: isSubmitting,
             onPressed: () => _showCloseDialog(context, hazard),
           ),
         ),

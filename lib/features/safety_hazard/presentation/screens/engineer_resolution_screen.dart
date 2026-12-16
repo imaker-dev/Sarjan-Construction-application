@@ -41,12 +41,10 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
 
   final List<String> _afterPhotos = [];
   final List<UploadedMediaFile> _uploadedAfterMedia = [];
+  final List<UploadedMediaFile> _uploadedSupportingDocs = [];
   bool _isUploadingPhoto = false;
-
-  final List<String> _supportingDocs = [
-    'PTW_Signed_Handover_Inspection.pdf',
-    'Structural_Fixing_Checklist.pdf',
-  ];
+  bool _isUploadingSupportingDoc = false;
+  bool _awaitingSubmitResult = false;
 
   final List<String> _rootCauses = [
     'Unsafe Physical Condition',
@@ -132,7 +130,10 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
     }
   }
 
-  Future<void> _pickAndUploadAfterPhoto(Hazard hazard) async {
+  Future<void> _pickAndUploadMedia(
+    Hazard hazard, {
+    required bool isAfterPhoto,
+  }) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -160,7 +161,13 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
     );
     if (picked == null || !mounted) return;
 
-    setState(() => _isUploadingPhoto = true);
+    setState(() {
+      if (isAfterPhoto) {
+        _isUploadingPhoto = true;
+      } else {
+        _isUploadingSupportingDoc = true;
+      }
+    });
     try {
       final uploaded = await MediaUploadService().uploadImage(
         filePath: picked.path,
@@ -169,19 +176,32 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _uploadedAfterMedia.add(uploaded);
-        _afterPhotos.add(uploaded.url);
+        if (isAfterPhoto) {
+          _uploadedAfterMedia.add(uploaded);
+          _afterPhotos.add(uploaded.url);
+        } else {
+          _uploadedSupportingDocs.add(uploaded);
+        }
       });
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Photo upload failed: $e'),
+          content: Text(
+              '${isAfterPhoto ? 'Photo' : 'Attachment'} upload failed: $e'),
           backgroundColor: AppPalette.danger,
         ),
       );
     } finally {
-      if (mounted) setState(() => _isUploadingPhoto = false);
+      if (mounted) {
+        setState(() {
+          if (isAfterPhoto) {
+            _isUploadingPhoto = false;
+          } else {
+            _isUploadingSupportingDoc = false;
+          }
+        });
+      }
     }
   }
 
@@ -196,10 +216,15 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
       return;
     }
 
-    if (_uploadedAfterMedia.isEmpty) {
+    final allDocumentIds = <String>{
+      ..._uploadedAfterMedia.map((m) => m.documentId),
+      ..._uploadedSupportingDocs.map((d) => d.documentId),
+    }.where((id) => id.isNotEmpty).toList();
+
+    if (allDocumentIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please upload at least 1 after-resolution photo.'),
+          content: Text('Please upload at least 1 photo or supporting document.'),
           backgroundColor: AppPalette.danger,
         ),
       );
@@ -210,18 +235,27 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
       _workCompletedController.text.trim(),
       if (_resolutionNotesController.text.trim().isNotEmpty)
         _resolutionNotesController.text.trim(),
-    ].join('\n');
+    ].join('\n').trim();
 
+    if (notesText.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Resolution notes are required.'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _awaitingSubmitResult = true);
     context.read<HazardBloc>().add(
           SubmitHazardResolutionApiEvent(
             hazardId: hazard.id,
             notes: notesText,
-            documentIds:
-                _uploadedAfterMedia.map((m) => m.documentId).toList(),
+            documentIds: allDocumentIds,
             expectedVersion: hazard.version,
           ),
         );
-    Navigator.of(context).pop();
   }
 
   void _showRequestInfoDialog(Hazard hazard, AuthUser user) {
@@ -352,7 +386,32 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    return BlocBuilder<AuthBloc, AuthState>(
+    return BlocListener<HazardBloc, HazardState>(
+      listener: (context, state) {
+        if (!_awaitingSubmitResult) return;
+        if (state.errorMessage != null) {
+          setState(() => _awaitingSubmitResult = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.errorMessage!),
+              backgroundColor: AppPalette.danger,
+            ),
+          );
+          context.read<HazardBloc>().add(const ClearHazardMessages());
+        } else if (!state.isSubmitting && state.successMessage != null) {
+          final msg = state.successMessage!;
+          setState(() => _awaitingSubmitResult = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(msg),
+              backgroundColor: AppPalette.success,
+            ),
+          );
+          context.read<HazardBloc>().add(const ClearHazardMessages());
+          Navigator.of(context).pop();
+        }
+      },
+      child: BlocBuilder<AuthBloc, AuthState>(
       builder: (context, authState) {
         final currentUser = authState.user ?? const AuthUser.empty();
 
@@ -419,8 +478,10 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                       ],
                     ),
                     Text(
-                      'Ticket: ${hazard.id} • ${hazard.site}',
+                      'Ticket: ${hazard.displayCode} • ${hazard.site}',
                       style: const TextStyle(fontSize: 11, color: Colors.grey),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -491,14 +552,19 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                hazard.id,
-                                style: const TextStyle(
-                                  fontFamily: 'monospace',
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
+                              Expanded(
+                                child: Text(
+                                  hazard.displayCode,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
@@ -686,7 +752,10 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                           child: InkWell(
                             onTap: _isUploadingPhoto
                                 ? null
-                                : () => _pickAndUploadAfterPhoto(hazard),
+                                : () => _pickAndUploadMedia(
+                                      hazard,
+                                      isAfterPhoto: true,
+                                    ),
                             borderRadius: BorderRadius.circular(10),
                             child: Container(
                               height: 110,
@@ -839,10 +908,14 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                           const Icon(Icons.badge_outlined,
                               size: 18, color: Color(0xFF3B82F6)),
                           const SizedBox(width: 10),
-                          Text(
-                            '${currentUser.name} • ${currentUser.role}',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 13),
+                          Expanded(
+                            child: Text(
+                              '${currentUser.name} • ${currentUser.role}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 13),
+                            ),
                           ),
                         ],
                       ),
@@ -860,35 +933,77 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                       ),
                       child: Column(
                         children: [
-                          ..._supportingDocs.map((doc) => Padding(
+                          if (_uploadedSupportingDocs.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 6),
+                              child: Text(
+                                'No supporting documents attached yet.',
+                                style: TextStyle(
+                                    fontSize: 12, color: Colors.grey),
+                              ),
+                            )
+                          else
+                            ..._uploadedSupportingDocs.asMap().entries.map((entry) {
+                              final idx = entry.key;
+                              final doc = entry.value;
+                              return Padding(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 3),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.picture_as_pdf_outlined,
-                                        size: 16, color: Colors.red),
+                                    const Icon(Icons.image_outlined,
+                                        size: 16, color: Color(0xFF3B82F6)),
                                     const SizedBox(width: 6),
                                     Expanded(
-                                      child: Text(doc,
-                                          style:
-                                              const TextStyle(fontSize: 12.5)),
+                                      child: Text(
+                                        doc.fileName.isNotEmpty
+                                            ? doc.fileName
+                                            : doc.documentId,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 12.5),
+                                      ),
                                     ),
                                     const Icon(Icons.check,
                                         size: 14, color: AppPalette.success),
+                                    const SizedBox(width: 4),
+                                    InkWell(
+                                      onTap: () {
+                                        setState(() {
+                                          _uploadedSupportingDocs
+                                              .removeAt(idx);
+                                        });
+                                      },
+                                      child: const Icon(Icons.close,
+                                          size: 16, color: Colors.grey),
+                                    ),
                                   ],
                                 ),
-                              )),
+                              );
+                            }),
                           const Divider(height: 12),
                           TextButton.icon(
-                            onPressed: () {
-                              setState(() {
-                                _supportingDocs.add(
-                                    'Site_Rectification_Memo_${DateTime.now().minute}.pdf');
-                              });
-                            },
-                            icon: const Icon(Icons.attach_file_rounded, size: 16),
-                            label: const Text(SafetyHazardStrings.attachAdditionalPdfDocument,
-                                style: TextStyle(fontSize: 12)),
+                            onPressed: _isUploadingSupportingDoc
+                                ? null
+                                : () => _pickAndUploadMedia(
+                                      hazard,
+                                      isAfterPhoto: false,
+                                    ),
+                            icon: _isUploadingSupportingDoc
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
+                                  )
+                                : const Icon(Icons.attach_file_rounded,
+                                    size: 16),
+                            label: Text(
+                                _isUploadingSupportingDoc
+                                    ? 'Uploading...'
+                                    : SafetyHazardStrings
+                                        .attachAdditionalPdfDocument,
+                                style: const TextStyle(fontSize: 12)),
                           ),
                         ],
                       ),
@@ -922,10 +1037,10 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
 
                     Row(
                       children: [
-
                         OutlinedButton.icon(
-                          onPressed: () =>
-                              _showRequestInfoDialog(hazard, currentUser),
+                          onPressed: (_awaitingSubmitResult || state.isSubmitting)
+                              ? null
+                              : () => _showRequestInfoDialog(hazard, currentUser),
                           icon: const Icon(Icons.help_outline_rounded, size: 16),
                           label: const Text(SafetyHazardStrings.requestInfo,
                               style: TextStyle(fontSize: 12)),
@@ -937,12 +1052,13 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-
                         Expanded(
                           child: AppButton(
                             text: SafetyHazardStrings.submitResolution,
                             icon: Icons.check_circle_rounded,
                             backgroundColor: const Color(0xFF3B82F6),
+                            isLoading:
+                                _awaitingSubmitResult || state.isSubmitting,
                             onPressed: () =>
                                 _submitResolution(hazard, currentUser),
                           ),
@@ -958,6 +1074,7 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
           },
         );
       },
+    ),
     );
   }
 

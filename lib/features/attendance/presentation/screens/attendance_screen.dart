@@ -9,6 +9,7 @@ import 'package:sarjan_construction/core/widgets/app_card.dart';
 import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
 import 'package:sarjan_construction/core/widgets/operation_gate.dart';
+import 'package:sarjan_construction/core/widgets/realtime_notification_listener.dart';
 import 'package:sarjan_construction/features/attendance/domain/models/attendance_models.dart';
 import 'package:sarjan_construction/features/attendance/domain/repositories/attendance_repository.dart';
 import 'package:sarjan_construction/features/attendance/presentation/bloc/attendance_bloc.dart';
@@ -51,7 +52,7 @@ class AttendanceScreen extends StatelessWidget {
       }
       view = BlocProvider<AttendanceBloc>.value(
         value: existingBloc,
-        child: _AttendanceView(anchor: anchor),
+        child: _wrapRealtimeSync(_AttendanceView(anchor: anchor)),
       );
     } else {
       view = BlocProvider(
@@ -66,7 +67,7 @@ class AttendanceScreen extends StatelessWidget {
               requiresSite: anchor.requiresSite,
             ),
           ),
-        child: _AttendanceView(anchor: anchor),
+        child: _wrapRealtimeSync(_AttendanceView(anchor: anchor)),
       );
     }
 
@@ -90,6 +91,24 @@ class AttendanceScreen extends StatelessWidget {
         ],
       ),
       body: view,
+    );
+  }
+
+  Widget _wrapRealtimeSync(Widget child) {
+    return Builder(
+      builder: (innerCtx) => RealtimeNotificationListener(
+        onNotification: (notif) {
+          if (notif.eventType.toUpperCase().contains('ATTENDANCE')) {
+            innerCtx
+                .read<AttendanceBloc>()
+                .add(const RefreshActiveSessionRequested());
+          }
+        },
+        onReconnect: () => innerCtx
+            .read<AttendanceBloc>()
+            .add(const RefreshActiveSessionRequested()),
+        child: child,
+      ),
     );
   }
 }

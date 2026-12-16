@@ -33,10 +33,13 @@ class HazardCardItem extends StatelessWidget {
     final severityColor = _severityColor(hazard.severity);
     final statusColor = _statusColor(hazard.workflowStatus);
 
-    final canVerify = (currentUser == null ||
-            currentUser!.roleType == UserRole.safetyOfficer ||
-            currentUser!.roleType == UserRole.safetyManager ||
-            currentUser!.roleType == UserRole.admin) &&
+    final isCreator = currentUser == null ||
+        hazard.isCreatedBy(
+          employeeId: currentUser!.employeeId,
+          principalId: currentUser!.id,
+        );
+
+    final canVerify = isCreator &&
         (hazard.workflowStatus == HazardWorkflowStatus.resolutionSubmitted ||
             hazard.workflowStatus == HazardWorkflowStatus.underVerification);
 

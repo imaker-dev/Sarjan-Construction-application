@@ -228,11 +228,15 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen> {
               ),
               body: RefreshIndicator(
                 onRefresh: () async {
-                  context.read<HazardBloc>().add(
-                        RefreshHazards(
-                          siteId: currentUser.resolveAttendanceAnchor().siteId,
-                        ),
-                      );
+                  final bloc = context.read<HazardBloc>();
+                  bloc.add(
+                    RefreshHazards(
+                      siteId: currentUser.resolveAttendanceAnchor().siteId,
+                    ),
+                  );
+                  await bloc.stream.firstWhere(
+                    (s) => s.status != HazardStatus.loading,
+                  );
                 },
                 child: CustomScrollView(
                   slivers: [
@@ -431,6 +435,11 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen> {
                         ),
                       ),
                     ),
+                    if (state.status == HazardStatus.loading &&
+                        state.allHazards.isNotEmpty)
+                      const SliverToBoxAdapter(
+                        child: LinearProgressIndicator(minHeight: 2),
+                      ),
                     if (state.status == HazardStatus.loading &&
                         state.allHazards.isEmpty)
                       const SliverFillRemaining(

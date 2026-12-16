@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/widgets/realtime_notification_listener.dart';
 import 'package:sarjan_construction/features/tvt/domain/models/tvt_models.dart';
 import 'package:sarjan_construction/features/tvt/domain/repositories/tvt_repository.dart';
 import 'package:sarjan_construction/features/tvt/presentation/bloc/tvt_bloc.dart';
@@ -102,7 +103,19 @@ class _WorkforceTvtSectionState extends State<WorkforceTvtSection> {
     final theme = Theme.of(context);
     return BlocProvider<TvtBloc>.value(
       value: _tvtBloc!,
-      child: BlocConsumer<TvtBloc, TvtState>(
+      child: RealtimeNotificationListener(
+        onNotification: (notif) {
+          final evt = notif.eventType.toUpperCase();
+          final res = (notif.resourceType ?? '').toUpperCase();
+          if (evt.startsWith('TVT_') ||
+              res == 'SAFETY_TVT_SESSION' ||
+              res == 'TVT_REMINDER') {
+            _tvtBloc?.add(LoadTvtSessionsListEvent(siteId: widget.siteId));
+          }
+        },
+        onReconnect: () =>
+            _tvtBloc?.add(LoadTvtSessionsListEvent(siteId: widget.siteId)),
+        child: BlocConsumer<TvtBloc, TvtState>(
         listenWhen: (prev, curr) =>
             curr.errorMessage != null && curr.errorMessage != prev.errorMessage,
         listener: (context, state) {
@@ -213,6 +226,7 @@ class _WorkforceTvtSectionState extends State<WorkforceTvtSection> {
             ],
           );
         },
+      ),
       ),
     );
   }

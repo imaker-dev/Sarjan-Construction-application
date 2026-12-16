@@ -5,6 +5,7 @@ import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
+import 'package:sarjan_construction/core/widgets/realtime_notification_listener.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/leave/domain/models/leave_models.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
@@ -27,9 +28,25 @@ class LeaveScreen extends StatelessWidget {
     return BlocProvider(
       create: (_) => LeaveBloc(repository: repo)
         ..add(LoadLeaveDataRequested(employeeId: employeeId)),
-      child: _LeaveView(
-        employeeId: employeeId,
-        showAppBar: showAppBar,
+      child: Builder(
+        builder: (innerCtx) => RealtimeNotificationListener(
+          onNotification: (notif) {
+            final evt = notif.eventType.toUpperCase();
+            final res = (notif.resourceType ?? '').toUpperCase();
+            if (evt.startsWith('LEAVE_') || res == 'LEAVE_REQUEST') {
+              innerCtx
+                  .read<LeaveBloc>()
+                  .add(LoadLeaveDataRequested(employeeId: employeeId));
+            }
+          },
+          onReconnect: () => innerCtx
+              .read<LeaveBloc>()
+              .add(LoadLeaveDataRequested(employeeId: employeeId)),
+          child: _LeaveView(
+            employeeId: employeeId,
+            showAppBar: showAppBar,
+          ),
+        ),
       ),
     );
   }

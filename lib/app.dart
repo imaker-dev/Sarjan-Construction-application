@@ -18,6 +18,7 @@ import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.d
 import 'package:sarjan_construction/features/labour_onboarding/domain/repositories/labour_onboarding_repository.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
 import 'package:sarjan_construction/features/notifications/data/services/local_notification_service.dart';
+import 'package:sarjan_construction/features/notifications/domain/models/app_notification.dart';
 import 'package:sarjan_construction/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:sarjan_construction/features/notifications/presentation/bloc/notifications_bloc.dart';
 import 'package:sarjan_construction/features/notifications/presentation/screens/notifications_screen.dart';
@@ -32,6 +33,7 @@ import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/
 import 'package:sarjan_construction/features/safety_hazard/data/repositories/hazard_repository_impl.dart';
 import 'package:sarjan_construction/features/safety_hazard/domain/repositories/hazard_repository.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_bloc.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_event.dart';
 import 'package:sarjan_construction/features/tasks/data/repositories/tasks_repository_impl.dart';
 import 'package:sarjan_construction/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:sarjan_construction/features/tasks/presentation/bloc/tasks_event.dart';
@@ -201,14 +203,123 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
     );
   }
 
+  void _syncModulesFromSocketEvent(AppNotification notif) {
+    if (!_authBloc.state.isAuthenticated) return;
+    final eventType = notif.eventType.toUpperCase();
+    final resourceType = (notif.resourceType ?? '').toUpperCase();
+    final resourceId = (notif.resourceId ?? '').trim();
+    final siteId = _authBloc.state.user?.resolveAttendanceAnchor().siteId;
+
+    if (resourceType == 'SAFETY_HAZARD' ||
+        eventType.startsWith('SAFETY_HAZARD_')) {
+      if (!_hazardBloc.isClosed) {
+        _hazardBloc.add(RefreshHazards(siteId: siteId));
+        if (resourceId.isNotEmpty &&
+            _hazardBloc.state.selectedHazard?.id == resourceId) {
+          _hazardBloc.add(SelectHazard(resourceId));
+        }
+      }
+      if (!_safetyDashboardBloc.isClosed) {
+        _safetyDashboardBloc.add(const RefreshSafetyDashboard());
+      }
+      return;
+    }
+
+    if (eventType.contains('INCIDENT') ||
+        eventType.contains('INSPECTION') ||
+        eventType.contains('PERMIT') ||
+        eventType.contains('PPE') ||
+        resourceType.contains('INCIDENT')) {
+      if (!_safetyOperationsBloc.isClosed) {
+        _safetyOperationsBloc.add(const LoadSafetyOperationsEvent());
+      }
+      if (!_safetyDashboardBloc.isClosed) {
+        _safetyDashboardBloc.add(const RefreshSafetyDashboard());
+      }
+      return;
+    }
+
+    if (resourceType == 'EMPLOYEE' ||
+        resourceType == 'CONTRACTOR' ||
+        resourceType == 'SITE' ||
+        eventType.contains('LABOUR') ||
+        eventType.contains('CONTRACTOR') ||
+        eventType.contains('ONBOARDING')) {
+      if (!_workforceBloc.isClosed) {
+        _workforceBloc.add(
+          LoadWorkforceEvent(
+            includeDirectory: _authBloc.state.access
+                .hasOperation(OperationKeys.employeeDirectoryView),
+          ),
+        );
+        _workforceBloc.add(const LoadContractorsApiEvent());
+        if (resourceType == 'EMPLOYEE' &&
+            resourceId.isNotEmpty &&
+            _workforceBloc.state.selectedLabourRecord?.id == resourceId) {
+          _workforceBloc.add(LoadLabourDetailApiEvent(resourceId));
+        }
+        if (resourceType == 'CONTRACTOR' &&
+            resourceId.isNotEmpty &&
+            _workforceBloc.state.selectedContractorDetail?.id == resourceId) {
+          _workforceBloc.add(LoadContractorDetailApiEvent(resourceId));
+        }
+      }
+      if (!_safetyDashboardBloc.isClosed) {
+        _safetyDashboardBloc.add(const RefreshSafetyDashboard());
+      }
+      return;
+    }
+
+    if (resourceType == 'TASK' || eventType.contains('TASK')) {
+      if (!_tasksBloc.isClosed) {
+        _tasksBloc.add(const LoadTasksEvent());
+      }
+      return;
+    }
+
+    if (eventType.startsWith('TVT_') ||
+        resourceType == 'SAFETY_TVT_SESSION' ||
+        resourceType == 'TVT_REMINDER') {
+      if (!_safetyDashboardBloc.isClosed) {
+        _safetyDashboardBloc.add(const RefreshSafetyDashboard());
+      }
+    }
+  }
+
+  void _syncAllRealtimeModules() {
+    if (!_authBloc.state.isAuthenticated) return;
+    final siteId = _authBloc.state.user?.resolveAttendanceAnchor().siteId;
+    if (!_hazardBloc.isClosed) {
+      _hazardBloc.add(RefreshHazards(siteId: siteId));
+    }
+    if (!_safetyDashboardBloc.isClosed) {
+      _safetyDashboardBloc.add(const RefreshSafetyDashboard());
+    }
+    if (!_safetyOperationsBloc.isClosed) {
+      _safetyOperationsBloc.add(const LoadSafetyOperationsEvent());
+    }
+    if (!_tasksBloc.isClosed) {
+      _tasksBloc.add(const LoadTasksEvent());
+    }
+    if (!_workforceBloc.isClosed) {
+      _workforceBloc.add(
+        LoadWorkforceEvent(
+          includeDirectory: _authBloc.state.access
+              .hasOperation(OperationKeys.employeeDirectoryView),
+        ),
+      );
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_authBloc.isClosed) {
+    if (state == AppLifecycleState.resumed && !_authBloc.state.isUnauthenticated && !_authBloc.isClosed) {
       _authBloc.add(const AccessContextRefreshRequested());
-      if (_authBloc.state.isAuthenticated &&
-          _notificationsBloc != null &&
-          !_notificationsBloc.isClosed) {
-        _notificationsBloc.add(const StartNotificationsRealtime());
+      if (_authBloc.state.isAuthenticated) {
+        if (_notificationsBloc != null && !_notificationsBloc.isClosed) {
+          _notificationsBloc.add(const StartNotificationsRealtime());
+        }
+        _syncAllRealtimeModules();
       }
     }
   }
@@ -285,6 +396,22 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
                 }
               },
             ),
+            if (_notificationsBloc != null)
+              BlocListener<NotificationsBloc, NotificationsState>(
+                bloc: _notificationsBloc,
+                listenWhen: (previous, current) =>
+                    current.latestIncoming != null &&
+                    previous.latestIncoming != current.latestIncoming,
+                listener: (_, state) =>
+                    _syncModulesFromSocketEvent(state.latestIncoming!),
+              ),
+            if (_notificationsBloc != null)
+              BlocListener<NotificationsBloc, NotificationsState>(
+                bloc: _notificationsBloc,
+                listenWhen: (previous, current) =>
+                    !previous.isSocketConnected && current.isSocketConnected,
+                listener: (_, __) => _syncAllRealtimeModules(),
+              ),
           ],
           child: BlocBuilder<ThemeBloc, ThemeState>(
             builder: (context, themeState) {
