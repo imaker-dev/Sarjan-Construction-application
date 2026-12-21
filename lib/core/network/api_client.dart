@@ -199,6 +199,21 @@ class ApiClient {
         'Response Body: ${_formatResponseBodyForLog(response)}',
         wrapWidth: 1024,
       );
+      final responseBody = _formatResponseBodyForLog(response);
+
+      const chunkSize = 800;
+
+      for (var i = 0; i < responseBody.length; i += chunkSize) {
+        final end = (i + chunkSize < responseBody.length)
+            ? i + chunkSize
+            : responseBody.length;
+
+        debugPrint(
+          responseBody.substring(i, end),
+          wrapWidth: 2048,
+        );
+      }
+      print("---------------------");
     } on SocketException {
       throw const NetworkException();
     } on TimeoutException {

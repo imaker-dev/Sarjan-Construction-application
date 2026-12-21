@@ -42,6 +42,10 @@ abstract final class OperationKeys {
   static const String labourQrScan = 'LABOUR_QR_SCAN';
   static const String employeeProfileUpdate = 'EMPLOYEE_PROFILE_UPDATE';
   static const String labourSensitiveView = 'LABOUR_SENSITIVE_VIEW';
+  static const String documentUpload = 'DOCUMENT_UPLOAD';
+  static const String documentRead = 'DOCUMENT_READ';
+  static const String documentLink = 'DOCUMENT_LINK';
+  static const String documentReview = 'DOCUMENT_REVIEW';
 }
 
 abstract final class PermissionKeys {

@@ -1,11 +1,23 @@
-import 'package:sarjan_construction/features/safety_documents/presentation/constants/safety_documents_strings.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/auth/operation_keys.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
-import 'package:sarjan_construction/features/safety_documents/domain/models/safety_document_models.dart';
+import 'package:sarjan_construction/core/widgets/realtime_notification_listener.dart';
+import 'package:sarjan_construction/features/auth/domain/models/user.dart';
+import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.dart';
+import 'package:sarjan_construction/features/safety_documents/domain/enums/document_enums.dart';
+import 'package:sarjan_construction/features/safety_documents/presentation/bloc/safety_documents_bloc.dart';
+import 'package:sarjan_construction/features/safety_documents/presentation/bloc/safety_documents_event.dart';
+import 'package:sarjan_construction/features/safety_documents/presentation/bloc/safety_documents_state.dart';
+import 'package:sarjan_construction/features/safety_documents/presentation/constants/safety_documents_strings.dart';
+import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_details_screen.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_upload_screen.dart';
-import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_verification_screen.dart';
+import 'package:sarjan_construction/features/safety_documents/presentation/widgets/document_register_card.dart';
+import 'package:sarjan_construction/features/safety_documents/presentation/widgets/link_existing_document_sheet.dart';
 
 class DocumentRegisterScreen extends StatefulWidget {
   const DocumentRegisterScreen({super.key});
@@ -15,263 +27,389 @@ class DocumentRegisterScreen extends StatefulWidget {
 }
 
 class _DocumentRegisterScreenState extends State<DocumentRegisterScreen> {
-  final List<SafetyDocument> _documents = [
-    SafetyDocument(
-      id: 'DOC-001',
-      documentType: 'Equipment Calibration Certificate',
-      title: SafetyDocumentsStrings.towerCrane1ThirdPartyStabilityCertificate,
-      relatedEntity: 'Asset #TC-01 (Apex Crane Services)',
-      site: 'Sarjan Heights Phase 2',
-      documentNumber: 'CAL-2025-9982',
-      issueDate: DateTime.now().subtract(const Duration(days: 90)),
-      expiryDate: DateTime.now().add(const Duration(days: 275)),
-      verificationStatus: DocumentVerificationStatus.verified,
-      verifiedBy: 'Vikas Sharma (Safety Officer)',
-      version: 'v2.0',
-      fileUrl: 'cert_tc01_2026.pdf',
-    ),
-    SafetyDocument(
-      id: 'DOC-002',
-      documentType: 'Medical Fitness Certificate',
-      title: SafetyDocumentsStrings.workingAtHeightFitnessCertRameshPatel,
-      relatedEntity: 'Labour #LAB-0982 (Mason)',
-      site: 'Sarjan Heights Phase 2',
-      documentNumber: 'MED-8812',
-      issueDate: DateTime.now().subtract(const Duration(days: 15)),
-      expiryDate: DateTime.now().add(const Duration(days: 350)),
-      verificationStatus: DocumentVerificationStatus.pendingVerification,
-      verifiedBy: 'Pending Review',
-      version: 'v1.0',
-      fileUrl: 'med_lab0982.pdf',
-    ),
-    SafetyDocument(
-      id: 'DOC-003',
-      documentType: 'Contractor Insurance & ESI Policy',
-      title: SafetyDocumentsStrings.workmenCompensationPolicySteelcore,
-      relatedEntity: 'Contractor: SteelCore Contractors',
-      site: 'Commercial Block A',
-      documentNumber: 'WC-POL-7718',
-      issueDate: DateTime.now().subtract(const Duration(days: 360)),
-      expiryDate: DateTime.now().subtract(const Duration(days: 2)),
-      verificationStatus: DocumentVerificationStatus.expired,
-      verifiedBy: 'Anil Desai',
-      version: 'v1.1',
-      fileUrl: 'wc_steelcore_exp.pdf',
-    ),
-  ];
+  late final SafetyDocumentsBloc _bloc;
+  final _searchCtrl = TextEditingController();
+  String _statusFilter = SafetyDocumentsStrings.allFilter;
+  DateTime? _issueDateFilter;
+  bool _initialLoadTriggered = false;
 
-  String _filter = 'All';
+  @override
+  void initState() {
+    super.initState();
+    _bloc = SafetyDocumentsBloc();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    _bloc.close();
+    super.dispose();
+  }
+
+  void _triggerInitialLoad(AuthState authState) {
+    if (_initialLoadTriggered) return;
+    _initialLoadTriggered = true;
+    final siteId = authState.user?.resolveAttendanceAnchor().siteId;
+    _bloc.add(
+      LoadRegisterDocumentsEvent(
+        scopeType: RegisterScopeType.site,
+        scopeId: siteId,
+      ),
+    );
+  }
+
+  Future<void> _pickFilterDate() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final initial =
+        (_issueDateFilter != null && !_issueDateFilter!.isAfter(today))
+            ? _issueDateFilter!
+            : today;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2000),
+      lastDate: today,
+    );
+    if (picked != null && mounted) {
+      setState(() => _issueDateFilter = picked);
+    }
+  }
+
+  void _openUploadScreen(BuildContext context, SafetyDocumentsState state) {
+    final scopeId = state.activeScopeId ?? '';
+    if (scopeId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No active site or project available.'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (_) => BlocProvider<SafetyDocumentsBloc>.value(
+          value: _bloc,
+          child: DocumentUploadScreen(
+            scopeType: state.activeScopeType,
+            scopeId: scopeId,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openLinkExistingSheet(
+      BuildContext context, SafetyDocumentsState state) {
+    final scopeId = state.activeScopeId ?? '';
+    if (scopeId.isEmpty) return;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BlocProvider<SafetyDocumentsBloc>.value(
+        value: _bloc,
+        child: LinkExistingDocumentSheet(
+          scopeType: state.activeScopeType,
+          scopeId: scopeId,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    final filtered = _documents.where((d) {
-      if (_filter == 'All') return true;
-      if (_filter == 'Verified') return d.verificationStatus == DocumentVerificationStatus.verified;
-      if (_filter == 'Pending') return d.verificationStatus == DocumentVerificationStatus.pendingVerification;
-      if (_filter == 'Expired') return d.verificationStatus == DocumentVerificationStatus.expired;
-      return true;
-    }).toList();
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, authState) {
+        _triggerInitialLoad(authState);
+        final user = authState.user ?? const AuthUser.empty();
+        final access = authState.access;
+        final canUpload = access.hasOperation(OperationKeys.documentUpload) ||
+            user.isSafetyUser ||
+            user.roleType == UserRole.siteEngineer ||
+            user.roleType == UserRole.projectInCharge ||
+            user.roleType == UserRole.admin;
+        final canLinkOrEdit = access.hasOperation(OperationKeys.documentLink) ||
+            user.roleType == UserRole.projectInCharge ||
+            user.roleType == UserRole.admin;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(AppStrings.safetyDocumentsTitle),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<dynamic>(builder: (_) => const DocumentUploadScreen()),
-          ).then((newDoc) {
-            if (newDoc is SafetyDocument) {
-              setState(() => _documents.insert(0, newDoc));
-            }
-          });
-        },
-        icon: const Icon(Icons.upload_file_rounded),
-        label: const Text(AppStrings.uploadDocument),
-      ),
-      body: ListView(
-        padding: context.pAll(4),
-        children: [
-
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.3)),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.folder_shared_rounded, size: 18, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    SafetyDocumentsStrings.safety038SafetyPoliciesCertificatesRiskA,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 14),
-
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: ['All', 'Verified', 'Pending', 'Expired'].map((f) {
-                final isSel = _filter == f;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: Text(f),
-                    selected: isSel,
-                    onSelected: (_) => setState(() => _filter = f),
+        return BlocProvider<SafetyDocumentsBloc>.value(
+          value: _bloc,
+          child: RealtimeNotificationListener(
+            onNotification: (notif) {
+              if (notif.eventType.toUpperCase().contains('DOCUMENT')) {
+                _bloc.add(
+                  LoadRegisterDocumentsEvent(
+                    scopeType: _bloc.state.activeScopeType,
+                    scopeId: _bloc.state.activeScopeId,
                   ),
                 );
-              }).toList(),
-            ),
-          ),
-
-          const SizedBox(height: 14),
-
-          ...filtered.map((doc) => _buildDocCard(doc, theme)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDocCard(SafetyDocument doc, ThemeData theme) {
-    Color statusColor;
-    String statusLabel;
-    switch (doc.verificationStatus) {
-      case DocumentVerificationStatus.verified:
-        statusColor = AppPalette.success;
-        statusLabel = 'Verified';
-        break;
-      case DocumentVerificationStatus.pendingVerification:
-        statusColor = AppPalette.warning;
-        statusLabel = 'Pending Verification';
-        break;
-      case DocumentVerificationStatus.rejected:
-        statusColor = AppPalette.error;
-        statusLabel = 'Rejected';
-        break;
-      case DocumentVerificationStatus.expired:
-        statusColor = Colors.grey;
-        statusLabel = 'Expired';
-        break;
-    }
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    doc.title,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: statusColor),
-                  ),
-                  child: Text(
-                    statusLabel,
-                    style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${doc.documentType} • No: ${doc.documentNumber} (${doc.version})',
-              style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 12),
-            ),
-            const Divider(height: 20),
-            Row(
-              children: [
-                const Icon(Icons.link_rounded, size: 15, color: Colors.grey),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text('Related: ${doc.relatedEntity}', style: const TextStyle(fontSize: 12)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                const Icon(Icons.date_range_rounded, size: 15, color: Colors.grey),
-                const SizedBox(width: 6),
-                Text('Expires: ${doc.expiryDate.toString().split(" ")[0]}', style: const TextStyle(fontSize: 12)),
-                const Spacer(),
-                const Icon(Icons.verified_outlined, size: 15, color: Colors.grey),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(doc.verifiedBy, style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Downloading file ${doc.fileUrl}...')),
-                      );
-                    },
-                    icon: const Icon(Icons.remove_red_eye_rounded, size: 16),
-                    label: const Text(SafetyDocumentsStrings.preview, style: TextStyle(fontSize: 12)),
-                  ),
-                  if (doc.verificationStatus == DocumentVerificationStatus.pendingVerification)
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<dynamic>(
-                            builder: (_) => DocumentVerificationScreen(document: doc),
-                          ),
-                        ).then((verifiedDoc) {
-                          if (verifiedDoc is SafetyDocument) {
-                            setState(() {
-                              final idx = _documents.indexWhere((d) => d.id == verifiedDoc.id);
-                              if (idx != -1) _documents[idx] = verifiedDoc;
-                            });
-                          }
-                        });
-                      },
-                      icon: const Icon(Icons.rule_folder_rounded, size: 16),
-                      label: const Text(SafetyDocumentsStrings.verifyReview, style: TextStyle(fontSize: 12)),
-                    ),
-                ],
+              }
+            },
+            onReconnect: () => _bloc.add(
+              LoadRegisterDocumentsEvent(
+                scopeType: _bloc.state.activeScopeType,
+                scopeId: _bloc.state.activeScopeId,
               ),
             ),
-          ],
-        ),
-      ),
+            child: BlocConsumer<SafetyDocumentsBloc, SafetyDocumentsState>(
+              listener: (context, state) {
+                if (state.errorMessage != null &&
+                    state.status == SafetyDocumentsStatus.failure) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(state.errorMessage!),
+                      backgroundColor: AppPalette.danger,
+                    ),
+                  );
+                  _bloc.add(const ClearSafetyDocumentMessagesEvent());
+                }
+              },
+              builder: (context, state) {
+                final dynamicStatuses = <String>{
+                  SafetyDocumentsStrings.allFilter,
+                  ...state.documents.map((d) => d.linkStatus.apiValue),
+                }.toList();
+                if (!dynamicStatuses.contains(_statusFilter)) {
+                  _statusFilter = SafetyDocumentsStrings.allFilter;
+                }
+
+                final query = _searchCtrl.text.trim().toLowerCase();
+                final dateFilterStr = _issueDateFilter != null
+                    ? DateFormat('yyyy-MM-dd').format(_issueDateFilter!)
+                    : null;
+
+                final filtered = state.documents.where((d) {
+                  if (_statusFilter != SafetyDocumentsStrings.allFilter &&
+                      d.linkStatus.apiValue != _statusFilter) {
+                    return false;
+                  }
+                  if (dateFilterStr != null) {
+                    final docDateStr = d.issueDate != null
+                        ? DateFormat('yyyy-MM-dd')
+                            .format(d.issueDate!.toLocal())
+                        : null;
+                    if (docDateStr != dateFilterStr) return false;
+                  }
+                  if (query.isNotEmpty) {
+                    final hay = [
+                      d.title,
+                      d.documentType.label,
+                      d.documentNumber ?? '',
+                      d.discipline?.label ?? '',
+                      d.revision ?? '',
+                      d.fileName ?? '',
+                    ].join(' ').toLowerCase();
+                    if (!hay.contains(query)) return false;
+                  }
+                  return true;
+                }).toList();
+
+                return Scaffold(
+                  appBar: AppBar(
+                    title: const Text(AppStrings.safetyDocumentsTitle),
+                    actions: [
+                      if (canLinkOrEdit &&
+                          (state.activeScopeId ?? '').isNotEmpty)
+                        IconButton(
+                          tooltip: SafetyDocumentsStrings.linkExistingDocument,
+                          icon: const Icon(Icons.add_link_rounded),
+                          onPressed: () =>
+                              _openLinkExistingSheet(context, state),
+                        ),
+                    ],
+                  ),
+                  floatingActionButton: canUpload
+                      ? FloatingActionButton.extended(
+                          onPressed: () => _openUploadScreen(context, state),
+                          icon: const Icon(Icons.upload_file_rounded),
+                          label:
+                              const Text(SafetyDocumentsStrings.uploadDocument),
+                        )
+                      : null,
+                  body: Column(
+                    children: [
+                      if (state.status == SafetyDocumentsStatus.loading)
+                        const LinearProgressIndicator(minHeight: 2.5),
+                      Expanded(
+                        child: RefreshIndicator(
+                          onRefresh: () async {
+                            _bloc.add(
+                              LoadRegisterDocumentsEvent(
+                                scopeType: state.activeScopeType,
+                                scopeId: state.activeScopeId,
+                              ),
+                            );
+                            await _bloc.stream.firstWhere(
+                              (s) => s.status != SafetyDocumentsStatus.loading,
+                            );
+                          },
+                          child: ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: context.pAll(4),
+                            children: [
+                              if (state.sites.length > 1) ...[
+                                DropdownButtonFormField<String>(
+                                  initialValue: state.sites.any(
+                                          (s) => s['id'] == state.activeScopeId)
+                                      ? state.activeScopeId
+                                      : null,
+                                  decoration: const InputDecoration(
+                                    labelText: SafetyDocumentsStrings.siteLabel,
+                                    isDense: true,
+                                  ),
+                                  items: state.sites
+                                      .map(
+                                        (s) => DropdownMenuItem<String>(
+                                          value: s['id'],
+                                          child: Text(
+                                            s['name'] ?? s['id'] ?? '',
+                                            overflow: TextOverflow.ellipsis,
+                                            style:
+                                                const TextStyle(fontSize: 13),
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (val) {
+                                    if (val != null) {
+                                      _bloc.add(
+                                        LoadRegisterDocumentsEvent(
+                                          scopeType: RegisterScopeType.site,
+                                          scopeId: val,
+                                        ),
+                                      );
+                                    }
+                                  },
+                                ),
+                                const SizedBox(height: 10),
+                              ],
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _searchCtrl,
+                                      onChanged: (_) => setState(() {}),
+                                      decoration: InputDecoration(
+                                        hintText:
+                                            SafetyDocumentsStrings.searchHint,
+                                        prefixIcon:
+                                            const Icon(Icons.search, size: 20),
+                                        isDense: true,
+                                        suffixIcon: _searchCtrl.text.isNotEmpty
+                                            ? IconButton(
+                                                icon: const Icon(Icons.close,
+                                                    size: 18),
+                                                onPressed: () {
+                                                  _searchCtrl.clear();
+                                                  setState(() {});
+                                                },
+                                              )
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  OutlinedButton.icon(
+                                    onPressed: _pickFilterDate,
+                                    icon: const Icon(
+                                        Icons.calendar_today_outlined,
+                                        size: 16),
+                                    label: Text(
+                                      dateFilterStr ?? 'Date',
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                  if (_issueDateFilter != null)
+                                    IconButton(
+                                      tooltip: SafetyDocumentsStrings
+                                          .clearDateFilter,
+                                      icon: const Icon(Icons.close, size: 18),
+                                      onPressed: () => setState(
+                                          () => _issueDateFilter = null),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: dynamicStatuses.map((statusApi) {
+                                    final isSel = _statusFilter == statusApi;
+                                    final label = statusApi ==
+                                            SafetyDocumentsStrings.allFilter
+                                        ? 'All'
+                                        : OrgDocumentLinkStatus.fromApi(
+                                                statusApi)
+                                            .label;
+                                    return Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: FilterChip(
+                                        label: Text(label),
+                                        selected: isSel,
+                                        onSelected: (_) => setState(
+                                            () => _statusFilter = statusApi),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              if (filtered.isEmpty &&
+                                  state.status !=
+                                      SafetyDocumentsStatus.loading)
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 48),
+                                  child: Center(
+                                    child: Text(
+                                      SafetyDocumentsStrings.noDocumentsFound,
+                                      style: TextStyle(
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                ...filtered.map(
+                                  (doc) => DocumentRegisterCard(
+                                    document: doc,
+                                    onTap: () {
+                                      final scopeId = state.activeScopeId ?? '';
+                                      if (scopeId.isEmpty) return;
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => BlocProvider<
+                                              SafetyDocumentsBloc>.value(
+                                            value: _bloc,
+                                            child: DocumentDetailsScreen(
+                                              document: doc,
+                                              scopeType: state.activeScopeType,
+                                              scopeId: scopeId,
+                                              canEditMetadata: canLinkOrEdit,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 }

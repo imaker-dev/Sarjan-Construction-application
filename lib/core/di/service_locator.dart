@@ -23,6 +23,9 @@ import 'package:sarjan_construction/features/notifications/domain/repositories/n
 import 'package:sarjan_construction/features/safety/data/datasources/safety_remote_data_source.dart';
 import 'package:sarjan_construction/features/safety/data/repositories/safety_repository_impl.dart';
 import 'package:sarjan_construction/features/safety/domain/repositories/safety_repository.dart';
+import 'package:sarjan_construction/features/safety_documents/data/datasources/safety_documents_remote_data_source.dart';
+import 'package:sarjan_construction/features/safety_documents/data/repositories/safety_documents_repository_impl.dart';
+import 'package:sarjan_construction/features/safety_documents/domain/repositories/safety_documents_repository.dart';
 import 'package:sarjan_construction/features/safety_hazard/data/datasources/hazard_remote_data_source.dart';
 import 'package:sarjan_construction/features/safety_hazard/data/repositories/hazard_repository_impl.dart';
 import 'package:sarjan_construction/features/safety_hazard/domain/repositories/hazard_repository.dart';
@@ -163,6 +166,13 @@ Future<void> configureDependencies({
   sl.registerLazySingleton<TvtRepository>(
     () => TvtRepositoryImpl(
       remoteDataSource: TvtRemoteDataSourceImpl(
+        apiClient: sl.get<ApiClient>(),
+      ),
+    ),
+  );
+  sl.registerLazySingleton<SafetyDocumentsRepository>(
+    () => SafetyDocumentsRepositoryImpl(
+      remoteDataSource: SafetyDocumentsRemoteDataSourceImpl(
         apiClient: sl.get<ApiClient>(),
       ),
     ),

@@ -4,13 +4,13 @@ class AppUrls {
   AppUrls._();
 
   static const String devBaseUrl =
-      'https://broke-gas-extras-parish.trycloudflare.com/api/v1';
+      'https://interviews-thank-consultants-acting.trycloudflare.com/api/v1';
 
   static const String stagingBaseUrl =
-      'https://broke-gas-extras-parish.trycloudflare.com/api/v1';
+      'https://interviews-thank-consultants-acting.trycloudflare.com/api/v1';
 
   static const String prodBaseUrl =
-      'https://broke-gas-extras-parish.trycloudflare.com/api/v1';
+      'https://interviews-thank-consultants-acting.trycloudflare.com/api/v1';
 
   static String get baseUrl => AppConfig.instance.apiBaseUrl;
 
@@ -31,6 +31,8 @@ class AppUrls {
   static const String claimAccept = '/auth/claim';
 
   static const String sites = '/org/sites';
+  static const String projects = '/org/projects';
+  static const String safetyRecords = '/safety/records';
   static const String departments = '/departments';
   static const String labours = '/labours';
   static const String laboursLookup = '/labours/lookup';

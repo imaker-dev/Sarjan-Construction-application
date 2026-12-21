@@ -657,15 +657,40 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     ));
   }
 
+  bool _isSafetyConflict(Object e) {
+    if (e is ServerException && e.statusCode == 409) return true;
+    final msg = e.toString().toUpperCase();
+    return msg.contains('409') || msg.contains('SAFETY_CONFLICT');
+  }
+
+  Future<T> _executeWithConflictRetry<T>(
+    String hazardId,
+    int expectedVersion,
+    Future<T> Function(int version) action,
+  ) async {
+    try {
+      return await action(expectedVersion);
+    } catch (e) {
+      if (!_isSafetyConflict(e)) rethrow;
+      final fresh = await _repository.getHazardById(hazardId);
+      if (fresh == null) rethrow;
+      return await action(fresh.version);
+    }
+  }
+
   Future<void> _onAcceptHazard(
     AcceptHazardEvent event,
     Emitter<HazardState> emit,
   ) async {
     emit(state.copyWith(isSubmitting: true));
     try {
-      await _repository.acceptHazard(
-        hazardId: event.hazardId,
-        expectedVersion: event.expectedVersion,
+      await _executeWithConflictRetry(
+        event.hazardId,
+        event.expectedVersion,
+        (v) => _repository.acceptHazard(
+          hazardId: event.hazardId,
+          expectedVersion: v,
+        ),
       );
       await _refreshAfterMutation(emit, event.hazardId, 'Hazard claimed.');
     } catch (e) {
@@ -682,10 +707,14 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
   ) async {
     emit(state.copyWith(isSubmitting: true));
     try {
-      await _repository.startProgress(
-        hazardId: event.hazardId,
-        note: event.note,
-        expectedVersion: event.expectedVersion,
+      await _executeWithConflictRetry(
+        event.hazardId,
+        event.expectedVersion,
+        (v) => _repository.startProgress(
+          hazardId: event.hazardId,
+          note: event.note,
+          expectedVersion: v,
+        ),
       );
       await _refreshAfterMutation(emit, event.hazardId, 'Work started.');
     } catch (e) {
@@ -702,11 +731,15 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
   ) async {
     emit(state.copyWith(isSubmitting: true));
     try {
-      await _repository.submitResolutionApi(
-        hazardId: event.hazardId,
-        notes: event.notes,
-        documentIds: event.documentIds,
-        expectedVersion: event.expectedVersion,
+      await _executeWithConflictRetry(
+        event.hazardId,
+        event.expectedVersion,
+        (v) => _repository.submitResolutionApi(
+          hazardId: event.hazardId,
+          notes: event.notes,
+          documentIds: event.documentIds,
+          expectedVersion: v,
+        ),
       );
       await _refreshAfterMutation(
         emit,
@@ -727,12 +760,16 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
   ) async {
     emit(state.copyWith(isSubmitting: true));
     try {
-      await _repository.verifyHazard(
-        hazardId: event.hazardId,
-        decision: event.decision,
-        reason: event.reason,
-        notes: event.notes,
-        expectedVersion: event.expectedVersion,
+      await _executeWithConflictRetry(
+        event.hazardId,
+        event.expectedVersion,
+        (v) => _repository.verifyHazard(
+          hazardId: event.hazardId,
+          decision: event.decision,
+          reason: event.reason,
+          notes: event.notes,
+          expectedVersion: v,
+        ),
       );
       await _refreshAfterMutation(
         emit,
@@ -755,10 +792,14 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
   ) async {
     emit(state.copyWith(isSubmitting: true));
     try {
-      await _repository.reopenHazard(
-        hazardId: event.hazardId,
-        reason: event.reason,
-        expectedVersion: event.expectedVersion,
+      await _executeWithConflictRetry(
+        event.hazardId,
+        event.expectedVersion,
+        (v) => _repository.reopenHazard(
+          hazardId: event.hazardId,
+          reason: event.reason,
+          expectedVersion: v,
+        ),
       );
       await _refreshAfterMutation(emit, event.hazardId, 'Hazard reopened.');
     } catch (e) {
@@ -775,9 +816,18 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
   ) async {
     emit(state.copyWith(isSubmitting: true));
     try {
-      await _repository.updateHazard(
-        hazardId: event.hazardId,
-        payload: event.payload,
+      final initialVersion =
+          (event.payload['expectedVersion'] as num?)?.toInt() ?? 0;
+      await _executeWithConflictRetry(
+        event.hazardId,
+        initialVersion,
+        (v) => _repository.updateHazard(
+          hazardId: event.hazardId,
+          payload: {
+            ...event.payload,
+            'expectedVersion': v,
+          },
+        ),
       );
       await _refreshAfterMutation(emit, event.hazardId, 'Hazard updated.');
     } catch (e) {

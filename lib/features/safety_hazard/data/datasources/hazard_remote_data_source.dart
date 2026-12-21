@@ -484,6 +484,7 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
       AppUrls.departments,
       queryParameters: {
         if (siteId.isNotEmpty) 'siteId': siteId,
+        'status': 'ACTIVE',
       },
     );
     return _extractDirectoryList(
@@ -495,30 +496,18 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
   @override
   Future<List<Map<String, String>>> listSiteTeam(String siteId) async {
     try {
-      final response = await _apiClient.get('${AppUrls.sites}/$siteId/team');
+      final response = await _apiClient.get(
+        '${AppUrls.sites}/$siteId/team',
+        queryParameters: const {'status': 'ACTIVE'},
+      );
       final team = _extractDirectoryList(
         response.body,
         const ['team', 'members', 'employees', 'items', 'data'],
       );
       if (team.isNotEmpty) return team;
     } catch (_) {
-      // Fall back to /employees or department members when /org/sites/:id/team is 403
+      // Fall back to department members if /org/sites/:id/team is unavailable.
     }
-
-    try {
-      final empRes = await _apiClient.get(
-        '/employees',
-        queryParameters: {
-          if (siteId.isNotEmpty) 'siteId': siteId,
-          'status': 'ACTIVE',
-        },
-      );
-      final emps = _extractDirectoryList(
-        empRes.body,
-        const ['items', 'employees', 'data'],
-      );
-      if (emps.isNotEmpty) return emps;
-    } catch (_) {}
 
     try {
       final depts = await listSiteDepartments(siteId);
@@ -546,6 +535,7 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
   ) async {
     final response = await _apiClient.get(
       '${AppUrls.departments}/$departmentId/members',
+      queryParameters: const {'status': 'ACTIVE'},
     );
     return _extractDirectoryList(
       response.body,
