@@ -107,4 +107,28 @@ abstract class HazardRepository {
     required String hazardId,
     required Map<String, dynamic> payload,
   });
+
+  Future<({List<HazardTimelineEvent> items, String? nextCursor})>
+      fetchHazardsLifecycle({
+    String? siteId,
+    String? projectId,
+    String? hazardId,
+    String? eventType,
+    String? from,
+    String? to,
+    String? cursor,
+    int limit = 50,
+  });
+
+  Future<({List<HazardTimelineEvent> items, String? nextCursor})>
+      fetchHazardLifecycleById(
+    String hazardId, {
+    String? siteId,
+    String? projectId,
+    String? eventType,
+    String? from,
+    String? to,
+    String? cursor,
+    int limit = 50,
+  });
 }

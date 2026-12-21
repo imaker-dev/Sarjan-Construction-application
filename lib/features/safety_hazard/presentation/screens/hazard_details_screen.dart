@@ -41,7 +41,9 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     super.initState();
     _tabController =
         TabController(length: 2, vsync: this, initialIndex: widget.initialTab);
-    context.read<HazardBloc>().add(SelectHazard(widget.hazardId));
+    context.read<HazardBloc>()
+      ..add(SelectHazard(widget.hazardId))
+      ..add(LoadDetailHazardLifecycle(widget.hazardId));
   }
 
   @override
@@ -423,7 +425,8 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                     ),
                     Tab(
                       icon: const Icon(Icons.timeline_rounded, size: 18),
-                      text: 'Activity Timeline (${hazard.timeline.length})',
+                      text:
+                          'Activity Timeline (${state.detailLifecycleItems.isNotEmpty ? state.detailLifecycleItems.length : hazard.timeline.length})',
                     ),
                   ],
                 ),
@@ -1088,12 +1091,21 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                         RefreshIndicator(
                           onRefresh: () async {
                             final bloc = context.read<HazardBloc>();
-                            bloc.add(SelectHazard(widget.hazardId));
+                            bloc.add(
+                              LoadDetailHazardLifecycle(
+                                widget.hazardId,
+                                eventType: state.detailEventTypeFilter,
+                              ),
+                            );
                             await bloc.stream.firstWhere(
-                              (s) => s.status != HazardStatus.loading,
+                              (s) => !s.isLoadingDetailLifecycle,
                             );
                           },
-                          child: _buildActivityTimelineView(hazard, isDark),
+                          child: _buildActivityTimelineView(
+                            hazard,
+                            state,
+                            isDark,
+                          ),
                         ),
                       ],
                     ),
@@ -1334,136 +1346,211 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     );
   }
 
-  Widget _buildActivityTimelineView(Hazard hazard, bool isDark) {
-    if (hazard.timeline.isEmpty) {
-      return const Center(
-        child: Text(SafetyHazardStrings.noTimelineEventsRecordedYet),
-      );
-    }
+  Widget _buildActivityTimelineView(
+    Hazard hazard,
+    HazardState state,
+    bool isDark,
+  ) {
+    final events = (state.detailLifecycleItems.isNotEmpty ||
+            state.detailEventTypeFilter != null ||
+            state.isLoadingDetailLifecycle)
+        ? state.detailLifecycleItems
+        : hazard.timeline;
 
     final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: hazard.timeline.length,
-      itemBuilder: (context, index) {
-        final evt = hazard.timeline[index];
-        final isLast = index == hazard.timeline.length - 1;
-        final iconData = _timelineIcon(evt.eventType);
-        final color = _timelineColor(evt.eventType);
-
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-
-              Column(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: color, width: 1.5),
-                    ),
-                    child: Icon(iconData, size: 16, color: color),
-                  ),
-                  if (!isLast)
-                    Expanded(
-                      child: Container(
-                        width: 2,
-                        color: Colors.grey.withValues(alpha: 0.3),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(width: 14),
-
-              Expanded(
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isDark
-                          ? Colors.white10
-                          : Colors.grey.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              evt.title,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13.5,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            dateFormat.format(evt.timestamp.toLocal()),
-                            style: const TextStyle(
-                                fontSize: 10.5, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        evt.description,
-                        style: const TextStyle(fontSize: 12.5),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          const Icon(Icons.person_pin_rounded,
-                              size: 13, color: Colors.grey),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              '${evt.actorName} • ${evt.actorRole}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (evt.notes != null && evt.notes!.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            evt.notes!,
-                            style: const TextStyle(
-                                fontSize: 11.5, fontStyle: FontStyle.italic),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ],
+    if (state.isLoadingDetailLifecycle && events.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (events.isEmpty) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(32),
+        children: const [
+          SizedBox(height: 48),
+          Center(
+            child: Text(
+              SafetyHazardStrings.noTimelineEventsRecordedYet,
+            ),
           ),
-        );
-      },
-    );
+        ],
+      );
+    }
+
+    return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+                      itemCount: events.length +
+                          (state.hasMoreDetailLifecycle ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (index >= events.length) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Center(
+                              child: state.isLoadingMoreDetailLifecycle
+                                  ? const CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    )
+                                  : OutlinedButton.icon(
+                                      onPressed: () {
+                                        context.read<HazardBloc>().add(
+                                              LoadMoreDetailHazardLifecycle(
+                                                widget.hazardId,
+                                              ),
+                                            );
+                                      },
+                                      icon: const Icon(
+                                        Icons.expand_more_rounded,
+                                      ),
+                                      label: const Text(
+                                        SafetyHazardStrings.loadMoreEvents,
+                                      ),
+                                    ),
+                            ),
+                          );
+                        }
+
+                        final evt = events[index];
+                        final isLast = index == events.length - 1;
+                        final iconData = _timelineIcon(evt.eventType);
+                        final color = _timelineColor(evt.eventType);
+
+                        return IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Column(
+                                children: [
+                                  Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      color: color.withValues(alpha: 0.15),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: color,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      iconData,
+                                      size: 16,
+                                      color: color,
+                                    ),
+                                  ),
+                                  if (!isLast)
+                                    Expanded(
+                                      child: Container(
+                                        width: 2,
+                                        color:
+                                            Colors.grey.withValues(alpha: 0.3),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 16),
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(0xFF1E293B)
+                                        : Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: isDark
+                                          ? Colors.white10
+                                          : Colors.grey.withValues(alpha: 0.2),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              evt.title,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13.5,
+                                              ),
+                                            ),
+                                          ),
+                                          Text(
+                                            dateFormat.format(
+                                              evt.timestamp.toLocal(),
+                                            ),
+                                            style: const TextStyle(
+                                              fontSize: 10.5,
+                                              color: Colors.grey,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        evt.description,
+                                        style: const TextStyle(fontSize: 12.5),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.person_pin_rounded,
+                                            size: 13,
+                                            color: Colors.grey,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Expanded(
+                                            child: Text(
+                                              '${evt.actorName} • ${evt.actorRole}',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .primary,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                              maxLines: 1,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      if (evt.notes != null &&
+                                          evt.notes!.isNotEmpty) ...[
+                                        const SizedBox(height: 6),
+                                        Container(
+                                          padding: const EdgeInsets.all(8),
+                                          decoration: BoxDecoration(
+                                            color: Colors.grey
+                                                .withValues(alpha: 0.08),
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            evt.notes!,
+                                            style: const TextStyle(
+                                              fontSize: 11.5,
+                                              fontStyle: FontStyle.italic,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    );
   }
 
   Widget? _buildBottomActionBar({

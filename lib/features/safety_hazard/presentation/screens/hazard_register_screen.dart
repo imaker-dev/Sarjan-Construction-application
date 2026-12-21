@@ -15,6 +15,7 @@ import 'package:sarjan_construction/features/safety_hazard/presentation/screens/
 import 'package:sarjan_construction/features/safety_hazard/presentation/screens/safety_verification_screen.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/widgets/hazard_card_item.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/widgets/hazard_filter_sheet.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/widgets/hazard_lifecycle_tab.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/widgets/hazard_stats_header.dart';
 
 class HazardRegisterScreen extends StatefulWidget {
@@ -24,12 +25,17 @@ class HazardRegisterScreen extends StatefulWidget {
   State<HazardRegisterScreen> createState() => _HazardRegisterScreenState();
 }
 
-class _HazardRegisterScreenState extends State<HazardRegisterScreen> {
+class _HazardRegisterScreenState extends State<HazardRegisterScreen>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _searchController = TextEditingController();
+  late final TabController _tabController;
+  bool _lifecycleLoaded = false;
 
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 2, vsync: this)
+      ..addListener(_onTabChanged);
     final bloc = context.read<HazardBloc>();
     final siteId =
         context.read<AuthBloc>().state.user?.resolveAttendanceAnchor().siteId;
@@ -39,8 +45,22 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen> {
     }
   }
 
+  void _onTabChanged() {
+    if (_tabController.indexIsChanging) return;
+    setState(() {});
+    if (_tabController.index == 1 && !_lifecycleLoaded) {
+      _lifecycleLoaded = true;
+      final siteId =
+          context.read<AuthBloc>().state.user?.resolveAttendanceAnchor().siteId;
+      context.read<HazardBloc>().add(LoadHazardsLifecycle(siteId: siteId));
+    }
+  }
+
   @override
   void dispose() {
+    _tabController
+      ..removeListener(_onTabChanged)
+      ..dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -206,27 +226,45 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen> {
                     ],
                   ),
                 ],
-              ),
-              floatingActionButton: FloatingActionButton.extended(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ReportHazardScreen(),
+                bottom: TabBar(
+                  controller: _tabController,
+                  tabs: const [
+                    Tab(
+                      icon: Icon(Icons.list_alt_rounded, size: 18),
+                      text: SafetyHazardStrings.hazardsTabLabel,
                     ),
-                  );
-                },
-                backgroundColor: theme.colorScheme.primary,
-                foregroundColor: Colors.white,
-                icon: const Icon(Icons.add_rounded),
-                label: Text(
-                  AppStrings.reportHazardTitle,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+                    Tab(
+                      icon: Icon(Icons.timeline_rounded, size: 18),
+                      text: SafetyHazardStrings.lifecycleTabLabel,
+                    ),
+                  ],
                 ),
               ),
-              body: RefreshIndicator(
+              floatingActionButton: _tabController.index == 0
+                  ? FloatingActionButton.extended(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const ReportHazardScreen(),
+                          ),
+                        );
+                      },
+                      backgroundColor: theme.colorScheme.primary,
+                      foregroundColor: Colors.white,
+                      icon: const Icon(Icons.add_rounded),
+                      label: Text(
+                        AppStrings.reportHazardTitle,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    )
+                  : null,
+              body: TabBarView(
+                controller: _tabController,
+                children: [
+                  RefreshIndicator(
                 onRefresh: () async {
                   final bloc = context.read<HazardBloc>();
                   bloc.add(
@@ -570,6 +608,11 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen> {
                     const SliverToBoxAdapter(child: SizedBox(height: 80)),
                   ],
                 ),
+              ),
+                  HazardLifecycleTab(
+                    siteId: currentUser.resolveAttendanceAnchor().siteId,
+                  ),
+                ],
               ),
             );
           },

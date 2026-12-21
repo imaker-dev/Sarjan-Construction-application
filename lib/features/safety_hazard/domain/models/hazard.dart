@@ -157,6 +157,31 @@ enum VerificationStatus {
   }
 }
 
+enum HazardLifecycleEventType {
+  reported('REPORTED', 'Reported'),
+  updated('UPDATED', 'Updated'),
+  reviewed('REVIEWED', 'Reviewed'),
+  closed('CLOSED', 'Closed'),
+  accepted('ACCEPTED', 'Accepted'),
+  assigned('ASSIGNED', 'Assigned'),
+  progress('PROGRESS', 'Progress'),
+  resolutionSubmitted('RESOLUTION_SUBMITTED', 'Resolution Submitted'),
+  returned('RETURNED', 'Returned'),
+  reopened('REOPENED', 'Reopened');
+
+  final String apiValue;
+  final String label;
+  const HazardLifecycleEventType(this.apiValue, this.label);
+
+  static HazardLifecycleEventType? fromApi(String? raw) {
+    final upper = (raw ?? '').trim().toUpperCase();
+    for (final v in HazardLifecycleEventType.values) {
+      if (v.apiValue == upper) return v;
+    }
+    return null;
+  }
+}
+
 class HazardTimelineEvent extends Equatable {
   final String id;
   final String eventType;
@@ -167,6 +192,11 @@ class HazardTimelineEvent extends Equatable {
   final DateTime timestamp;
   final String? notes;
   final List<String> attachments;
+  final String? hazardId;
+  final String? hazardCode;
+  final String? hazardTitle;
+  final String? siteId;
+  final String? siteName;
 
   const HazardTimelineEvent({
     required this.id,
@@ -178,6 +208,11 @@ class HazardTimelineEvent extends Equatable {
     required this.timestamp,
     this.notes,
     this.attachments = const [],
+    this.hazardId,
+    this.hazardCode,
+    this.hazardTitle,
+    this.siteId,
+    this.siteName,
   });
 
   Map<String, dynamic> toJson() => {
@@ -190,6 +225,11 @@ class HazardTimelineEvent extends Equatable {
         'timestamp': timestamp.toIso8601String(),
         'notes': notes,
         'attachments': attachments,
+        if (hazardId != null) 'hazardId': hazardId,
+        if (hazardCode != null) 'hazardCode': hazardCode,
+        if (hazardTitle != null) 'hazardTitle': hazardTitle,
+        if (siteId != null) 'siteId': siteId,
+        if (siteName != null) 'siteName': siteName,
       };
 
   factory HazardTimelineEvent.fromJson(Map<String, dynamic> json) {
@@ -198,6 +238,19 @@ class HazardTimelineEvent extends Equatable {
     final payload = json['payload'] is Map<String, dynamic>
         ? json['payload'] as Map<String, dynamic>
         : const <String, dynamic>{};
+    final hazardMap = json['hazard'] is Map<String, dynamic>
+        ? json['hazard'] as Map<String, dynamic>
+        : null;
+    final siteMap = json['site'] is Map<String, dynamic>
+        ? json['site'] as Map<String, dynamic>
+        : (hazardMap?['site'] is Map<String, dynamic>
+            ? hazardMap!['site'] as Map<String, dynamic>
+            : null);
+    final actorMap = json['actor'] is Map<String, dynamic>
+        ? json['actor'] as Map<String, dynamic>
+        : (json['actorEmployee'] is Map<String, dynamic>
+            ? json['actorEmployee'] as Map<String, dynamic>
+            : null);
     final note = (json['notes'] ??
             json['note'] ??
             json['reason'] ??
@@ -214,6 +267,10 @@ class HazardTimelineEvent extends Equatable {
           return 'Hazard Reported';
         case 'ACCEPTED':
           return 'Accepted / Claimed';
+        case 'ASSIGNED':
+          return 'Assigned';
+        case 'REVIEWED':
+          return 'Hazard Reviewed';
         case 'PROGRESS':
           return 'Progress Update';
         case 'RESOLUTION_SUBMITTED':
@@ -274,13 +331,20 @@ class HazardTimelineEvent extends Equatable {
       description: (json['description'] ?? defaultDescription()).toString(),
       actorName: (json['actorName'] ??
               json['actorDisplayName'] ??
+              actorMap?['displayName'] ??
+              actorMap?['name'] ??
               json['actorPrincipalId'] ??
               '')
           .toString(),
-      actorRole: (json['actorRole'] ?? '').toString(),
+      actorRole: (json['actorRole'] ?? actorMap?['role'] ?? '').toString(),
       timestamp: DateTime.tryParse(tsRaw) ?? DateTime.now(),
       notes: note,
       attachments: rawAttachments?.map((e) => e.toString()).toList() ?? const [],
+      hazardId: (json['hazardId'] ?? hazardMap?['id'])?.toString(),
+      hazardCode: (json['hazardCode'] ?? hazardMap?['code'])?.toString(),
+      hazardTitle: (json['hazardTitle'] ?? hazardMap?['title'])?.toString(),
+      siteId: (json['siteId'] ?? siteMap?['id'])?.toString(),
+      siteName: (json['siteName'] ?? siteMap?['name'])?.toString(),
     );
   }
 
@@ -295,6 +359,11 @@ class HazardTimelineEvent extends Equatable {
         timestamp,
         notes,
         attachments,
+        hazardId,
+        hazardCode,
+        hazardTitle,
+        siteId,
+        siteName,
       ];
 }
 

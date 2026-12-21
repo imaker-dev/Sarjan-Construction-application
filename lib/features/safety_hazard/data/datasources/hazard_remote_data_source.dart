@@ -18,6 +18,31 @@ abstract class HazardRemoteDataSource {
 
   Future<List<HazardTimelineEvent>> getHazardEvents(String id);
 
+  Future<({List<HazardTimelineEvent> items, String? nextCursor})>
+      getHazardsLifecycle({
+    String? siteId,
+    String? projectId,
+    String? hazardId,
+    String? eventType,
+    String? from,
+    String? to,
+    String? cursor,
+    int limit = 50,
+  });
+
+  Future<({List<HazardTimelineEvent> items, String? nextCursor})>
+      getHazardLifecycle(
+    String id, {
+    String? siteId,
+    String? projectId,
+    String? hazardId,
+    String? eventType,
+    String? from,
+    String? to,
+    String? cursor,
+    int limit = 50,
+  });
+
   Future<Hazard> reportHazard({
     required String siteId,
     required String title,
@@ -187,6 +212,108 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
         .map(HazardTimelineEvent.fromJson)
         .toList();
   }
+
+  Future<({List<HazardTimelineEvent> items, String? nextCursor})>
+      _fetchLifecycle(
+    String path, {
+    String? siteId,
+    String? projectId,
+    String? hazardId,
+    String? eventType,
+    String? from,
+    String? to,
+    String? cursor,
+    int limit = 50,
+  }) async {
+    final queryParameters = <String, dynamic>{
+      'limit': limit.clamp(1, 100).toString(),
+      if (siteId != null && siteId.isNotEmpty) 'siteId': siteId,
+      if (projectId != null && projectId.isNotEmpty) 'projectId': projectId,
+      if (hazardId != null && hazardId.isNotEmpty) 'hazardId': hazardId,
+      if (eventType != null && eventType.isNotEmpty) 'eventType': eventType,
+      if (from != null && from.isNotEmpty) 'from': from,
+      if (to != null && to.isNotEmpty) 'to': to,
+      if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+    };
+
+    final response = await _apiClient.get(
+      path,
+      queryParameters: queryParameters,
+    );
+    final decoded = jsonDecode(response.body);
+    if (decoded is List<dynamic>) {
+      return (
+        items: decoded
+            .whereType<Map<String, dynamic>>()
+            .map(HazardTimelineEvent.fromJson)
+            .toList(),
+        nextCursor: null,
+      );
+    }
+
+    final map = decoded as Map<String, dynamic>;
+    final raw = (map['items'] ??
+            map['events'] ??
+            map['lifecycle'] ??
+            map['data'] ??
+            const <dynamic>[]) as List<dynamic>;
+    return (
+      items: raw
+          .whereType<Map<String, dynamic>>()
+          .map(HazardTimelineEvent.fromJson)
+          .toList(),
+      nextCursor: map['nextCursor']?.toString(),
+    );
+  }
+
+  @override
+  Future<({List<HazardTimelineEvent> items, String? nextCursor})>
+      getHazardsLifecycle({
+    String? siteId,
+    String? projectId,
+    String? hazardId,
+    String? eventType,
+    String? from,
+    String? to,
+    String? cursor,
+    int limit = 50,
+  }) =>
+          _fetchLifecycle(
+            '${AppUrls.safetyHazards}/lifecycle',
+            siteId: siteId,
+            projectId: projectId,
+            hazardId: hazardId,
+            eventType: eventType,
+            from: from,
+            to: to,
+            cursor: cursor,
+            limit: limit,
+          );
+
+  @override
+  Future<({List<HazardTimelineEvent> items, String? nextCursor})>
+      getHazardLifecycle(
+    String id, {
+    String? siteId,
+    String? projectId,
+    String? hazardId,
+    String? eventType,
+    String? from,
+    String? to,
+    String? cursor,
+    int limit = 50,
+  }) =>
+          _fetchLifecycle(
+            '${AppUrls.safetyHazards}/$id/lifecycle',
+            siteId: siteId,
+            projectId: projectId,
+            hazardId: hazardId,
+            eventType: eventType,
+            from: from,
+            to: to,
+            cursor: cursor,
+            limit: limit,
+          );
 
   @override
   Future<Hazard> reportHazard({

@@ -242,4 +242,15 @@ class SafetyHazardStrings {
   static const String pleaseEnterExactLocation = 'Please enter exact location';
   static const String immediateControlsActionTaken =
       'Immediate Action Taken (Optional)';
+
+  // Hazard Lifecycle
+  static const String hazardsTabLabel = 'Hazards';
+  static const String lifecycleTabLabel = 'Logs';
+  static const String allEvents = 'All Events';
+  static const String dateRangeLabel = 'Date Range';
+  static const String clearDates = 'Clear';
+  static const String noLifecycleEvents = 'No lifecycle events found';
+  static const String noLifecycleEventsDesc =
+      'Events will appear here as hazards are reported and updated.';
+  static const String loadMoreEvents = 'Load More';
 }

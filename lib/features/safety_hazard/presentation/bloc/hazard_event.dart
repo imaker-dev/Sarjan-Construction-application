@@ -310,3 +310,78 @@ class UpdateHazardEvent extends HazardEvent {
   @override
   List<Object?> get props => [hazardId, payload];
 }
+
+class LoadHazardsLifecycle extends HazardEvent {
+  final String? siteId;
+  final String? projectId;
+  final String? hazardId;
+  final String? eventType;
+  final DateTime? from;
+  final DateTime? to;
+  final bool clearEventType;
+  final bool clearDateRange;
+
+  const LoadHazardsLifecycle({
+    this.siteId,
+    this.projectId,
+    this.hazardId,
+    this.eventType,
+    this.from,
+    this.to,
+    this.clearEventType = false,
+    this.clearDateRange = false,
+  });
+
+  @override
+  List<Object?> get props => [
+        siteId,
+        projectId,
+        hazardId,
+        eventType,
+        from,
+        to,
+        clearEventType,
+        clearDateRange,
+      ];
+}
+
+class LoadMoreHazardsLifecycle extends HazardEvent {
+  const LoadMoreHazardsLifecycle();
+}
+
+class LoadDetailHazardLifecycle extends HazardEvent {
+  final String hazardId;
+  final String? eventType;
+  final DateTime? from;
+  final DateTime? to;
+  final bool clearEventType;
+  final bool clearDateRange;
+
+  const LoadDetailHazardLifecycle(
+    this.hazardId, {
+    this.eventType,
+    this.from,
+    this.to,
+    this.clearEventType = false,
+    this.clearDateRange = false,
+  });
+
+  @override
+  List<Object?> get props => [
+        hazardId,
+        eventType,
+        from,
+        to,
+        clearEventType,
+        clearDateRange,
+      ];
+}
+
+class LoadMoreDetailHazardLifecycle extends HazardEvent {
+  final String hazardId;
+
+  const LoadMoreDetailHazardLifecycle(this.hazardId);
+
+  @override
+  List<Object?> get props => [hazardId];
+}

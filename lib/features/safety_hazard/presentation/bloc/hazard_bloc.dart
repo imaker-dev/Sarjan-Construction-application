@@ -35,6 +35,10 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     on<VerifyHazardApiEvent>(_onVerifyHazardApi);
     on<ReopenHazardEvent>(_onReopenHazard);
     on<UpdateHazardEvent>(_onUpdateHazard);
+    on<LoadHazardsLifecycle>(_onLoadHazardsLifecycle);
+    on<LoadMoreHazardsLifecycle>(_onLoadMoreHazardsLifecycle);
+    on<LoadDetailHazardLifecycle>(_onLoadDetailHazardLifecycle);
+    on<LoadMoreDetailHazardLifecycle>(_onLoadMoreDetailHazardLifecycle);
     on<ClearHazardMessages>(_onClearHazardMessages);
   }
 
@@ -834,6 +838,167 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
       emit(state.copyWith(
         isSubmitting: false,
         errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  String? _formatFromIso(DateTime? dt) {
+    if (dt == null) return null;
+    return DateTime(dt.year, dt.month, dt.day, 0, 0, 0).toUtc().toIso8601String();
+  }
+
+  String? _formatToIso(DateTime? dt) {
+    if (dt == null) return null;
+    return DateTime(dt.year, dt.month, dt.day, 23, 59, 59, 999)
+        .toUtc()
+        .toIso8601String();
+  }
+
+  Future<void> _onLoadHazardsLifecycle(
+    LoadHazardsLifecycle event,
+    Emitter<HazardState> emit,
+  ) async {
+    final siteId = event.siteId ?? state.activeSiteId;
+    final projectId = event.projectId ?? state.activeProjectId;
+    final eventType =
+        event.clearEventType ? null : (event.eventType ?? state.lifecycleEventType);
+    final from = event.clearDateRange ? null : (event.from ?? state.lifecycleFrom);
+    final to = event.clearDateRange ? null : (event.to ?? state.lifecycleTo);
+
+    emit(state.copyWith(
+      isLoadingLifecycle: true,
+      clearLifecycleNextCursor: true,
+      lifecycleEventType: eventType,
+      clearLifecycleEventType: event.clearEventType,
+      lifecycleFrom: from,
+      lifecycleTo: to,
+      clearLifecycleDates: event.clearDateRange,
+    ));
+
+    try {
+      final res = await _repository.fetchHazardsLifecycle(
+        siteId: siteId,
+        projectId: projectId,
+        hazardId: event.hazardId,
+        eventType: eventType,
+        from: _formatFromIso(from),
+        to: _formatToIso(to),
+      );
+      emit(state.copyWith(
+        isLoadingLifecycle: false,
+        lifecycleItems: res.items,
+        lifecycleNextCursor: res.nextCursor,
+        clearLifecycleNextCursor: res.nextCursor == null,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingLifecycle: false,
+        errorMessage: 'Failed to load lifecycle: ${_formatError(e)}',
+      ));
+    }
+  }
+
+  Future<void> _onLoadMoreHazardsLifecycle(
+    LoadMoreHazardsLifecycle event,
+    Emitter<HazardState> emit,
+  ) async {
+    if (state.isLoadingMoreLifecycle || !state.hasMoreLifecycle) return;
+    emit(state.copyWith(isLoadingMoreLifecycle: true));
+    try {
+      final res = await _repository.fetchHazardsLifecycle(
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+        eventType: state.lifecycleEventType,
+        from: _formatFromIso(state.lifecycleFrom),
+        to: _formatToIso(state.lifecycleTo),
+        cursor: state.lifecycleNextCursor,
+      );
+      final existingIds = state.lifecycleItems.map((e) => e.id).toSet();
+      final appended = [
+        ...state.lifecycleItems,
+        ...res.items.where((e) => !existingIds.contains(e.id)),
+      ];
+      emit(state.copyWith(
+        isLoadingMoreLifecycle: false,
+        lifecycleItems: appended,
+        lifecycleNextCursor: res.nextCursor,
+        clearLifecycleNextCursor: res.nextCursor == null,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingMoreLifecycle: false,
+        errorMessage: 'Failed to load more lifecycle: ${_formatError(e)}',
+      ));
+    }
+  }
+
+  Future<void> _onLoadDetailHazardLifecycle(
+    LoadDetailHazardLifecycle event,
+    Emitter<HazardState> emit,
+  ) async {
+    final eventType = event.clearEventType
+        ? null
+        : (event.eventType ?? state.detailEventTypeFilter);
+    emit(state.copyWith(
+      isLoadingDetailLifecycle: true,
+      clearDetailLifecycleNextCursor: true,
+      detailEventTypeFilter: eventType,
+      clearDetailEventTypeFilter: event.clearEventType,
+    ));
+    try {
+      final res = await _repository.fetchHazardLifecycleById(
+        event.hazardId,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+        eventType: eventType,
+        from: _formatFromIso(event.from),
+        to: _formatToIso(event.to),
+      );
+      emit(state.copyWith(
+        isLoadingDetailLifecycle: false,
+        detailLifecycleItems: res.items,
+        detailLifecycleNextCursor: res.nextCursor,
+        clearDetailLifecycleNextCursor: res.nextCursor == null,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingDetailLifecycle: false,
+        errorMessage: 'Failed to load hazard lifecycle: ${_formatError(e)}',
+      ));
+    }
+  }
+
+  Future<void> _onLoadMoreDetailHazardLifecycle(
+    LoadMoreDetailHazardLifecycle event,
+    Emitter<HazardState> emit,
+  ) async {
+    if (state.isLoadingMoreDetailLifecycle || !state.hasMoreDetailLifecycle) {
+      return;
+    }
+    emit(state.copyWith(isLoadingMoreDetailLifecycle: true));
+    try {
+      final res = await _repository.fetchHazardLifecycleById(
+        event.hazardId,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+        eventType: state.detailEventTypeFilter,
+        cursor: state.detailLifecycleNextCursor,
+      );
+      final existingIds = state.detailLifecycleItems.map((e) => e.id).toSet();
+      final appended = [
+        ...state.detailLifecycleItems,
+        ...res.items.where((e) => !existingIds.contains(e.id)),
+      ];
+      emit(state.copyWith(
+        isLoadingMoreDetailLifecycle: false,
+        detailLifecycleItems: appended,
+        detailLifecycleNextCursor: res.nextCursor,
+        clearDetailLifecycleNextCursor: res.nextCursor == null,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingMoreDetailLifecycle: false,
+        errorMessage: 'Failed to load more lifecycle: ${_formatError(e)}',
       ));
     }
   }
