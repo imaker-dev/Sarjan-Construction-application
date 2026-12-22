@@ -1,24 +1,40 @@
-import 'package:sarjan_construction/features/safety_hazard/presentation/constants/safety_hazard_strings.dart';
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
+import 'package:sarjan_construction/core/config/app_urls.dart';
+import 'package:sarjan_construction/core/di/service_locator.dart';
+import 'package:sarjan_construction/core/network/api_client.dart';
+import 'package:sarjan_construction/core/services/location_service.dart';
+import 'package:sarjan_construction/core/services/media_upload_service.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.dart';
+import 'package:sarjan_construction/features/safety_hazard/data/datasources/hazard_remote_data_source.dart';
 import 'package:sarjan_construction/features/safety_hazard/domain/models/hazard.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_bloc.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_event.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_state.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/constants/safety_hazard_strings.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/screens/hazard_details_screen.dart';
-import 'package:sarjan_construction/features/safety_hazard/presentation/widgets/escalate_hazard_dialog.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/widgets/hazard_document_image.dart';
+import 'package:uuid/uuid.dart';
 
 class ReportHazardScreen extends StatefulWidget {
   final Hazard? initialDraft;
+  final Hazard? editingHazard;
 
-  const ReportHazardScreen({super.key, this.initialDraft});
+  const ReportHazardScreen({
+    super.key,
+    this.initialDraft,
+    this.editingHazard,
+  });
 
   @override
   State<ReportHazardScreen> createState() => _ReportHazardScreenState();
@@ -26,271 +42,475 @@ class ReportHazardScreen extends StatefulWidget {
 
 class _ReportHazardScreenState extends State<ReportHazardScreen> {
   final _formKey = GlobalKey<FormState>();
+  String? _pendingIdempotencyKey;
+  bool _awaitingSubmitResult = false;
 
   late final TextEditingController _titleController;
-  late final TextEditingController _exactLocationController;
+  late final TextEditingController _locationController;
+  late final TextEditingController _floorController;
+  late final TextEditingController _zoneController;
   late final TextEditingController _descriptionController;
-  late final TextEditingController _immediateControlsController;
-  late final TextEditingController _remarksController;
+  late final TextEditingController _immediateActionController;
+  late final TextEditingController _timezoneController;
+  late final TextEditingController _workActivityController;
+  late final TextEditingController _linkedEquipmentController;
+  late final TextEditingController _departmentIdController;
+  late final TextEditingController _employeeIdsController;
+  late final TextEditingController _employeeSearchController;
+  String _employeeSearchQuery = '';
 
   HazardCategory _category = HazardCategory.workingAtHeight;
-  String _site = 'Sarjan Sky Tower';
-  String _workArea = 'Tower A - High Rise Zone';
-  HazardSeverity _severity = HazardSeverity.critical;
-  HazardPriority _priority = HazardPriority.p1Immediate;
-  String _workActivity = 'Concrete Pouring & Stripping';
-  bool _workStoppageRequired = true;
-  String _assignedEngineer = 'Kunal Dave';
-  String _assignedEngineerId = 'eng_001';
-  late DateTime _targetResolutionDate;
-  final List<String> _selectedImmediateRisks = [
-    'Fall from Height',
-    'Falling Objects / Debris',
-  ];
-  final List<String> _attachedPhotos = [
-    'assets/images/hazards/camera_capture_1.jpg',
-  ];
+  HazardSeverity _severity = HazardSeverity.medium;
+  String _audienceMode = 'SITE';
+  String? _reportingDepartmentId;
+  double? _gpsLat;
+  double? _gpsLng;
 
-  final List<String> _availableSites = [
-    'Sarjan Sky Tower',
-    'Metro Line Phase 4',
-    'Riverfront Complex',
-  ];
+  List<Map<String, String>> _siteDepartments = [];
+  List<Map<String, String>> _siteTeam = [];
+  List<Map<String, String>> _departmentMembers = [];
+  final Set<String> _selectedEmployeeIds = {};
+  bool _loadingDepartments = false;
+  bool _loadingTeam = false;
+  bool _loadingDeptMembers = false;
+  String? _loadedDirectorySiteId;
 
-  final Map<String, List<String>> _workAreasBySite = {
-    'Sarjan Sky Tower': [
-      'Tower A - High Rise Zone',
-      'Tower B - Foundation Zone',
-      'Basement Excavation Bay',
-    ],
-    'Metro Line Phase 4': [
-      'North Terminal Pier 12',
-      'Underground Station Pier 4',
-    ],
-    'Riverfront Complex': [
-      'Commercial Plaza Block 1',
-      'Parking Deck Deck C',
-    ],
-  };
+  final List<String> _existingDocumentIds = [];
+  final List<UploadedMediaFile> _uploadedMedia = [];
+  bool _isUploadingPhoto = false;
 
-  final List<String> _activities = [
-    'Concrete Pouring & Stripping',
-    'Scaffolding & Cladding',
-    'Steel Fixing & Rebar',
-    'Electrical Cabling & Termination',
-    'Excavation & Trenching',
-    'Crane Lifting & Rigging',
-    'Plumbing & Dewatering',
-    'Masonry & Brickwork',
-    'Housekeeping & Waste Removal',
-  ];
-
-  final List<String> _allRisks = [
-    'Fall from Height',
-    'Electrocution',
-    'Structural Collapse',
-    'Falling Objects / Debris',
-    'Trench / Cave-in',
-    'Fire / Explosion Risk',
-    'Machinery Entrapment',
-    'Chemical / Toxic Fumes',
-  ];
-
-  final List<Map<String, String>> _engineers = [
-    {'name': 'Kunal Dave', 'id': 'eng_001', 'specialty': 'Civil & Structural'},
-    {'name': 'Amit Sharma', 'id': 'eng_002', 'specialty': 'MEP & Electrical'},
-    {'name': 'Rahul Verma', 'id': 'eng_003', 'specialty': 'Geotech & Trenching'},
-    {'name': 'Pooja Mehta', 'id': 'eng_004', 'specialty': 'QA/QC & Finishing'},
-    {'name': 'Unassigned', 'id': '', 'specialty': 'Pending Triage'},
-  ];
+  bool get _isEditing => widget.editingHazard != null;
 
   @override
   void initState() {
     super.initState();
-    final d = widget.initialDraft;
+    final d = widget.editingHazard ?? widget.initialDraft;
     _titleController = TextEditingController(text: d?.title ?? '');
-    _exactLocationController =
-        TextEditingController(text: d?.exactLocation ?? 'Level 14 Grid C-12');
-    _descriptionController =
-        TextEditingController(text: d?.description ?? '');
-    _immediateControlsController =
+    _locationController = TextEditingController(text: d?.exactLocation ?? '');
+    _floorController = TextEditingController(text: d?.floor ?? '');
+    _zoneController = TextEditingController(text: d?.zone ?? '');
+    _descriptionController = TextEditingController(text: d?.description ?? '');
+    _immediateActionController =
         TextEditingController(text: d?.immediateControls ?? '');
-    _remarksController =
-        TextEditingController(text: d?.additionalRemarks ?? '');
+    _timezoneController =
+        TextEditingController(text: d?.observedTimezone ?? 'Asia/Kolkata');
+    _workActivityController =
+        TextEditingController(text: d?.workActivity ?? '');
+    _linkedEquipmentController =
+        TextEditingController(text: d?.linkedEquipment ?? '');
+    _departmentIdController =
+        TextEditingController(text: d?.audienceDepartmentId ?? '');
+    _employeeIdsController =
+        TextEditingController(text: d?.audienceEmployeeIds.join(', ') ?? '');
+    _employeeSearchController = TextEditingController();
 
     if (d != null) {
       _category = d.category;
-      _site = d.site;
-      _workArea = d.workArea;
       _severity = d.severity;
-      _priority = d.priority;
-      _workStoppageRequired = d.workStoppageRequired;
-      _assignedEngineer = d.assignedSiteEngineer ?? 'Kunal Dave';
-      _targetResolutionDate = d.targetResolutionDate;
+      final normalizedAudience = d.audienceMode.toUpperCase();
+      _audienceMode =
+          (normalizedAudience == 'DEPARTMENT' ||
+                  normalizedAudience == 'EMPLOYEES')
+              ? normalizedAudience
+              : 'SITE';
+      _reportingDepartmentId = d.reportingDepartmentId;
+      _gpsLat = d.gpsLat;
+      _gpsLng = d.gpsLng;
+      _selectedEmployeeIds.addAll(d.audienceEmployeeIds);
+      _existingDocumentIds.addAll(d.documentIds);
+    }
+    _captureLocation();
+  }
+
+  Future<void> _captureLocation() async {
+    if (_gpsLat != null && _gpsLng != null) return;
+    try {
+      final locSvc = ServiceLocator.instance.maybeGet<LocationService>();
+      if (locSvc == null) return;
+      final loc = await locSvc.getCurrentLocation();
+      if (!mounted) return;
+      setState(() {
+        _gpsLat = loc.latitude;
+        _gpsLng = loc.longitude;
+      });
+    } catch (_) {
+      // GPS is optional
+    }
+  }
+
+  Future<void> _ensureSiteDirectoriesLoaded(
+    String? siteId, {
+    bool force = false,
+  }) async {
+    String effectiveSiteId = (siteId ?? '').trim();
+    if (effectiveSiteId.isEmpty) {
+      try {
+        final client = ServiceLocator.instance.maybeGet<ApiClient>();
+        if (client != null) {
+          final res = await client.get(AppUrls.sites);
+          final decoded = jsonDecode(res.body);
+          if (decoded is List && decoded.isNotEmpty) {
+            final first = decoded.first;
+            if (first is Map<String, dynamic>) {
+              effectiveSiteId = (first['id'] ?? '').toString();
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (!force &&
+        effectiveSiteId.isNotEmpty &&
+        _loadedDirectorySiteId == effectiveSiteId) {
+      return;
+    }
+    if (effectiveSiteId.isNotEmpty) {
+      _loadedDirectorySiteId = effectiveSiteId;
+    }
+
+    final ds = ServiceLocator.instance.maybeGet<HazardRemoteDataSource>();
+    if (ds == null) return;
+
+    if (mounted) {
+      setState(() {
+        _loadingDepartments = true;
+        _loadingTeam = true;
+      });
+    }
+
+    try {
+      final depts = await ds.listSiteDepartments(effectiveSiteId);
+      if (mounted) {
+        setState(() {
+          _siteDepartments = depts;
+          _loadingDepartments = false;
+        });
+        final selectedDeptId = _departmentIdController.text.trim();
+        if (_audienceMode == 'DEPARTMENT' && selectedDeptId.isNotEmpty) {
+          await _loadDepartmentMembers(selectedDeptId);
+        }
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadingDepartments = false);
+    }
+
+    if (effectiveSiteId.isNotEmpty) {
+      try {
+        final team = await ds.listSiteTeam(effectiveSiteId);
+        if (mounted) {
+          setState(() {
+            _siteTeam = team;
+            _loadingTeam = false;
+          });
+        }
+      } catch (_) {
+        if (mounted) setState(() => _loadingTeam = false);
+      }
     } else {
-      _targetResolutionDate =
-          DateTime.now().add(const Duration(hours: 24));
+      if (mounted) setState(() => _loadingTeam = false);
+    }
+  }
+
+  Future<void> _loadDepartmentMembers(String departmentId) async {
+    if (departmentId.isEmpty) return;
+    final ds = ServiceLocator.instance.maybeGet<HazardRemoteDataSource>();
+    if (ds == null) return;
+    setState(() => _loadingDeptMembers = true);
+    try {
+      final members = await ds.listDepartmentMembers(departmentId);
+      if (mounted) {
+        setState(() {
+          _departmentMembers = members;
+          _loadingDeptMembers = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadingDeptMembers = false);
     }
   }
 
   @override
   void dispose() {
     _titleController.dispose();
-    _exactLocationController.dispose();
+    _locationController.dispose();
+    _floorController.dispose();
+    _zoneController.dispose();
     _descriptionController.dispose();
-    _immediateControlsController.dispose();
-    _remarksController.dispose();
+    _immediateActionController.dispose();
+    _timezoneController.dispose();
+    _workActivityController.dispose();
+    _linkedEquipmentController.dispose();
+    _departmentIdController.dispose();
+    _employeeIdsController.dispose();
+    _employeeSearchController.dispose();
     super.dispose();
   }
 
-  void _onSeverityChanged(HazardSeverity newSev) {
-    setState(() {
-      _severity = newSev;
-
-      if (_severity == HazardSeverity.critical) {
-        _workStoppageRequired = true;
-        _priority = HazardPriority.p1Immediate;
-        _targetResolutionDate = DateTime.now().add(const Duration(hours: 12));
-      } else if (_severity == HazardSeverity.high) {
-        _priority = HazardPriority.p2High;
-        _targetResolutionDate = DateTime.now().add(const Duration(hours: 24));
-      } else if (_severity == HazardSeverity.medium) {
-        _priority = HazardPriority.p3Normal;
-        _targetResolutionDate = DateTime.now().add(const Duration(days: 2));
-      } else {
-        _priority = HazardPriority.p4Low;
-        _targetResolutionDate = DateTime.now().add(const Duration(days: 5));
-      }
-    });
+  String? _resolveSiteId(AuthUser user) {
+    final anchor = user.resolveAttendanceAnchor();
+    return anchor.siteId ?? user.siteId ?? user.primaryDepartment?.siteId;
   }
 
-  Future<void> _pickTargetDateTime() async {
-    final pickedDate = await showDatePicker(
-      context: context,
-      initialDate: _targetResolutionDate,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 90)),
-    );
-    if (pickedDate != null && mounted) {
-      final pickedTime = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay.fromDateTime(_targetResolutionDate),
-      );
-      if (pickedTime != null) {
-        setState(() {
-          _targetResolutionDate = DateTime(
-            pickedDate.year,
-            pickedDate.month,
-            pickedDate.day,
-            pickedTime.hour,
-            pickedTime.minute,
-          );
-        });
-      }
+  List<String> _parseEmployeeIds() {
+    if (_selectedEmployeeIds.isNotEmpty) {
+      return _selectedEmployeeIds.toList();
     }
+    return _employeeIdsController.text
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+
+  Hazard _buildHazardPayload(AuthUser user, {required bool isDraft}) {
+    final siteId = _resolveSiteId(user) ?? '';
+    final now = DateTime.now();
+    final title = _titleController.text.trim();
+    final deptId = _departmentIdController.text.trim();
+
+    return Hazard(
+      id: widget.initialDraft?.id ?? '',
+      title: title.isNotEmpty ? title : 'Untitled Hazard Draft',
+      category: _category,
+      siteId: siteId.isNotEmpty ? siteId : null,
+      site: siteId,
+      workArea: _zoneController.text.trim().isNotEmpty
+          ? _zoneController.text.trim()
+          : _locationController.text.trim(),
+      exactLocation: _locationController.text.trim(),
+      description: _descriptionController.text.trim(),
+      severity: _severity,
+      priority: switch (_severity) {
+        HazardSeverity.critical => HazardPriority.p1Immediate,
+        HazardSeverity.high => HazardPriority.p2High,
+        HazardSeverity.medium => HazardPriority.p3Normal,
+        HazardSeverity.low => HazardPriority.p4Low,
+      },
+      reportedBy: user.name,
+      reportedByRole: user.role,
+      reportedAt: now,
+      attachments: _uploadedMedia.map((m) => m.url).toList(),
+      documentIds: _uploadedMedia.map((m) => m.documentId).toList(),
+      immediateControls: _immediateActionController.text.trim(),
+      reportingDepartmentId: _reportingDepartmentId ??
+          user.primaryDepartment?.departmentId,
+      workActivity: _workActivityController.text.trim().isNotEmpty
+          ? _workActivityController.text.trim()
+          : null,
+      linkedEquipment: _linkedEquipmentController.text.trim().isNotEmpty
+          ? _linkedEquipmentController.text.trim()
+          : null,
+      floor: _floorController.text.trim().isNotEmpty
+          ? _floorController.text.trim()
+          : null,
+      zone: _zoneController.text.trim().isNotEmpty
+          ? _zoneController.text.trim()
+          : null,
+      gpsLat: _gpsLat,
+      gpsLng: _gpsLng,
+      observedAt: now,
+      observedTimezone: _timezoneController.text.trim().isNotEmpty
+          ? _timezoneController.text.trim()
+          : 'Asia/Kolkata',
+      audienceMode: _audienceMode,
+      audienceDepartmentId:
+          _audienceMode == 'DEPARTMENT' && deptId.isNotEmpty ? deptId : null,
+      audienceEmployeeIds:
+          _audienceMode == 'EMPLOYEES' ? _parseEmployeeIds() : const [],
+      targetResolutionDate: now,
+      workflowStatus:
+          isDraft ? HazardWorkflowStatus.draft : HazardWorkflowStatus.reported,
+      isDraft: isDraft,
+    );
   }
 
   void _saveDraft(AuthUser user) {
-    final draft = Hazard(
-      id: widget.initialDraft?.id ?? '',
-      title: _titleController.text.trim().isNotEmpty
-          ? _titleController.text.trim()
-          : 'Untitled Draft Hazard',
-      category: _category,
-      site: _site,
-      workArea: _workArea,
-      exactLocation: _exactLocationController.text.trim(),
-      description: _descriptionController.text.trim(),
-      severity: _severity,
-      priority: _priority,
-      immediateRisks: _selectedImmediateRisks,
-      workActivity: _workActivity,
-      reportedBy: user.name,
-      reportedByRole: user.role,
-      reportedAt: DateTime.now(),
-      attachments: _attachedPhotos,
-      immediateControls: _immediateControlsController.text.trim(),
-      workStoppageRequired: _workStoppageRequired,
-      assignedSiteEngineer:
-          _assignedEngineer == 'Unassigned' ? null : _assignedEngineer,
-      assignedEngineerId:
-          _assignedEngineerId.isNotEmpty ? _assignedEngineerId : null,
-      targetResolutionDate: _targetResolutionDate,
-      additionalRemarks: _remarksController.text.trim(),
-      workflowStatus: HazardWorkflowStatus.draft,
-      isDraft: true,
-    );
-
+    final draft = _buildHazardPayload(user, isDraft: true);
     context.read<HazardBloc>().add(SaveDraftEvent(draft));
     Navigator.of(context).pop();
+  }
+
+  Future<void> _pickAndUploadPhoto(AuthUser user) async {
+    if (_isUploadingPhoto) return;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_rounded),
+              title: const Text('Take Photo'),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('Choose from Gallery'),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    final picked = await ImagePicker().pickImage(
+      source: source,
+      imageQuality: 80,
+      maxWidth: 1600,
+    );
+    if (picked == null || !mounted) return;
+
+    final resolvedSiteId = _resolveSiteId(user);
+    setState(() => _isUploadingPhoto = true);
+    try {
+      final uploaded = await MediaUploadService().uploadImage(
+        filePath: picked.path,
+        siteId: resolvedSiteId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _uploadedMedia.add(uploaded);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Photo upload failed: $e'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isUploadingPhoto = false);
+    }
   }
 
   void _submitHazard(AuthUser user) {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(SafetyHazardStrings.pleaseCorrectTheHighlightedFieldsBeforeS),
+          content:
+              Text(SafetyHazardStrings.pleaseCorrectTheHighlightedFieldsBeforeS),
           backgroundColor: AppPalette.danger,
         ),
       );
       return;
     }
 
-    final hazard = Hazard(
-      id: widget.initialDraft?.id ?? '',
-      title: _titleController.text.trim(),
-      category: _category,
-      site: _site,
-      workArea: _workArea,
-      exactLocation: _exactLocationController.text.trim(),
-      description: _descriptionController.text.trim(),
-      severity: _severity,
-      priority: _priority,
-      immediateRisks: _selectedImmediateRisks,
-      workActivity: _workActivity,
-      reportedBy: user.name,
-      reportedByRole: user.role,
-      reportedAt: DateTime.now(),
-      attachments: _attachedPhotos,
-      immediateControls: _immediateControlsController.text.trim(),
-      workStoppageRequired: _workStoppageRequired,
-      assignedSiteEngineer:
-          _assignedEngineer == 'Unassigned' ? null : _assignedEngineer,
-      assignedEngineerId:
-          _assignedEngineerId.isNotEmpty ? _assignedEngineerId : null,
-      targetResolutionDate: _targetResolutionDate,
-      additionalRemarks: _remarksController.text.trim(),
-      workflowStatus: _assignedEngineer != 'Unassigned'
-          ? HazardWorkflowStatus.assigned
-          : HazardWorkflowStatus.reported,
-      resolutionStatus: _assignedEngineer != 'Unassigned'
-          ? ResolutionStatus.assigned
-          : ResolutionStatus.pendingAssignment,
-    );
+    if (_audienceMode == 'DEPARTMENT' &&
+        _departmentIdController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Department ID is required for DEPARTMENT audience.'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+      return;
+    }
 
-    context.read<HazardBloc>().add(ReportHazardEvent(hazard));
+    if (_audienceMode == 'EMPLOYEES' && _parseEmployeeIds().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Enter at least 1 Employee ID for EMPLOYEES audience.'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+      return;
+    }
 
+    if (_existingDocumentIds.isEmpty && _uploadedMedia.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please upload at least 1 hazard photo.'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+      return;
+    }
+
+    if (_isEditing) {
+      final existing = widget.editingHazard!;
+      final audience = <String, dynamic>{'mode': _audienceMode};
+      final deptId = _departmentIdController.text.trim();
+      if (_audienceMode == 'DEPARTMENT' && deptId.isNotEmpty) {
+        audience['departmentId'] = deptId;
+      } else if (_audienceMode == 'EMPLOYEES') {
+        audience['employeeIds'] = _parseEmployeeIds();
+      }
+      final allDocIds = <String>[
+        ..._existingDocumentIds,
+        ..._uploadedMedia.map((m) => m.documentId),
+      ];
+      final resolvedSiteId = _resolveSiteId(user) ?? existing.siteId ?? '';
+      final hasGps = _gpsLat != null && _gpsLng != null;
+      final observedAtIso =
+          (existing.observedAt ?? existing.reportedAt).toUtc().toIso8601String();
+      final payload = <String, dynamic>{
+        'expectedVersion': existing.version,
+        if (resolvedSiteId.isNotEmpty) 'siteId': resolvedSiteId,
+        'title': _titleController.text.trim(),
+        'description': _descriptionController.text.trim(),
+        'location': _locationController.text.trim(),
+        'category': _category.apiCode,
+        'severity': _severity.apiValue,
+        if (_floorController.text.trim().isNotEmpty)
+          'floor': _floorController.text.trim(),
+        if (_zoneController.text.trim().isNotEmpty)
+          'zone': _zoneController.text.trim(),
+        if (hasGps) 'gpsLat': _gpsLat,
+        if (hasGps) 'gpsLng': _gpsLng,
+        'observedAt': observedAtIso,
+        if (_timezoneController.text.trim().isNotEmpty)
+          'observedTimezone': _timezoneController.text.trim(),
+        if (_immediateActionController.text.trim().isNotEmpty)
+          'immediateAction': _immediateActionController.text.trim(),
+        if ((_reportingDepartmentId ?? '').isNotEmpty)
+          'reportingDepartmentId': _reportingDepartmentId,
+        'audience': audience,
+        if (_linkedEquipmentController.text.trim().isNotEmpty)
+          'linkedEquipment': _linkedEquipmentController.text.trim(),
+        if (_workActivityController.text.trim().isNotEmpty)
+          'workActivity': _workActivityController.text.trim(),
+        'documentIds': allDocIds,
+      };
+      setState(() => _awaitingSubmitResult = true);
+      context.read<HazardBloc>().add(
+            UpdateHazardEvent(
+              hazardId: existing.id,
+              payload: payload,
+            ),
+          );
+      return;
+    }
+
+    final hazard = _buildHazardPayload(user, isDraft: false);
+    _pendingIdempotencyKey ??= const Uuid().v4();
+    setState(() => _awaitingSubmitResult = true);
+    context.read<HazardBloc>().add(
+          ReportHazardEvent(
+            hazard,
+            idempotencyKey: _pendingIdempotencyKey,
+          ),
+        );
+  }
+
+  void _showSuccessDialog(BuildContext context) {
+    final bloc = context.read<HazardBloc>();
+    final latestHazard = bloc.state.selectedHazard ??
+        (bloc.state.allHazards.isNotEmpty ? bloc.state.allHazards.first : null);
     showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppPalette.success.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.check_circle_rounded,
-                  color: AppPalette.success),
-            ),
-            const SizedBox(width: 10),
-            const Expanded(
+            Icon(Icons.check_circle_rounded,
+                color: AppPalette.success, size: 28),
+            SizedBox(width: 10),
+            Expanded(
               child: Text(
-                SafetyHazardStrings.hazardSubmitted,
-                overflow: TextOverflow.ellipsis,
+                SafetyHazardStrings.hazardReportedSuccessfully,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -300,27 +520,30 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              SafetyHazardStrings.yourSafetyHazardHasBeenLoggedIntoTheRegi,
+              SafetyHazardStrings.theHazardHasBeenLoggedIntoTheSiteRegisterAnd,
               style: TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.grey.withValues(alpha: 0.08),
+                color: AppPalette.success.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppPalette.success.withValues(alpha: 0.3),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Title: ${_titleController.text.trim()}',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 13)),
-                  const SizedBox(height: 4),
-                  Text('Assigned to: $_assignedEngineer',
-                      style: const TextStyle(fontSize: 12)),
                   Text(
-                    'Target Date: ${DateFormat('dd MMM yyyy, hh:mm a').format(_targetResolutionDate)}',
+                    'Title: ${_titleController.text.trim()}',
+                    style: const TextStyle(
+                        fontSize: 12.5, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Severity: ${_severity.label} • Category: ${_category.apiCode}',
                     style: const TextStyle(fontSize: 12),
                   ),
                 ],
@@ -329,72 +552,27 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              Navigator.of(context).pop();
-            },
-            child: const Text(SafetyHazardStrings.backToRegister),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              Navigator.of(context).pop();
-
-              final state = context.read<HazardBloc>().state;
-              if (state.selectedHazard != null) {
-                Navigator.of(context).push(
+          if (latestHazard != null)
+            TextButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                Navigator.of(context).pushReplacement(
                   MaterialPageRoute<void>(
-                    builder: (_) => HazardDetailsScreen(
-                      hazardId: state.selectedHazard!.id,
-                    ),
+                    builder: (_) =>
+                        HazardDetailsScreen(hazardId: latestHazard.id),
                   ),
                 );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              foregroundColor: Colors.white,
+              },
+              child: const Text(SafetyHazardStrings.viewDetails),
             ),
-            child: const Text(SafetyHazardStrings.viewRecord),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              Navigator.of(context).pop();
+            },
+            child: const Text(SafetyHazardStrings.done),
           ),
         ],
-      ),
-    );
-  }
-
-  void _showEscalateDialog(AuthUser user) {
-    final tempHazard = Hazard(
-      id: 'NEW-HAZARD',
-      title: _titleController.text.trim().isNotEmpty
-          ? _titleController.text.trim()
-          : 'Pending Hazard',
-      category: _category,
-      site: _site,
-      workArea: _workArea,
-      exactLocation: _exactLocationController.text.trim(),
-      description: _descriptionController.text.trim(),
-      severity: _severity,
-      priority: _priority,
-      reportedBy: user.name,
-      reportedByRole: user.role,
-      reportedAt: DateTime.now(),
-      immediateControls: _immediateControlsController.text.trim(),
-      targetResolutionDate: _targetResolutionDate,
-    );
-
-    showDialog<void>(
-      context: context,
-      builder: (_) => EscalateHazardDialog(
-        hazard: tempHazard,
-        onEscalate: (reason) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Hazard marked for priority management escalation: $reason'),
-              backgroundColor: AppPalette.danger,
-            ),
-          );
-        },
       ),
     );
   }
@@ -406,762 +584,881 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
     final nowFormatted =
         DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
 
-    return BlocBuilder<AuthBloc, AuthState>(
-      builder: (context, authState) {
-        final currentUser = authState.user ?? const AuthUser.empty();
-
-        return Scaffold(
-          appBar: AppBar(
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Flexible(
-                      child: Text(
-                        AppStrings.reportHazardTitle,
-                        style: TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.bold),
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color:
-                            theme.colorScheme.primary.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        AppStrings.screenIdSafety024,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'monospace',
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const Text(
-                  SafetyHazardStrings.safetyHazardIdentificationResolutionLog,
-                  style: TextStyle(fontSize: 11, color: Colors.grey),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                ),
-              ],
+    return BlocListener<HazardBloc, HazardState>(
+      listenWhen: (prev, curr) =>
+          _awaitingSubmitResult &&
+          (curr.errorMessage != null || curr.successMessage != null),
+      listener: (context, hazardState) {
+        if (!_awaitingSubmitResult) return;
+        if (hazardState.errorMessage != null) {
+          setState(() => _awaitingSubmitResult = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(hazardState.errorMessage!),
+              backgroundColor: AppPalette.danger,
             ),
-            actions: [
-
-              TextButton.icon(
-                onPressed: () => _saveDraft(currentUser),
-                icon: const Icon(Icons.bookmark_border_rounded, size: 16),
-                label: const Text(SafetyHazardStrings.draft, style: TextStyle(fontSize: 12)),
+          );
+          context.read<HazardBloc>().add(const ClearHazardMessages());
+        } else if (hazardState.successMessage != null) {
+          final msg = hazardState.successMessage!;
+          setState(() {
+            _awaitingSubmitResult = false;
+            _pendingIdempotencyKey = null;
+          });
+          context.read<HazardBloc>().add(const ClearHazardMessages());
+          if (_isEditing) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(msg),
+                backgroundColor: AppPalette.success,
               ),
+            );
+            Navigator.of(context).pop();
+          } else {
+            _showSuccessDialog(context);
+          }
+        }
+      },
+      child: BlocBuilder<AuthBloc, AuthState>(
+        builder: (context, authState) {
+          final currentUser = authState.user ?? const AuthUser.empty();
+          final resolvedSiteId = _resolveSiteId(currentUser);
+          if (_loadedDirectorySiteId == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _ensureSiteDirectoriesLoaded(resolvedSiteId);
+            });
+          }
+          _reportingDepartmentId ??=
+              currentUser.primaryDepartment?.departmentId;
+          if (_audienceMode == 'DEPARTMENT' &&
+              _departmentIdController.text.isEmpty &&
+              (currentUser.primaryDepartment?.departmentId ?? '').isNotEmpty) {
+            _departmentIdController.text =
+                currentUser.primaryDepartment!.departmentId;
+          }
 
-              IconButton(
-                icon: const Icon(Icons.campaign_outlined,
-                    color: AppPalette.danger),
-                tooltip: SafetyHazardStrings.escalateHazard,
-                onPressed: () => _showEscalateDialog(currentUser),
-              ),
-            ],
-          ),
-          body: Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  child: Row(
+          return Scaffold(
+            appBar: AppBar(
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircleAvatar(
-                        radius: 20,
-                        backgroundColor: theme.colorScheme.primary,
-                        foregroundColor: Colors.white,
+                      Flexible(
                         child: Text(
-                          currentUser.name.isNotEmpty
-                              ? currentUser.name[0]
-                              : 'S',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          _isEditing
+                              ? 'Edit Open Hazard'
+                              : AppStrings.reportHazardTitle,
+                          style: const TextStyle(
+                              fontSize: 17, fontWeight: FontWeight.bold),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    currentUser.name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13.5,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                    maxLines: 1,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 1.5),
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.primary
-                                        .withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    currentUser.role,
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Reported At: $nowFormatted (System-Generated)',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey,
-                              ),
-                            ),
-                          ],
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color:
+                              theme.colorScheme.primary.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          AppStrings.screenIdSafety024,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'monospace',
+                            color: theme.colorScheme.primary,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-
-                const SizedBox(height: 18),
-
-                _buildSectionHeader(
-                    '1. Hazard Identification', Icons.warning_amber_rounded),
-                const SizedBox(height: 10),
-
-                AppTextField(
-                  controller: _titleController,
-                  labelText: SafetyHazardStrings.hazardTitle,
-                  hintText: SafetyHazardStrings.eGMissingSafetyNetUnderCantileverScaffold,
-                  prefixIcon: Icons.title_rounded,
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) {
-                      return SafetyHazardStrings.pleaseEnterHazardTitle;
-                    }
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 14),
-
-                _buildFieldLabel(SafetyHazardStrings.hazardCategory),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+                  const Text(
+                    SafetyHazardStrings.safetyHazardIdentificationResolutionLog,
+                    style: TextStyle(fontSize: 11, color: Colors.grey),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
                   ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<HazardCategory>(
-                      value: _category,
-                      isExpanded: true,
-                      items: HazardCategory.values.map((cat) {
-                        return DropdownMenuItem<HazardCategory>(
-                          value: cat,
-                          child: Text(cat.label,
-                              style: const TextStyle(fontSize: 13.5)),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val != null) setState(() => _category = val);
-                      },
-                    ),
+                ],
+              ),
+              actions: [
+                if (!_isEditing)
+                  TextButton.icon(
+                    onPressed: () => _saveDraft(currentUser),
+                    icon: const Icon(Icons.bookmark_border_rounded, size: 16),
+                    label: const Text(SafetyHazardStrings.draft,
+                        style: TextStyle(fontSize: 12)),
                   ),
-                ),
-
-                const SizedBox(height: 14),
-
-                AppTextField(
-                  controller: _descriptionController,
-                  labelText: SafetyHazardStrings.hazardDescription,
-                  hintText:
-                      SafetyHazardStrings.describeTheUnsafeConditionExposedWorkersAn,
-                  maxLines: 4,
-                  prefixIcon: Icons.description_outlined,
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) {
-                      return SafetyHazardStrings.pleaseProvideADetailedDescription;
-                    }
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 20),
-
-                _buildSectionHeader(
-                    '2. Site Location & Activity', Icons.location_on_outlined),
-                const SizedBox(height: 10),
-
-                _buildFieldLabel(SafetyHazardStrings.authorizedSite),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _site,
-                      isExpanded: true,
-                      items: _availableSites.map((site) {
-                        return DropdownMenuItem<String>(
-                          value: site,
-                          child: Text(site,
-                              style: const TextStyle(fontSize: 13.5)),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          setState(() {
-                            _site = val;
-                            _workArea = _workAreasBySite[_site]?.first ?? '';
-                          });
-                        }
-                      },
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
-                _buildFieldLabel(SafetyHazardStrings.workAreaLocation),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _workArea,
-                      isExpanded: true,
-                      items: (_workAreasBySite[_site] ?? []).map((area) {
-                        return DropdownMenuItem<String>(
-                          value: area,
-                          child: Text(area,
-                              style: const TextStyle(fontSize: 13.5)),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val != null) setState(() => _workArea = val);
-                      },
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: AppTextField(
-                        controller: _exactLocationController,
-                        labelText: SafetyHazardStrings.exactLocation,
-                        hintText: SafetyHazardStrings.eGGridC4NearColumn12,
-                        prefixIcon: Icons.pin_drop_outlined,
-                        validator: (val) {
-                          if (val == null || val.trim().isEmpty) {
-                            return SafetyHazardStrings.specifyExactLocation;
-                          }
-                          return null;
-                        },
+              ],
+            ),
+            body: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF1E293B)
+                          : theme.colorScheme.primary.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: theme.colorScheme.primary.withValues(alpha: 0.2),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: IconButton.filledTonal(
-                        icon: const Icon(Icons.my_location_rounded),
-                        tooltip: SafetyHazardStrings.captureGpsTagBay,
-                        onPressed: () {
-                          setState(() {
-                            _exactLocationController.text =
-                                'Grid C-12 (GPS: 23.0225° N, 72.5714° E)';
-                          });
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(SafetyHazardStrings.siteBayGpsCoordinatesTagged),
-                              duration: Duration(seconds: 1),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 14),
-
-                _buildFieldLabel(SafetyHazardStrings.workActivityOptional),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _workActivity,
-                      isExpanded: true,
-                      items: _activities.map((act) {
-                        return DropdownMenuItem<String>(
-                          value: act,
-                          child: Text(act,
-                              style: const TextStyle(fontSize: 13.5)),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val != null) setState(() => _workActivity = val);
-                      },
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                _buildSectionHeader(
-                    '3. Risk Assessment & Severity', Icons.shield_outlined),
-                const SizedBox(height: 10),
-
-                _buildFieldLabel(SafetyHazardStrings.severitySiteSafetyProcedureStandard),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: _severityColor(_severity).withValues(alpha: 0.5),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<HazardSeverity>(
-                      value: _severity,
-                      isExpanded: true,
-                      items: HazardSeverity.values.map((sev) {
-                        return DropdownMenuItem<HazardSeverity>(
-                          value: sev,
-                          child: Row(
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 18,
+                          backgroundColor:
+                              theme.colorScheme.primary.withValues(alpha: 0.15),
+                          child: Icon(
+                            Icons.person_rounded,
+                            color: theme.colorScheme.primary,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: _severityColor(sev),
-                                  shape: BoxShape.circle,
-                                ),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      currentUser.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13.5,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 1,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 6, vertical: 1.5),
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.primary
+                                          .withValues(alpha: 0.15),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      currentUser.role,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(height: 2),
                               Text(
-                                sev.label,
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: _severityColor(sev),
-                                ),
+                                'Observed: $nowFormatted',
+                                style: const TextStyle(
+                                    fontSize: 11, color: Colors.grey),
                               ),
                             ],
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val != null) _onSeverityChanged(val);
-                      },
-                    ),
-                  ),
-                ),
-
-                if (_severity == HazardSeverity.critical) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppPalette.danger.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: AppPalette.danger.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.warning_amber_rounded,
-                            color: AppPalette.danger, size: 20),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            SafetyHazardStrings.policyNoticeCriticalHazardPosesImminentL,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: AppPalette.danger,
-                              fontWeight: FontWeight.w600,
-                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-
-                const SizedBox(height: 14),
-
-                _buildFieldLabel(SafetyHazardStrings.immediateRisksCheckAllThatApply),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: _allRisks.map((risk) {
-                    final isChecked = _selectedImmediateRisks.contains(risk);
-                    return FilterChip(
-                      label: Text(risk, style: const TextStyle(fontSize: 12)),
-                      selected: isChecked,
-                      selectedColor:
-                          theme.colorScheme.primary.withValues(alpha: 0.2),
-                      onSelected: (val) {
-                        setState(() {
-                          if (val) {
-                            _selectedImmediateRisks.add(risk);
-                          } else {
-                            _selectedImmediateRisks.remove(risk);
-                          }
-                        });
-                      },
-                    );
-                  }).toList(),
-                ),
-
-                const SizedBox(height: 14),
-
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: _workStoppageRequired
-                        ? AppPalette.danger.withValues(alpha: 0.08)
-                        : Colors.grey.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: _workStoppageRequired
-                          ? AppPalette.danger.withValues(alpha: 0.4)
-                          : Colors.grey.withValues(alpha: 0.2),
-                    ),
+                  const SizedBox(height: 18),
+                  _buildSectionHeader(
+                    SafetyHazardStrings.sectionHazardIdentification,
+                    Icons.warning_amber_rounded,
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.front_hand_rounded,
-                        color: _workStoppageRequired
-                            ? AppPalette.danger
-                            : Colors.grey,
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              SafetyHazardStrings.workStoppageRequired,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 13.5),
-                            ),
-                            Text(
-                              SafetyHazardStrings.suspendZoneActivityUntilEngineerResolves,
-                              style: TextStyle(
-                                  fontSize: 11.5, color: Colors.grey),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Switch(
-                        value: _workStoppageRequired,
-                        activeThumbColor: AppPalette.danger,
-                        onChanged: (val) {
-                          setState(() => _workStoppageRequired = val);
-                        },
-                      ),
-                    ],
+                  const SizedBox(height: 10),
+                  AppTextField(
+                    controller: _titleController,
+                    labelText: SafetyHazardStrings.hazardTitle,
+                    hintText:
+                        SafetyHazardStrings.eGMissingSafetyNetUnderCantileverScaffold,
+                    prefixIcon: Icons.title_rounded,
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return SafetyHazardStrings.pleaseEnterHazardTitle;
+                      }
+                      return null;
+                    },
                   ),
-                ),
-
-                const SizedBox(height: 20),
-
-                _buildSectionHeader(
-                    '4. Immediate Controls & Evidence', Icons.camera_alt_outlined),
-                const SizedBox(height: 10),
-
-                AppTextField(
-                  controller: _immediateControlsController,
-                  labelText: SafetyHazardStrings.immediateControlMeasuresTaken,
-                  hintText:
-                      SafetyHazardStrings.eGCordonedWithRedTapeEvacuatedCrewAppliedL,
-                  maxLines: 3,
-                  prefixIcon: Icons.handyman_outlined,
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) {
-                      return SafetyHazardStrings.documentWhatImmediateActionsSecuredTheSite;
-                    }
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 14),
-
-                _buildFieldLabel(SafetyHazardStrings.photosVideosEvidence),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-
-                      InkWell(
-                        onTap: () {
-                          setState(() {
-                            _attachedPhotos.add(
-                              'assets/images/hazards/capture_${_attachedPhotos.length + 1}.jpg',
-                            );
-                          });
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(SafetyHazardStrings.photoAttachedFromSiteCamera),
-                              duration: Duration(seconds: 1),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(10),
-                        child: Container(
-                          width: 80,
-                          height: 80,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primary
-                                .withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: theme.colorScheme.primary
-                                  .withValues(alpha: 0.3),
-                              style: BorderStyle.solid,
-                            ),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.add_a_photo_outlined,
-                                  color: theme.colorScheme.primary, size: 24),
-                              const SizedBox(height: 4),
-                              Text(
-                                SafetyHazardStrings.addPhoto,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-
-                      ..._attachedPhotos.asMap().entries.map((entry) {
-                        final idx = entry.key;
-                        return Stack(
-                          children: [
-                            Container(
-                              width: 80,
-                              height: 80,
-                              margin: const EdgeInsets.only(right: 8),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? Colors.white10
-                                    : Colors.grey.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.image_outlined,
-                                      size: 30, color: Colors.grey),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Img #${idx + 1}',
-                                    style: const TextStyle(fontSize: 10),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Positioned(
-                              top: 2,
-                              right: 10,
-                              child: InkWell(
-                                onTap: () {
-                                  setState(() {
-                                    _attachedPhotos.removeAt(idx);
-                                  });
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: const BoxDecoration(
-                                    color: Colors.red,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(Icons.close,
-                                      size: 12, color: Colors.white),
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      }),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                _buildSectionHeader(SafetyHazardStrings.txt5EngineerAssignmentSla,
-                    Icons.engineering_outlined),
-                const SizedBox(height: 10),
-
-                _buildFieldLabel(SafetyHazardStrings.assignedSiteEngineer),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _assignedEngineer,
-                      isExpanded: true,
-                      items: _engineers.map((eng) {
-                        return DropdownMenuItem<String>(
-                          value: eng['name']!,
-                          child: Text(
-                            '${eng['name']!} (${eng['specialty']!})',
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          final chosen =
-                              _engineers.firstWhere((e) => e['name'] == val);
-                          setState(() {
-                            _assignedEngineer = val;
-                            _assignedEngineerId = chosen['id']!;
-                          });
-                        }
-                      },
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
-                _buildFieldLabel(SafetyHazardStrings.targetResolutionDateTime),
-                InkWell(
-                  onTap: _pickTargetDateTime,
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 12),
+                  const SizedBox(height: 14),
+                  _buildFieldLabel(SafetyHazardStrings.hazardCategory),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
                       border:
                           Border.all(color: Colors.grey.withValues(alpha: 0.3)),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.calendar_today_rounded,
-                            size: 18, color: theme.colorScheme.primary),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            DateFormat('dd MMMM yyyy, hh:mm a')
-                                .format(_targetResolutionDate),
-                            style: const TextStyle(
-                                fontSize: 13.5, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        const Icon(Icons.edit_outlined,
-                            size: 16, color: Colors.grey),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
-                AppTextField(
-                  controller: _remarksController,
-                  labelText: SafetyHazardStrings.additionalRemarks,
-                  hintText:
-                      SafetyHazardStrings.specialEquipmentRequiredWeatherConditionsP,
-                  maxLines: 2,
-                  prefixIcon: Icons.notes_rounded,
-                ),
-
-                const SizedBox(height: 30),
-
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 1,
-                      child: OutlinedButton(
-                        onPressed: () => _saveDraft(currentUser),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: const Text(SafetyHazardStrings.saveDraft),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<HazardCategory>(
+                        value: _category,
+                        isExpanded: true,
+                        items: HazardCategory.values.map((cat) {
+                          return DropdownMenuItem<HazardCategory>(
+                            value: cat,
+                            child: Text(cat.label,
+                                style: const TextStyle(fontSize: 13.5)),
+                          );
+                        }).toList(),
+                        onChanged: (val) {
+                          if (val != null) setState(() => _category = val);
+                        },
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: AppButton(
-                        text: SafetyHazardStrings.submitHazard,
-                        icon: Icons.send_rounded,
-                        onPressed: () => _submitHazard(currentUser),
+                  ),
+                  const SizedBox(height: 14),
+                  _buildFieldLabel(SafetyHazardStrings.severityLevel),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border:
+                          Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<HazardSeverity>(
+                        value: _severity,
+                        isExpanded: true,
+                        items: HazardSeverity.values.map((sev) {
+                          return DropdownMenuItem<HazardSeverity>(
+                            value: sev,
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: _severityColor(sev),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  sev.label,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: _severityColor(sev),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (val) {
+                          if (val != null) setState(() => _severity = val);
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  AppTextField(
+                    controller: _descriptionController,
+                    labelText: SafetyHazardStrings.detailedHazardDescription,
+                    hintText:
+                        SafetyHazardStrings.describeTheUnsafeConditionEquipmentDefectO,
+                    maxLines: 3,
+                    prefixIcon: Icons.description_outlined,
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return SafetyHazardStrings.pleaseDescribeTheHazard;
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  _buildSectionHeader(
+                    SafetyHazardStrings.sectionLocationAndTiming,
+                    Icons.location_on_outlined,
+                  ),
+                  const SizedBox(height: 10),
+                  AppTextField(
+                    controller: _locationController,
+                    labelText: SafetyHazardStrings.exactLocationGridReference,
+                    hintText: SafetyHazardStrings.locationHintExample,
+                    prefixIcon: Icons.place_outlined,
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return SafetyHazardStrings.pleaseEnterExactLocation;
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppTextField(
+                          controller: _floorController,
+                          labelText: SafetyHazardStrings.floorOptional,
+                          hintText: SafetyHazardStrings.floorHintExample,
+                          prefixIcon: Icons.layers_outlined,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: AppTextField(
+                          controller: _zoneController,
+                          labelText: SafetyHazardStrings.zoneOptional,
+                          hintText: SafetyHazardStrings.zoneHintExample,
+                          prefixIcon: Icons.map_outlined,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  AppTextField(
+                    controller: _timezoneController,
+                    labelText: SafetyHazardStrings.observedTimezone,
+                    hintText: 'Asia/Kolkata',
+                    prefixIcon: Icons.schedule_rounded,
+                  ),
+                  const SizedBox(height: 20),
+                  _buildSectionHeader(
+                    SafetyHazardStrings.sectionImmediateActionAndAudience,
+                    Icons.shield_outlined,
+                  ),
+                  const SizedBox(height: 10),
+                  AppTextField(
+                    controller: _immediateActionController,
+                    labelText: SafetyHazardStrings.immediateControlsActionTaken,
+                    hintText: SafetyHazardStrings.immediateActionHintExample,
+                    maxLines: 2,
+                    prefixIcon: Icons.security_rounded,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppTextField(
+                          controller: _workActivityController,
+                          labelText: 'Work Activity (Optional)',
+                          hintText: 'e.g., Foundation Trenching',
+                          prefixIcon: Icons.engineering_outlined,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: AppTextField(
+                          controller: _linkedEquipmentController,
+                          labelText: 'Linked Equipment (Optional)',
+                          hintText: 'e.g., Excavator #3',
+                          prefixIcon: Icons.precision_manufacturing_outlined,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  _buildFieldLabel(SafetyHazardStrings.audienceModeLabel),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border:
+                          Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: _audienceMode,
+                        isExpanded: true,
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'SITE',
+                            child: Text('SITE — All authorized at site',
+                                style: TextStyle(fontSize: 13.5)),
+                          ),
+                          DropdownMenuItem(
+                            value: 'DEPARTMENT',
+                            child: Text('DEPARTMENT — Specific department',
+                                style: TextStyle(fontSize: 13.5)),
+                          ),
+                          DropdownMenuItem(
+                            value: 'EMPLOYEES',
+                            child: Text('EMPLOYEES — Specific employees',
+                                style: TextStyle(fontSize: 13.5)),
+                          ),
+                        ],
+                        onChanged: (val) {
+                          if (val == null) return;
+                          setState(() => _audienceMode = val);
+                          if (val == 'DEPARTMENT') {
+                            if (_siteDepartments.isEmpty) {
+                              _ensureSiteDirectoriesLoaded(resolvedSiteId,
+                                  force: true);
+                            } else if (_departmentIdController.text
+                                .trim()
+                                .isNotEmpty) {
+                              _loadDepartmentMembers(
+                                  _departmentIdController.text.trim());
+                            }
+                          } else if (val == 'EMPLOYEES' && _siteTeam.isEmpty) {
+                            _ensureSiteDirectoriesLoaded(resolvedSiteId,
+                                force: true);
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                  if (_audienceMode == 'DEPARTMENT') ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _buildFieldLabel(SafetyHazardStrings.departmentIdLabel),
+                        IconButton(
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          tooltip: 'Reload departments',
+                          onPressed: () => _ensureSiteDirectoriesLoaded(
+                              resolvedSiteId,
+                              force: true),
+                        ),
+                      ],
+                    ),
+                    if (_loadingDepartments)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: LinearProgressIndicator(),
+                      )
+                    else if (_siteDepartments.isNotEmpty) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                              color: Colors.grey.withValues(alpha: 0.3)),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: _siteDepartments.any((d) =>
+                                    d['id'] ==
+                                    _departmentIdController.text.trim())
+                                ? _departmentIdController.text.trim()
+                                : null,
+                            hint: const Text('Select Department',
+                                style: TextStyle(fontSize: 13.5)),
+                            isExpanded: true,
+                            items: _siteDepartments.map((dept) {
+                              final sub = dept['subtitle'] ?? '';
+                              return DropdownMenuItem<String>(
+                                value: dept['id'],
+                                child: Text(
+                                  sub.isNotEmpty
+                                      ? '${dept['name']} ($sub)'
+                                      : dept['name']!,
+                                  style: const TextStyle(fontSize: 13.5),
+                                ),
+                              );
+                            }).toList(),
+                            onChanged: (val) {
+                              if (val == null) return;
+                              setState(() {
+                                _departmentIdController.text = val;
+                              });
+                              _loadDepartmentMembers(val);
+                            },
+                          ),
+                        ),
+                      ),
+                      if (_loadingDeptMembers)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: LinearProgressIndicator(),
+                        )
+                      else if (_departmentMembers.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Department Members (${_departmentMembers.length})',
+                          style: const TextStyle(
+                              fontSize: 11.5, color: Colors.grey),
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: _departmentMembers.map((m) {
+                            return Chip(
+                              label: Text(m['name']!,
+                                  style: const TextStyle(fontSize: 11)),
+                              visualDensity: VisualDensity.compact,
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ] else
+                      AppTextField(
+                        controller: _departmentIdController,
+                        labelText: SafetyHazardStrings.departmentIdLabel,
+                        hintText: 'No departments loaded — enter UUID',
+                        prefixIcon: Icons.apartment_rounded,
+                      ),
+                  ],
+                  if (_audienceMode == 'EMPLOYEES') ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _buildFieldLabel(
+                          _selectedEmployeeIds.isEmpty
+                              ? 'Select Employee *'
+                              : 'Select Employee (1 selected)',
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          tooltip: 'Reload site team',
+                          onPressed: () => _ensureSiteDirectoriesLoaded(
+                              resolvedSiteId,
+                              force: true),
+                        ),
+                      ],
+                    ),
+                    if (_loadingTeam)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: LinearProgressIndicator(),
+                      )
+                    else ...[
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                              color: Colors.grey.withValues(alpha: 0.3)),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                              child: TextField(
+                                controller: _employeeSearchController,
+                                onChanged: (val) => setState(
+                                    () => _employeeSearchQuery = val.trim()),
+                                decoration: InputDecoration(
+                                  hintText: 'Search employees by name or role...',
+                                  hintStyle: const TextStyle(fontSize: 12.5),
+                                  prefixIcon:
+                                      const Icon(Icons.search, size: 18),
+                                  suffixIcon: _employeeSearchQuery.isNotEmpty
+                                      ? IconButton(
+                                          icon: const Icon(Icons.clear,
+                                              size: 16),
+                                          onPressed: () {
+                                            _employeeSearchController.clear();
+                                            setState(() =>
+                                                _employeeSearchQuery = '');
+                                          },
+                                        )
+                                      : null,
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 8),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (_siteTeam.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  children: [
+                                    const Text(
+                                      'No site team members loaded.',
+                                      style: TextStyle(
+                                          fontSize: 12, color: Colors.grey),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    AppTextField(
+                                      controller: _employeeIdsController,
+                                      labelText:
+                                          SafetyHazardStrings.employeeIdsLabel,
+                                      hintText: 'Employee UUID',
+                                      prefixIcon: Icons.people_outline_rounded,
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else
+                              ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxHeight: 220),
+                                child: Builder(
+                                  builder: (context) {
+                                    final q =
+                                        _employeeSearchQuery.toLowerCase();
+                                    final filtered = q.isEmpty
+                                        ? _siteTeam
+                                        : _siteTeam.where((e) {
+                                            final name = (e['name'] ?? '')
+                                                .toLowerCase();
+                                            final sub = (e['subtitle'] ?? '')
+                                                .toLowerCase();
+                                            return name.contains(q) ||
+                                                sub.contains(q);
+                                          }).toList();
+                                    if (filtered.isEmpty) {
+                                      return const Padding(
+                                        padding: EdgeInsets.all(14),
+                                        child: Text(
+                                          'No matching employees found.',
+                                          style: TextStyle(
+                                              fontSize: 12, color: Colors.grey),
+                                        ),
+                                      );
+                                    }
+                                    return ListView.separated(
+                                      shrinkWrap: true,
+                                      itemCount: filtered.length,
+                                      separatorBuilder: (_, __) =>
+                                          const Divider(height: 1),
+                                      itemBuilder: (context, idx) {
+                                        final emp = filtered[idx];
+                                        final id = emp['id']!;
+                                        final selected =
+                                            _selectedEmployeeIds.contains(id);
+                                        final sub = emp['subtitle'] ?? '';
+                                        return ListTile(
+                                          dense: true,
+                                          selected: selected,
+                                          leading: Icon(
+                                            selected
+                                                ? Icons.radio_button_checked
+                                                : Icons.radio_button_off,
+                                            size: 20,
+                                            color: selected
+                                                ? theme.colorScheme.primary
+                                                : Colors.grey,
+                                          ),
+                                          title: Text(
+                                            emp['name']!,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: selected
+                                                  ? FontWeight.bold
+                                                  : FontWeight.w500,
+                                            ),
+                                          ),
+                                          subtitle: sub.isNotEmpty
+                                              ? Text(sub,
+                                                  style: const TextStyle(
+                                                      fontSize: 11))
+                                              : null,
+                                          onTap: () {
+                                            setState(() {
+                                              _selectedEmployeeIds.clear();
+                                              if (!selected) {
+                                                _selectedEmployeeIds.add(id);
+                                              }
+                                            });
+                                          },
+                                        );
+                                      },
+                                    );
+                                  },
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                  const SizedBox(height: 20),
+                  _buildSectionHeader(
+                    SafetyHazardStrings.sectionPhotoEvidenceRequired,
+                    Icons.camera_alt_outlined,
+                  ),
+                  const SizedBox(height: 10),
+                  InkWell(
+                    onTap: _isUploadingPhoto
+                        ? null
+                        : () => _pickAndUploadPhoto(currentUser),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _uploadedMedia.isEmpty
+                              ? theme.colorScheme.primary.withValues(alpha: 0.5)
+                              : AppPalette.success.withValues(alpha: 0.5),
+                        ),
+                        color: theme.colorScheme.primary.withValues(alpha: 0.04),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (_isUploadingPhoto)
+                            const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          else
+                            Icon(Icons.add_a_photo_rounded,
+                                color: theme.colorScheme.primary, size: 20),
+                          const SizedBox(width: 8),
+                          Text(
+                            _isUploadingPhoto
+                                ? SafetyHazardStrings.uploadingPhoto
+                                : SafetyHazardStrings.uploadHazardPhoto,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_existingDocumentIds.isNotEmpty ||
+                      _uploadedMedia.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 82,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _existingDocumentIds.length +
+                            _uploadedMedia.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (context, index) {
+                          if (index < _existingDocumentIds.length) {
+                            final docId = _existingDocumentIds[index];
+                            return Stack(
+                              children: [
+                                HazardDocumentImage(
+                                  hazardId: widget.editingHazard?.id ?? '',
+                                  documentIdOrUrl: docId,
+                                  width: 82,
+                                  height: 82,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                Positioned(
+                                  top: 2,
+                                  right: 2,
+                                  child: GestureDetector(
+                                    onTap: () => setState(() =>
+                                        _existingDocumentIds.removeAt(index)),
+                                    child: Container(
+                                      decoration: const BoxDecoration(
+                                        color: Colors.black54,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      padding: const EdgeInsets.all(2),
+                                      child: const Icon(Icons.close,
+                                          size: 14, color: Colors.white),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }
+                          final media = _uploadedMedia[
+                              index - _existingDocumentIds.length];
+                          return Stack(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: media.localPath != null &&
+                                        File(media.localPath!).existsSync()
+                                    ? Image.file(
+                                        File(media.localPath!),
+                                        width: 82,
+                                        height: 82,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : Image.network(
+                                        media.url,
+                                        width: 82,
+                                        height: 82,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => Container(
+                                          width: 82,
+                                          height: 82,
+                                          color: Colors.grey
+                                              .withValues(alpha: 0.2),
+                                          child:
+                                              const Icon(Icons.image_outlined),
+                                        ),
+                                      ),
+                              ),
+                              Positioned(
+                                top: 2,
+                                right: 2,
+                                child: GestureDetector(
+                                  onTap: () => setState(() =>
+                                      _uploadedMedia.removeAt(
+                                          index - _existingDocumentIds.length)),
+                                  child: Container(
+                                    decoration: const BoxDecoration(
+                                      color: Colors.black54,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    padding: const EdgeInsets.all(2),
+                                    child: const Icon(Icons.close,
+                                        size: 14, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ],
-                ),
-
-                const SizedBox(height: 30),
-              ],
+                  const SizedBox(height: 28),
+                  Row(
+                    children: [
+                      if (!_isEditing) ...[
+                        Expanded(
+                          flex: 1,
+                          child: OutlinedButton(
+                            onPressed: () => _saveDraft(currentUser),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            child: const Text(SafetyHazardStrings.saveDraft),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        flex: 2,
+                        child: AppButton(
+                          text: _isEditing
+                              ? 'Update Hazard'
+                              : SafetyHazardStrings.submitHazard,
+                          icon: _isEditing
+                              ? Icons.save_rounded
+                              : Icons.send_rounded,
+                          isLoading: _awaitingSubmitResult,
+                          onPressed: () => _submitHazard(currentUser),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -1174,7 +1471,7 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
         Text(
           title,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: 14.5,
             fontWeight: FontWeight.bold,
             color: theme.colorScheme.primary,
           ),
@@ -1188,25 +1485,21 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         label,
-        style: const TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          color: Colors.grey,
-        ),
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
       ),
     );
   }
 
-  Color _severityColor(HazardSeverity severity) {
-    switch (severity) {
+  Color _severityColor(HazardSeverity sev) {
+    switch (sev) {
       case HazardSeverity.critical:
         return AppPalette.danger;
       case HazardSeverity.high:
-        return const Color(0xFFF97316);
+        return const Color(0xFFEA580C);
       case HazardSeverity.medium:
-        return AppPalette.warning;
+        return const Color(0xFFD97706);
       case HazardSeverity.low:
-        return AppPalette.info;
+        return AppPalette.success;
     }
   }
 }

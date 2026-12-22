@@ -10,6 +10,28 @@ import 'package:sarjan_construction/features/attendance/domain/repositories/atte
 import 'package:sarjan_construction/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:sarjan_construction/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
+import 'package:sarjan_construction/features/leave/data/datasources/leave_remote_data_source.dart';
+import 'package:sarjan_construction/features/leave/data/repositories/leave_repository_impl.dart';
+import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
+import 'package:sarjan_construction/features/labour_onboarding/data/datasources/labour_onboarding_remote_data_source.dart';
+import 'package:sarjan_construction/features/labour_onboarding/data/repositories/labour_onboarding_repository_impl.dart';
+import 'package:sarjan_construction/features/labour_onboarding/domain/repositories/labour_onboarding_repository.dart';
+import 'package:sarjan_construction/features/notifications/data/datasources/notifications_remote_data_source.dart';
+import 'package:sarjan_construction/features/notifications/data/repositories/notifications_repository_impl.dart';
+import 'package:sarjan_construction/features/notifications/data/services/local_notification_service.dart';
+import 'package:sarjan_construction/features/notifications/domain/repositories/notifications_repository.dart';
+import 'package:sarjan_construction/features/safety/data/datasources/safety_remote_data_source.dart';
+import 'package:sarjan_construction/features/safety/data/repositories/safety_repository_impl.dart';
+import 'package:sarjan_construction/features/safety/domain/repositories/safety_repository.dart';
+import 'package:sarjan_construction/features/safety_documents/data/datasources/safety_documents_remote_data_source.dart';
+import 'package:sarjan_construction/features/safety_documents/data/repositories/safety_documents_repository_impl.dart';
+import 'package:sarjan_construction/features/safety_documents/domain/repositories/safety_documents_repository.dart';
+import 'package:sarjan_construction/features/safety_hazard/data/datasources/hazard_remote_data_source.dart';
+import 'package:sarjan_construction/features/safety_hazard/data/repositories/hazard_repository_impl.dart';
+import 'package:sarjan_construction/features/safety_hazard/domain/repositories/hazard_repository.dart';
+import 'package:sarjan_construction/features/tvt/data/datasources/tvt_remote_data_source.dart';
+import 'package:sarjan_construction/features/tvt/data/repositories/tvt_repository_impl.dart';
+import 'package:sarjan_construction/features/tvt/domain/repositories/tvt_repository.dart';
 
 class ServiceLocator {
   ServiceLocator._();
@@ -97,6 +119,62 @@ Future<void> configureDependencies({
     () => AttendanceRepositoryImpl(
       remoteDataSource:
           AttendanceRemoteDataSourceImpl(apiClient: sl.get<ApiClient>()),
+    ),
+  );
+
+  sl.registerLazySingleton<HazardRemoteDataSource>(
+    () => HazardRemoteDataSourceImpl(apiClient: sl.get<ApiClient>()),
+  );
+
+  sl.registerLazySingleton<HazardRepository>(
+    () => HazardRepositoryImpl(
+      remoteDataSource: sl.get<HazardRemoteDataSource>(),
+    ),
+  );
+
+  sl.registerLazySingleton<SafetyRepository>(
+    () => SafetyRepositoryImpl(
+      remoteDataSource:
+          SafetyRemoteDataSourceImpl(apiClient: sl.get<ApiClient>()),
+    ),
+  );
+
+  sl.registerLazySingleton<LeaveRepository>(
+    () => LeaveRepositoryImpl(
+      remoteDataSource:
+          LeaveRemoteDataSourceImpl(apiClient: sl.get<ApiClient>()),
+    ),
+  );
+  sl.registerLazySingleton<LabourOnboardingRepository>(
+    () => LabourOnboardingRepositoryImpl(
+      remoteDataSource: LabourOnboardingRemoteDataSourceImpl(
+        apiClient: sl.get<ApiClient>(),
+      ),
+    ),
+  );
+  sl.registerLazySingleton<LocalNotificationService>(
+    () => LocalNotificationService(),
+  );
+  sl.registerLazySingleton<NotificationsRepository>(
+    () => NotificationsRepositoryImpl(
+      remoteDataSource: NotificationsRemoteDataSourceImpl(
+        apiClient: sl.get<ApiClient>(),
+        secureStorage: sl.get<SecureStorageService>(),
+      ),
+    ),
+  );
+  sl.registerLazySingleton<TvtRepository>(
+    () => TvtRepositoryImpl(
+      remoteDataSource: TvtRemoteDataSourceImpl(
+        apiClient: sl.get<ApiClient>(),
+      ),
+    ),
+  );
+  sl.registerLazySingleton<SafetyDocumentsRepository>(
+    () => SafetyDocumentsRepositoryImpl(
+      remoteDataSource: SafetyDocumentsRemoteDataSourceImpl(
+        apiClient: sl.get<ApiClient>(),
+      ),
     ),
   );
 }

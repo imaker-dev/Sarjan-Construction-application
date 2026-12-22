@@ -6,6 +6,7 @@ import 'package:sarjan_construction/core/config/app_flavor.dart';
 import 'package:sarjan_construction/core/config/app_urls.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/utils/app_bloc_observer.dart';
+import 'package:sarjan_construction/features/notifications/data/services/background_notification_sync.dart';
 
 Future<void> bootstrap({required Flavor flavor}) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,6 +48,9 @@ Future<void> bootstrap({required Flavor flavor}) async {
   AppConfig.initialize(appConfig);
 
   await configureDependencies();
+  await BackgroundNotificationSync.initialize(
+    apiBaseUrl: appConfig.apiBaseUrl,
+  );
   Bloc.observer = AppBlocObserver();
 
   runApp(const SarjanApp());

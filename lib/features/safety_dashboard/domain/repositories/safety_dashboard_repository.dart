@@ -5,6 +5,7 @@ import 'package:sarjan_construction/features/safety_dashboard/domain/models/safe
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/today_activity.dart';
 
 abstract class SafetyDashboardRepository {
+  Future<({String project, String site})> getSiteHeader(SafetyFilterState filter);
   Future<SafetyMetrics> getMetrics(SafetyFilterState filter);
   Future<AttendanceOverview> getAttendanceOverview(SafetyFilterState filter);
   Future<List<SafetyAlert>> getAlerts(SafetyFilterState filter);

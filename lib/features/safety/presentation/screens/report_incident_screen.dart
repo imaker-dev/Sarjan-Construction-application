@@ -25,6 +25,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
   final _personsController = TextEditingController();
   final _witnessesController = TextEditingController();
   final _immediateActionsController = TextEditingController();
+  final _injuredCountController = TextEditingController(text: '1');
 
   IncidentType _selectedType = IncidentType.injury;
   IncidentSeverity _selectedSeverity = IncidentSeverity.high;
@@ -40,6 +41,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
     _personsController.dispose();
     _witnessesController.dispose();
     _immediateActionsController.dispose();
+    _injuredCountController.dispose();
     super.dispose();
   }
 
@@ -51,12 +53,20 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
     final formattedTime = '${now.day.toString().padLeft(2, '0')} Nov ${now.year}, ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
 
     final currentUser = context.read<AuthBloc>().state.user;
+    final resolvedSiteId = currentUser?.resolveAttendanceAnchor().siteId ??
+        currentUser?.assignments
+            .where((a) => a.siteId != null && a.siteId!.isNotEmpty)
+            .map((a) => a.siteId!)
+            .firstOrNull;
     final reporterName = currentUser != null && currentUser.name.isNotEmpty
         ? currentUser.name
         : 'Authorized Site Personnel';
     final reporterRole = currentUser != null && currentUser.role.isNotEmpty
         ? currentUser.role
         : 'Safety Staff';
+    final injuredCount = _isInjuryInvolved
+        ? (int.tryParse(_injuredCountController.text.trim()) ?? 1)
+        : 0;
 
     final incident = SafetyIncident(
       id: id,
@@ -64,13 +74,16 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
       title: _titleController.text.trim(),
       description: _descriptionController.text.trim(),
       severity: _selectedSeverity,
-      site: 'Sarjan Sky Tower',
+      siteId: resolvedSiteId,
+      site: currentUser?.primaryDepartment?.departmentName ?? 'Sarjan Sky Tower',
       workArea: _workAreaController.text.trim(),
       exactLocation: _locationController.text.trim(),
       dateTime: formattedTime,
+      occurredAt: now.toUtc(),
       reportedBy: reporterName,
       reportedByRole: reporterRole,
       isInjuryInvolved: _isInjuryInvolved,
+      injuredCount: injuredCount,
       personsInvolved: _personsController.text.trim().isNotEmpty
           ? [_personsController.text.trim()]
           : ['Prakash Rao (Bar Bender - LAB-0004)'],
@@ -241,6 +254,20 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                   ),
                 ),
                 SizedBox(height: SizeUtil.getDynamicSpacing(context, 14)),
+                if (_isInjuryInvolved) ...[
+                  TextFormField(
+                    controller: _injuredCountController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: SafetyStrings.injuredCountLabel,
+                      prefixIcon: const Icon(Icons.personal_injury_outlined),
+                      filled: true,
+                      fillColor: isDark ? AppPalette.darkBackground : AppPalette.grey100,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                  SizedBox(height: SizeUtil.getDynamicSpacing(context, 12)),
+                ],
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text(SafetyStrings.emergencyServicesTitle),

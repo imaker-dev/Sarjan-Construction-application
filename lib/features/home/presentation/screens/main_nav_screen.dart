@@ -2,7 +2,6 @@ import 'package:sarjan_construction/features/home/presentation/constants/home_st
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sarjan_construction/core/config/app_constants.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/theme/bloc/theme_bloc.dart';
@@ -11,9 +10,7 @@ import 'package:sarjan_construction/core/theme/bloc/theme_state.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
-import 'package:sarjan_construction/features/attendance/domain/repositories/attendance_repository.dart';
-import 'package:sarjan_construction/features/attendance/presentation/screens/attendance_screen.dart';
-import 'package:sarjan_construction/features/attendance/presentation/screens/daily_reports_screen.dart';
+import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
@@ -23,6 +20,7 @@ import 'package:sarjan_construction/features/contractor_safety/presentation/scre
 import 'package:sarjan_construction/features/emergency/presentation/screens/emergency_dashboard_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/home_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/theme_selection_screen.dart';
+import 'package:sarjan_construction/features/home/presentation/widgets/app_user_drawer.dart';
 import 'package:sarjan_construction/features/housekeeping/presentation/screens/housekeeping_screen.dart';
 import 'package:sarjan_construction/features/labour_transfer/presentation/screens/labour_transfer_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_dashboard_screen.dart';
@@ -66,7 +64,7 @@ import 'package:sarjan_construction/features/store/presentation/screens/store_ma
 import 'package:sarjan_construction/features/store/presentation/screens/store_reports_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/store_tasks_approvals_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/store_team_screen.dart';
-import 'package:sarjan_construction/features/tasks/presentation/screens/tasks_screen.dart';
+// import 'package:sarjan_construction/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/qr_attendance_scanner_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/workforce_screen.dart';
 
@@ -75,13 +73,32 @@ enum ActiveDepartment { safety, store, machinery }
 class MainNavScreen extends StatefulWidget {
   const MainNavScreen({super.key});
 
+  static bool openUserDrawer(BuildContext context) {
+    final state = context.findAncestorStateOfType<_MainNavScreenState>();
+    if (state == null) return false;
+    state.openDrawer();
+    return true;
+  }
+
   @override
   State<MainNavScreen> createState() => _MainNavScreenState();
 }
 
 class _MainNavScreenState extends State<MainNavScreen> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _currentIndex = 0;
-  ActiveDepartment? _interactiveDepartmentOverride;
+
+  void openDrawer() {
+    _scaffoldKey.currentState?.openDrawer();
+  }
+
+  ActiveDepartment _resolveDepartment(AuthUser? user) {
+    if (user != null) {
+      if (user.isMachineryUser) return ActiveDepartment.machinery;
+      if (user.isSafetyUser) return ActiveDepartment.safety;
+    }
+    return ActiveDepartment.store;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,81 +106,36 @@ class _MainNavScreenState extends State<MainNavScreen> {
     final authState = context.watch<AuthBloc>().state;
     final currentUser = authState.user;
 
-    final ActiveDepartment effectiveDept;
-    if (_interactiveDepartmentOverride != null) {
-      effectiveDept = _interactiveDepartmentOverride!;
-    } else if (AppConstants.demoDepartmentOverride != null) {
-      final override = AppConstants.demoDepartmentOverride!.toLowerCase();
-      if (override.contains('machin') || override.contains('equip')) {
-        effectiveDept = ActiveDepartment.machinery;
-      } else if (override.contains('safety')) {
-        effectiveDept = ActiveDepartment.safety;
-      } else {
-        effectiveDept = ActiveDepartment.store;
-      }
-    } else if (currentUser != null) {
-      if (currentUser.isMachineryUser) {
-        effectiveDept = ActiveDepartment.machinery;
-      } else if (currentUser.isSafetyUser) {
-        effectiveDept = ActiveDepartment.safety;
-      } else {
-        effectiveDept = ActiveDepartment.store;
-      }
-    } else {
-      effectiveDept = ActiveDepartment.store;
-    }
+    final effectiveDept = _resolveDepartment(currentUser);
 
     final isSafety = effectiveDept == ActiveDepartment.safety;
     final isMachinery = effectiveDept == ActiveDepartment.machinery;
 
     final List<Widget> pages;
     if (isMachinery) {
-      pages = [
-        const MachineryDashboardScreen(),
-        const MachineryRegisterScreen(),
-        const MachineBookingInboxScreen(),
-        const MachineOperationsScreen(),
-        SettingsTab(
-          activeDepartment: ActiveDepartment.machinery,
-          onDepartmentChanged: (dept) {
-            setState(() {
-              _interactiveDepartmentOverride = dept;
-              _currentIndex = 0;
-            });
-          },
-        ),
+      pages = const [
+        MachineryDashboardScreen(),
+        MachineryRegisterScreen(),
+        MachineBookingInboxScreen(),
+        MachineOperationsScreen(),
+        SettingsTab(),
       ];
     } else if (isSafety) {
-      pages = [
-        const HomeScreen(),
-        const WorkforceScreen(),
-        const HazardRegisterScreen(),
-        const TasksScreen(),
-        SettingsTab(
-          activeDepartment: ActiveDepartment.safety,
-          onDepartmentChanged: (dept) {
-            setState(() {
-              _interactiveDepartmentOverride = dept;
-              _currentIndex = 0;
-            });
-          },
-        ),
+      pages = const [
+        HomeScreen(),
+        WorkforceScreen(),
+        HazardRegisterScreen(),
+        // TasksScreen(),
+        DocumentRegisterScreen(),
+        SettingsTab(),
       ];
     } else {
-      pages = [
-        const StoreDashboardScreen(),
-        const InventoryRegisterScreen(),
-        const DepartmentRequestInboxScreen(),
-        const RetainableRegisterScreen(),
-        SettingsTab(
-          activeDepartment: ActiveDepartment.store,
-          onDepartmentChanged: (dept) {
-            setState(() {
-              _interactiveDepartmentOverride = dept;
-              _currentIndex = 0;
-            });
-          },
-        ),
+      pages = const [
+        StoreDashboardScreen(),
+        InventoryRegisterScreen(),
+        DepartmentRequestInboxScreen(),
+        RetainableRegisterScreen(),
+        SettingsTab(),
       ];
     }
 
@@ -205,9 +177,14 @@ class _MainNavScreenState extends State<MainNavScreen> {
           icon: Icon(Icons.health_and_safety_outlined),
           label: AppStrings.navSafety,
         ),
+        // BottomNavigationBarItem(
+        //   icon: Icon(Icons.assignment_outlined),
+        //   label: AppStrings.navTasks,
+        // ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.assignment_outlined),
-          label: AppStrings.navTasks,
+          icon: Icon(Icons.folder_shared_outlined),
+          activeIcon: Icon(Icons.folder_shared_rounded),
+          label: AppStrings.navDocuments,
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.grid_view_rounded),
@@ -242,6 +219,8 @@ class _MainNavScreenState extends State<MainNavScreen> {
     final safeIndex = _currentIndex.clamp(0, pages.length - 1);
 
     return Scaffold(
+      key: _scaffoldKey,
+      drawer: const AppUserDrawer(),
       body: pages[safeIndex],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: safeIndex,
@@ -251,6 +230,8 @@ class _MainNavScreenState extends State<MainNavScreen> {
           });
         },
         type: BottomNavigationBarType.fixed,
+        selectedFontSize: 11.5,
+        unselectedFontSize: 11,
         items: navItems,
         selectedItemColor: theme.colorScheme.primary,
       ),
@@ -259,14 +240,7 @@ class _MainNavScreenState extends State<MainNavScreen> {
 }
 
 class SettingsTab extends StatefulWidget {
-  final ActiveDepartment? activeDepartment;
-  final ValueChanged<ActiveDepartment>? onDepartmentChanged;
-
-  const SettingsTab({
-    super.key,
-    this.activeDepartment,
-    this.onDepartmentChanged,
-  });
+  const SettingsTab({super.key});
 
   @override
   State<SettingsTab> createState() => _SettingsTabState();
@@ -300,17 +274,8 @@ class _SettingsTabState extends State<SettingsTab> {
     final authState = context.watch<AuthBloc>().state;
     final currentUser = authState.user;
 
-    AttendanceRepository? attendanceRepository;
-    try {
-      attendanceRepository = context.read<AttendanceRepository>();
-    } catch (_) {
-      attendanceRepository = null;
-    }
-
     final ActiveDepartment effectiveDept;
-    if (widget.activeDepartment != null) {
-      effectiveDept = widget.activeDepartment!;
-    } else if (currentUser != null && currentUser.isMachineryUser) {
+    if (currentUser != null && currentUser.isMachineryUser) {
       effectiveDept = ActiveDepartment.machinery;
     } else if (currentUser != null && currentUser.isSafetyUser) {
       effectiveDept = ActiveDepartment.safety;
@@ -438,29 +403,22 @@ class _SettingsTabState extends State<SettingsTab> {
                                       ),
                                     ),
                                     const SizedBox(width: 6),
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(12),
-                                      onTap: () {
-                                        if (widget.onDepartmentChanged != null) {
-                                          final nextDept = isStore
-                                              ? ActiveDepartment.safety
+                                    AppStatusChip(
+                                      label: (currentUser.functionalRoleKey
+                                                  ?.isNotEmpty ??
+                                              false)
+                                          ? currentUser.functionalRoleKey!
+                                              .toUpperCase()
+                                          : (isMachinery
+                                              ? HomeStrings.machineryBadge
                                               : (isSafety
-                                                  ? ActiveDepartment.machinery
-                                                  : ActiveDepartment.store);
-                                          widget.onDepartmentChanged!(nextDept);
-                                        }
-                                      },
-                                      child: Tooltip(
-                                        message: HomeStrings.tapToSwitchDepartmentViewDemo,
-                                        child: AppStatusChip(
-                                          label: isMachinery
-                                              ? 'MACHINERY • SWITCH'
-                                              : (isSafety ? HomeStrings.safetySwitch : HomeStrings.storeSwitch),
-                                          color: isMachinery
-                                              ? Colors.amber.shade800
-                                              : (isSafety ? AppPalette.success : Colors.teal),
-                                        ),
-                                      ),
+                                                  ? HomeStrings.safetyBadge
+                                                  : HomeStrings.storeBadge)),
+                                      color: isMachinery
+                                          ? Colors.amber.shade800
+                                          : (isSafety
+                                              ? AppPalette.success
+                                              : Colors.teal),
                                     ),
                                   ],
                                 ),
@@ -490,7 +448,7 @@ class _SettingsTabState extends State<SettingsTab> {
                           children: [
                             Expanded(
                               child: Text(
-                                '${currentUser.role} • ${currentUser.department}',
+                                '${(currentUser.roleName?.isNotEmpty ?? false) ? currentUser.roleName! : currentUser.role} • ${currentUser.department}',
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
@@ -587,81 +545,6 @@ class _SettingsTabState extends State<SettingsTab> {
               ),
 
               const SizedBox(height: 14),
-
-              if (attendanceRepository != null) ...[
-                const AppSectionHeader(title: 'Attendance & Time'),
-                const SizedBox(height: 6),
-                Container(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.18),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: Icon(
-                          Icons.access_time_rounded,
-                          color: theme.colorScheme.primary,
-                        ),
-                        title: Text(
-                          'Self Attendance & Punch',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: Text(
-                          'GPS punch in/out, breaks, summary & TVT briefings',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const AttendanceScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                      Divider(
-                        height: 1,
-                        color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                      ),
-                      ListTile(
-                        leading: Icon(
-                          Icons.assignment_turned_in_outlined,
-                          color: theme.colorScheme.primary,
-                        ),
-                        title: Text(
-                          'Daily Site Reports (DSR)',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: Text(
-                          'Calculate, edit, submit & approve site reports',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const DailyReportsScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
 
               const AppSectionHeader(title: AppStrings.appearanceAndTheme),
               const SizedBox(height: 6),
@@ -780,77 +663,13 @@ class _SettingsTabState extends State<SettingsTab> {
                         context.read<ThemeBloc>().add(const ToggleThemeMode());
                       },
                     ),
-                    Divider(height: 1, color: theme.colorScheme.outline.withValues(alpha: 0.15)),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isMachinery
-                                ? Icons.precision_manufacturing_rounded
-                                : (isStore ? Icons.storefront_rounded : Icons.health_and_safety_rounded),
-                            color: isMachinery
-                                ? Colors.amber.shade800
-                                : (isStore ? Colors.teal : AppPalette.success),
-                            size: 22,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  HomeStrings.customerPresentationView,
-                                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                                ),
-                                Text(
-                                  isMachinery
-                                      ? 'Showing Machinery Department'
-                                      : (isStore ? HomeStrings.showingStoreDepartment : HomeStrings.showingSafetyDepartment),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          SegmentedButton<ActiveDepartment>(
-                            showSelectedIcon: false,
-                            style: SegmentedButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
-                            ),
-                            segments: const [
-                              ButtonSegment(
-                                value: ActiveDepartment.store,
-                                label: Text(HomeStrings.store, style: TextStyle(fontSize: 10.5)),
-                              ),
-                              ButtonSegment(
-                                value: ActiveDepartment.safety,
-                                label: Text(HomeStrings.safety, style: TextStyle(fontSize: 10.5)),
-                              ),
-                              ButtonSegment(
-                                value: ActiveDepartment.machinery,
-                                label: Text(HomeStrings.machinery, style: TextStyle(fontSize: 10.5)),
-                              ),
-                            ],
-                            selected: {effectiveDept},
-                            onSelectionChanged: (Set<ActiveDepartment> newSelection) {
-                              if (widget.onDepartmentChanged != null) {
-                                widget.onDepartmentChanged!(newSelection.first);
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ),
 
               if (hasMfaCubit) ...[
                 const SizedBox(height: 14),
-                const AppSectionHeader(title: 'Account Security'),
+                const AppSectionHeader(title: HomeStrings.accountSecurity),
                 const SizedBox(height: 6),
                 const SecuritySettingsCard(),
               ],
@@ -859,10 +678,10 @@ class _SettingsTabState extends State<SettingsTab> {
 
               AppSectionHeader(
                 title: isMachinery
-                    ? 'Machinery Department Hub'
+                    ? HomeStrings.machineryHubTitle
                     : (isStore ? AppStrings.storeHubTitle : AppStrings.safetyHubTitle),
                 badge: isMachinery
-                    ? 'MACH-001 - 071'
+                    ? HomeStrings.machinery001071
                     : (isStore ? HomeStrings.store001064 : HomeStrings.modules519),
               ),
               const SizedBox(height: 8),
@@ -1154,17 +973,6 @@ class _SettingsTabState extends State<SettingsTab> {
         iconColor: const Color(0xFF2563EB),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const InductionRegisterScreen()),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.safety038,
-        title: HomeStrings.safetyDocuments,
-        subtitle: HomeStrings.policyRegisterUploadLog,
-        category: 'Compliance',
-        icon: Icons.folder_shared_rounded,
-        iconColor: const Color(0xFF059669),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const DocumentRegisterScreen()),
         ),
       ),
       _ModuleItemData(

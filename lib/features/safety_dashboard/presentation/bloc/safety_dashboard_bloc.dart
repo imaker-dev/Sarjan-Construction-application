@@ -25,13 +25,22 @@ class SafetyDashboardBloc
   ) async {
     emit(state.copyWith(status: SafetyDashboardStatus.loading));
     try {
-      final metrics = await _repository.getMetrics(state.filter);
-      final attendance = await _repository.getAttendanceOverview(state.filter);
-      final alerts = await _repository.getAlerts(state.filter);
-      final activities = await _repository.getTodayActivities(state.filter);
+      var activeFilter = state.filter;
+      if (activeFilter.site.isEmpty || activeFilter.project.isEmpty) {
+        final header = await _repository.getSiteHeader(activeFilter);
+        activeFilter = activeFilter.copyWith(
+          project: header.project,
+          site: header.site,
+        );
+      }
+      final metrics = await _repository.getMetrics(activeFilter);
+      final attendance = await _repository.getAttendanceOverview(activeFilter);
+      final alerts = await _repository.getAlerts(activeFilter);
+      final activities = await _repository.getTodayActivities(activeFilter);
 
       emit(state.copyWith(
         status: SafetyDashboardStatus.success,
+        filter: activeFilter,
         metrics: metrics,
         attendanceOverview: attendance,
         alerts: alerts,
@@ -50,13 +59,22 @@ class SafetyDashboardBloc
     Emitter<SafetyDashboardState> emit,
   ) async {
     try {
-      final metrics = await _repository.getMetrics(state.filter);
-      final attendance = await _repository.getAttendanceOverview(state.filter);
-      final alerts = await _repository.getAlerts(state.filter);
-      final activities = await _repository.getTodayActivities(state.filter);
+      var activeFilter = state.filter;
+      if (activeFilter.site.isEmpty || activeFilter.project.isEmpty) {
+        final header = await _repository.getSiteHeader(activeFilter);
+        activeFilter = activeFilter.copyWith(
+          project: header.project,
+          site: header.site,
+        );
+      }
+      final metrics = await _repository.getMetrics(activeFilter);
+      final attendance = await _repository.getAttendanceOverview(activeFilter);
+      final alerts = await _repository.getAlerts(activeFilter);
+      final activities = await _repository.getTodayActivities(activeFilter);
 
       emit(state.copyWith(
         status: SafetyDashboardStatus.success,
+        filter: activeFilter,
         metrics: metrics,
         attendanceOverview: attendance,
         alerts: alerts,

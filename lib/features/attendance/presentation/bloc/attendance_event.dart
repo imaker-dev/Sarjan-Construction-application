@@ -135,3 +135,37 @@ class CreateTvtRequested extends AttendanceEvent {
   @override
   List<Object?> get props => [siteId, topic, remarks];
 }
+
+class RefreshActiveSessionRequested extends AttendanceEvent {
+  const RefreshActiveSessionRequested();
+}
+
+class LoadMusterRollRequested extends AttendanceEvent {
+  final String employeeId;
+  final int year;
+  final int month;
+
+  const LoadMusterRollRequested({
+    required this.employeeId,
+    required this.year,
+    required this.month,
+  });
+
+  @override
+  List<Object?> get props => [employeeId, year, month];
+}
+
+class LoadSessionDetailRequested extends AttendanceEvent {
+  final String? sessionId;
+  final String? employeeId;
+  final String? businessDate;
+
+  const LoadSessionDetailRequested({
+    this.sessionId,
+    this.employeeId,
+    this.businessDate,
+  });
+
+  @override
+  List<Object?> get props => [sessionId, employeeId, businessDate];
+}

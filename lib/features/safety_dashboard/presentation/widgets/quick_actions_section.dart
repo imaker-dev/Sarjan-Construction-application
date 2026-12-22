@@ -1,3 +1,7 @@
+import 'package:sarjan_construction/core/auth/access_controller.dart';
+import 'package:sarjan_construction/core/auth/operation_keys.dart';
+import 'package:sarjan_construction/features/attendance/presentation/screens/attendance_screen.dart';
+import 'package:sarjan_construction/features/leave/presentation/screens/leave_screen.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
@@ -5,7 +9,10 @@ import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/safety_filter.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/emergency_alert_dialog.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/quick_action_dialogs.dart';
+import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_register_screen.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/screens/report_hazard_screen.dart';
+import 'package:sarjan_construction/features/workforce/presentation/screens/create_contractor_screen.dart';
+import 'package:sarjan_construction/features/workforce/presentation/screens/new_labour_registration_screen.dart';
 
 class QuickActionsSection extends StatelessWidget {
   final AuthUser user;
@@ -22,171 +29,118 @@ class QuickActionsSection extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final actions = [
-      _ActionItem(
-        title: SafetyDashboardStrings.registerLabour,
-        icon: Icons.person_add_alt_1_rounded,
-        color: const Color(0xFF2563EB),
-        permissionKey: 'register_labour',
-        requiredRole: 'Safety Officer / Supervisor',
-        onTap: () {
-          QuickActionDialogs.showActionDialog(
-            context: context,
-            actionTitle: 'Register New Labour',
-            icon: Icons.person_add_alt_1_rounded,
-            color: const Color(0xFF2563EB),
-            defaultFieldLabel: 'Full Name of Worker',
-            defaultFieldHint: 'e.g. Suresh Kumar',
-            secondaryFieldLabel: 'Aadhaar / National ID & Trade',
-            secondaryFieldHint: 'e.g. 4829-XXXX-XXXX | Carpenter',
-            successMessage: 'Labour Registered successfully for onboarding review!',
-          );
-        },
-      ),
-      _ActionItem(
-        title: SafetyDashboardStrings.markAttendance,
-        icon: Icons.fingerprint_rounded,
-        color: AppPalette.success,
-        permissionKey: 'mark_attendance',
-        requiredRole: 'Safety Officer / Supervisor',
-        onTap: () {
-          QuickActionDialogs.showActionDialog(
-            context: context,
-            actionTitle: 'Mark Site Attendance',
-            icon: Icons.fingerprint_rounded,
-            color: AppPalette.success,
-            defaultFieldLabel: 'Worker Labour ID / Name',
-            defaultFieldHint: 'e.g. LBR-4028 or Ramesh',
-            secondaryFieldLabel: 'Shift & Gate',
-            secondaryFieldHint: 'Morning Shift - Gate 1',
-            successMessage: 'Attendance check-in logged successfully!',
-          );
-        },
-      ),
-      _ActionItem(
-        title: SafetyDashboardStrings.scanLabourQr,
-        icon: Icons.qr_code_scanner_rounded,
-        color: const Color(0xFF7C3AED),
-        permissionKey: 'scan_qr',
-        requiredRole: 'Safety Officer',
-        onTap: () {
-          QuickActionDialogs.showQrScanSimulator(context);
-        },
-      ),
-      _ActionItem(
-        title: SafetyDashboardStrings.reportHazard,
-        icon: Icons.warning_amber_rounded,
-        color: Colors.deepOrange,
-        permissionKey: 'report_hazard',
-        requiredRole: 'Safety Officer / Engineer',
-        onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const ReportHazardScreen(),
-            ),
-          );
-        },
-      ),
-      _ActionItem(
-        title: SafetyDashboardStrings.reportIncident,
-        icon: Icons.report_problem_rounded,
-        color: AppPalette.danger,
-        permissionKey: 'report_incident',
-        requiredRole: 'Safety Officer / Manager',
-        onTap: () {
-          QuickActionDialogs.showActionDialog(
-            context: context,
-            actionTitle: 'Report Safety Incident',
-            icon: Icons.report_problem_rounded,
-            color: AppPalette.danger,
-            defaultFieldLabel: 'Incident Brief & Time',
-            defaultFieldHint: 'e.g. Material slip during crane lift at 11:20 AM',
-            secondaryFieldLabel: 'Persons Involved & Injury Status',
-            secondaryFieldHint: 'e.g. 1 worker minor scratch - First aid given',
-            successMessage: 'Incident logged. Escalated to Safety Manager & PI.',
-          );
-        },
-      ),
-      _ActionItem(
-        title: SafetyDashboardStrings.startInspection,
-        icon: Icons.playlist_add_check_rounded,
-        color: const Color(0xFF0D9488),
-        permissionKey: 'start_inspection',
-        requiredRole: 'Safety Officer / Supervisor',
-        onTap: () {
-          QuickActionDialogs.showActionDialog(
-            context: context,
-            actionTitle: 'Start Safety Inspection',
-            icon: Icons.playlist_add_check_rounded,
-            color: const Color(0xFF0D9488),
-            defaultFieldLabel: 'Inspection Checklist Type',
-            defaultFieldHint: 'e.g. Daily Scaffolding & Fall Arrest Checklist',
-            secondaryFieldLabel: 'Zone / Equipment Number',
-            secondaryFieldHint: 'e.g. Tower A - Hoist #2',
-            successMessage: 'Inspection session started! Checklist loaded.',
-          );
-        },
-      ),
-      _ActionItem(
-        title: SafetyDashboardStrings.issuePpe,
-        icon: Icons.shield_outlined,
-        color: const Color(0xFF4338CA),
-        permissionKey: 'issue_ppe',
-        requiredRole: 'Safety Officer',
-        onTap: () {
-          QuickActionDialogs.showActionDialog(
-            context: context,
-            actionTitle: 'Issue PPE Equipment',
-            icon: Icons.shield_outlined,
-            color: const Color(0xFF4338CA),
-            defaultFieldLabel: 'Labour ID / Name',
-            defaultFieldHint: 'e.g. LBR-3108 Vikram Singh',
-            secondaryFieldLabel: 'PPE Items Issued',
-            secondaryFieldHint: 'e.g. Safety Helmet + Double Lanyard Harness',
-            successMessage: 'PPE issue record logged and acknowledgment filed!',
-          );
-        },
-      ),
-      _ActionItem(
-        title: SafetyDashboardStrings.createTask,
-        icon: Icons.add_task_rounded,
-        color: const Color(0xFF0284C7),
-        permissionKey: 'create_task',
-        requiredRole: 'Supervisor / Manager / Engineer',
-        onTap: () {
-          QuickActionDialogs.showActionDialog(
-            context: context,
-            actionTitle: 'Create Assigned Safety Task',
-            icon: Icons.add_task_rounded,
-            color: const Color(0xFF0284C7),
-            defaultFieldLabel: 'Task Title & Corrective Action',
-            defaultFieldHint: 'e.g. Replace frayed wire rope on Winch 3',
-            secondaryFieldLabel: 'Assignee & Due Date',
-            secondaryFieldHint: 'e.g. Kunal Dave (Site Eng) - Today 5 PM',
-            successMessage: 'Safety Task assigned and tracked in Tasks tab!',
-          );
-        },
-      ),
-      _ActionItem(
-        title: SafetyDashboardStrings.requestMaterial,
-        icon: Icons.inventory_2_outlined,
-        color: const Color(0xFFB45309),
-        permissionKey: 'request_material',
-        requiredRole: 'Safety Manager / Engineer',
-        onTap: () {
-          QuickActionDialogs.showActionDialog(
-            context: context,
-            actionTitle: 'Request Safety Store Material',
-            icon: Icons.inventory_2_outlined,
-            color: const Color(0xFFB45309),
-            defaultFieldLabel: 'Material / Safety Gear Name & Qty',
-            defaultFieldHint: 'e.g. 50x High-visibility vests, 20x Full body harness',
-            secondaryFieldLabel: 'Site Zone & Justification',
-            secondaryFieldHint: 'e.g. Tower B Night shift deployment',
-            successMessage: 'Store requisition submitted to Storekeeper!',
-          );
-        },
-      ),
+    final access = AccessController(user.toAccessContext());
+    bool canDo(List<String> opKeys, [List<String> permKeys = const []]) {
+      if (!access.isLoaded) return true;
+      for (final k in opKeys) {
+        if (access.hasOperation(k)) return true;
+      }
+      for (final p in permKeys) {
+        if (user.hasPermission(p)) return true;
+      }
+      return false;
+    }
+
+    final actions = <_ActionItem>[
+      if (canDo([OperationKeys.labourRecordCreate]))
+        _ActionItem(
+          title: SafetyDashboardStrings.registerLabour,
+          icon: Icons.person_add_alt_1_rounded,
+          color: const Color(0xFF2563EB),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const NewLabourRegistrationScreen(),
+              ),
+            );
+          },
+        ),
+      if (canDo(
+        [OperationKeys.selfAttendancePunch, OperationKeys.labourAttendanceMark],
+        ['ATTENDANCE_RECORD'],
+      ))
+        _ActionItem(
+          title: SafetyDashboardStrings.markAttendance,
+          icon: Icons.fingerprint_rounded,
+          color: AppPalette.success,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const AttendanceScreen(),
+              ),
+            );
+          },
+        ),
+      if (canDo([OperationKeys.selfLeaveRequest], ['LEAVE_APPLY']))
+        _ActionItem(
+          title: SafetyDashboardStrings.applyLeave,
+          icon: Icons.event_busy_rounded,
+          color: const Color(0xFF0284C7),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const LeaveScreen(),
+              ),
+            );
+          },
+        ),
+      if (canDo(
+        [OperationKeys.documentUpload, OperationKeys.documentRead],
+        ['DOCUMENT_UPLOAD', 'DOCUMENT_READ'],
+      ))
+        _ActionItem(
+          title: SafetyDashboardStrings.uploadDocument,
+          icon: Icons.upload_file_rounded,
+          color: const Color(0xFF059669),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const DocumentRegisterScreen(),
+              ),
+            );
+          },
+        ),
+      if (canDo([OperationKeys.labourQrScan]))
+        _ActionItem(
+          title: SafetyDashboardStrings.scanLabourQr,
+          icon: Icons.qr_code_scanner_rounded,
+          color: const Color(0xFF7C3AED),
+          onTap: () {
+            QuickActionDialogs.showQrScanSimulator(context);
+          },
+        ),
+      if (canDo(
+        [OperationKeys.safetyHazardReport],
+        ['SAFETY_HAZARD_READ'],
+      ))
+        _ActionItem(
+          title: SafetyDashboardStrings.reportHazard,
+          icon: Icons.warning_amber_rounded,
+          color: Colors.deepOrange,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ReportHazardScreen(),
+              ),
+            );
+          },
+        ),
+      if (canDo([
+        OperationKeys.labourContractorManage,
+        OperationKeys.labourContractorLink,
+      ]))
+        _ActionItem(
+          title: SafetyDashboardStrings.createContractor,
+          icon: Icons.business_center_rounded,
+          color: const Color(0xFFB45309),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const CreateContractorScreen(),
+              ),
+            );
+          },
+        ),
     ];
 
     return Column(
@@ -264,20 +218,9 @@ class QuickActionsSection extends StatelessWidget {
             ),
             itemBuilder: (context, index) {
               final item = actions[index];
-              final hasPerm = user.hasPermission(item.permissionKey);
 
               return InkWell(
-                onTap: () {
-                  if (hasPerm) {
-                    item.onTap();
-                  } else {
-                    QuickActionDialogs.showPermissionNotice(
-                      context: context,
-                      actionName: item.title,
-                      requiredRole: item.requiredRole,
-                    );
-                  }
-                },
+                onTap: item.onTap,
                 borderRadius: BorderRadius.circular(14),
                 child: Container(
                   padding: const EdgeInsets.all(8),
@@ -285,13 +228,12 @@ class QuickActionsSection extends StatelessWidget {
                     color: isDark ? const Color(0xFF1E293B) : Colors.white,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: hasPerm
-                          ? item.color.withValues(alpha: 0.25)
-                          : theme.colorScheme.outline.withValues(alpha: 0.15),
+                      color: item.color.withValues(alpha: 0.25),
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.03),
+                        color: Colors.black
+                            .withValues(alpha: isDark ? 0.15 : 0.03),
                         blurRadius: 4,
                         offset: const Offset(0, 2),
                       ),
@@ -300,41 +242,17 @@ class QuickActionsSection extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: item.color.withValues(alpha: hasPerm ? 0.12 : 0.06),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              item.icon,
-                              size: 20,
-                              color: hasPerm
-                                  ? item.color
-                                  : theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                            ),
-                          ),
-                          if (!hasPerm)
-                            Positioned(
-                              right: -2,
-                              top: -2,
-                              child: Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: const BoxDecoration(
-                                  color: AppPalette.warning,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.lock_rounded,
-                                  size: 9,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                        ],
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: item.color.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          item.icon,
+                          size: 20,
+                          color: item.color,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -345,9 +263,7 @@ class QuickActionsSection extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: hasPerm
-                              ? theme.colorScheme.onSurface
-                              : theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
                     ],
@@ -366,16 +282,12 @@ class _ActionItem {
   final String title;
   final IconData icon;
   final Color color;
-  final String permissionKey;
-  final String requiredRole;
   final VoidCallback onTap;
 
   const _ActionItem({
     required this.title,
     required this.icon,
     required this.color,
-    required this.permissionKey,
-    required this.requiredRole,
     required this.onTap,
   });
 }

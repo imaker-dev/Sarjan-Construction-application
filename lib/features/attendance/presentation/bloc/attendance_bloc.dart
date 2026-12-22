@@ -27,6 +27,9 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
     on<RegularizeSessionRequested>(_onRegularizeSession);
     on<LoadTvtSessionsRequested>(_onLoadTvtSessions);
     on<CreateTvtRequested>(_onCreateTvt);
+    on<RefreshActiveSessionRequested>(_onRefreshActiveSession);
+    on<LoadMusterRollRequested>(_onLoadMusterRoll);
+    on<LoadSessionDetailRequested>(_onLoadSessionDetail);
   }
 
   String _formatError(Object e) {
@@ -44,6 +47,7 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
         'ACTIVE_BREAK_EXISTS' => 'End current break first.',
         'NO_ACTIVE_BREAK' => 'No active break.',
         'ACTIVE_SESSION_EXISTS' => 'Already punched in. Synced.',
+        'TOKEN_MISSING' => 'Authentication token missing. Sign in again.',
         _ => e.message,
       };
     }
@@ -64,21 +68,26 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
     ));
 
     try {
-      final activeFuture = _repository.getActiveSession();
+      final payloadFuture = _repository.getActiveSessionPayload();
       final sessionsFuture = _repository.getSessions(siteId: siteId, limit: 20);
       final policyFuture = siteId != null
           ? _repository.getEffectivePolicy(siteId: siteId)
           : Future.value(null);
 
-      final active = await activeFuture;
+      final payload = await payloadFuture;
       final sessions = await sessionsFuture;
       final policy = await policyFuture;
 
       emit(state.copyWith(
         isLoading: false,
         hasLoaded: true,
-        activeSession: active,
-        clearActiveSession: active == null,
+        activeSession: payload.session,
+        clearActiveSession: payload.session == null,
+        activityLog: payload.activityLog,
+        weeklyProgress: payload.weeklyProgress,
+        isDelayedClockIn: payload.isDelayedClockIn,
+        scheduledClockInAt: payload.scheduledClockInAt,
+        targetWorkDurationMins: payload.targetWorkDurationMins,
         sessions: sessions,
         hasMoreSessions: sessions.length >= 20,
         effectivePolicy: policy,
@@ -170,24 +179,41 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
         longitude: coords.longitude,
         remarks: event.remarks,
       );
-      final sessions = [session, ...state.sessions];
+      ActiveSessionPayload? synced;
+      try {
+        synced = await _repository.getActiveSessionPayload();
+      } catch (_) {}
+      final active = synced?.session ?? session;
+      final sessions = [active, ...state.sessions.where((s) => s.id != active.id)];
       emit(state.copyWith(
         isSubmitting: false,
-        activeSession: session,
+        activeSession: active,
+        activityLog: synced?.activityLog ?? state.activityLog,
+        weeklyProgress: synced?.weeklyProgress ?? state.weeklyProgress,
+        isDelayedClockIn: synced?.isDelayedClockIn ?? state.isDelayedClockIn,
+        scheduledClockInAt:
+            synced?.scheduledClockInAt ?? state.scheduledClockInAt,
+        targetWorkDurationMins:
+            synced?.targetWorkDurationMins ?? state.targetWorkDurationMins,
         sessions: sessions,
-        successMessage: session.isFlagged
-            ? 'Punched in (${session.flagReason ?? "Flagged"})'
+        successMessage: active.isFlagged
+            ? 'Punched in (${active.flagReason ?? "Flagged"})'
             : 'Punched in',
       ));
     } catch (e) {
       if (e is ServerException &&
           (e.statusCode == 409 || e.errorCode == 'ACTIVE_SESSION_EXISTS')) {
         try {
-          final existing = await _repository.getActiveSession();
-          if (existing != null) {
+          final synced = await _repository.getActiveSessionPayload();
+          if (synced.session != null) {
             emit(state.copyWith(
               isSubmitting: false,
-              activeSession: existing,
+              activeSession: synced.session,
+              activityLog: synced.activityLog,
+              weeklyProgress: synced.weeklyProgress,
+              isDelayedClockIn: synced.isDelayedClockIn,
+              scheduledClockInAt: synced.scheduledClockInAt,
+              targetWorkDurationMins: synced.targetWorkDurationMins,
               errorMessage: _formatError(e),
             ));
             return;
@@ -216,17 +242,26 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
       final coords = await _locationService.getCurrentLocation();
       final closed = await _repository.punchOut(
         siteId: active.siteId ?? state.selectedSiteId,
+        headOfficeId: active.headOfficeId ?? state.selectedHeadOfficeId,
         sessionId: active.id,
         latitude: coords.latitude,
         longitude: coords.longitude,
         remarks: event.remarks,
       );
+      ActiveSessionPayload? synced;
+      try {
+        synced = await _repository.getActiveSessionPayload();
+      } catch (_) {}
       final updatedList = state.sessions
           .map((s) => s.id == closed.id ? closed : s)
           .toList();
       emit(state.copyWith(
         isSubmitting: false,
-        clearActiveSession: true,
+        clearActiveSession: synced?.session == null,
+        activeSession: synced?.session,
+        lastCompletedSession: closed,
+        activityLog: synced?.activityLog ?? state.activityLog,
+        weeklyProgress: synced?.weeklyProgress ?? state.weeklyProgress,
         sessions: updatedList,
         successMessage:
             'Punched out · Total ${closed.totalPUnits ?? 0} P-units.',
@@ -251,13 +286,28 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
         breakType: event.breakType,
         remarks: event.remarks,
       );
-      final refreshed = await _repository.getActiveSession();
+      final synced = await _repository.getActiveSessionPayload();
       emit(state.copyWith(
         isSubmitting: false,
-        activeSession: refreshed,
+        activeSession: synced.session,
+        activityLog: synced.activityLog,
+        weeklyProgress: synced.weeklyProgress,
         successMessage: 'Break started.',
       ));
     } catch (e) {
+      if (e is ServerException && e.errorCode == 'ACTIVE_BREAK_EXISTS') {
+        try {
+          final synced = await _repository.getActiveSessionPayload();
+          emit(state.copyWith(
+            isSubmitting: false,
+            activeSession: synced.session,
+            activityLog: synced.activityLog,
+            weeklyProgress: synced.weeklyProgress,
+            errorMessage: _formatError(e),
+          ));
+          return;
+        } catch (_) {}
+      }
       emit(state.copyWith(
         isSubmitting: false,
         errorMessage: _formatError(e),
@@ -278,14 +328,29 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
         sessionId: state.activeSession!.id,
         remarks: event.remarks,
       );
-      final refreshed = await _repository.getActiveSession();
+      final synced = await _repository.getActiveSessionPayload();
       emit(state.copyWith(
         isSubmitting: false,
-        activeSession: refreshed,
+        activeSession: synced.session,
+        activityLog: synced.activityLog,
+        weeklyProgress: synced.weeklyProgress,
         successMessage:
             'Break ended (${ended.durationMins ?? 0} mins).',
       ));
     } catch (e) {
+      if (e is ServerException && e.errorCode == 'NO_ACTIVE_BREAK') {
+        try {
+          final synced = await _repository.getActiveSessionPayload();
+          emit(state.copyWith(
+            isSubmitting: false,
+            activeSession: synced.session,
+            activityLog: synced.activityLog,
+            weeklyProgress: synced.weeklyProgress,
+            errorMessage: _formatError(e),
+          ));
+          return;
+        } catch (_) {}
+      }
       emit(state.copyWith(
         isSubmitting: false,
         errorMessage: _formatError(e),
@@ -408,6 +473,107 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
     } catch (e) {
       emit(state.copyWith(
         isSubmitting: false,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  Future<void> _onRefreshActiveSession(
+    RefreshActiveSessionRequested event,
+    Emitter<AttendanceState> emit,
+  ) async {
+    try {
+      final synced = await _repository.getActiveSessionPayload();
+      emit(state.copyWith(
+        activeSession: synced.session,
+        clearActiveSession: synced.session == null,
+        activityLog: synced.activityLog,
+        weeklyProgress: synced.weeklyProgress,
+        isDelayedClockIn: synced.isDelayedClockIn,
+        scheduledClockInAt: synced.scheduledClockInAt,
+        targetWorkDurationMins: synced.targetWorkDurationMins,
+      ));
+    } catch (e) {
+      emit(state.copyWith(errorMessage: _formatError(e)));
+    }
+  }
+
+  Future<void> _onLoadMusterRoll(
+    LoadMusterRollRequested event,
+    Emitter<AttendanceState> emit,
+  ) async {
+    if (event.employeeId.isEmpty) return;
+    emit(state.copyWith(isLoadingMusterRoll: true));
+    try {
+      final y = event.year.toString();
+      final m = event.month.toString().padLeft(2, '0');
+      final lastDay = DateTime(event.year, event.month + 1, 0).day;
+      final musterDate = '$y-$m-15';
+      final fromDate = '$y-$m-01';
+      final toDate = '$y-$m-${lastDay.toString().padLeft(2, '0')}';
+
+      final musterFuture = _repository.getMusterRoll(
+        employeeId: event.employeeId,
+        period: 'MONTHLY',
+        date: musterDate,
+      );
+      final leavesFuture = _repository.getApprovedLeaves(
+        employeeId: event.employeeId,
+        from: fromDate,
+        to: toDate,
+        limit: 100,
+      );
+
+      final muster = await musterFuture;
+      List<LeaveRequestItem> leaves = const [];
+      try {
+        leaves = await leavesFuture;
+      } catch (_) {}
+
+      emit(state.copyWith(
+        isLoadingMusterRoll: false,
+        musterRoll: muster,
+        approvedLeaves: leaves,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingMusterRoll: false,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  Future<void> _onLoadSessionDetail(
+    LoadSessionDetailRequested event,
+    Emitter<AttendanceState> emit,
+  ) async {
+    emit(state.copyWith(
+      isLoadingSessionDetail: true,
+      clearSelectedSessionDetail: true,
+    ));
+    try {
+      AttendanceSession? detail;
+      if (event.sessionId != null && event.sessionId!.isNotEmpty) {
+        detail = await _repository.getSessionById(event.sessionId!);
+      } else if (event.employeeId != null &&
+          event.employeeId!.isNotEmpty &&
+          event.businessDate != null &&
+          event.businessDate!.isNotEmpty) {
+        final list = await _repository.getSessions(
+          employeeId: event.employeeId,
+          businessDate: event.businessDate,
+          limit: 1,
+        );
+        detail = list.isNotEmpty ? list.first : null;
+      }
+      emit(state.copyWith(
+        isLoadingSessionDetail: false,
+        selectedSessionDetail: detail,
+        clearSelectedSessionDetail: detail == null,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingSessionDetail: false,
         errorMessage: _formatError(e),
       ));
     }

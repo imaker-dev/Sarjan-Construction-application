@@ -10,11 +10,27 @@ abstract class HazardEvent extends Equatable {
 }
 
 class LoadHazards extends HazardEvent {
-  const LoadHazards();
+  final String? siteId;
+  final String? projectId;
+
+  const LoadHazards({this.siteId, this.projectId});
+
+  @override
+  List<Object?> get props => [siteId, projectId];
+}
+
+class LoadMoreHazards extends HazardEvent {
+  const LoadMoreHazards();
 }
 
 class RefreshHazards extends HazardEvent {
-  const RefreshHazards();
+  final String? siteId;
+  final String? projectId;
+
+  const RefreshHazards({this.siteId, this.projectId});
+
+  @override
+  List<Object?> get props => [siteId, projectId];
 }
 
 class SearchHazards extends HazardEvent {
@@ -47,10 +63,44 @@ class SelectHazard extends HazardEvent {
 
 class ReportHazardEvent extends HazardEvent {
   final Hazard hazard;
-  const ReportHazardEvent(this.hazard);
+  final String? idempotencyKey;
+
+  const ReportHazardEvent(this.hazard, {this.idempotencyKey});
 
   @override
-  List<Object?> get props => [hazard];
+  List<Object?> get props => [hazard, idempotencyKey];
+}
+
+class ReviewHazardEvent extends HazardEvent {
+  final String hazardId;
+  final String status;
+  final String notes;
+  final int expectedVersion;
+
+  const ReviewHazardEvent({
+    required this.hazardId,
+    required this.status,
+    required this.notes,
+    required this.expectedVersion,
+  });
+
+  @override
+  List<Object?> get props => [hazardId, status, notes, expectedVersion];
+}
+
+class CloseHazardEvent extends HazardEvent {
+  final String hazardId;
+  final String closureNotes;
+  final int expectedVersion;
+
+  const CloseHazardEvent({
+    required this.hazardId,
+    required this.closureNotes,
+    required this.expectedVersion,
+  });
+
+  @override
+  List<Object?> get props => [hazardId, closureNotes, expectedVersion];
 }
 
 class SaveDraftEvent extends HazardEvent {
@@ -167,4 +217,171 @@ class ReturnToWorkEvent extends HazardEvent {
 
 class ClearHazardMessages extends HazardEvent {
   const ClearHazardMessages();
+}
+
+class AcceptHazardEvent extends HazardEvent {
+  final String hazardId;
+  final int expectedVersion;
+
+  const AcceptHazardEvent({
+    required this.hazardId,
+    required this.expectedVersion,
+  });
+
+  @override
+  List<Object?> get props => [hazardId, expectedVersion];
+}
+
+class StartHazardProgressEvent extends HazardEvent {
+  final String hazardId;
+  final String note;
+  final int expectedVersion;
+
+  const StartHazardProgressEvent({
+    required this.hazardId,
+    required this.note,
+    required this.expectedVersion,
+  });
+
+  @override
+  List<Object?> get props => [hazardId, note, expectedVersion];
+}
+
+class SubmitHazardResolutionApiEvent extends HazardEvent {
+  final String hazardId;
+  final String notes;
+  final List<String> documentIds;
+  final int expectedVersion;
+
+  const SubmitHazardResolutionApiEvent({
+    required this.hazardId,
+    required this.notes,
+    required this.documentIds,
+    required this.expectedVersion,
+  });
+
+  @override
+  List<Object?> get props => [hazardId, notes, documentIds, expectedVersion];
+}
+
+class VerifyHazardApiEvent extends HazardEvent {
+  final String hazardId;
+  final String decision; // RETURN | CLOSE
+  final String? reason;
+  final String? notes;
+  final int expectedVersion;
+
+  const VerifyHazardApiEvent({
+    required this.hazardId,
+    required this.decision,
+    this.reason,
+    this.notes,
+    required this.expectedVersion,
+  });
+
+  @override
+  List<Object?> get props => [hazardId, decision, reason, notes, expectedVersion];
+}
+
+class ReopenHazardEvent extends HazardEvent {
+  final String hazardId;
+  final String reason;
+  final int expectedVersion;
+
+  const ReopenHazardEvent({
+    required this.hazardId,
+    required this.reason,
+    required this.expectedVersion,
+  });
+
+  @override
+  List<Object?> get props => [hazardId, reason, expectedVersion];
+}
+
+class UpdateHazardEvent extends HazardEvent {
+  final String hazardId;
+  final Map<String, dynamic> payload;
+
+  const UpdateHazardEvent({
+    required this.hazardId,
+    required this.payload,
+  });
+
+  @override
+  List<Object?> get props => [hazardId, payload];
+}
+
+class LoadHazardsLifecycle extends HazardEvent {
+  final String? siteId;
+  final String? projectId;
+  final String? hazardId;
+  final String? eventType;
+  final DateTime? from;
+  final DateTime? to;
+  final bool clearEventType;
+  final bool clearDateRange;
+
+  const LoadHazardsLifecycle({
+    this.siteId,
+    this.projectId,
+    this.hazardId,
+    this.eventType,
+    this.from,
+    this.to,
+    this.clearEventType = false,
+    this.clearDateRange = false,
+  });
+
+  @override
+  List<Object?> get props => [
+        siteId,
+        projectId,
+        hazardId,
+        eventType,
+        from,
+        to,
+        clearEventType,
+        clearDateRange,
+      ];
+}
+
+class LoadMoreHazardsLifecycle extends HazardEvent {
+  const LoadMoreHazardsLifecycle();
+}
+
+class LoadDetailHazardLifecycle extends HazardEvent {
+  final String hazardId;
+  final String? eventType;
+  final DateTime? from;
+  final DateTime? to;
+  final bool clearEventType;
+  final bool clearDateRange;
+
+  const LoadDetailHazardLifecycle(
+    this.hazardId, {
+    this.eventType,
+    this.from,
+    this.to,
+    this.clearEventType = false,
+    this.clearDateRange = false,
+  });
+
+  @override
+  List<Object?> get props => [
+        hazardId,
+        eventType,
+        from,
+        to,
+        clearEventType,
+        clearDateRange,
+      ];
+}
+
+class LoadMoreDetailHazardLifecycle extends HazardEvent {
+  final String hazardId;
+
+  const LoadMoreDetailHazardLifecycle(this.hazardId);
+
+  @override
+  List<Object?> get props => [hazardId];
 }

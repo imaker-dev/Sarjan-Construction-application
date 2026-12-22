@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/theme/app_spacing.dart';
 import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/mfa_settings_cubit.dart';
+import 'package:sarjan_construction/features/auth/presentation/constants/auth_strings.dart';
 
 class ChangePasswordDialog extends StatefulWidget {
   const ChangePasswordDialog({super.key});
@@ -30,7 +31,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
     return BlocBuilder<MfaSettingsCubit, MfaSettingsState>(
       builder: (context, state) {
         return AlertDialog(
-          title: const Text('Change Password'),
+          title: const Text(AuthStrings.changePassword),
           content: SingleChildScrollView(
             child: Form(
               key: _formKey,
@@ -39,32 +40,33 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                 children: [
                   AppTextField(
                     controller: _currentController,
-                    labelText: 'Current Password',
+                    labelText: AuthStrings.currentPassword,
                     isPassword: true,
-                    validator: (v) =>
-                        (v == null || v.isEmpty) ? 'Required' : null,
+                    validator: (v) => (v == null || v.isEmpty)
+                        ? AuthStrings.requiredField
+                        : null,
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   AppTextField(
                     controller: _newController,
-                    labelText: 'New Password',
+                    labelText: AuthStrings.newPasswordLabel,
                     isPassword: true,
                     validator: (v) {
                       if (v == null || v.length < 8) {
-                        return 'Minimum 8 characters';
+                        return AuthStrings.min8Chars;
                       }
-                      if (v.length > 128) return 'Maximum 128 characters';
+                      if (v.length > 128) return AuthStrings.max128Chars;
                       return null;
                     },
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   AppTextField(
                     controller: _confirmController,
-                    labelText: 'Confirm New Password',
+                    labelText: AuthStrings.confirmNewPassword,
                     isPassword: true,
                     textInputAction: TextInputAction.done,
                     validator: (v) => v != _newController.text
-                        ? 'Passwords do not match'
+                        ? AuthStrings.passwordsDoNotMatch
                         : null,
                   ),
                 ],
@@ -76,7 +78,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
               onPressed: state.isSubmitting
                   ? null
                   : () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
+              child: const Text(AuthStrings.cancel),
             ),
             FilledButton(
               onPressed: state.isSubmitting
@@ -98,7 +100,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Update'),
+                  : const Text(AuthStrings.update),
             ),
           ],
         );

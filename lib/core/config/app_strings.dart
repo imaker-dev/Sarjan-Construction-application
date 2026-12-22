@@ -6,6 +6,7 @@ class AppStrings {
   static const String navWorkforce = 'Workforce';
   static const String navSafety = 'Safety';
   static const String navTasks = 'Tasks';
+  static const String navDocuments = 'Documents';
   static const String navMore = 'More';
   static const String navSettings = 'Settings';
 
@@ -255,6 +256,11 @@ class AppStrings {
   static const String save = 'Save';
   static const String submit = 'Submit';
   static const String confirm = 'Confirm';
+  static const String retry = 'Retry';
+  static const String accessRestricted = 'Access Restricted';
+  static const String noPageAccess = 'You do not have access to this page.';
+  static const String backToHome = 'Back to Home';
+  static String routeNotFound(String path) => 'Route not found: $path';
 
   static const String machineryNavDashboard = 'Machinery';
   static const String machineryNavRegister = 'Fleet';

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:sarjan_construction/core/config/app_strings.dart';
 
 abstract final class AppDialogs {
   static Future<bool> confirm(
     BuildContext context, {
     required String title,
     required String message,
-    String confirmLabel = 'Confirm',
-    String cancelLabel = 'Cancel',
+    String confirmLabel = AppStrings.confirm,
+    String cancelLabel = AppStrings.cancel,
     bool isDestructive = false,
   }) async {
     final theme = Theme.of(context);

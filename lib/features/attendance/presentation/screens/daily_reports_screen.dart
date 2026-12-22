@@ -7,6 +7,7 @@ import 'package:sarjan_construction/core/widgets/operation_gate.dart';
 import 'package:sarjan_construction/features/attendance/domain/models/attendance_models.dart';
 import 'package:sarjan_construction/features/attendance/domain/repositories/attendance_repository.dart';
 import 'package:sarjan_construction/features/attendance/presentation/bloc/daily_reports_cubit.dart';
+import 'package:sarjan_construction/features/attendance/presentation/constants/attendance_strings.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 
 class DailyReportsScreen extends StatelessWidget {
@@ -34,7 +35,7 @@ class DailyReportsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Daily Site Reports'),
+        title: const Text(AttendanceStrings.dailySiteReports),
       ),
       body: view,
     );
@@ -57,21 +58,22 @@ class _DailyReportsView extends StatelessWidget {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Reject Daily Report'),
+        title: const Text(AttendanceStrings.rejectDailyReport),
         content: Form(
           key: formKey,
           child: AppTextField(
             controller: reasonController,
-            labelText: 'Rejection Reason',
-            hintText: 'e.g. Headcount mismatch',
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Reason required' : null,
+            labelText: AttendanceStrings.rejectionReasonLabel,
+            hintText: AttendanceStrings.rejectionReasonHint,
+            validator: (v) => (v == null || v.trim().isEmpty)
+                ? AttendanceStrings.reasonRequiredError
+                : null,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: const Text(AttendanceStrings.cancel),
           ),
           FilledButton(
             onPressed: () {
@@ -79,7 +81,7 @@ class _DailyReportsView extends StatelessWidget {
               cubit.rejectReport(report.id, reasonController.text.trim());
               Navigator.of(dialogContext).pop();
             },
-            child: const Text('Reject'),
+            child: const Text(AttendanceStrings.reject),
           ),
         ],
       ),
@@ -100,19 +102,19 @@ class _DailyReportsView extends StatelessWidget {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit Draft DSR'),
+        title: const Text(AttendanceStrings.editDraftDsr),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             AppTextField(
               controller: notesController,
-              labelText: 'Work Progress Notes',
+              labelText: AttendanceStrings.workProgressNotesLabel,
               maxLines: 3,
             ),
             const SizedBox(height: 12),
             AppTextField(
               controller: obstaclesController,
-              labelText: 'Site Obstacles Remarks',
+              labelText: AttendanceStrings.siteObstaclesRemarksLabel,
               maxLines: 2,
             ),
           ],
@@ -120,7 +122,7 @@ class _DailyReportsView extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: const Text(AttendanceStrings.cancel),
           ),
           FilledButton(
             onPressed: () {
@@ -132,7 +134,7 @@ class _DailyReportsView extends StatelessWidget {
               );
               Navigator.of(dialogContext).pop();
             },
-            child: const Text('Save'),
+            child: const Text(AttendanceStrings.save),
           ),
         ],
       ),
@@ -178,7 +180,7 @@ class _DailyReportsView extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 16),
                     child: AppButton(
-                      text: 'Calculate Today’s DSR ($today)',
+                      text: AttendanceStrings.calculateTodaysDsr(today),
                       icon: Icons.calculate_outlined,
                       isLoading: state.isSubmitting,
                       onPressed: () {
@@ -201,7 +203,7 @@ class _DailyReportsView extends StatelessWidget {
                 const Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
-                    child: Text('No daily site reports found.'),
+                    child: Text(AttendanceStrings.noDailyReportsFound),
                   ),
                 )
               else
@@ -269,7 +271,7 @@ class _DailyReportsView extends StatelessWidget {
                                               context,
                                               report,
                                             ),
-                                    child: const Text('Edit'),
+                                    child: const Text(AttendanceStrings.edit),
                                   ),
                                 ),
                                 OperationGate(
@@ -280,7 +282,7 @@ class _DailyReportsView extends StatelessWidget {
                                         : () => context
                                             .read<DailyReportsCubit>()
                                             .submitReport(report.id),
-                                    child: const Text('Submit'),
+                                    child: const Text(AttendanceStrings.submit),
                                   ),
                                 ),
                               ],
@@ -293,7 +295,7 @@ class _DailyReportsView extends StatelessWidget {
                                         : () => context
                                             .read<DailyReportsCubit>()
                                             .approveReport(report.id),
-                                    child: const Text('Approve'),
+                                    child: const Text(AttendanceStrings.approve),
                                   ),
                                 ),
                                 OperationGate(
@@ -303,7 +305,7 @@ class _DailyReportsView extends StatelessWidget {
                                         ? null
                                         : () =>
                                             _showRejectDialog(context, report),
-                                    child: const Text('Reject'),
+                                    child: const Text(AttendanceStrings.reject),
                                   ),
                                 ),
                               ],
@@ -316,7 +318,7 @@ class _DailyReportsView extends StatelessWidget {
                                         : () => context
                                             .read<DailyReportsCubit>()
                                             .lockReport(report.id),
-                                    child: const Text('Lock'),
+                                    child: const Text(AttendanceStrings.lock),
                                   ),
                                 ),
                             ],

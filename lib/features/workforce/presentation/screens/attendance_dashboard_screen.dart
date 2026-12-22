@@ -60,7 +60,7 @@ class AttendanceDashboardScreen extends StatelessWidget {
               ],
             ),
             Text(
-              '${currentUser?.authorizedProjects.firstOrNull ?? "Tower B - Sector 4"} • 08:00 AM - 08:00 AM Cycle',
+              '${currentUser?.authorizedProjects.firstOrNull ?? "--"} • 08:00 AM - 08:00 AM Cycle',
               style: const TextStyle(fontSize: 11, color: Colors.grey),
               overflow: TextOverflow.ellipsis,
               maxLines: 1,

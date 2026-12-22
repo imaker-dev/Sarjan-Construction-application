@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/cupertino.dart';
 import 'package:sarjan_construction/core/config/app_urls.dart';
 import 'package:sarjan_construction/core/network/api_client.dart';
 import 'package:sarjan_construction/features/attendance/domain/models/attendance_models.dart';
@@ -10,6 +11,8 @@ abstract class AttendanceRemoteDataSource {
     String? siteId,
     String? employeeId,
   });
+
+  Future<ActiveSessionPayload> getActiveSessionPayload({String? employeeId});
 
   Future<AttendanceSession?> getActiveSession({String? employeeId});
 
@@ -24,6 +27,7 @@ abstract class AttendanceRemoteDataSource {
 
   Future<AttendanceSession> punchOut({
     String? siteId,
+    String? headOfficeId,
     String? sessionId,
     required double latitude,
     required double longitude,
@@ -49,6 +53,21 @@ abstract class AttendanceRemoteDataSource {
     String? status,
     int limit = 30,
     String? cursor,
+  });
+
+  Future<AttendanceSession> getSessionById(String sessionId);
+
+  Future<MusterRollResponse> getMusterRoll({
+    required String employeeId,
+    String period = 'MONTHLY',
+    required String date,
+  });
+
+  Future<List<LeaveRequestItem>> getApprovedLeaves({
+    required String employeeId,
+    required String from,
+    required String to,
+    int limit = 100,
   });
 
   Future<DailySummary> getDailySummary({
@@ -153,7 +172,9 @@ class AttendanceRemoteDataSourceImpl implements AttendanceRemoteDataSource {
   }
 
   @override
-  Future<AttendanceSession?> getActiveSession({String? employeeId}) async {
+  Future<ActiveSessionPayload> getActiveSessionPayload({
+    String? employeeId,
+  }) async {
     final res = await _apiClient.get(
       AppUrls.attendanceActiveSession,
       queryParameters: {
@@ -162,12 +183,17 @@ class AttendanceRemoteDataSourceImpl implements AttendanceRemoteDataSource {
       },
     );
     final data = jsonDecode(res.body) as Map<String, dynamic>;
-    final sessionMap = data['session'];
-    if (sessionMap is Map<String, dynamic>) {
-      return AttendanceSession.fromJson(sessionMap);
-    }
-    return null;
+    debugPrint("Active Session : $data",wrapWidth: 1024);
+    return ActiveSessionPayload.fromJson(data);
   }
+
+  @override
+  Future<AttendanceSession?> getActiveSession({String? employeeId}) async {
+    final payload = await getActiveSessionPayload(employeeId: employeeId);
+    return payload.session;
+  }
+
+  static double _round6(double value) => double.parse(value.toStringAsFixed(6));
 
   @override
   Future<AttendanceSession> punchIn({
@@ -184,20 +210,23 @@ class AttendanceRemoteDataSourceImpl implements AttendanceRemoteDataSource {
         if (siteId != null && siteId.isNotEmpty) 'siteId': siteId,
         if (headOfficeId != null && headOfficeId.isNotEmpty)
           'headOfficeId': headOfficeId,
-        'latitude': latitude,
-        'longitude': longitude,
+        'latitude': _round6(latitude),
+        'longitude': _round6(longitude),
         'source': source,
         if (remarks != null && remarks.isNotEmpty) 'remarks': remarks,
       },
     );
-    return AttendanceSession.fromJson(
-      jsonDecode(res.body) as Map<String, dynamic>,
-    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final sessionMap = decoded['session'] is Map<String, dynamic>
+        ? decoded['session'] as Map<String, dynamic>
+        : decoded;
+    return AttendanceSession.fromJson(sessionMap);
   }
 
   @override
   Future<AttendanceSession> punchOut({
     String? siteId,
+    String? headOfficeId,
     String? sessionId,
     required double latitude,
     required double longitude,
@@ -207,15 +236,19 @@ class AttendanceRemoteDataSourceImpl implements AttendanceRemoteDataSource {
       AppUrls.attendancePunchOut,
       body: {
         if (siteId != null && siteId.isNotEmpty) 'siteId': siteId,
+        if (headOfficeId != null && headOfficeId.isNotEmpty)
+          'headOfficeId': headOfficeId,
         if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
-        'latitude': latitude,
-        'longitude': longitude,
+        'latitude': _round6(latitude),
+        'longitude': _round6(longitude),
         if (remarks != null && remarks.isNotEmpty) 'remarks': remarks,
       },
     );
-    return AttendanceSession.fromJson(
-      jsonDecode(res.body) as Map<String, dynamic>,
-    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final sessionMap = decoded['session'] is Map<String, dynamic>
+        ? decoded['session'] as Map<String, dynamic>
+        : decoded;
+    return AttendanceSession.fromJson(sessionMap);
   }
 
   @override
@@ -229,7 +262,7 @@ class AttendanceRemoteDataSourceImpl implements AttendanceRemoteDataSource {
       body: {
         if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
         'breakType': breakType,
-        if (remarks != null && remarks.isNotEmpty) 'remarks': remarks,
+        'remarks': (remarks != null && remarks.isNotEmpty) ? remarks : breakType,
       },
     );
     return AttendanceBreak.fromJson(
@@ -484,5 +517,66 @@ class AttendanceRemoteDataSourceImpl implements AttendanceRemoteDataSource {
     return DailySiteReport.fromJson(
       jsonDecode(res.body) as Map<String, dynamic>,
     );
+  }
+
+  @override
+  Future<AttendanceSession> getSessionById(String sessionId) async {
+    final res = await _apiClient.get(
+      '${AppUrls.attendanceSessions}/$sessionId',
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final sessionMap = decoded['session'] is Map<String, dynamic>
+        ? decoded['session'] as Map<String, dynamic>
+        : decoded;
+    return AttendanceSession.fromJson(sessionMap);
+  }
+
+  @override
+  Future<MusterRollResponse> getMusterRoll({
+    required String employeeId,
+    String period = 'MONTHLY',
+    required String date,
+  }) async {
+    final res = await _apiClient.get(
+      AppUrls.attendanceMusterRoll,
+      queryParameters: {
+        'employeeId': employeeId,
+        'period': period,
+        'date': date,
+      },
+    );
+    return MusterRollResponse.fromJson(
+      jsonDecode(res.body) as Map<String, dynamic>,
+    );
+  }
+
+  @override
+  Future<List<LeaveRequestItem>> getApprovedLeaves({
+    required String employeeId,
+    required String from,
+    required String to,
+    int limit = 100,
+  }) async {
+    final res = await _apiClient.get(
+      AppUrls.leaveRequests,
+      queryParameters: {
+        'employeeId': employeeId,
+        'status': 'APPROVED',
+        'from': from,
+        'to': to,
+        'limit': limit,
+      },
+    );
+    final decoded = jsonDecode(res.body);
+    final rawList = decoded is List
+        ? decoded
+        : (decoded is Map<String, dynamic>
+            ? (decoded['items'] ?? decoded['requests'] ?? decoded['data'])
+            : null);
+    if (rawList is! List) return const [];
+    return rawList
+        .whereType<Map<String, dynamic>>()
+        .map(LeaveRequestItem.fromJson)
+        .toList();
   }
 }

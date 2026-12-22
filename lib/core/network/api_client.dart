@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io' show SocketException;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:sarjan_construction/core/config/app_constants.dart';
 import 'package:sarjan_construction/core/config/app_flavor.dart';
 import 'package:sarjan_construction/core/config/app_urls.dart';
@@ -88,7 +89,12 @@ class ApiClient {
     if (queryParameters != null && queryParameters.isNotEmpty) {
       return uri.replace(
         queryParameters: queryParameters.map(
-          (k, v) => MapEntry(k, v?.toString() ?? ''),
+          (k, v) => MapEntry(
+            k,
+            v is Iterable
+                ? v.map((e) => e.toString()).toList()
+                : (v?.toString() ?? ''),
+          ),
         ),
       );
     }
@@ -171,9 +177,16 @@ class ApiClient {
 
   Future<http.Response> _sendWithRetry(
     Future<http.Response> Function(Map<String, String> headers) requestFn, {
+    required String method,
+    required Uri uri,
+    Object? requestBody,
     required bool skipAuth,
     String? companyIdOverride,
   }) async {
+    debugPrint(
+      'API Request [$method] $uri'
+      '${requestBody != null ? '\nRequest Body: $requestBody' : ''}',
+    );
     http.Response response;
     try {
       final headers = await _buildHeaders(
@@ -181,6 +194,26 @@ class ApiClient {
         companyIdOverride: companyIdOverride,
       );
       response = await requestFn(headers).timeout(_timeout);
+      debugPrint(
+        'API Response [$method] $uri (${response.statusCode})\n'
+        'Response Body: ${_formatResponseBodyForLog(response)}',
+        wrapWidth: 1024,
+      );
+      final responseBody = _formatResponseBodyForLog(response);
+
+      const chunkSize = 800;
+
+      for (var i = 0; i < responseBody.length; i += chunkSize) {
+        final end = (i + chunkSize < responseBody.length)
+            ? i + chunkSize
+            : responseBody.length;
+
+        debugPrint(
+          responseBody.substring(i, end),
+          wrapWidth: 2048,
+        );
+      }
+      print("---------------------");
     } on SocketException {
       throw const NetworkException();
     } on TimeoutException {
@@ -198,6 +231,11 @@ class ApiClient {
             companyIdOverride: companyIdOverride,
           );
           response = await requestFn(retryHeaders).timeout(_timeout);
+          debugPrint(
+            'API Retry Response [$method] $uri (${response.statusCode})\n'
+            'Response Body: ${_formatResponseBodyForLog(response)}',
+            wrapWidth: 1024,
+          );
         } on SocketException {
           throw const NetworkException();
         } on TimeoutException {
@@ -264,6 +302,8 @@ class ApiClient {
     final uri = _resolveUri(path, queryParameters);
     return _sendWithRetry(
       (headers) => _client.get(uri, headers: headers),
+      method: 'GET',
+      uri: uri,
       skipAuth: skipAuth,
       companyIdOverride: companyIdOverride,
     );
@@ -279,6 +319,9 @@ class ApiClient {
     final encodedBody = body is Map || body is List ? jsonEncode(body) : body;
     return _sendWithRetry(
       (headers) => _client.post(uri, headers: headers, body: encodedBody),
+      method: 'POST',
+      uri: uri,
+      requestBody: encodedBody,
       skipAuth: skipAuth,
       companyIdOverride: companyIdOverride,
     );
@@ -294,6 +337,9 @@ class ApiClient {
     final encodedBody = body is Map || body is List ? jsonEncode(body) : body;
     return _sendWithRetry(
       (headers) => _client.put(uri, headers: headers, body: encodedBody),
+      method: 'PUT',
+      uri: uri,
+      requestBody: encodedBody,
       skipAuth: skipAuth,
       companyIdOverride: companyIdOverride,
     );
@@ -309,6 +355,9 @@ class ApiClient {
     final encodedBody = body is Map || body is List ? jsonEncode(body) : body;
     return _sendWithRetry(
       (headers) => _client.patch(uri, headers: headers, body: encodedBody),
+      method: 'PATCH',
+      uri: uri,
+      requestBody: encodedBody,
       skipAuth: skipAuth,
       companyIdOverride: companyIdOverride,
     );
@@ -322,9 +371,74 @@ class ApiClient {
     final uri = _resolveUri(path);
     return _sendWithRetry(
       (headers) => _client.delete(uri, headers: headers),
+      method: 'DELETE',
+      uri: uri,
       skipAuth: skipAuth,
       companyIdOverride: companyIdOverride,
     );
+  }
+
+  /// Sends a `multipart/form-data` POST request with [fields] and one [filePath].
+  Future<http.Response> postMultipart(
+    String path, {
+    Map<String, String> fields = const {},
+    required String fileField,
+    required String filePath,
+    bool skipAuth = false,
+    String? companyIdOverride,
+  }) {
+    final uri = _resolveUri(path);
+    return _sendWithRetry(
+      (headers) async {
+        final request = http.MultipartRequest('POST', uri);
+        final multipartHeaders = Map<String, String>.from(headers)
+          ..remove('Content-Type')
+          ..remove('content-type');
+        request.headers.addAll(multipartHeaders);
+        request.fields.addAll(fields);
+        final lower = filePath.toLowerCase();
+        final mediaType = lower.endsWith('.pdf')
+            ? MediaType('application', 'pdf')
+            : lower.endsWith('.png')
+                ? MediaType('image', 'png')
+                : lower.endsWith('.gif')
+                    ? MediaType('image', 'gif')
+                    : (lower.endsWith('.webp')
+                        ? MediaType('image', 'webp')
+                        : MediaType('image', 'jpeg'));
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            fileField,
+            filePath,
+            contentType: mediaType,
+          ),
+        );
+        final streamed = await _client.send(request);
+        return http.Response.fromStream(streamed);
+      },
+      method: 'POST',
+      uri: uri,
+      requestBody: fields,
+      skipAuth: skipAuth,
+      companyIdOverride: companyIdOverride,
+    );
+  }
+
+  String _formatResponseBodyForLog(http.Response response) {
+    final contentType = (response.headers['content-type'] ?? '').toLowerCase();
+    final isBinaryType = contentType.startsWith('image/') ||
+        contentType.startsWith('video/') ||
+        contentType.startsWith('audio/') ||
+        contentType.contains('application/pdf') ||
+        contentType.contains('application/octet-stream');
+    final hasNullBytes = !contentType.contains('json') &&
+        !contentType.startsWith('text/') &&
+        response.bodyBytes.take(256).any((b) => b == 0);
+    if (isBinaryType || hasNullBytes) {
+      final typeLabel = contentType.isNotEmpty ? contentType : 'binary';
+      return '<$typeLabel, ${response.bodyBytes.length} bytes>';
+    }
+    return response.body;
   }
 
   void close() {

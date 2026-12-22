@@ -4,13 +4,13 @@ class AppUrls {
   AppUrls._();
 
   static const String devBaseUrl =
-      'https://doors-shaved-queens-arkansas.trycloudflare.com/api/v1';
+      'https://interviews-thank-consultants-acting.trycloudflare.com/api/v1';
 
   static const String stagingBaseUrl =
-      'https://doors-shaved-queens-arkansas.trycloudflare.com/api/v1';
+      'https://interviews-thank-consultants-acting.trycloudflare.com/api/v1';
 
   static const String prodBaseUrl =
-      'https://doors-shaved-queens-arkansas.trycloudflare.com/api/v1';
+      'https://interviews-thank-consultants-acting.trycloudflare.com/api/v1';
 
   static String get baseUrl => AppConfig.instance.apiBaseUrl;
 
@@ -31,10 +31,18 @@ class AppUrls {
   static const String claimAccept = '/auth/claim';
 
   static const String sites = '/org/sites';
+  static const String projects = '/org/projects';
+  static const String safetyRecords = '/safety/records';
+  static const String departments = '/departments';
+  static const String labours = '/labours';
+  static const String laboursLookup = '/labours/lookup';
+  static const String labourContractors = '/labour-contractors';
+  static const String labourScan = '/labour/scan';
 
   static const String attendanceEffectivePolicy =
       '/attendance/policies/effective';
   static const String attendanceTvt = '/attendance/tvt';
+  static const String tvtSessions = '/tvt/sessions';
   static const String attendancePunchIn = '/attendance/punch-in';
   static const String attendancePunchOut = '/attendance/punch-out';
   static const String attendanceBreaksStart = '/attendance/breaks/start';
@@ -43,6 +51,19 @@ class AppUrls {
   static const String attendanceSessions = '/attendance/sessions';
   static const String attendanceDailySummary = '/attendance/daily-summary';
   static const String attendanceDailyReports = '/attendance/daily-reports';
+  static const String attendanceMusterRoll = '/attendance/muster-roll';
+  static const String leaveRequests = '/leave/requests';
+  static const String leaveBalances = '/leave/balances';
+  static const String leaveEffectivePolicy = '/leave/policies/effective';
+  static const String leaveTypes = '/leave/types';
+  static const String notifications = '/notifications';
+  static const String notificationsUnreadCount = '/notifications/unread-count';
+  static const String notificationsTicket = '/notifications/ticket';
+  static const String notificationsStream = '/notifications/stream';
+
+  static const String safetyHazards = '/safety/hazards';
+  static const String safetyIncidents = '/safety/incidents';
+  static const String mediaUpload = '/media/upload';
 
   static const String privacyPolicy = 'https://sarjanconstruction.com/privacy';
   static const String termsOfService = 'https://sarjanconstruction.com/terms';
