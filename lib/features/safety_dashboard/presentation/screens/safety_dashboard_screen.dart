@@ -9,14 +9,11 @@ import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.d
 import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_bloc.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_event.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_state.dart';
-import 'package:sarjan_construction/features/safety_dashboard/presentation/screens/safety_alerts_screen.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/screens/today_activities_screen.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/attendance_overview_section.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/quick_actions_section.dart';
-import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/safety_filter_bar_widget.dart';
-import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/safety_filter_bottom_sheet.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/safety_header_widget.dart';
-import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/summary_cards_grid.dart';
+// import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/summary_cards_grid.dart';
 
 class SafetyDashboardScreen extends StatefulWidget {
   const SafetyDashboardScreen({super.key});
@@ -31,21 +28,10 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
     super.initState();
 
     final bloc = context.read<SafetyDashboardBloc>();
-    if (bloc.state.status == SafetyDashboardStatus.initial) {
+    if (bloc.state.status == SafetyDashboardStatus.initial ||
+        bloc.state.filter.site.isEmpty) {
       bloc.add(const LoadSafetyDashboard());
     }
-  }
-
-  void _openFilterSheet(BuildContext context, AuthUser user, SafetyDashboardState state) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => SafetyFilterBottomSheet(
-        user: user,
-        currentFilter: state.filter,
-      ),
-    );
   }
 
   @override
@@ -82,16 +68,7 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
                         child: SafetyHeaderWidget(
                           user: user,
                           filter: state.filter,
-                          onOpenFilter: () => _openFilterSheet(context, user, state),
-                        ),
-                      ),
-
-                      const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-                      SliverToBoxAdapter(
-                        child: SafetyFilterBarWidget(
-                          user: user,
-                          filter: state.filter,
+                          onOpenFilter: () {},
                         ),
                       ),
 
@@ -105,23 +82,23 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
                         )
                       else ...[
 
-                        if (state.metrics != null)
-                          SliverToBoxAdapter(
-                            child: SummaryCardsGrid(
-                              metrics: state.metrics!,
-                              onCardTap: (title, details) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('$title: $details'),
-                                    duration: const Duration(seconds: 2),
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
+                        // if (state.metrics != null)
+                        //   SliverToBoxAdapter(
+                        //     child: SummaryCardsGrid(
+                        //       metrics: state.metrics!,
+                        //       onCardTap: (title, details) {
+                        //         ScaffoldMessenger.of(context).showSnackBar(
+                        //           SnackBar(
+                        //             content: Text('$title: $details'),
+                        //             duration: const Duration(seconds: 2),
+                        //             behavior: SnackBarBehavior.floating,
+                        //           ),
+                        //         );
+                        //       },
+                        //     ),
+                        //   ),
 
-                        const SliverToBoxAdapter(child: SizedBox(height: 20)),
+                        // const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
                         SliverToBoxAdapter(
                           child: QuickActionsSection(
@@ -172,24 +149,6 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
                                   ],
                                 ),
                                 const SizedBox(height: 12),
-
-                                _SeparateScreenTile(
-                                  title: AppStrings.safetyAlertsAndIncidents,
-                                  subtitle: '${state.alerts.length} active site items requiring review',
-                                  badgeText: '${state.alerts.length} Active',
-                                  badgeColor: AppPalette.danger,
-                                  icon: Icons.warning_amber_rounded,
-                                  iconColor: AppPalette.danger,
-                                  onTap: () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => const SafetyAlertsScreen(),
-                                      ),
-                                    );
-                                  },
-                                ),
-
-                                const SizedBox(height: 10),
 
                                 _SeparateScreenTile(
                                   title: AppStrings.todaysScheduleAndActivities,

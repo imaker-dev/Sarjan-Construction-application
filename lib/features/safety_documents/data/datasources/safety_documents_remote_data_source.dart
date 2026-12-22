@@ -52,6 +52,23 @@ abstract class SafetyDocumentsRemoteDataSource {
     required String linkId,
     required Map<String, dynamic> payload,
   });
+
+  Future<SafetyRecordCalendarResponse> getSafetyRecordsCalendar({
+    required String siteId,
+    required String month,
+    String? recordTypeId,
+    String? employeeId,
+    String? search,
+    String? cursor,
+    int limit = 50,
+  });
+
+  Future<List<SafetyDocument>> getSafetyRecordDocuments(String recordId);
+
+  Future<Uint8List> downloadSafetyRecordDocumentBytes({
+    required String recordId,
+    required String documentId,
+  });
 }
 
 class SafetyDocumentsRemoteDataSourceImpl
@@ -213,5 +230,58 @@ class SafetyDocumentsRemoteDataSourceImpl
         ? decoded['data'] as Map<String, dynamic>
         : decoded;
     return SafetyDocument.fromJson(data);
+  }
+
+  @override
+  Future<SafetyRecordCalendarResponse> getSafetyRecordsCalendar({
+    required String siteId,
+    required String month,
+    String? recordTypeId,
+    String? employeeId,
+    String? search,
+    String? cursor,
+    int limit = 50,
+  }) async {
+    final queryParameters = <String, dynamic>{
+      'siteId': siteId,
+      'month': month,
+      'limit': limit.clamp(1, 100).toString(),
+      if (recordTypeId != null && recordTypeId.isNotEmpty)
+        'recordTypeId': recordTypeId,
+      if (employeeId != null && employeeId.isNotEmpty)
+        'employeeId': employeeId,
+      if (search != null && search.isNotEmpty) 'search': search,
+      if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+    };
+    final res = await _apiClient.get(
+      '${AppUrls.safetyRecords}/calendar',
+      queryParameters: queryParameters,
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final data = decoded['data'] is Map<String, dynamic>
+        ? decoded['data'] as Map<String, dynamic>
+        : decoded;
+    return SafetyRecordCalendarResponse.fromJson(data);
+  }
+
+  @override
+  Future<List<SafetyDocument>> getSafetyRecordDocuments(String recordId) async {
+    final res = await _apiClient.get('${AppUrls.safetyRecords}/$recordId');
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final data = decoded['data'] is Map<String, dynamic>
+        ? decoded['data'] as Map<String, dynamic>
+        : decoded;
+    return SafetyDocument.listFromSafetyRecordJson(data);
+  }
+
+  @override
+  Future<Uint8List> downloadSafetyRecordDocumentBytes({
+    required String recordId,
+    required String documentId,
+  }) async {
+    final res = await _apiClient.get(
+      '${AppUrls.safetyRecords}/$recordId/documents/$documentId',
+    );
+    return res.bodyBytes;
   }
 }

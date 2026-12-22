@@ -13,6 +13,9 @@ class SafetyDocumentsState extends Equatable {
   final bool isSubmitting;
   final String? errorMessage;
   final String? successMessage;
+  final SafetyRecordCalendarResponse? calendarData;
+  final bool isLoadingCalendar;
+  final String? calendarError;
 
   const SafetyDocumentsState({
     this.status = SafetyDocumentsStatus.initial,
@@ -23,6 +26,9 @@ class SafetyDocumentsState extends Equatable {
     this.isSubmitting = false,
     this.errorMessage,
     this.successMessage,
+    this.calendarData,
+    this.isLoadingCalendar = false,
+    this.calendarError,
   });
 
   SafetyDocumentsState copyWith({
@@ -35,6 +41,10 @@ class SafetyDocumentsState extends Equatable {
     String? errorMessage,
     String? successMessage,
     bool clearMessages = false,
+    SafetyRecordCalendarResponse? calendarData,
+    bool? isLoadingCalendar,
+    String? calendarError,
+    bool clearCalendarError = false,
   }) {
     return SafetyDocumentsState(
       status: status ?? this.status,
@@ -46,6 +56,10 @@ class SafetyDocumentsState extends Equatable {
       errorMessage: clearMessages ? null : (errorMessage ?? this.errorMessage),
       successMessage:
           clearMessages ? null : (successMessage ?? this.successMessage),
+      calendarData: calendarData ?? this.calendarData,
+      isLoadingCalendar: isLoadingCalendar ?? this.isLoadingCalendar,
+      calendarError:
+          clearCalendarError ? null : (calendarError ?? this.calendarError),
     );
   }
 
@@ -59,5 +73,8 @@ class SafetyDocumentsState extends Equatable {
         isSubmitting,
         errorMessage,
         successMessage,
+        calendarData,
+        isLoadingCalendar,
+        calendarError,
       ];
 }

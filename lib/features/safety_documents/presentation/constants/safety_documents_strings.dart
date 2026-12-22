@@ -38,4 +38,17 @@ class SafetyDocumentsStrings {
   static const String allFilter = 'ALL';
   static const String previewInline = 'Preview';
   static const String downloadFile = 'Download';
+  static const String documentsTabLabel = 'Documents';
+  static const String uploadCalendarTabLabel = 'Calendar';
+  static const String uploadCalendarTitle = 'Daily Report Upload Calendar';
+  static const String noCalendarData = 'No calendar records found for this month.';
+  static const String selectMonthYear = 'Select Month & Year';
+  static const String prevMonth = 'Prev';
+  static const String nextMonth = 'Next';
+  static const String recordsCountLabel = 'Records';
+  static const String documentsCountLabel = 'Documents';
+  static const String statusLabel = 'Status';
+  static const String viewDocument = 'View Document';
+  static const String viewDocuments = 'View Documents';
+  static const String tapToView = 'Tap to view';
 }

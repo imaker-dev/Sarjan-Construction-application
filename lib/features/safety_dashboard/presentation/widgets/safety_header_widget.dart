@@ -134,10 +134,7 @@ class SafetyHeaderWidget extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          InkWell(
-            onTap: onOpenFilter,
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
+          Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: theme.colorScheme.surface,
@@ -158,25 +155,35 @@ class SafetyHeaderWidget extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          filter.project,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.onSurface,
+                        if (filter.project.isNotEmpty ||
+                            user.companyName.isNotEmpty)
+                          Text(
+                            filter.project.isNotEmpty
+                                ? filter.project
+                                : user.companyName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.onSurface,
+                            ),
                           ),
-                        ),
-                        Text(
-                          filter.site,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        if (filter.site.isNotEmpty ||
+                            (user.primaryDepartment?.departmentName ?? '')
+                                .isNotEmpty)
+                          Text(
+                            filter.site.isNotEmpty
+                                ? filter.site
+                                : (user.primaryDepartment?.departmentName ?? ''),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.6),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -208,15 +215,9 @@ class SafetyHeaderWidget extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  Icon(
-                    Icons.tune_rounded,
-                    size: 16,
-                    color: theme.colorScheme.primary,
-                  ),
                 ],
               ),
             ),
-          ),
         ],
       ),
     );

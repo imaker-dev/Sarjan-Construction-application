@@ -25,6 +25,7 @@ class SafetyDocumentsBloc
     on<LinkRegisterDocumentEvent>(_onLink);
     on<UpdateRegisterDocumentEvent>(_onUpdate);
     on<ClearSafetyDocumentMessagesEvent>(_onClearMessages);
+    on<LoadSafetyRecordsCalendarEvent>(_onLoadCalendar);
   }
 
   String _formatError(Object e) {
@@ -219,5 +220,42 @@ class SafetyDocumentsBloc
     Emitter<SafetyDocumentsState> emit,
   ) {
     emit(state.copyWith(clearMessages: true));
+  }
+
+  Future<void> _onLoadCalendar(
+    LoadSafetyRecordsCalendarEvent event,
+    Emitter<SafetyDocumentsState> emit,
+  ) async {
+    if (!_isValidUuid(event.siteId)) {
+      emit(state.copyWith(
+        isLoadingCalendar: false,
+        calendarError: 'Invalid site ID.',
+      ));
+      return;
+    }
+    emit(state.copyWith(
+      isLoadingCalendar: true,
+      clearCalendarError: true,
+    ));
+    try {
+      final result = await _repository.getSafetyRecordsCalendar(
+        siteId: event.siteId,
+        month: event.month,
+        recordTypeId: event.recordTypeId,
+        employeeId: event.employeeId,
+        search: event.search,
+        cursor: event.cursor,
+        limit: event.limit,
+      );
+      emit(state.copyWith(
+        isLoadingCalendar: false,
+        calendarData: result,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingCalendar: false,
+        calendarError: 'Failed to load upload calendar: ${_formatError(e)}',
+      ));
+    }
   }
 }

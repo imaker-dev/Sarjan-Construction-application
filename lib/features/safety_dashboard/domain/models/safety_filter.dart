@@ -10,8 +10,8 @@ class SafetyFilterState extends Equatable {
   final String severity;
 
   const SafetyFilterState({
-    this.project = 'Sarjan Sky Tower',
-    this.site = 'Tower A - High Rise Zone',
+    this.project = '',
+    this.site = '',
     this.department = 'All',
     this.contractor = 'All',
     this.dateRange = 'Today',

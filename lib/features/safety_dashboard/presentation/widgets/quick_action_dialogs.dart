@@ -1,7 +1,5 @@
 import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
-import 'package:sarjan_construction/features/safety/presentation/constants/safety_strings.dart';
 import 'package:flutter/material.dart';
-import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/qr_attendance_scanner_screen.dart';
 
@@ -146,35 +144,6 @@ class QuickActionDialogs {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const QrAttendanceScannerScreen(),
-      ),
-    );
-  }
-
-  static void showPermissionNotice({
-    required BuildContext context,
-    required String actionName,
-    required String requiredRole,
-  }) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.lock_outline_rounded, color: AppPalette.warning),
-            SizedBox(width: 8),
-            Text(SafetyDashboardStrings.roleAuthorization, style: TextStyle(fontSize: 16)),
-          ],
-        ),
-        content: Text(
-          'Your active role cannot directly execute "$actionName".\n\nThis action requires "$requiredRole" or Admin authorization. Switch your role using the profile menu in the header to preview this workflow.',
-          style: const TextStyle(fontSize: 13),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text(SafetyStrings.understood),
-          ),
-        ],
       ),
     );
   }

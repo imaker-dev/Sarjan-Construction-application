@@ -64,7 +64,7 @@ import 'package:sarjan_construction/features/store/presentation/screens/store_ma
 import 'package:sarjan_construction/features/store/presentation/screens/store_reports_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/store_tasks_approvals_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/store_team_screen.dart';
-import 'package:sarjan_construction/features/tasks/presentation/screens/tasks_screen.dart';
+// import 'package:sarjan_construction/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/qr_attendance_scanner_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/workforce_screen.dart';
 
@@ -125,7 +125,8 @@ class _MainNavScreenState extends State<MainNavScreen> {
         HomeScreen(),
         WorkforceScreen(),
         HazardRegisterScreen(),
-        TasksScreen(),
+        // TasksScreen(),
+        DocumentRegisterScreen(),
         SettingsTab(),
       ];
     } else {
@@ -176,9 +177,14 @@ class _MainNavScreenState extends State<MainNavScreen> {
           icon: Icon(Icons.health_and_safety_outlined),
           label: AppStrings.navSafety,
         ),
+        // BottomNavigationBarItem(
+        //   icon: Icon(Icons.assignment_outlined),
+        //   label: AppStrings.navTasks,
+        // ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.assignment_outlined),
-          label: AppStrings.navTasks,
+          icon: Icon(Icons.folder_shared_outlined),
+          activeIcon: Icon(Icons.folder_shared_rounded),
+          label: AppStrings.navDocuments,
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.grid_view_rounded),
@@ -224,6 +230,8 @@ class _MainNavScreenState extends State<MainNavScreen> {
           });
         },
         type: BottomNavigationBarType.fixed,
+        selectedFontSize: 11.5,
+        unselectedFontSize: 11,
         items: navItems,
         selectedItemColor: theme.colorScheme.primary,
       ),
@@ -965,17 +973,6 @@ class _SettingsTabState extends State<SettingsTab> {
         iconColor: const Color(0xFF2563EB),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const InductionRegisterScreen()),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.safety038,
-        title: HomeStrings.safetyDocuments,
-        subtitle: HomeStrings.policyRegisterUploadLog,
-        category: 'Compliance',
-        icon: Icons.folder_shared_rounded,
-        iconColor: const Color(0xFF059669),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const DocumentRegisterScreen()),
         ),
       ),
       _ModuleItemData(

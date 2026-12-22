@@ -49,4 +49,21 @@ abstract class SafetyDocumentsRepository {
     required String linkId,
     required Map<String, dynamic> payload,
   });
+
+  Future<SafetyRecordCalendarResponse> getSafetyRecordsCalendar({
+    required String siteId,
+    required String month,
+    String? recordTypeId,
+    String? employeeId,
+    String? search,
+    String? cursor,
+    int limit = 50,
+  });
+
+  Future<List<SafetyDocument>> getSafetyRecordDocuments(String recordId);
+
+  Future<Uint8List> downloadSafetyRecordDocumentBytes({
+    required String recordId,
+    required String documentId,
+  });
 }

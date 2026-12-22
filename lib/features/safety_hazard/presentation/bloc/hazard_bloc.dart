@@ -292,7 +292,6 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         successMessage: 'Hazard ${created.id} reported successfully!',
       ));
     } catch (e) {
-      print('Failed to report hazard: ${_formatError(e)}');
       emit(state.copyWith(
         isSubmitting: false,
         errorMessage: 'Failed to report hazard: ${_formatError(e)}',

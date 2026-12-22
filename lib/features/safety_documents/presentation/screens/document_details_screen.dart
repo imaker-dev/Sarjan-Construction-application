@@ -5,6 +5,7 @@ import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
+import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/enums/document_enums.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/models/safety_document_models.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/repositories/safety_documents_repository.dart';
@@ -79,12 +80,18 @@ class DocumentDetailsScreen extends StatelessWidget {
           fileName: safeName,
           isPdf: doc.isPdf,
           isImage: doc.isImage,
-          fetchBytes: () => repo.downloadRegisterDocumentBytes(
-            scopeType: scopeType,
-            scopeId: scopeId,
-            linkId: doc.id,
-            disposition: disposition,
-          ),
+          fetchBytes: () => (doc.safetyRecordId != null &&
+                  doc.safetyRecordId!.isNotEmpty)
+              ? repo.downloadSafetyRecordDocumentBytes(
+                  recordId: doc.safetyRecordId!,
+                  documentId: doc.documentId,
+                )
+              : repo.downloadRegisterDocumentBytes(
+                  scopeType: scopeType,
+                  scopeId: scopeId,
+                  linkId: doc.id,
+                  disposition: disposition,
+                ),
         ),
       ),
     );
@@ -120,8 +127,8 @@ class DocumentDetailsScreen extends StatelessWidget {
             : '—';
 
         return Scaffold(
-          appBar: AppBar(
-            title: const Text(SafetyDocumentsStrings.documentDetails),
+          appBar: AppCommonAppBar(
+            title: SafetyDocumentsStrings.documentDetails,
             actions: [
               IconButton(
                 tooltip: SafetyDocumentsStrings.downloadFile,
@@ -129,7 +136,8 @@ class DocumentDetailsScreen extends StatelessWidget {
                 onPressed: () =>
                     _openViewer(context, doc, disposition: 'attachment'),
               ),
-              if (canEditMetadata)
+              if (canEditMetadata &&
+                  (doc.safetyRecordId == null || doc.safetyRecordId!.isEmpty))
                 IconButton(
                   tooltip: SafetyDocumentsStrings.editMetadata,
                   icon: const Icon(Icons.edit_outlined),

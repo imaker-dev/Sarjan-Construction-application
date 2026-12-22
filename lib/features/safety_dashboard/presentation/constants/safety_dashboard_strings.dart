@@ -98,4 +98,7 @@ class SafetyDashboardStrings {
   static const String startInspection = 'Start Inspection';
   static const String issuePpe = 'Issue PPE';
   static const String requestMaterial = 'Request Material';
+  static const String applyLeave = 'Apply Leave';
+  static const String uploadDocument = 'Upload Doc';
+  static const String createContractor = 'Create Contractor';
 }

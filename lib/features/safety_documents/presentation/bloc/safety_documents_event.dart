@@ -121,3 +121,34 @@ class UpdateRegisterDocumentEvent extends SafetyDocumentsEvent {
 class ClearSafetyDocumentMessagesEvent extends SafetyDocumentsEvent {
   const ClearSafetyDocumentMessagesEvent();
 }
+
+class LoadSafetyRecordsCalendarEvent extends SafetyDocumentsEvent {
+  final String siteId;
+  final String month;
+  final String? recordTypeId;
+  final String? employeeId;
+  final String? search;
+  final String? cursor;
+  final int limit;
+
+  const LoadSafetyRecordsCalendarEvent({
+    required this.siteId,
+    required this.month,
+    this.recordTypeId,
+    this.employeeId,
+    this.search,
+    this.cursor,
+    this.limit = 50,
+  });
+
+  @override
+  List<Object?> get props => [
+        siteId,
+        month,
+        recordTypeId,
+        employeeId,
+        search,
+        cursor,
+        limit,
+      ];
+}

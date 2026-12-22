@@ -6,6 +6,7 @@ import 'package:sarjan_construction/core/services/location_service.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/app_card.dart';
+import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
 import 'package:sarjan_construction/core/widgets/operation_gate.dart';
@@ -74,8 +75,8 @@ class AttendanceScreen extends StatelessWidget {
     if (!showAppBar) return view;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(AttendanceStrings.attendanceAndTime),
+      appBar: AppCommonAppBar(
+        title: AttendanceStrings.attendanceAndTime,
         actions: [
           IconButton(
             tooltip: AttendanceStrings.dailySiteReports,

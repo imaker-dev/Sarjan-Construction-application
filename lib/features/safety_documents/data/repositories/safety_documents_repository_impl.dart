@@ -104,4 +104,38 @@ class SafetyDocumentsRepositoryImpl implements SafetyDocumentsRepository {
         linkId: linkId,
         payload: payload,
       );
+
+  @override
+  Future<SafetyRecordCalendarResponse> getSafetyRecordsCalendar({
+    required String siteId,
+    required String month,
+    String? recordTypeId,
+    String? employeeId,
+    String? search,
+    String? cursor,
+    int limit = 50,
+  }) =>
+      _remoteDataSource.getSafetyRecordsCalendar(
+        siteId: siteId,
+        month: month,
+        recordTypeId: recordTypeId,
+        employeeId: employeeId,
+        search: search,
+        cursor: cursor,
+        limit: limit,
+      );
+
+  @override
+  Future<List<SafetyDocument>> getSafetyRecordDocuments(String recordId) =>
+      _remoteDataSource.getSafetyRecordDocuments(recordId);
+
+  @override
+  Future<Uint8List> downloadSafetyRecordDocumentBytes({
+    required String recordId,
+    required String documentId,
+  }) =>
+      _remoteDataSource.downloadSafetyRecordDocumentBytes(
+        recordId: recordId,
+        documentId: documentId,
+      );
 }

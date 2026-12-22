@@ -5,6 +5,7 @@ import 'package:sarjan_construction/core/auth/operation_keys.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
+import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/core/widgets/realtime_notification_listener.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
@@ -18,6 +19,7 @@ import 'package:sarjan_construction/features/safety_documents/presentation/scree
 import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_upload_screen.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/widgets/document_register_card.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/widgets/link_existing_document_sheet.dart';
+import 'package:sarjan_construction/features/safety_documents/presentation/widgets/safety_records_calendar_tab.dart';
 
 class DocumentRegisterScreen extends StatefulWidget {
   const DocumentRegisterScreen({super.key});
@@ -26,21 +28,49 @@ class DocumentRegisterScreen extends StatefulWidget {
   State<DocumentRegisterScreen> createState() => _DocumentRegisterScreenState();
 }
 
-class _DocumentRegisterScreenState extends State<DocumentRegisterScreen> {
+class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
+    with SingleTickerProviderStateMixin {
   late final SafetyDocumentsBloc _bloc;
+  late final TabController _tabController;
   final _searchCtrl = TextEditingController();
   String _statusFilter = SafetyDocumentsStrings.allFilter;
   DateTime? _issueDateFilter;
   bool _initialLoadTriggered = false;
+  bool _calendarLoaded = false;
 
   @override
   void initState() {
     super.initState();
     _bloc = SafetyDocumentsBloc();
+    _tabController = TabController(length: 2, vsync: this)
+      ..addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (_tabController.indexIsChanging) return;
+    setState(() {});
+    if (_tabController.index == 1 && !_calendarLoaded) {
+      final siteId = _bloc.state.activeScopeId ??
+          context.read<AuthBloc>().state.user?.resolveAttendanceAnchor().siteId;
+      if (siteId != null && siteId.isNotEmpty) {
+        _calendarLoaded = true;
+        final employeeId = context.read<AuthBloc>().state.user?.employeeId;
+        _bloc.add(
+          LoadSafetyRecordsCalendarEvent(
+            siteId: siteId,
+            month: DateFormat('yyyy-MM').format(DateTime.now()),
+            employeeId: employeeId,
+          ),
+        );
+      }
+    }
   }
 
   @override
   void dispose() {
+    _tabController
+      ..removeListener(_onTabChanged)
+      ..dispose();
     _searchCtrl.dispose();
     _bloc.close();
     super.dispose();
@@ -209,10 +239,11 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen> {
                 }).toList();
 
                 return Scaffold(
-                  appBar: AppBar(
-                    title: const Text(AppStrings.safetyDocumentsTitle),
+                  appBar: AppCommonAppBar(
+                    title: AppStrings.safetyDocumentsTitle,
                     actions: [
-                      if (canLinkOrEdit &&
+                      if (_tabController.index == 0 &&
+                          canLinkOrEdit &&
                           (state.activeScopeId ?? '').isNotEmpty)
                         IconButton(
                           tooltip: SafetyDocumentsStrings.linkExistingDocument,
@@ -221,8 +252,21 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen> {
                               _openLinkExistingSheet(context, state),
                         ),
                     ],
+                    bottom: TabBar(
+                      controller: _tabController,
+                      tabs: const [
+                        Tab(
+                          icon: Icon(Icons.folder_copy_outlined, size: 18),
+                          text: SafetyDocumentsStrings.documentsTabLabel,
+                        ),
+                        Tab(
+                          icon: Icon(Icons.calendar_month_rounded, size: 18),
+                          text: SafetyDocumentsStrings.uploadCalendarTabLabel,
+                        ),
+                      ],
+                    ),
                   ),
-                  floatingActionButton: canUpload
+                  floatingActionButton: (_tabController.index == 0 && canUpload)
                       ? FloatingActionButton.extended(
                           onPressed: () => _openUploadScreen(context, state),
                           icon: const Icon(Icons.upload_file_rounded),
@@ -230,7 +274,10 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen> {
                               const Text(SafetyDocumentsStrings.uploadDocument),
                         )
                       : null,
-                  body: Column(
+                  body: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      Column(
                     children: [
                       if (state.status == SafetyDocumentsStatus.loading)
                         const LinearProgressIndicator(minHeight: 2.5),
@@ -401,6 +448,15 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen> {
                             ],
                           ),
                         ),
+                      ),
+                    ],
+                  ),
+                      SafetyRecordsCalendarTab(
+                        siteId: state.activeScopeId ??
+                            authState.user?.resolveAttendanceAnchor().siteId,
+                        employeeId: authState.user?.employeeId,
+                        canUpload: canUpload,
+                        canEditMetadata: canLinkOrEdit,
                       ),
                     ],
                   ),

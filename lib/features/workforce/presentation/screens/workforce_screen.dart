@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
+import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_bloc.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_event.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_state.dart';
@@ -106,9 +107,8 @@ class _WorkforceScreenState extends State<WorkforceScreen>
         !access.isLoaded || access.hasOperation(OperationKeys.labourQrScan);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(AppStrings.workforceManagement),
-        centerTitle: false,
+      appBar: AppCommonAppBar(
+        title: AppStrings.workforceManagement,
         actions: [
           if (canViewDirectory)
             IconButton(

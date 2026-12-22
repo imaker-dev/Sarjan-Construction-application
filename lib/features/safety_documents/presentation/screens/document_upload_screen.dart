@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
+import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/enums/document_enums.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/models/safety_document_models.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/bloc/safety_documents_bloc.dart';
@@ -18,12 +19,14 @@ class DocumentUploadScreen extends StatefulWidget {
   final RegisterScopeType scopeType;
   final String scopeId;
   final SafetyDocument? editingDocument;
+  final DateTime? initialIssueDate;
 
   const DocumentUploadScreen({
     super.key,
     required this.scopeType,
     required this.scopeId,
     this.editingDocument,
+    this.initialIssueDate,
   });
 
   @override
@@ -57,7 +60,7 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
     _titleCtrl = TextEditingController(text: d?.title ?? '');
     _docNumCtrl = TextEditingController(text: d?.documentNumber ?? '');
     _revisionCtrl = TextEditingController(text: d?.revision ?? '');
-    _issueDate = d?.issueDate;
+    _issueDate = d?.issueDate ?? widget.initialIssueDate;
   }
 
   @override
@@ -248,12 +251,10 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
       builder: (context, state) {
         final isBusy = _awaitingSubmit || state.isSubmitting;
         return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              _isEditing
-                  ? SafetyDocumentsStrings.editMetadata
-                  : SafetyDocumentsStrings.uploadDocument,
-            ),
+          appBar: AppCommonAppBar(
+            title: _isEditing
+                ? SafetyDocumentsStrings.editMetadata
+                : SafetyDocumentsStrings.uploadDocument,
           ),
           body: Form(
             key: _formKey,
