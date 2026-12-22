@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sarjan_construction/core/auth/operation_keys.dart';
+import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
-import 'package:sarjan_construction/features/machinery/data/repositories/machinery_repository_impl.dart';
-import 'package:sarjan_construction/features/machinery/domain/models/machinery_models.dart';
-import 'package:sarjan_construction/features/machinery/presentation/constants/machinery_strings.dart';
+import 'package:sarjan_construction/core/widgets/operation_gate.dart';
+import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
+import 'package:sarjan_construction/features/machinery/domain/models/machine_enums.dart';
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
+import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_fleet_bloc.dart';
+import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_fleet_event.dart';
+import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_fleet_state.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/add_machinery_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_details_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machine_qr_scanner_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/widgets/machinery_image_widget.dart';
 
 class MachineryRegisterScreen extends StatefulWidget {
@@ -18,324 +26,318 @@ class MachineryRegisterScreen extends StatefulWidget {
 }
 
 class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
-  final MachineryRepository _repo = MachineryRepository();
+  late final MachineryFleetBloc _bloc;
   final TextEditingController _searchController = TextEditingController();
-
   String _searchQuery = '';
-  MachineryCategory? _selectedCategory;
-  MachineryOwnership? _selectedOwnership;
-  MachineryStatus? _selectedStatus;
+
+  @override
+  void initState() {
+    super.initState();
+    _bloc = MachineryFleetBloc(
+      repository: ServiceLocator.instance.get<MachineryOnboardingRepository>(),
+    )..add(const LoadMachineryFleetRequested());
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _bloc.close();
     super.dispose();
   }
 
-  void _refresh() {
-    setState(() {});
+  void _reload(MachineryFleetState state) {
+    _bloc.add(
+      LoadMachineryFleetRequested(
+        siteId: state.selectedSiteId,
+        status: state.selectedStatus,
+      ),
+    );
   }
 
-  Color _statusColor(MachineryStatus status) {
+  Color _statusColor(MachineStatus status) {
     switch (status) {
-      case MachineryStatus.available:
+      case MachineStatus.registered:
         return AppPalette.success;
-      case MachineryStatus.running:
+      case MachineStatus.submitted:
+      case MachineStatus.underReview:
         return Colors.blue;
-      case MachineryStatus.reserved:
-        return Colors.amber.shade700;
-      case MachineryStatus.underMaintenance:
+      case MachineStatus.returned:
         return Colors.orange;
-      case MachineryStatus.breakdown:
+      case MachineStatus.cancelled:
         return AppPalette.danger;
-      case MachineryStatus.idle:
+      case MachineStatus.draft:
         return Colors.grey;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    return BlocProvider.value(
+      value: _bloc,
+      child: BlocBuilder<MachineryFleetBloc, MachineryFleetState>(
+        builder: (context, state) {
+          final filtered = state.machines.where((m) {
+            if (_searchQuery.isEmpty) return true;
+            final q = _searchQuery.toLowerCase();
+            return m.name.toLowerCase().contains(q) ||
+                m.code.toLowerCase().contains(q) ||
+                m.manufacturer.toLowerCase().contains(q) ||
+                m.model.toLowerCase().contains(q) ||
+                m.serialNumber.toLowerCase().contains(q);
+          }).toList();
 
-    final filtered = _repo.machinery.where((m) {
-      if (_searchQuery.isNotEmpty) {
-        final q = _searchQuery.toLowerCase();
-        final match = m.machineName.toLowerCase().contains(q) ||
-            m.machineCode.toLowerCase().contains(q) ||
-            m.brand.toLowerCase().contains(q) ||
-            m.model.toLowerCase().contains(q) ||
-            m.registrationNumber.toLowerCase().contains(q) ||
-            m.currentSite.toLowerCase().contains(q);
-        if (!match) return false;
-      }
-      if (_selectedCategory != null && m.category != _selectedCategory) {
-        return false;
-      }
-      if (_selectedOwnership != null && m.ownership != _selectedOwnership) {
-        return false;
-      }
-      if (_selectedStatus != null && m.status != _selectedStatus) {
-        return false;
-      }
-      return true;
-    }).toList();
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Column(
-          children: [
-            Text(MachineryStrings.registerTitle,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(MachineryStrings.registerSubtitle,
-                style: TextStyle(fontSize: 10, color: Colors.grey)),
-          ],
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            tooltip: MachineryStrings.actionAddMachine,
-            icon: const Icon(Icons.add_circle_outline_rounded),
-            onPressed: () {
-              Navigator.of(context)
-                  .push(
+          return Scaffold(
+            appBar: AppBar(
+              title: const Column(
+                children: [
+                  Text(
+                    'Machinery Fleet',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
+                  Text(
+                    'Site Equipment & Onboarding',
+                    style: TextStyle(fontSize: 10, color: Colors.grey),
+                  ),
+                ],
+              ),
+              centerTitle: true,
+              actions: [
+                OperationGate(
+                  operation: OperationKeys.machineryQrScan,
+                  child: IconButton(
+                    tooltip: 'Scan Machine QR',
+                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const MachineQrScannerScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                OperationGate(
+                  operation: OperationKeys.machineryAssetRegister,
+                  permission: PermissionKeys.machineryMachineCreate,
+                  child: IconButton(
+                    tooltip: 'Register Machine',
+                    icon: const Icon(Icons.add_circle_outline_rounded),
+                    onPressed: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AddMachineryScreen(),
+                        ),
+                      );
+                      if (mounted) _reload(state);
+                    },
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Refresh',
+                  icon: const Icon(Icons.refresh_rounded),
+                  onPressed: () => _reload(state),
+                ),
+              ],
+            ),
+            floatingActionButton: OperationGate(
+              operation: OperationKeys.machineryAssetRegister,
+              permission: PermissionKeys.machineryMachineCreate,
+              child: FloatingActionButton.extended(
+                onPressed: () async {
+                  await Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const AddMachineryScreen(),
                     ),
-                  )
-                  .then((_) => _refresh());
-            },
-          ),
-          IconButton(
-            tooltip: MachineryStrings.refresh,
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: _refresh,
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.of(context)
-              .push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const AddMachineryScreen(),
-                ),
-              )
-              .then((_) => _refresh());
-        },
-        icon: const Icon(Icons.add_rounded),
-        label: const Text(MachineryStrings.actionAddMachine),
-      ),
-      body: Column(
-        children: [
-
-          Padding(
-            padding:
-                EdgeInsets.symmetric(horizontal: context.w(4), vertical: 8),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: MachineryStrings.searchMachinesHint,
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear_rounded),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                      )
-                    : null,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                  );
+                  if (mounted) _reload(state);
+                },
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Add Machine'),
               ),
-              onChanged: (val) => setState(() => _searchQuery = val.trim()),
             ),
-          ),
-
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: context.w(4)),
-            child: Row(
+            body: Column(
               children: [
-
-                _buildFilterChip<MachineryOwnership?>(
-                  label: _selectedOwnership == null
-                      ? 'Ownership: All'
-                      : _selectedOwnership!.label,
-                  isSelected: _selectedOwnership != null,
-                  onTap: () {
-                    setState(() {
-                      if (_selectedOwnership == null) {
-                        _selectedOwnership = MachineryOwnership.company;
-                      } else if (_selectedOwnership ==
-                          MachineryOwnership.company) {
-                        _selectedOwnership = MachineryOwnership.rented;
-                      } else {
-                        _selectedOwnership = null;
-                      }
-                    });
-                  },
-                ),
-                const SizedBox(width: 8),
-
-                _buildFilterChip<MachineryStatus?>(
-                  label: _selectedStatus == null
-                      ? 'Status: All'
-                      : _selectedStatus!.label,
-                  isSelected: _selectedStatus != null,
-                  onTap: () {
-                    setState(() {
-                      if (_selectedStatus == null) {
-                        _selectedStatus = MachineryStatus.available;
-                      } else if (_selectedStatus == MachineryStatus.available) {
-                        _selectedStatus = MachineryStatus.running;
-                      } else if (_selectedStatus == MachineryStatus.running) {
-                        _selectedStatus = MachineryStatus.breakdown;
-                      } else {
-                        _selectedStatus = null;
-                      }
-                    });
-                  },
-                ),
-                const SizedBox(width: 8),
-
-                _buildFilterChip<MachineryCategory?>(
-                  label: _selectedCategory == null
-                      ? 'Category: All'
-                      : _selectedCategory!.label,
-                  isSelected: _selectedCategory != null,
-                  onTap: () {
-                    setState(() {
-                      if (_selectedCategory == null) {
-                        _selectedCategory = MachineryCategory.excavator;
-                      } else if (_selectedCategory ==
-                          MachineryCategory.excavator) {
-                        _selectedCategory = MachineryCategory.jcbBackhoe;
-                      } else if (_selectedCategory ==
-                          MachineryCategory.jcbBackhoe) {
-                        _selectedCategory = MachineryCategory.hydraCrane;
-                      } else {
-                        _selectedCategory = null;
-                      }
-                    });
-                  },
-                ),
-
-                if (_selectedOwnership != null ||
-                    _selectedStatus != null ||
-                    _selectedCategory != null) ...[
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () {
-                      setState(() {
-                        _selectedOwnership = null;
-                        _selectedStatus = null;
-                        _selectedCategory = null;
-                      });
-                    },
-                    child: const Text(MachineryStrings.reset, style: TextStyle(fontSize: 12)),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.w(4),
+                    vertical: 8,
                   ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: context.w(4)),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Showing ${filtered.length} of ${_repo.totalMachines} Machinery Units',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          Expanded(
-            child: filtered.isEmpty
-                ? const CommonEmptyState(
-                    icon: Icons.precision_manufacturing_outlined,
-                    title: MachineryStrings.noMachineryFound,
-                    message:
-                        MachineryStrings.noMachineryMatchedYourActiveSearchOrFilter,
-                  )
-                : ListView.builder(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.w(4),
-                      vertical: 6,
+                  child: TextField(
+                    controller: _searchController,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: 'Search or enter code (e.g. MCH-00001)',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear_rounded),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                                _reload(state);
+                              },
+                            )
+                          : null,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final machine = filtered[index];
-                      return _buildMachineCard(context, machine);
+                    onChanged: (val) =>
+                        setState(() => _searchQuery = val.trim()),
+                    onSubmitted: (val) {
+                      final trimmed = val.trim();
+                      if (trimmed.isNotEmpty) {
+                        _bloc.add(LookupMachineByCodeRequested(trimmed));
+                      }
                     },
                   ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFilterChip<T>({
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? theme.colorScheme.primary.withValues(alpha: 0.15)
-              : (isDark ? const Color(0xFF1E293B) : Colors.white),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected
-                ? theme.colorScheme.primary
-                : (isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2)),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurface,
-              ),
+                ),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.symmetric(horizontal: context.w(4)),
+                  child: Row(
+                    children: [
+                      if (state.sites.isNotEmpty) ...[
+                        _buildSiteDropdown(context, state),
+                        const SizedBox(width: 8),
+                      ],
+                      ...MachineStatus.values.map((status) {
+                        final selected =
+                            state.selectedStatus == status.apiValue;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: FilterChip(
+                            label: Text(
+                              status.label,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            selected: selected,
+                            onSelected: (_) {
+                              _bloc.add(
+                                LoadMachineryFleetRequested(
+                                  siteId: state.selectedSiteId,
+                                  status: selected ? null : status.apiValue,
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      }),
+                      if (state.selectedSiteId != null ||
+                          state.selectedStatus != null)
+                        TextButton(
+                          onPressed: () => _bloc.add(
+                            const LoadMachineryFleetRequested(),
+                          ),
+                          child: const Text(
+                            'Reset',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: state.isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : state.errorMessage != null && filtered.isEmpty
+                          ? CommonEmptyState(
+                              icon: Icons.error_outline_rounded,
+                              title: 'Unable to Load Fleet',
+                              message: state.errorMessage!,
+                            )
+                          : filtered.isEmpty
+                              ? const CommonEmptyState(
+                                  icon: Icons.precision_manufacturing_outlined,
+                                  title: 'No Machines Found',
+                                  message:
+                                      'No machines match your current site or status filter.',
+                                )
+                              : RefreshIndicator(
+                                  onRefresh: () async => _reload(state),
+                                  child: ListView.builder(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: context.w(4),
+                                      vertical: 6,
+                                    ),
+                                    itemCount: filtered.length +
+                                        (state.nextCursor != null ? 1 : 0),
+                                    itemBuilder: (context, index) {
+                                      if (index >= filtered.length) {
+                                        return Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              vertical: 12),
+                                          child: Center(
+                                            child: state.isLoadingMore
+                                                ? const CircularProgressIndicator()
+                                                : OutlinedButton(
+                                                    onPressed: () => _bloc.add(
+                                                      const LoadMoreMachineryFleetRequested(),
+                                                    ),
+                                                    child:
+                                                        const Text('Load More'),
+                                                  ),
+                                          ),
+                                        );
+                                      }
+                                      return _buildMachineCard(
+                                        context,
+                                        filtered[index],
+                                        state,
+                                      );
+                                    },
+                                  ),
+                                ),
+                ),
+              ],
             ),
-            const SizedBox(width: 4),
-            Icon(Icons.arrow_drop_down,
-                size: 14,
-                color: isSelected
-                    ? theme.colorScheme.primary
-                    : Colors.grey),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 
-  Widget _buildMachineCard(BuildContext context, MachineryAsset machine) {
+  Widget _buildSiteDropdown(
+    BuildContext context,
+    MachineryFleetState state,
+  ) {
+    return DropdownButton<String?>(
+      value: state.selectedSiteId,
+      hint: const Text('All Sites', style: TextStyle(fontSize: 12)),
+      underline: const SizedBox.shrink(),
+      items: [
+        const DropdownMenuItem<String?>(
+          value: null,
+          child: Text('All Sites', style: TextStyle(fontSize: 12)),
+        ),
+        ...state.sites.map(
+          (s) => DropdownMenuItem<String?>(
+            value: s.id,
+            child: Text(s.name, style: const TextStyle(fontSize: 12)),
+          ),
+        ),
+      ],
+      onChanged: (siteId) {
+        _bloc.add(
+          LoadMachineryFleetRequested(
+            siteId: siteId,
+            status: state.selectedStatus,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildMachineCard(
+    BuildContext context,
+    MachineRecord machine,
+    MachineryFleetState state,
+  ) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final statusColor = _statusColor(machine.status);
@@ -346,84 +348,47 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: machine.isBlockedForInspection
-              ? AppPalette.danger.withValues(alpha: 0.5)
-              : (isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2)),
-          width: machine.isBlockedForInspection ? 1.5 : 1.0,
+          color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: () {
-            Navigator.of(context)
-                .push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => MachineDetailsScreen(machine: machine),
-                  ),
-                )
-                .then((_) => _refresh());
+          onTap: () async {
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => MachineDetailsScreen(
+                  machineId: machine.id,
+                  initialRecord: machine,
+                ),
+              ),
+            );
+            if (mounted) _reload(state);
           },
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
                 Row(
                   children: [
                     Expanded(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              machine.machineCode,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: 'monospace',
-                                color: theme.colorScheme.primary,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? Colors.grey.shade800
-                                    : Colors.grey.shade100,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                machine.category.label,
-                                style: const TextStyle(
-                                    fontSize: 10, fontWeight: FontWeight.w600),
-                                overflow: TextOverflow.ellipsis,
-                                maxLines: 1,
-                              ),
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        machine.code,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'monospace',
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
@@ -440,44 +405,14 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Stack(
-                      children: [
-                        MachineryImageThumbnail(
-                          imagePath: machine.imagePaths.isNotEmpty
-                              ? machine.imagePaths.first
-                              : machine.imageUrl,
-                          width: 64,
-                          height: 64,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        if (machine.imagePaths.length > 1)
-                          Positioned(
-                            right: 3,
-                            bottom: 3,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.7),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                '+${machine.imagePaths.length - 1}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
+                    MachineryImageThumbnail(
+                      imagePath: machine.primaryPhotoUrl ?? '',
+                      width: 60,
+                      height: 60,
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -485,7 +420,7 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            machine.machineName,
+                            machine.name,
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -494,91 +429,27 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '${machine.brand} • ${machine.model}',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: theme.colorScheme.onSurface
-                                        .withValues(alpha: 0.6),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 1.5),
-                                decoration: BoxDecoration(
-                                  color: machine.ownership ==
-                                          MachineryOwnership.company
-                                      ? Colors.blue.withValues(alpha: 0.1)
-                                      : Colors.amber.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  machine.ownership.label,
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: machine.ownership ==
-                                            MachineryOwnership.company
-                                        ? Colors.blue
-                                        : Colors.amber.shade900,
-                                  ),
-                                ),
-                              ),
-                            ],
+                          Text(
+                            '${machine.manufacturer} • ${machine.model}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.65),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${machine.ownershipType.label} • ${machine.siteName ?? machine.siteId}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey.shade600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-
-                Row(
-                  children: [
-                    Icon(Icons.location_on_outlined,
-                        size: 13, color: Colors.grey.shade600),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        '${machine.currentSite} • ${machine.currentWorkLocation}',
-                        style: TextStyle(
-                            fontSize: 11, color: Colors.grey.shade600),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-
-                Row(
-                  children: [
-                    Icon(Icons.person_outline,
-                        size: 13, color: Colors.grey.shade600),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        'Operator: ${machine.currentOperator}',
-                        style: TextStyle(
-                            fontSize: 11, color: Colors.grey.shade600),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Meter: ${machine.hourMeterReading} hrs',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'monospace',
                       ),
                     ),
                   ],
