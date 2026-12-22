@@ -14,4 +14,6 @@ class AppConstants {
   static const String keyCachedUser = 'cached_current_user_profile';
 
   static const String? demoDepartmentOverride = null;
+  // static const String? demoDepartmentOverride = 'STORE';
+  // static const String? demoDepartmentOverride = 'MACHINERY';
 }

@@ -39,16 +39,16 @@ enum HazardPriority {
 }
 
 enum HazardCategory {
-  workingAtHeight('Working at Height', 'WORKING_AT_HEIGHT'),
-  electricalSafety('Electrical Safety', 'ELECTRICAL'),
-  scaffoldingDefect('Scaffolding Defect', 'SCAFFOLDING'),
-  excavationTrenching('Excavation & Trenching', 'EXCAVATION'),
-  heavyMachinery('Heavy Machinery & Plant', 'MACHINERY'),
-  fireHazard('Fire & Explosion', 'FIRE'),
-  ppeViolation('PPE Non-Compliance', 'PPE'),
-  chemicalHazard('Chemical & Hazardous Substances', 'CHEMICAL'),
-  materialHandling('Material Handling & Rigging', 'MATERIAL_HANDLING'),
-  housekeeping('Housekeeping & Slip/Trip', 'HOUSEKEEPING');
+  excavationTrenching('Excavation', 'EXCAVATION'),
+  workingAtHeight('Fall Protection', 'FALL_PROTECTION'),
+  scaffoldingDefect('Scaffolding', 'SCAFFOLDING'),
+  electricalSafety('Electrical', 'ELECTRICAL'),
+  ppeViolation('PPE', 'PPE'),
+  housekeeping('Housekeeping', 'HOUSEKEEPING'),
+  heavyMachinery('Machinery', 'MACHINERY'),
+  fireHazard('Fire', 'FIRE'),
+  confinedSpace('Confined Space', 'CONFINED_SPACE'),
+  other('Other', 'OTHER');
 
   final String label;
   final String apiCode;
@@ -56,13 +56,16 @@ enum HazardCategory {
 
   static HazardCategory fromString(String val) {
     final norm = val.toLowerCase().trim();
+    if (norm == 'working_at_height' || norm == 'working at height') {
+      return HazardCategory.workingAtHeight;
+    }
     return HazardCategory.values.firstWhere(
       (c) =>
           c.name.toLowerCase() == norm ||
           c.label.toLowerCase() == norm ||
           c.apiCode.toLowerCase() == norm ||
           (norm.isNotEmpty && c.apiCode.toLowerCase().contains(norm)),
-      orElse: () => HazardCategory.workingAtHeight,
+      orElse: () => HazardCategory.other,
     );
   }
 }
@@ -93,10 +96,16 @@ enum HazardWorkflowStatus {
     switch (status.toUpperCase().trim()) {
       case 'OPEN':
         return HazardWorkflowStatus.reported;
-      case 'UNDER_REVIEW':
-        return HazardWorkflowStatus.underVerification;
+      case 'ACCEPTED':
+      case 'IN_PROGRESS':
+        return HazardWorkflowStatus.assigned;
+      case 'RESOLUTION_SUBMITTED':
       case 'MITIGATED':
         return HazardWorkflowStatus.resolutionSubmitted;
+      case 'RETURNED':
+        return HazardWorkflowStatus.correctionRequired;
+      case 'UNDER_REVIEW':
+        return HazardWorkflowStatus.underVerification;
       case 'CLOSED':
         return HazardWorkflowStatus.closed;
       default:
@@ -148,6 +157,31 @@ enum VerificationStatus {
   }
 }
 
+enum HazardLifecycleEventType {
+  reported('REPORTED', 'Reported'),
+  updated('UPDATED', 'Updated'),
+  reviewed('REVIEWED', 'Reviewed'),
+  closed('CLOSED', 'Closed'),
+  accepted('ACCEPTED', 'Accepted'),
+  assigned('ASSIGNED', 'Assigned'),
+  progress('PROGRESS', 'Progress'),
+  resolutionSubmitted('RESOLUTION_SUBMITTED', 'Resolution Submitted'),
+  returned('RETURNED', 'Returned'),
+  reopened('REOPENED', 'Reopened');
+
+  final String apiValue;
+  final String label;
+  const HazardLifecycleEventType(this.apiValue, this.label);
+
+  static HazardLifecycleEventType? fromApi(String? raw) {
+    final upper = (raw ?? '').trim().toUpperCase();
+    for (final v in HazardLifecycleEventType.values) {
+      if (v.apiValue == upper) return v;
+    }
+    return null;
+  }
+}
+
 class HazardTimelineEvent extends Equatable {
   final String id;
   final String eventType;
@@ -158,6 +192,11 @@ class HazardTimelineEvent extends Equatable {
   final DateTime timestamp;
   final String? notes;
   final List<String> attachments;
+  final String? hazardId;
+  final String? hazardCode;
+  final String? hazardTitle;
+  final String? siteId;
+  final String? siteName;
 
   const HazardTimelineEvent({
     required this.id,
@@ -169,6 +208,11 @@ class HazardTimelineEvent extends Equatable {
     required this.timestamp,
     this.notes,
     this.attachments = const [],
+    this.hazardId,
+    this.hazardCode,
+    this.hazardTitle,
+    this.siteId,
+    this.siteName,
   });
 
   Map<String, dynamic> toJson() => {
@@ -181,25 +225,128 @@ class HazardTimelineEvent extends Equatable {
         'timestamp': timestamp.toIso8601String(),
         'notes': notes,
         'attachments': attachments,
+        if (hazardId != null) 'hazardId': hazardId,
+        if (hazardCode != null) 'hazardCode': hazardCode,
+        if (hazardTitle != null) 'hazardTitle': hazardTitle,
+        if (siteId != null) 'siteId': siteId,
+        if (siteName != null) 'siteName': siteName,
       };
 
-  factory HazardTimelineEvent.fromJson(Map<String, dynamic> json) =>
-      HazardTimelineEvent(
-        id: json['id'] as String? ?? '',
-        eventType: json['eventType'] as String? ?? 'info',
-        title: json['title'] as String? ?? '',
-        description: json['description'] as String? ?? '',
-        actorName: json['actorName'] as String? ?? '',
-        actorRole: json['actorRole'] as String? ?? '',
-        timestamp: json['timestamp'] != null
-            ? DateTime.parse(json['timestamp'] as String)
-            : DateTime.now(),
-        notes: json['notes'] as String?,
-        attachments: (json['attachments'] as List<dynamic>?)
-                ?.map((e) => e.toString())
-                .toList() ??
-            const [],
-      );
+  factory HazardTimelineEvent.fromJson(Map<String, dynamic> json) {
+    final type = (json['eventType'] ?? json['type'] ?? 'info').toString();
+    final upperType = type.toUpperCase().trim();
+    final payload = json['payload'] is Map<String, dynamic>
+        ? json['payload'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final hazardMap = json['hazard'] is Map<String, dynamic>
+        ? json['hazard'] as Map<String, dynamic>
+        : null;
+    final siteMap = json['site'] is Map<String, dynamic>
+        ? json['site'] as Map<String, dynamic>
+        : (hazardMap?['site'] is Map<String, dynamic>
+            ? hazardMap!['site'] as Map<String, dynamic>
+            : null);
+    final actorMap = json['actor'] is Map<String, dynamic>
+        ? json['actor'] as Map<String, dynamic>
+        : (json['actorEmployee'] is Map<String, dynamic>
+            ? json['actorEmployee'] as Map<String, dynamic>
+            : null);
+    final note = (json['notes'] ??
+            json['note'] ??
+            json['reason'] ??
+            payload['note'] ??
+            payload['notes'] ??
+            payload['reason'] ??
+            payload['closureNotes'] ??
+            payload['reviewNotes'])
+        ?.toString();
+
+    String defaultTitle() {
+      switch (upperType) {
+        case 'REPORTED':
+          return 'Hazard Reported';
+        case 'ACCEPTED':
+          return 'Accepted / Claimed';
+        case 'ASSIGNED':
+          return 'Assigned';
+        case 'REVIEWED':
+          return 'Hazard Reviewed';
+        case 'PROGRESS':
+          return 'Progress Update';
+        case 'RESOLUTION_SUBMITTED':
+          return 'Resolution Submitted';
+        case 'RETURNED':
+          return 'Returned for Correction';
+        case 'CLOSED':
+          return 'Hazard Closed';
+        case 'REOPENED':
+          return 'Hazard Reopened';
+        case 'UPDATED':
+          return 'Hazard Updated';
+        default:
+          return type.replaceAll('_', ' ');
+      }
+    }
+
+    String defaultDescription() {
+      if (note != null && note.trim().isNotEmpty) return note.trim();
+      switch (upperType) {
+        case 'REPORTED':
+          final sev = payload['severity']?.toString();
+          final aud = payload['audienceMode']?.toString();
+          final parts = <String>[
+            if (sev != null && sev.isNotEmpty) 'Severity: $sev',
+            if (aud != null && aud.isNotEmpty) 'Audience: $aud',
+          ];
+          return parts.isNotEmpty ? parts.join(' • ') : 'Hazard reported on site.';
+        case 'ACCEPTED':
+          final via = payload['via']?.toString();
+          return via != null && via.isNotEmpty
+              ? 'Claimed via $via'
+              : 'Accepted by assigned engineer.';
+        case 'RESOLUTION_SUBMITTED':
+          final docs = payload['documentIds'];
+          final count = docs is List ? docs.length : 0;
+          return count > 0
+              ? 'Submitted resolution with $count document(s).'
+              : 'Submitted resolution for verification.';
+        case 'UPDATED':
+          final fields = payload['fields'];
+          if (fields is List && fields.isNotEmpty) {
+            return 'Updated: ${fields.join(', ')}';
+          }
+          return 'Hazard details updated.';
+        default:
+          return '';
+      }
+    }
+
+    final tsRaw = (json['timestamp'] ?? json['createdAt'] ?? '').toString();
+    final rawAttachments =
+        (json['attachments'] ?? payload['documentIds']) as List<dynamic>?;
+    return HazardTimelineEvent(
+      id: (json['id'] ?? '').toString(),
+      eventType: type,
+      title: (json['title'] ?? defaultTitle()).toString(),
+      description: (json['description'] ?? defaultDescription()).toString(),
+      actorName: (json['actorName'] ??
+              json['actorDisplayName'] ??
+              actorMap?['displayName'] ??
+              actorMap?['name'] ??
+              json['actorPrincipalId'] ??
+              '')
+          .toString(),
+      actorRole: (json['actorRole'] ?? actorMap?['role'] ?? '').toString(),
+      timestamp: DateTime.tryParse(tsRaw) ?? DateTime.now(),
+      notes: note,
+      attachments: rawAttachments?.map((e) => e.toString()).toList() ?? const [],
+      hazardId: (json['hazardId'] ?? hazardMap?['id'])?.toString(),
+      hazardCode: (json['hazardCode'] ?? hazardMap?['code'])?.toString(),
+      hazardTitle: (json['hazardTitle'] ?? hazardMap?['title'])?.toString(),
+      siteId: (json['siteId'] ?? siteMap?['id'])?.toString(),
+      siteName: (json['siteName'] ?? siteMap?['name'])?.toString(),
+    );
+  }
 
   @override
   List<Object?> get props => [
@@ -212,6 +359,11 @@ class HazardTimelineEvent extends Equatable {
         timestamp,
         notes,
         attachments,
+        hazardId,
+        hazardCode,
+        hazardTitle,
+        siteId,
+        siteName,
       ];
 }
 
@@ -424,10 +576,12 @@ class HazardVerification extends Equatable {
 
 class Hazard extends Equatable {
   final String id;
+  final String? code;
   final String title;
   final HazardCategory category;
   final String? siteId;
   final String? projectId;
+  final String? projectName;
   final String site;
   final String workArea;
   final String exactLocation;
@@ -437,10 +591,17 @@ class Hazard extends Equatable {
   final List<String> immediateRisks;
   final String? workActivity;
   final String reportedBy;
+  final String? reportedByEmployeeId;
+  final String? reportedByPrincipalId;
   final String reportedByRole;
   final DateTime reportedAt;
   final List<String> attachments;
   final List<String> documentIds;
+  final List<String> resolutionDocumentIds;
+  final List<String> resolutionDocumentUrls;
+  final DateTime? resolutionSubmittedAt;
+  final DateTime? reviewedAt;
+  final DateTime? closedAt;
   final String immediateControls;
   final bool workStoppageRequired;
   final String? assignedSiteEngineer;
@@ -448,6 +609,24 @@ class Hazard extends Equatable {
   final DateTime? assignmentDate;
   final DateTime targetResolutionDate;
   final String? additionalRemarks;
+  final String? resolutionNotes;
+  final String? returnReason;
+  final int returnCount;
+  final String? reopenReason;
+  final String? reportingDepartmentId;
+  final String? reportingDepartmentName;
+  final String? linkedEquipment;
+  final String? floor;
+  final String? zone;
+  final double? gpsLat;
+  final double? gpsLng;
+  final DateTime? observedAt;
+  final String? observedTimezone;
+  final String audienceMode;
+  final String? audienceDepartmentId;
+  final String? audienceDepartmentName;
+  final List<String> audienceEmployeeIds;
+  final List<String> audienceEmployeeNames;
   final String? reviewNotes;
   final String? closureNotes;
   final String apiStatus;
@@ -462,10 +641,12 @@ class Hazard extends Equatable {
 
   const Hazard({
     required this.id,
+    this.code,
     required this.title,
     required this.category,
     this.siteId,
     this.projectId,
+    this.projectName,
     required this.site,
     required this.workArea,
     required this.exactLocation,
@@ -475,10 +656,17 @@ class Hazard extends Equatable {
     this.immediateRisks = const [],
     this.workActivity,
     required this.reportedBy,
+    this.reportedByEmployeeId,
+    this.reportedByPrincipalId,
     required this.reportedByRole,
     required this.reportedAt,
     this.attachments = const [],
     this.documentIds = const [],
+    this.resolutionDocumentIds = const [],
+    this.resolutionDocumentUrls = const [],
+    this.resolutionSubmittedAt,
+    this.reviewedAt,
+    this.closedAt,
     required this.immediateControls,
     this.workStoppageRequired = false,
     this.assignedSiteEngineer,
@@ -486,6 +674,24 @@ class Hazard extends Equatable {
     this.assignmentDate,
     required this.targetResolutionDate,
     this.additionalRemarks,
+    this.resolutionNotes,
+    this.returnReason,
+    this.returnCount = 0,
+    this.reopenReason,
+    this.reportingDepartmentId,
+    this.reportingDepartmentName,
+    this.linkedEquipment,
+    this.floor,
+    this.zone,
+    this.gpsLat,
+    this.gpsLng,
+    this.observedAt,
+    this.observedTimezone,
+    this.audienceMode = 'SITE',
+    this.audienceDepartmentId,
+    this.audienceDepartmentName,
+    this.audienceEmployeeIds = const [],
+    this.audienceEmployeeNames = const [],
     this.reviewNotes,
     this.closureNotes,
     this.apiStatus = 'OPEN',
@@ -506,11 +712,35 @@ class Hazard extends Equatable {
     final projectMap = json['project'] is Map<String, dynamic>
         ? json['project'] as Map<String, dynamic>
         : null;
-    final reportedByMap = json['reportedBy'] is Map<String, dynamic>
-        ? json['reportedBy'] as Map<String, dynamic>
-        : (json['createdBy'] is Map<String, dynamic>
-            ? json['createdBy'] as Map<String, dynamic>
-            : null);
+    final reportedByMap = json['reportedByEmployee'] is Map<String, dynamic>
+        ? json['reportedByEmployee'] as Map<String, dynamic>
+        : (json['reportedBy'] is Map<String, dynamic>
+            ? json['reportedBy'] as Map<String, dynamic>
+            : (json['createdBy'] is Map<String, dynamic>
+                ? json['createdBy'] as Map<String, dynamic>
+                : null));
+    final assignedToMap = json['assignedToEmployee'] is Map<String, dynamic>
+        ? json['assignedToEmployee'] as Map<String, dynamic>
+        : null;
+    final reportingDeptMap = json['reportingDepartment'] is Map<String, dynamic>
+        ? json['reportingDepartment'] as Map<String, dynamic>
+        : null;
+    final audienceDeptMap = json['audienceDepartment'] is Map<String, dynamic>
+        ? json['audienceDepartment'] as Map<String, dynamic>
+        : null;
+    final rawAudienceEmployees = json['audienceEmployees'] is List
+        ? json['audienceEmployees'] as List<dynamic>
+        : const <dynamic>[];
+    final parsedAudienceEmployeeNames = rawAudienceEmployees
+        .whereType<Map<String, dynamic>>()
+        .map((e) => (e['displayName'] ?? e['name'] ?? '').toString().trim())
+        .where((name) => name.isNotEmpty)
+        .toList();
+    final fallbackAudienceEmpIds = rawAudienceEmployees
+        .whereType<Map<String, dynamic>>()
+        .map((e) => (e['id'] ?? e['employeeId'] ?? '').toString().trim())
+        .where((id) => id.isNotEmpty)
+        .toList();
 
     final statusRaw = (json['status'] ?? 'OPEN').toString().toUpperCase().trim();
     final workflow = HazardWorkflowStatus.fromApiStatus(statusRaw);
@@ -531,6 +761,7 @@ class Hazard extends Equatable {
         DateTime.now();
 
     final parsedDocs = <String>[];
+    final parsedUrls = <String>[];
     final rawDocIds = json['documentIds'] ?? json['documents'];
     if (rawDocIds is List) {
       for (final d in rawDocIds) {
@@ -539,6 +770,33 @@ class Hazard extends Equatable {
         } else if (d is Map<String, dynamic>) {
           final id = (d['id'] ?? d['documentId'])?.toString();
           if (id != null && id.isNotEmpty) parsedDocs.add(id);
+          final url = (d['url'] ?? d['downloadUrl'])?.toString();
+          if (url != null && url.isNotEmpty) parsedUrls.add(url);
+        }
+      }
+    }
+    final rawDocUrls = json['documentUrls'];
+    if (rawDocUrls is List) {
+      for (final u in rawDocUrls) {
+        if (u is String && u.isNotEmpty) parsedUrls.add(u);
+      }
+    }
+
+    final resolutionDocs = <String>[];
+    final rawResDocs = json['resolutionDocumentIds'];
+    if (rawResDocs is List) {
+      for (final d in rawResDocs) {
+        if (d is String && d.isNotEmpty) {
+          resolutionDocs.add(d);
+        }
+      }
+    }
+    final resolutionDocUrls = <String>[];
+    final rawResDocUrls = json['resolutionDocumentUrls'];
+    if (rawResDocUrls is List) {
+      for (final u in rawResDocUrls) {
+        if (u is String && u.isNotEmpty) {
+          resolutionDocUrls.add(u);
         }
       }
     }
@@ -604,6 +862,10 @@ class Hazard extends Equatable {
         ];
 
     final resolutionSt = switch (statusRaw) {
+      'ACCEPTED' => ResolutionStatus.assigned,
+      'IN_PROGRESS' => ResolutionStatus.workInProgress,
+      'RESOLUTION_SUBMITTED' => ResolutionStatus.submitted,
+      'RETURNED' => ResolutionStatus.returnedForCorrection,
       'MITIGATED' => ResolutionStatus.submitted,
       'CLOSED' => ResolutionStatus.completed,
       'UNDER_REVIEW' => ResolutionStatus.workInProgress,
@@ -611,20 +873,24 @@ class Hazard extends Equatable {
     };
 
     final verificationSt = switch (statusRaw) {
+      'RESOLUTION_SUBMITTED' => VerificationStatus.underVerification,
       'UNDER_REVIEW' => VerificationStatus.underVerification,
       'MITIGATED' => VerificationStatus.underVerification,
+      'RETURNED' => VerificationStatus.rejected,
       'CLOSED' => VerificationStatus.approved,
       _ => VerificationStatus.notStarted,
     };
 
     return Hazard(
       id: json['id']?.toString() ?? '',
+      code: json['code']?.toString(),
       title: json['title']?.toString() ?? '',
       category: HazardCategory.fromString(
         (json['category'] ?? '').toString(),
       ),
       siteId: (json['siteId'] ?? siteMap?['id'])?.toString(),
       projectId: (json['projectId'] ?? projectMap?['id'])?.toString(),
+      projectName: (json['projectName'] ?? projectMap?['name'])?.toString(),
       site: (json['siteName'] ?? siteMap?['name'] ?? json['siteId'] ?? 'Site')
           .toString(),
       workArea:
@@ -634,18 +900,85 @@ class Hazard extends Equatable {
       severity: severityObj,
       priority: priorityObj,
       reportedBy: reporterName,
+      reportedByEmployeeId:
+          (json['reportedByEmployeeId'] ?? reportedByMap?['id'])?.toString(),
+      reportedByPrincipalId: json['reportedByPrincipalId']?.toString(),
       reportedByRole: reporterRole,
       reportedAt: reportedAtVal,
-      attachments: parsedDocs,
+      attachments: parsedUrls.isNotEmpty ? parsedUrls : parsedDocs,
       documentIds: parsedDocs,
+      resolutionDocumentIds: resolutionDocs,
+      resolutionDocumentUrls: resolutionDocUrls,
+      resolutionSubmittedAt: json['resolutionSubmittedAt'] != null
+          ? DateTime.tryParse(json['resolutionSubmittedAt'].toString())
+          : null,
+      reviewedAt: json['reviewedAt'] != null
+          ? DateTime.tryParse(json['reviewedAt'].toString())
+          : null,
+      closedAt: json['closedAt'] != null
+          ? DateTime.tryParse(json['closedAt'].toString())
+          : null,
       immediateControls:
-          (json['immediateControls'] ?? reviewNotesVal ?? 'Reported on site')
+          (json['immediateControls'] ??
+                  json['immediateAction'] ??
+                  reviewNotesVal ??
+                  'Reported on site')
               .toString(),
+      assignedEngineerId:
+          (json['assignedToEmployeeId'] ?? assignedToMap?['id'])?.toString(),
+      assignedSiteEngineer: (assignedToMap?['displayName'] ??
+              assignedToMap?['name'] ??
+              json['assignedToName'] ??
+              json['assignedToEmployeeId'])
+          ?.toString(),
+      assignmentDate: json['assignedAt'] != null
+          ? DateTime.tryParse(json['assignedAt'].toString())
+          : null,
       targetResolutionDate: DateTime.tryParse(
             (json['targetResolutionDate'] ?? '').toString(),
           ) ??
           reportedAtVal.add(const Duration(days: 2)),
       additionalRemarks: json['additionalRemarks']?.toString(),
+      resolutionNotes: json['resolutionNotes']?.toString(),
+      returnReason: json['returnReason']?.toString(),
+      returnCount: (json['returnCount'] as num?)?.toInt() ?? 0,
+      reopenReason: json['reopenReason']?.toString(),
+      reportingDepartmentId:
+          (json['reportingDepartmentId'] ?? reportingDeptMap?['id'])?.toString(),
+      reportingDepartmentName: reportingDeptMap?['name']?.toString(),
+      linkedEquipment: json['linkedEquipment']?.toString(),
+      workActivity: json['workActivity']?.toString(),
+      floor: json['floor']?.toString(),
+      zone: json['zone']?.toString(),
+      gpsLat: double.tryParse((json['gpsLat'] ?? '').toString()),
+      gpsLng: double.tryParse((json['gpsLng'] ?? '').toString()),
+      observedTimezone: json['observedTimezone']?.toString(),
+      audienceMode: (json['audienceMode'] ??
+              (json['audience'] is Map
+                  ? (json['audience'] as Map)['mode']
+                  : null) ??
+              'SITE')
+          .toString(),
+      audienceDepartmentId: (json['audienceDepartmentId'] ??
+              audienceDeptMap?['id'] ??
+              (json['audience'] is Map
+                  ? (json['audience'] as Map)['departmentId']
+                  : null))
+          ?.toString(),
+      audienceDepartmentName: audienceDeptMap?['name']?.toString(),
+      audienceEmployeeIds: (() {
+        final rawIds = (json['audienceEmployeeIds'] ??
+                (json['audience'] is Map
+                    ? (json['audience'] as Map)['employeeIds']
+                    : null)) as List<dynamic>?;
+        final parsed = rawIds
+                ?.map((e) => e.toString())
+                .where((e) => e.isNotEmpty)
+                .toList() ??
+            const <String>[];
+        return parsed.isNotEmpty ? parsed : fallbackAudienceEmpIds;
+      })(),
+      audienceEmployeeNames: parsedAudienceEmployeeNames,
       reviewNotes: reviewNotesVal,
       closureNotes: closureNotesVal,
       apiStatus: statusRaw,
@@ -667,10 +1000,45 @@ class Hazard extends Equatable {
       workflowStatus == HazardWorkflowStatus.underVerification ||
       workflowStatus == HazardWorkflowStatus.closed;
 
+  String get displayCode =>
+      (code != null && code!.trim().isNotEmpty) ? code! : id;
+
+  String get displayStatusLabel {
+    switch (apiStatus.toUpperCase().trim()) {
+      case 'OPEN':
+        return 'Open';
+      case 'ACCEPTED':
+        return 'Accepted';
+      case 'IN_PROGRESS':
+        return 'In Progress';
+      case 'RESOLUTION_SUBMITTED':
+        return 'Resolution Submitted';
+      case 'RETURNED':
+        return 'Returned';
+      case 'CLOSED':
+        return 'Closed';
+      case 'UNDER_REVIEW':
+        return 'Under Review';
+      case 'MITIGATED':
+        return 'Mitigated';
+      default:
+        return workflowStatus.label;
+    }
+  }
+
   bool get isClosed => workflowStatus == HazardWorkflowStatus.closed;
+
+  bool isCreatedBy({String? employeeId, String? principalId}) {
+    final empId = (employeeId ?? '').trim();
+    final userId = (principalId ?? '').trim();
+    return (empId.isNotEmpty &&
+            (reportedByEmployeeId ?? '').trim() == empId) ||
+        (userId.isNotEmpty && (reportedByPrincipalId ?? '').trim() == userId);
+  }
 
   Hazard copyWith({
     String? id,
+    String? code,
     String? title,
     HazardCategory? category,
     String? siteId,
@@ -688,6 +1056,7 @@ class Hazard extends Equatable {
     DateTime? reportedAt,
     List<String>? attachments,
     List<String>? documentIds,
+    List<String>? resolutionDocumentIds,
     String? immediateControls,
     bool? workStoppageRequired,
     String? assignedSiteEngineer,
@@ -695,6 +1064,10 @@ class Hazard extends Equatable {
     DateTime? assignmentDate,
     DateTime? targetResolutionDate,
     String? additionalRemarks,
+    String? resolutionNotes,
+    String? returnReason,
+    int? returnCount,
+    String? reopenReason,
     String? reviewNotes,
     String? closureNotes,
     String? apiStatus,
@@ -710,6 +1083,7 @@ class Hazard extends Equatable {
   }) {
     return Hazard(
       id: id ?? this.id,
+      code: code ?? this.code,
       title: title ?? this.title,
       category: category ?? this.category,
       siteId: siteId ?? this.siteId,
@@ -727,6 +1101,8 @@ class Hazard extends Equatable {
       reportedAt: reportedAt ?? this.reportedAt,
       attachments: attachments ?? this.attachments,
       documentIds: documentIds ?? this.documentIds,
+      resolutionDocumentIds:
+          resolutionDocumentIds ?? this.resolutionDocumentIds,
       immediateControls: immediateControls ?? this.immediateControls,
       workStoppageRequired: workStoppageRequired ?? this.workStoppageRequired,
       assignedSiteEngineer: clearAssignedEngineer
@@ -738,6 +1114,10 @@ class Hazard extends Equatable {
       assignmentDate: assignmentDate ?? this.assignmentDate,
       targetResolutionDate: targetResolutionDate ?? this.targetResolutionDate,
       additionalRemarks: additionalRemarks ?? this.additionalRemarks,
+      resolutionNotes: resolutionNotes ?? this.resolutionNotes,
+      returnReason: returnReason ?? this.returnReason,
+      returnCount: returnCount ?? this.returnCount,
+      reopenReason: reopenReason ?? this.reopenReason,
       reviewNotes: reviewNotes ?? this.reviewNotes,
       closureNotes: closureNotes ?? this.closureNotes,
       apiStatus: apiStatus ?? this.apiStatus,
@@ -755,6 +1135,7 @@ class Hazard extends Equatable {
   @override
   List<Object?> get props => [
         id,
+        code,
         title,
         category,
         siteId,
@@ -772,6 +1153,7 @@ class Hazard extends Equatable {
         reportedAt,
         attachments,
         documentIds,
+        resolutionDocumentIds,
         immediateControls,
         workStoppageRequired,
         assignedSiteEngineer,
@@ -779,6 +1161,10 @@ class Hazard extends Equatable {
         assignmentDate,
         targetResolutionDate,
         additionalRemarks,
+        resolutionNotes,
+        returnReason,
+        returnCount,
+        reopenReason,
         reviewNotes,
         closureNotes,
         apiStatus,

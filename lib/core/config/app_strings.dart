@@ -6,6 +6,7 @@ class AppStrings {
   static const String navWorkforce = 'Workforce';
   static const String navSafety = 'Safety';
   static const String navTasks = 'Tasks';
+  static const String navDocuments = 'Documents';
   static const String navMore = 'More';
   static const String navSettings = 'Settings';
 

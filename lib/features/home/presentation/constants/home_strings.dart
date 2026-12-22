@@ -156,4 +156,12 @@ class HomeStrings {
   static const String machinery001071 = 'MACH-001 - 071';
   static const String showingMachineryDepartment =
       'Showing Machinery Department';
+  static const String drawerProfile = 'Profile';
+  static const String drawerProfileSubtitle = 'View your complete profile details';
+  static const String drawerAttendance = 'Attendance';
+  static const String drawerAttendanceSubtitle =
+      'Punch in/out, breaks, calendar & DSR';
+  static const String drawerLeave = 'Leave';
+  static const String drawerLeaveSubtitle =
+      'Apply leave, track requests & balances';
 }

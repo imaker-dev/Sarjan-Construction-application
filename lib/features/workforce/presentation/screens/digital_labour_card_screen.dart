@@ -1,10 +1,17 @@
-import 'package:sarjan_construction/features/workforce/presentation/constants/workforce_strings.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
+import 'package:sarjan_construction/features/labour_onboarding/domain/models/labour_onboarding_models.dart';
 import 'package:sarjan_construction/features/workforce/domain/models/labour.dart';
+import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_bloc.dart';
+import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_event.dart';
+import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_state.dart';
+import 'package:sarjan_construction/features/workforce/presentation/constants/workforce_strings.dart';
+import 'package:sarjan_construction/features/workforce/presentation/screens/qr_attendance_scanner_screen.dart';
+import 'package:sarjan_construction/features/workforce/presentation/widgets/labour_photo_widget.dart';
 
 class DigitalLabourCardScreen extends StatefulWidget {
   final Labour labour;
@@ -57,9 +64,51 @@ class _DigitalLabourCardScreenState extends State<DigitalLabourCardScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final labour = widget.labour;
+    final wfBloc = context.watch<WorkforceBloc>();
+    final wfState = wfBloc.state;
+    final detailRecord = wfState.selectedLabourRecord;
+    final activeCard = wfState.activeCard;
+    final labour =
+        (detailRecord != null && detailRecord.id == widget.labour.id)
+            ? wfBloc.mapRecordToLabour(
+                detailRecord,
+                fallback: widget.labour,
+                activeCard: activeCard,
+              )
+            : widget.labour;
 
-    return Scaffold(
+    return BlocListener<WorkforceBloc, WorkforceState>(
+      listenWhen: (prev, curr) =>
+          (curr.qrVerificationResult != null &&
+              curr.qrVerificationResult != prev.qrVerificationResult) ||
+          (curr.errorMessage != null && curr.errorMessage != prev.errorMessage),
+      listener: (context, state) {
+        final err = state.errorMessage;
+        if (err != null && err.isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(err), backgroundColor: AppPalette.danger),
+          );
+          context
+              .read<WorkforceBloc>()
+              .add(const ClearWorkforceMessagesEvent());
+          return;
+        }
+        final res = state.qrVerificationResult;
+        if (res != null) {
+          final isValid = res['valid'] == true;
+          final name = (res['name'] ?? '').toString();
+          final msg = (res['message'] ?? '').toString();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(name.isNotEmpty ? '$name · $msg' : msg),
+              backgroundColor:
+                  isValid ? AppPalette.success : AppPalette.danger,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: const Text(AppStrings.digitalLabourCard),
         centerTitle: true,
@@ -132,9 +181,9 @@ class _DigitalLabourCardScreenState extends State<DigitalLabourCardScreen>
                           ? Transform(
                               transform: Matrix4.identity()..rotateY(pi),
                               alignment: Alignment.center,
-                              child: _buildCardBack(theme, labour),
+                              child: _buildCardBack(theme, labour, activeCard),
                             )
-                          : _buildCardFront(theme, labour),
+                          : _buildCardFront(theme, labour, activeCard),
                     );
                   },
                 ),
@@ -161,17 +210,14 @@ class _DigitalLabourCardScreenState extends State<DigitalLabourCardScreen>
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Card ${labour.id} verified: Status is ${labour.cardStatus.label}',
-                            ),
-                            backgroundColor: AppPalette.success,
-                            behavior: SnackBarBehavior.floating,
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => const QrAttendanceScannerScreen(),
                           ),
                         );
                       },
-                      icon: const Icon(Icons.verified_user_rounded, size: 16),
+                      icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
                       label: const Text(WorkforceStrings.btnVerifyQr),
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -221,159 +267,444 @@ class _DigitalLabourCardScreenState extends State<DigitalLabourCardScreen>
           ),
         ),
       ),
+      ),
     );
   }
 
-  Widget _buildCardFront(ThemeData theme, Labour labour) {
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 460),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            theme.colorScheme.primary,
-            theme.colorScheme.primary.withValues(alpha: 0.85),
-            const Color(0xFF0F172A),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.primary.withValues(alpha: 0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+  Widget _buildCardFront(
+      ThemeData theme, Labour labour, LabourCard? activeCard) {
+    final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
+    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final textColor = theme.colorScheme.onSurface;
+    final subTextColor = textColor.withValues(alpha: 0.65);
+    final cardSerial = activeCard?.cardNumber ??
+        (labour.idDocNumber.isNotEmpty ? labour.idDocNumber : labour.id);
+    final skillsLine = [
+      if (labour.skillCategory.isNotEmpty) labour.skillCategory,
+      if (labour.skillLevel.isNotEmpty) labour.skillLevel,
+      if (labour.jobRole.isNotEmpty) labour.jobRole,
+    ].join(' · ');
+    final altContact = (labour.emergencyContactName.isEmpty &&
+            labour.emergencyContactNumber.isEmpty)
+        ? '-'
+        : '${labour.emergencyContactName} ${labour.emergencyContactNumber.isNotEmpty ? '(${labour.emergencyContactNumber})' : ''}'
+            .trim();
 
-          Row(
+    return AspectRatio(
+      aspectRatio: 1.586,
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: primary.withValues(alpha: 0.3),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: primary.withValues(alpha: 0.12),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(15),
+          child: Stack(
             children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
+              Positioned(
+                right: -18,
+                bottom: -18,
+                child: Icon(
                   Icons.foundation_rounded,
-                  color: Colors.white,
-                  size: 20,
+                  size: 110,
+                  color: primary.withValues(alpha: 0.04),
                 ),
               ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      WorkforceStrings.sarjanConstruction,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.1,
-                        color: Colors.white,
-                      ),
+              Row(
+                children: [
+                  Container(width: 6, color: primary),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                          decoration: BoxDecoration(
+                            color: primary.withValues(alpha: 0.08),
+                            border: Border(
+                              bottom: BorderSide(
+                                color: primary.withValues(alpha: 0.15),
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.badge_rounded,
+                                  color: primary, size: 17),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  WorkforceStrings.sarjanConstruction,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.6,
+                                    color: primary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: labour.cardStatus ==
+                                          LabourCardStatus.active
+                                      ? AppPalette.success
+                                      : AppPalette.danger,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  labour.cardStatus.label.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    LabourPhotoAvatar(
+                                      key: ValueKey(
+                                          '${labour.photoDocumentId ?? ''}|${labour.photoUrl ?? ''}'),
+                                      name: labour.name,
+                                      photoUrl: labour.photoUrl,
+                                      width: 78,
+                                      height: 96,
+                                      isCircular: false,
+                                      borderRadius: 10,
+                                      backgroundColor:
+                                          primary.withValues(alpha: 0.07),
+                                      textColor: primary,
+                                      fontSize: 32,
+                                      border: Border.all(
+                                        color: primary.withValues(alpha: 0.35),
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: AppPalette.danger
+                                            .withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        'Blood: ${labour.bloodGroup.isNotEmpty ? labour.bloodGroup : '-'}',
+                                        style: const TextStyle(
+                                          fontSize: 8.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppPalette.danger,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              labour.name,
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w800,
+                                                color: textColor,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 5, vertical: 1.5),
+                                            decoration: BoxDecoration(
+                                              color: primary
+                                                  .withValues(alpha: 0.1),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              cardSerial,
+                                              style: TextStyle(
+                                                fontSize: 8.5,
+                                                fontWeight: FontWeight.w700,
+                                                fontFamily: 'monospace',
+                                                color: primary,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      _soberRow(
+                                        'Skills',
+                                        skillsLine.isNotEmpty
+                                            ? skillsLine
+                                            : '-',
+                                        subTextColor,
+                                        textColor,
+                                      ),
+                                      _soberRow(
+                                        'Mobile',
+                                        labour.mobileNumber.isNotEmpty
+                                            ? labour.mobileNumber
+                                            : '-',
+                                        subTextColor,
+                                        textColor,
+                                      ),
+                                      _soberRow(
+                                        'Alt Contact',
+                                        altContact,
+                                        subTextColor,
+                                        textColor,
+                                      ),
+                                      _soberRow(
+                                        'Contractor',
+                                        labour.contractor.isNotEmpty
+                                            ? labour.contractor
+                                            : '-',
+                                        subTextColor,
+                                        textColor,
+                                      ),
+                                      _soberRow(
+                                        'Site',
+                                        labour.site.isNotEmpty
+                                            ? labour.site
+                                            : '-',
+                                        subTextColor,
+                                        textColor,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      WorkforceStrings.safetyControlDeptErp,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Colors.white70,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: labour.cardStatus == LabourCardStatus.active
-                      ? AppPalette.success
-                      : AppPalette.danger,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  labour.cardStatus.label.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
                   ),
-                ),
+                ],
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
 
-          const SizedBox(height: 20),
+  Widget _buildCardBack(
+      ThemeData theme, Labour labour, LabourCard? activeCard) {
+    final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
+    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final textColor = theme.colorScheme.onSurface;
+    final subTextColor = textColor.withValues(alpha: 0.65);
+    final emergencyText = (labour.emergencyContactName.isEmpty &&
+            labour.emergencyContactNumber.isEmpty)
+        ? '-'
+        : '${labour.emergencyContactName} ${labour.emergencyContactNumber.isNotEmpty ? '(${labour.emergencyContactNumber})' : ''}'
+            .trim();
+    final addressText = labour.currentAddress.isNotEmpty
+        ? labour.currentAddress
+        : (labour.permanentAddress.isNotEmpty ? labour.permanentAddress : '-');
+    final cardSerial = activeCard?.cardNumber ??
+        (labour.idDocNumber.isNotEmpty ? labour.idDocNumber : labour.id);
 
-          Row(
+    return AspectRatio(
+      aspectRatio: 1.586,
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: primary.withValues(alpha: 0.3),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: primary.withValues(alpha: 0.12),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(15),
+          child: Row(
             children: [
-
-              Container(
-                width: 74,
-                height: 74,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-                child: Center(
-                  child: Text(
-                    labour.name.isNotEmpty ? labour.name[0].toUpperCase() : 'W',
-                    style: const TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-
+              Container(width: 6, color: primary),
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      labour.name,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 3),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        'ID: ${labour.id}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          letterSpacing: 0.8,
+                        color: primary.withValues(alpha: 0.08),
+                        border: Border(
+                          bottom: BorderSide(
+                            color: primary.withValues(alpha: 0.15),
+                          ),
                         ),
                       ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.contact_phone_outlined,
+                              color: primary, size: 15),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              WorkforceStrings.emergencyCompliance,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.4,
+                                color: primary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Text(
+                            'Blood: ${labour.bloodGroup.isNotEmpty ? labour.bloodGroup : '-'}',
+                            style: const TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppPalette.danger,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${labour.skillCategory} • ${labour.skillLevel}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.white70,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _soberRow(
+                                    'Mobile',
+                                    labour.mobileNumber.isNotEmpty
+                                        ? labour.mobileNumber
+                                        : '-',
+                                    subTextColor,
+                                    textColor,
+                                  ),
+                                  _soberRow(
+                                    'Alt Contact',
+                                    emergencyText,
+                                    subTextColor,
+                                    textColor,
+                                  ),
+                                  _soberRow(
+                                    'DOB / Gender',
+                                    '${labour.dob.isNotEmpty ? labour.dob : '-'} · ${labour.gender.isNotEmpty ? labour.gender : '-'}',
+                                    subTextColor,
+                                    textColor,
+                                  ),
+                                  _soberRow(
+                                    'Address',
+                                    addressText,
+                                    subTextColor,
+                                    textColor,
+                                  ),
+                                  _soberRow(
+                                    'Joining',
+                                    labour.joiningDate.isNotEmpty
+                                        ? labour.joiningDate
+                                        : '-',
+                                    subTextColor,
+                                    textColor,
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    WorkforceStrings
+                                        .propertyOfSarjanConstructionErpReturnIfF,
+                                    style: TextStyle(
+                                      fontSize: 8,
+                                      color: subTextColor,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 88,
+                                  height: 88,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: primary.withValues(alpha: 0.35),
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.qr_code_2_rounded,
+                                    color: primary,
+                                    size: 76,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  cardSerial,
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'monospace',
+                                    color: primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -381,229 +712,39 @@ class _DigitalLabourCardScreenState extends State<DigitalLabourCardScreen>
               ),
             ],
           ),
-
-          const SizedBox(height: 18),
-          const Divider(color: Colors.white24, height: 1),
-          const SizedBox(height: 14),
-
-          _cardRow('Contractor', labour.contractor),
-          const SizedBox(height: 6),
-          _cardRow('Project & Site', '${labour.project} - ${labour.site}'),
-          const SizedBox(height: 6),
-          _cardRow('Assigned Supervisor', labour.assignedSupervisor),
-          const SizedBox(height: 6),
-          _cardRow('Joining Date', labour.joiningDate),
-
-          const SizedBox(height: 18),
-
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.qr_code_2_rounded,
-                      color: Colors.white,
-                      size: 40,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        WorkforceStrings.scanForAttendanceVerification,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.grey.shade900,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Token: SC-${labour.id}-2026-AUTH',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontFamily: 'monospace',
-                          color: Colors.grey.shade700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildCardBack(ThemeData theme, Labour labour) {
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 460),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F172A),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: theme.colorScheme.primary.withValues(alpha: 0.4),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.4),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
+  Widget _soberRow(
+      String label, String value, Color labelColor, Color valueColor) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 1.5),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
-          Row(
-            children: [
-              const Icon(Icons.emergency_outlined, color: Colors.amber, size: 20),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  WorkforceStrings.emergencyCompliance,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
-                    color: Colors.white,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  'Blood: ${labour.bloodGroup}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.redAccent,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 16),
-          const Divider(color: Colors.white24, height: 1),
-          const SizedBox(height: 14),
-
-          _cardRow('Emergency Contact', labour.emergencyContactName),
-          const SizedBox(height: 6),
-          _cardRow('Emergency Phone', labour.emergencyContactNumber),
-          const SizedBox(height: 6),
-          _cardRow('Date of Birth', labour.dob),
-          const SizedBox(height: 6),
-          _cardRow('National ID (${labour.idDocType})', labour.idDocNumber),
-          const SizedBox(height: 6),
-          _cardRow('Current Address', labour.currentAddress),
-          const SizedBox(height: 6),
-          _cardRow('Medical Fitness', '${labour.medicalStatus.label} (Exp: ${labour.medicalValidUntil})'),
-          const SizedBox(height: 6),
-          _cardRow('Induction Status', labour.inductionStatus.label),
-
-          const SizedBox(height: 16),
-
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white12),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  WorkforceStrings.rulesOfSiteEntry,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.amber,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  WorkforceStrings.txt1WearMandatoryPpeAtAllTimesN2MustAtte,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    color: Colors.white70,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-          Center(
+          SizedBox(
+            width: 66,
             child: Text(
-              WorkforceStrings.propertyOfSarjanConstructionErpReturnIfF,
+              label,
+              style: TextStyle(fontSize: 9, color: labelColor),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
               style: TextStyle(
-                fontSize: 10,
-                color: Colors.grey.shade500,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+                color: valueColor,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _cardRow(String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 110,
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Colors.white54,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

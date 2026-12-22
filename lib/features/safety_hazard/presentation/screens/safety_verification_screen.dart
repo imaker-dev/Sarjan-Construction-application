@@ -13,6 +13,7 @@ import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/haz
 import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_event.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_state.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/widgets/escalate_hazard_dialog.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/widgets/hazard_document_image.dart';
 
 class SafetyVerificationScreen extends StatefulWidget {
   final String hazardId;
@@ -29,14 +30,13 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
   final TextEditingController _notesController = TextEditingController();
 
   bool _isApproved = true;
+  bool _awaitingSubmitResult = false;
 
-  final Map<String, bool> _checklist = {
-    'Physical on-site inspection conducted': true,
-    'Corrective work adheres to site safety standard': true,
-    'Structural / electrical safety test passed': true,
-    'Work area housekeeping & debris cleared': true,
-    'Safe for workers to resume activity': true,
-  };
+  @override
+  void initState() {
+    super.initState();
+    context.read<HazardBloc>().add(SelectHazard(widget.hazardId));
+  }
 
   @override
   void dispose() {
@@ -56,23 +56,18 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
       return;
     }
 
-    final verification = HazardVerification(
-      hazardId: hazard.id,
-      checklistItems: _checklist,
-      evidenceReviewed: true,
-      isApproved: _isApproved,
-      verificationNotes: _notesController.text.trim().isNotEmpty
-          ? _notesController.text.trim()
-          : (_isApproved
-              ? SafetyHazardStrings.physicalInspectionVerifiedAndAllChecklistC
-              : SafetyHazardStrings.correctiveWorkDoesNotSatisfySiteSafetyStan),
-      verifiedBy: user.name,
-      verifiedByRole: user.role,
-      verificationTimestamp: DateTime.now(),
-    );
+    final notes = _notesController.text.trim();
 
-    context.read<HazardBloc>().add(VerifyResolutionEvent(verification));
-    Navigator.of(context).pop();
+    setState(() => _awaitingSubmitResult = true);
+    context.read<HazardBloc>().add(
+          VerifyHazardApiEvent(
+            hazardId: hazard.id,
+            decision: _isApproved ? 'CLOSE' : 'RETURN',
+            reason: _isApproved ? null : notes,
+            notes: _isApproved && notes.isNotEmpty ? notes : null,
+            expectedVersion: hazard.version,
+          ),
+        );
   }
 
   void _showEscalateDialog(Hazard hazard, AuthUser user) {
@@ -101,7 +96,32 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
     final nowFormatted =
         DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
 
-    return BlocBuilder<AuthBloc, AuthState>(
+    return BlocListener<HazardBloc, HazardState>(
+      listener: (context, state) {
+        if (!_awaitingSubmitResult) return;
+        if (state.errorMessage != null) {
+          setState(() => _awaitingSubmitResult = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.errorMessage!),
+              backgroundColor: AppPalette.danger,
+            ),
+          );
+          context.read<HazardBloc>().add(const ClearHazardMessages());
+        } else if (!state.isSubmitting && state.successMessage != null) {
+          final msg = state.successMessage!;
+          setState(() => _awaitingSubmitResult = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(msg),
+              backgroundColor: AppPalette.success,
+            ),
+          );
+          context.read<HazardBloc>().add(const ClearHazardMessages());
+          Navigator.of(context).pop();
+        }
+      },
+      child: BlocBuilder<AuthBloc, AuthState>(
       builder: (context, authState) {
         final currentUser = authState.user ?? const AuthUser.empty();
 
@@ -168,8 +188,10 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
                       ],
                     ),
                     Text(
-                      'Final Verification & Sign-off • ${hazard.id}',
+                      'Final Verification & Sign-off • ${hazard.displayCode}',
                       style: const TextStyle(fontSize: 11, color: Colors.grey),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -265,8 +287,14 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
                               const Icon(Icons.location_on_outlined,
                                   size: 14, color: Colors.grey),
                               const SizedBox(width: 4),
-                              Text('${hazard.site} • ${hazard.workArea}',
-                                  style: const TextStyle(fontSize: 11.5)),
+                              Expanded(
+                                child: Text(
+                                  '${hazard.site}${hazard.workArea.isNotEmpty ? ' • ${hazard.workArea}' : ''}',
+                                  style: const TextStyle(fontSize: 11.5),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
                             ],
                           ),
                         ],
@@ -301,7 +329,7 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
-                                  'Submitted by: ${hazard.resolution?.submittedBy ?? hazard.assignedSiteEngineer ?? 'Site Engineer'}',
+                                  'Submitted by: ${hazard.resolution?.submittedBy ?? hazard.assignedSiteEngineer ?? hazard.reportedBy}',
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 13,
@@ -310,10 +338,21 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
                               ),
                             ],
                           ),
+                          if (hazard.resolutionSubmittedAt != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'Submitted at: ${DateFormat('dd MMM yyyy, hh:mm a').format(hazard.resolutionSubmittedAt!.toLocal())}',
+                              style: const TextStyle(
+                                  fontSize: 11.5, color: Colors.grey),
+                            ),
+                          ],
                           const SizedBox(height: 6),
                           Text(
-                            hazard.resolution?.workCompleted ??
-                                'GI Steel guardrails with kick-boards installed. Rigidity tested.',
+                            (hazard.resolution?.workCompleted ?? '').isNotEmpty
+                                ? hazard.resolution!.workCompleted
+                                : ((hazard.resolutionNotes ?? '').isNotEmpty
+                                    ? hazard.resolutionNotes!
+                                    : 'No resolution notes provided.'),
                             style: const TextStyle(fontSize: 12.5),
                           ),
                           if (hazard.resolution?.rootCause != null) ...[
@@ -337,60 +376,132 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
                         Icons.compare_rounded),
                     const SizedBox(height: 8),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          child: Container(
-                            height: 100,
-                            decoration: BoxDecoration(
-                              color: Colors.red.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                  color: Colors.red.withValues(alpha: 0.3)),
-                            ),
-                            child: const Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.broken_image_outlined,
-                                    color: Colors.red, size: 28),
-                                SizedBox(height: 4),
-                                Text(
-                                  SafetyHazardStrings.beforeReported,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.red,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                SafetyHazardStrings.beforeReported,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.red,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              if (hazard.attachments.isNotEmpty ||
+                                  hazard.documentIds.isNotEmpty)
+                                SizedBox(
+                                  height: 100,
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: (hazard.attachments.isNotEmpty
+                                            ? hazard.attachments
+                                            : hazard.documentIds)
+                                        .length,
+                                    separatorBuilder: (_, __) =>
+                                        const SizedBox(width: 6),
+                                    itemBuilder: (_, idx) {
+                                      final ref = (hazard.attachments.isNotEmpty
+                                          ? hazard.attachments
+                                          : hazard.documentIds)[idx];
+                                      return HazardDocumentImage(
+                                        hazardId: hazard.id,
+                                        documentIdOrUrl: ref,
+                                        width: 100,
+                                        height: 100,
+                                        borderRadius: BorderRadius.circular(10),
+                                      );
+                                    },
+                                  ),
+                                )
+                              else
+                                Container(
+                                  height: 100,
+                                  width: double.infinity,
+                                  decoration: BoxDecoration(
+                                    color: Colors.red.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                        color:
+                                            Colors.red.withValues(alpha: 0.3)),
+                                  ),
+                                  child: const Center(
+                                    child: Text(
+                                      'No initial photo',
+                                      style: TextStyle(
+                                          fontSize: 11, color: Colors.grey),
+                                    ),
                                   ),
                                 ),
-                              ],
-                            ),
+                            ],
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Container(
-                            height: 100,
-                            decoration: BoxDecoration(
-                              color: Colors.green.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                  color: Colors.green.withValues(alpha: 0.3)),
-                            ),
-                            child: const Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.check_circle_rounded,
-                                    color: Colors.green, size: 28),
-                                SizedBox(height: 4),
-                                Text(
-                                  SafetyHazardStrings.afterResolution,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.green,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                SafetyHazardStrings.afterResolution,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.green,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              if (hazard.resolutionDocumentUrls.isNotEmpty ||
+                                  hazard.resolutionDocumentIds.isNotEmpty)
+                                SizedBox(
+                                  height: 100,
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: (hazard
+                                                .resolutionDocumentUrls
+                                                .isNotEmpty
+                                            ? hazard.resolutionDocumentUrls
+                                            : hazard.resolutionDocumentIds)
+                                        .length,
+                                    separatorBuilder: (_, __) =>
+                                        const SizedBox(width: 6),
+                                    itemBuilder: (_, idx) {
+                                      final ref = (hazard
+                                              .resolutionDocumentUrls.isNotEmpty
+                                          ? hazard.resolutionDocumentUrls
+                                          : hazard.resolutionDocumentIds)[idx];
+                                      return HazardDocumentImage(
+                                        hazardId: hazard.id,
+                                        documentIdOrUrl: ref,
+                                        width: 100,
+                                        height: 100,
+                                        borderRadius: BorderRadius.circular(10),
+                                      );
+                                    },
+                                  ),
+                                )
+                              else
+                                Container(
+                                  height: 100,
+                                  width: double.infinity,
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                        color: Colors.green
+                                            .withValues(alpha: 0.3)),
+                                  ),
+                                  child: const Center(
+                                    child: Text(
+                                      'No resolution photo',
+                                      style: TextStyle(
+                                          fontSize: 11, color: Colors.grey),
+                                    ),
                                   ),
                                 ),
-                              ],
-                            ),
+                            ],
                           ),
                         ),
                       ],
@@ -398,43 +509,7 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
 
                     const SizedBox(height: 18),
 
-                    _buildSectionHeader(
-                        '4. Corrective Action Checklist', Icons.checklist_rounded),
-                    const SizedBox(height: 8),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.03)
-                            : Colors.grey.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isDark
-                              ? Colors.white10
-                              : Colors.grey.withValues(alpha: 0.2),
-                        ),
-                      ),
-                      child: Column(
-                        children: _checklist.keys.map((item) {
-                          final isChecked = _checklist[item] ?? false;
-                          return CheckboxListTile(
-                            dense: true,
-                            value: isChecked,
-                            activeColor: AppPalette.success,
-                            title: Text(item,
-                                style: const TextStyle(fontSize: 12.5)),
-                            onChanged: (val) {
-                              setState(() {
-                                _checklist[item] = val ?? false;
-                              });
-                            },
-                          );
-                        }).toList(),
-                      ),
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    _buildSectionHeader(SafetyHazardStrings.txt5SiteVerificationResult,
+                    _buildSectionHeader('4. Site Verification Result',
                         Icons.rule_folder_rounded),
                     const SizedBox(height: 8),
                     Row(
@@ -610,6 +685,7 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
                         text: SafetyHazardStrings.verifyAndCloseHazard,
                         icon: Icons.check_circle_rounded,
                         backgroundColor: AppPalette.success,
+                        isLoading: _awaitingSubmitResult || state.isSubmitting,
                         onPressed: () =>
                             _submitVerification(hazard, currentUser),
                       ),
@@ -618,6 +694,7 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
                         text: SafetyHazardStrings.rejectVerificationReturnToEngineer,
                         icon: Icons.replay_rounded,
                         backgroundColor: AppPalette.danger,
+                        isLoading: _awaitingSubmitResult || state.isSubmitting,
                         onPressed: () =>
                             _submitVerification(hazard, currentUser),
                       ),
@@ -631,6 +708,7 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
           },
         );
       },
+    ),
     );
   }
 

@@ -101,10 +101,7 @@ class WorkforceStrings {
   static const String txt1WearMandatoryPpeAtAllTimesN2MustAtte = '1. Wear mandatory PPE at all times.\n2. Must attend Daily TVT briefing at 8:00 AM.\n3. Report lost card immediately to Safety Officer.\n4. Non-transferable identity credential.';
   static const String propertyOfSarjanConstructionErpReturnIfF = 'Property of Sarjan Construction ERP • Return if found';
   static const String noLabourRecordsMatchYourSearchCriteria = 'No labour records match your search criteria';
-  static const String dailyToolboxTalkTvtSession = 'DAILY TOOLBOX TALK (TVT) SESSION';
   static const String active = 'ACTIVE';
-  static const String tvtBriefingWindow0800Am0830Am = 'TVT Briefing Window: 08:00 AM - 08:30 AM';
-  static const String businessDay800AmTo800AmNextDayAutoChecko = 'Business Day: 8:00 AM to 8:00 AM next day • Auto-checkout: 5:00 PM';
   static const String txt7DayConsecutiveTvtAbsenceWatch = '7-Day Consecutive TVT Absence Watch';
   static const String tvt = 'TVT';
   static const String tapToCorrect = 'Tap to correct';
@@ -271,7 +268,6 @@ class WorkforceStrings {
   static const String lastTvtSessionTime = 'Last TVT Session Time';
   static const String consecutiveAbsences = 'Consecutive Absences';
   static const String insideSiteBoundaryRadius50m = 'Inside Site Boundary (Radius: 50m)';
-  static const String txt0800Am0830Am = '08:00 AM - 08:30 AM';
   static const String safetyInduction = 'Safety Induction';
   static const String medicalExaminationDate = 'Medical Examination Date';
   static const String medicalCertificateValidUntil = 'Medical Certificate Valid Until';
@@ -296,4 +292,42 @@ class WorkforceStrings {
   static const String approved = 'Approved';
   static const String rejected = 'Rejected';
   static const String approvedByPi = 'Approved by PI';
+
+  // Labour Onboarding API & Operation Gating Strings
+  static const String checkDuplicates = 'Check Duplicates';
+  static const String duplicateWorkersFound = 'Matching existing worker(s) found';
+  static const String addEngagement = 'Add Engagement';
+  static const String noDuplicatesFound = 'No duplicate worker found.';
+  static const String selectSite = 'Site *';
+  static const String selectWorkDepartment = 'Work Department (Active Site Dept) *';
+  static const String selectSiteAndDeptPrompt =
+      'Please select an active site and eligible work department.';
+  static const String workerSourceLabel = 'Source *';
+  static const String selectContractorPrompt = 'Please select a contractor.';
+  static const String newContractorTitle = 'New Contractor';
+  static const String contractorCodeLabel = 'Code (e.g. CON-01)';
+  static const String contractorNameLabel = 'Contractor Name';
+  static const String contractorTypeLabel = 'Type';
+  static const String parentContractorLabel = 'Parent Contractor (Optional)';
+  static const String workOrderRefLabel = 'Work Order Ref (Optional)';
+  static const String contactNameLabel = 'Contact Name (Optional)';
+  static const String contactPhoneLabel = 'Contact Phone';
+  static const String createAction = 'Create';
+  static const String engagementTypeLabel = 'Engagement Type';
+  static const String tradeCategoryLabel = 'Trade Category (e.g. Masonry)';
+  static const String skillLevelLabel = 'Skill Level (e.g. Mason Grade A)';
+  static const String issueQrCardAction = 'Issue QR Card';
+  static const String downloadCardPdfAction = 'Download Card PDF';
+  static const String revokeQrCardAction = 'Revoke QR Card';
+  static const String includeContactPdf = 'Include Contact in PDF';
+  static const String includeAddressPdf = 'Include Address in PDF';
+  static const String siteEngagementsTitle = 'Site Engagements';
+  static const String assignTransferSiteAction = 'Assign / Transfer Site';
+  static const String endEngagementAction = 'End';
+  static const String editProfileAction = 'Edit Profile';
+  static const String directoryPermissionDenied =
+      'Directory access (EMPLOYEE_DIRECTORY_VIEW) is not enabled for your department.';
+  static const String verifyGateQrTitle = 'Verify Gate QR';
+  static const String qrTokenInputLabel = 'QR Token / Value';
+  static const String qrTokenInputHint = 'Paste or scan worker QR token';
 }

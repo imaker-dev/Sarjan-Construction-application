@@ -1,10 +1,10 @@
 import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
+import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/safety_filter.dart';
-import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/notifications_bottom_sheet.dart';
+import 'package:sarjan_construction/features/notifications/presentation/widgets/notification_bell_button.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/quick_action_dialogs.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/user_details_bottom_sheet.dart';
 
@@ -21,6 +21,7 @@ class SafetyHeaderWidget extends StatelessWidget {
   });
 
   void _showUserDetails(BuildContext context) {
+    if (MainNavScreen.openUserDrawer(context)) return;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -127,47 +128,13 @@ class SafetyHeaderWidget extends StatelessWidget {
                 },
               ),
 
-              Stack(
-                children: [
-                  IconButton(
-                      icon: Icon(
-                      Icons.notifications_none_rounded,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
-                      size: 22,
-                    ),
-                    onPressed: () {
-                      showModalBottomSheet<void>(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: Colors.transparent,
-                        builder: (_) => const NotificationsBottomSheet(),
-                      );
-                    },
-                    tooltip: SafetyDashboardStrings.notifications,
-                  ),
-                  Positioned(
-                    right: 10,
-                    top: 10,
-                    child: Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                        color: AppPalette.danger,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              const NotificationBellButton(),
             ],
           ),
 
           const SizedBox(height: 10),
 
-          InkWell(
-            onTap: onOpenFilter,
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
+          Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: theme.colorScheme.surface,
@@ -188,25 +155,35 @@ class SafetyHeaderWidget extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          filter.project,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.onSurface,
+                        if (filter.project.isNotEmpty ||
+                            user.companyName.isNotEmpty)
+                          Text(
+                            filter.project.isNotEmpty
+                                ? filter.project
+                                : user.companyName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.onSurface,
+                            ),
                           ),
-                        ),
-                        Text(
-                          filter.site,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        if (filter.site.isNotEmpty ||
+                            (user.primaryDepartment?.departmentName ?? '')
+                                .isNotEmpty)
+                          Text(
+                            filter.site.isNotEmpty
+                                ? filter.site
+                                : (user.primaryDepartment?.departmentName ?? ''),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.6),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -238,15 +215,9 @@ class SafetyHeaderWidget extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  Icon(
-                    Icons.tune_rounded,
-                    size: 16,
-                    color: theme.colorScheme.primary,
-                  ),
                 ],
               ),
             ),
-          ),
         ],
       ),
     );

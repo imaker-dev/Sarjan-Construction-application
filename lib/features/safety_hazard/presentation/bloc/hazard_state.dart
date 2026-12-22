@@ -17,6 +17,18 @@ class HazardState extends Equatable {
   final String? successMessage;
   final String? errorMessage;
   final bool isSubmitting;
+  final List<HazardTimelineEvent> lifecycleItems;
+  final String? lifecycleNextCursor;
+  final bool isLoadingLifecycle;
+  final bool isLoadingMoreLifecycle;
+  final String? lifecycleEventType;
+  final DateTime? lifecycleFrom;
+  final DateTime? lifecycleTo;
+  final List<HazardTimelineEvent> detailLifecycleItems;
+  final String? detailLifecycleNextCursor;
+  final bool isLoadingDetailLifecycle;
+  final bool isLoadingMoreDetailLifecycle;
+  final String? detailEventTypeFilter;
 
   const HazardState({
     this.status = HazardStatus.initial,
@@ -31,9 +43,25 @@ class HazardState extends Equatable {
     this.successMessage,
     this.errorMessage,
     this.isSubmitting = false,
+    this.lifecycleItems = const [],
+    this.lifecycleNextCursor,
+    this.isLoadingLifecycle = false,
+    this.isLoadingMoreLifecycle = false,
+    this.lifecycleEventType,
+    this.lifecycleFrom,
+    this.lifecycleTo,
+    this.detailLifecycleItems = const [],
+    this.detailLifecycleNextCursor,
+    this.isLoadingDetailLifecycle = false,
+    this.isLoadingMoreDetailLifecycle = false,
+    this.detailEventTypeFilter,
   });
 
   bool get hasMore => nextCursor != null && nextCursor!.isNotEmpty;
+  bool get hasMoreLifecycle =>
+      lifecycleNextCursor != null && lifecycleNextCursor!.isNotEmpty;
+  bool get hasMoreDetailLifecycle =>
+      detailLifecycleNextCursor != null && detailLifecycleNextCursor!.isNotEmpty;
 
   int get totalCount => allHazards.where((h) => !h.isDraft).length;
 
@@ -89,6 +117,23 @@ class HazardState extends Equatable {
     String? errorMessage,
     bool? isSubmitting,
     bool clearSelectedHazard = false,
+    List<HazardTimelineEvent>? lifecycleItems,
+    String? lifecycleNextCursor,
+    bool clearLifecycleNextCursor = false,
+    bool? isLoadingLifecycle,
+    bool? isLoadingMoreLifecycle,
+    String? lifecycleEventType,
+    bool clearLifecycleEventType = false,
+    DateTime? lifecycleFrom,
+    DateTime? lifecycleTo,
+    bool clearLifecycleDates = false,
+    List<HazardTimelineEvent>? detailLifecycleItems,
+    String? detailLifecycleNextCursor,
+    bool clearDetailLifecycleNextCursor = false,
+    bool? isLoadingDetailLifecycle,
+    bool? isLoadingMoreDetailLifecycle,
+    String? detailEventTypeFilter,
+    bool clearDetailEventTypeFilter = false,
   }) {
     return HazardState(
       status: status ?? this.status,
@@ -105,6 +150,31 @@ class HazardState extends Equatable {
       successMessage: successMessage,
       errorMessage: errorMessage,
       isSubmitting: isSubmitting ?? this.isSubmitting,
+      lifecycleItems: lifecycleItems ?? this.lifecycleItems,
+      lifecycleNextCursor: clearLifecycleNextCursor
+          ? null
+          : (lifecycleNextCursor ?? this.lifecycleNextCursor),
+      isLoadingLifecycle: isLoadingLifecycle ?? this.isLoadingLifecycle,
+      isLoadingMoreLifecycle:
+          isLoadingMoreLifecycle ?? this.isLoadingMoreLifecycle,
+      lifecycleEventType: clearLifecycleEventType
+          ? null
+          : (lifecycleEventType ?? this.lifecycleEventType),
+      lifecycleFrom:
+          clearLifecycleDates ? null : (lifecycleFrom ?? this.lifecycleFrom),
+      lifecycleTo:
+          clearLifecycleDates ? null : (lifecycleTo ?? this.lifecycleTo),
+      detailLifecycleItems: detailLifecycleItems ?? this.detailLifecycleItems,
+      detailLifecycleNextCursor: clearDetailLifecycleNextCursor
+          ? null
+          : (detailLifecycleNextCursor ?? this.detailLifecycleNextCursor),
+      isLoadingDetailLifecycle:
+          isLoadingDetailLifecycle ?? this.isLoadingDetailLifecycle,
+      isLoadingMoreDetailLifecycle:
+          isLoadingMoreDetailLifecycle ?? this.isLoadingMoreDetailLifecycle,
+      detailEventTypeFilter: clearDetailEventTypeFilter
+          ? null
+          : (detailEventTypeFilter ?? this.detailEventTypeFilter),
     );
   }
 
@@ -122,5 +192,17 @@ class HazardState extends Equatable {
         successMessage,
         errorMessage,
         isSubmitting,
+        lifecycleItems,
+        lifecycleNextCursor,
+        isLoadingLifecycle,
+        isLoadingMoreLifecycle,
+        lifecycleEventType,
+        lifecycleFrom,
+        lifecycleTo,
+        detailLifecycleItems,
+        detailLifecycleNextCursor,
+        isLoadingDetailLifecycle,
+        isLoadingMoreDetailLifecycle,
+        detailEventTypeFilter,
       ];
 }

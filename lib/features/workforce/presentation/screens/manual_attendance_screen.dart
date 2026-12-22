@@ -42,7 +42,7 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
   void initState() {
     super.initState();
     _labourIdController =
-        TextEditingController(text: widget.initialLabourId ?? 'LBR-1001');
+        TextEditingController(text: widget.initialLabourId ?? '');
     _timeController = TextEditingController(text: WorkforceStrings.txt0815Am);
     _reasonController = TextEditingController(text: _presetReasons.first);
   }

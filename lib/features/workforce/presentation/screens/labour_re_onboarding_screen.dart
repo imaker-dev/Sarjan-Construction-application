@@ -155,7 +155,7 @@ class _LabourReonboardingScreenState extends State<LabourReonboardingScreen> {
                     radius: 24,
                     backgroundColor: theme.colorScheme.primary,
                     child: Text(
-                      labour.name[0],
+                      labour.name.isNotEmpty ? labour.name[0].toUpperCase() : 'L',
                       style: const TextStyle(
                           color: Colors.white, fontWeight: FontWeight.bold),
                     ),

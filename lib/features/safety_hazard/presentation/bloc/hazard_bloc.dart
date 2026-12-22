@@ -29,6 +29,16 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     on<EscalateHazardEvent>(_onEscalateHazard);
     on<RequestMoreInfoEvent>(_onRequestMoreInfo);
     on<ReturnToWorkEvent>(_onReturnToWork);
+    on<AcceptHazardEvent>(_onAcceptHazard);
+    on<StartHazardProgressEvent>(_onStartProgress);
+    on<SubmitHazardResolutionApiEvent>(_onSubmitResolutionApi);
+    on<VerifyHazardApiEvent>(_onVerifyHazardApi);
+    on<ReopenHazardEvent>(_onReopenHazard);
+    on<UpdateHazardEvent>(_onUpdateHazard);
+    on<LoadHazardsLifecycle>(_onLoadHazardsLifecycle);
+    on<LoadMoreHazardsLifecycle>(_onLoadMoreHazardsLifecycle);
+    on<LoadDetailHazardLifecycle>(_onLoadDetailHazardLifecycle);
+    on<LoadMoreDetailHazardLifecycle>(_onLoadMoreDetailHazardLifecycle);
     on<ClearHazardMessages>(_onClearHazardMessages);
   }
 
@@ -282,7 +292,6 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         successMessage: 'Hazard ${created.id} reported successfully!',
       ));
     } catch (e) {
-      print('Failed to report hazard: ${_formatError(e)}');
       emit(state.copyWith(
         isSubmitting: false,
         errorMessage: 'Failed to report hazard: ${_formatError(e)}',
@@ -625,5 +634,371 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     Emitter<HazardState> emit,
   ) {
     emit(state.copyWith(successMessage: null, errorMessage: null));
+  }
+
+  Future<void> _refreshAfterMutation(
+    Emitter<HazardState> emit,
+    String hazardId,
+    String successMessage,
+  ) async {
+    final refreshed = await _repository.getHazardById(hazardId);
+    final all = await _repository.getHazards(
+      siteId: state.activeSiteId,
+      projectId: state.activeProjectId,
+    );
+    final filtered = await _repository.getHazards(
+      filter: state.filter,
+      siteId: state.activeSiteId,
+      projectId: state.activeProjectId,
+    );
+    emit(state.copyWith(
+      isSubmitting: false,
+      allHazards: all,
+      filteredHazards: filtered,
+      selectedHazard: refreshed,
+      successMessage: successMessage,
+    ));
+  }
+
+  bool _isSafetyConflict(Object e) {
+    if (e is ServerException && e.statusCode == 409) return true;
+    final msg = e.toString().toUpperCase();
+    return msg.contains('409') || msg.contains('SAFETY_CONFLICT');
+  }
+
+  Future<T> _executeWithConflictRetry<T>(
+    String hazardId,
+    int expectedVersion,
+    Future<T> Function(int version) action,
+  ) async {
+    try {
+      return await action(expectedVersion);
+    } catch (e) {
+      if (!_isSafetyConflict(e)) rethrow;
+      final fresh = await _repository.getHazardById(hazardId);
+      if (fresh == null) rethrow;
+      return await action(fresh.version);
+    }
+  }
+
+  Future<void> _onAcceptHazard(
+    AcceptHazardEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      await _executeWithConflictRetry(
+        event.hazardId,
+        event.expectedVersion,
+        (v) => _repository.acceptHazard(
+          hazardId: event.hazardId,
+          expectedVersion: v,
+        ),
+      );
+      await _refreshAfterMutation(emit, event.hazardId, 'Hazard claimed.');
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  Future<void> _onStartProgress(
+    StartHazardProgressEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      await _executeWithConflictRetry(
+        event.hazardId,
+        event.expectedVersion,
+        (v) => _repository.startProgress(
+          hazardId: event.hazardId,
+          note: event.note,
+          expectedVersion: v,
+        ),
+      );
+      await _refreshAfterMutation(emit, event.hazardId, 'Work started.');
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  Future<void> _onSubmitResolutionApi(
+    SubmitHazardResolutionApiEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      await _executeWithConflictRetry(
+        event.hazardId,
+        event.expectedVersion,
+        (v) => _repository.submitResolutionApi(
+          hazardId: event.hazardId,
+          notes: event.notes,
+          documentIds: event.documentIds,
+          expectedVersion: v,
+        ),
+      );
+      await _refreshAfterMutation(
+        emit,
+        event.hazardId,
+        'Resolution submitted for verification.',
+      );
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  Future<void> _onVerifyHazardApi(
+    VerifyHazardApiEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      await _executeWithConflictRetry(
+        event.hazardId,
+        event.expectedVersion,
+        (v) => _repository.verifyHazard(
+          hazardId: event.hazardId,
+          decision: event.decision,
+          reason: event.reason,
+          notes: event.notes,
+          expectedVersion: v,
+        ),
+      );
+      await _refreshAfterMutation(
+        emit,
+        event.hazardId,
+        event.decision == 'CLOSE'
+            ? 'Hazard verified & closed.'
+            : 'Hazard returned for correction.',
+      );
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  Future<void> _onReopenHazard(
+    ReopenHazardEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      await _executeWithConflictRetry(
+        event.hazardId,
+        event.expectedVersion,
+        (v) => _repository.reopenHazard(
+          hazardId: event.hazardId,
+          reason: event.reason,
+          expectedVersion: v,
+        ),
+      );
+      await _refreshAfterMutation(emit, event.hazardId, 'Hazard reopened.');
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  Future<void> _onUpdateHazard(
+    UpdateHazardEvent event,
+    Emitter<HazardState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+    try {
+      final initialVersion =
+          (event.payload['expectedVersion'] as num?)?.toInt() ?? 0;
+      await _executeWithConflictRetry(
+        event.hazardId,
+        initialVersion,
+        (v) => _repository.updateHazard(
+          hazardId: event.hazardId,
+          payload: {
+            ...event.payload,
+            'expectedVersion': v,
+          },
+        ),
+      );
+      await _refreshAfterMutation(emit, event.hazardId, 'Hazard updated.');
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        errorMessage: _formatError(e),
+      ));
+    }
+  }
+
+  String? _formatFromIso(DateTime? dt) {
+    if (dt == null) return null;
+    return DateTime(dt.year, dt.month, dt.day, 0, 0, 0).toUtc().toIso8601String();
+  }
+
+  String? _formatToIso(DateTime? dt) {
+    if (dt == null) return null;
+    return DateTime(dt.year, dt.month, dt.day, 23, 59, 59, 999)
+        .toUtc()
+        .toIso8601String();
+  }
+
+  Future<void> _onLoadHazardsLifecycle(
+    LoadHazardsLifecycle event,
+    Emitter<HazardState> emit,
+  ) async {
+    final siteId = event.siteId ?? state.activeSiteId;
+    final projectId = event.projectId ?? state.activeProjectId;
+    final eventType =
+        event.clearEventType ? null : (event.eventType ?? state.lifecycleEventType);
+    final from = event.clearDateRange ? null : (event.from ?? state.lifecycleFrom);
+    final to = event.clearDateRange ? null : (event.to ?? state.lifecycleTo);
+
+    emit(state.copyWith(
+      isLoadingLifecycle: true,
+      clearLifecycleNextCursor: true,
+      lifecycleEventType: eventType,
+      clearLifecycleEventType: event.clearEventType,
+      lifecycleFrom: from,
+      lifecycleTo: to,
+      clearLifecycleDates: event.clearDateRange,
+    ));
+
+    try {
+      final res = await _repository.fetchHazardsLifecycle(
+        siteId: siteId,
+        projectId: projectId,
+        hazardId: event.hazardId,
+        eventType: eventType,
+        from: _formatFromIso(from),
+        to: _formatToIso(to),
+      );
+      emit(state.copyWith(
+        isLoadingLifecycle: false,
+        lifecycleItems: res.items,
+        lifecycleNextCursor: res.nextCursor,
+        clearLifecycleNextCursor: res.nextCursor == null,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingLifecycle: false,
+        errorMessage: 'Failed to load lifecycle: ${_formatError(e)}',
+      ));
+    }
+  }
+
+  Future<void> _onLoadMoreHazardsLifecycle(
+    LoadMoreHazardsLifecycle event,
+    Emitter<HazardState> emit,
+  ) async {
+    if (state.isLoadingMoreLifecycle || !state.hasMoreLifecycle) return;
+    emit(state.copyWith(isLoadingMoreLifecycle: true));
+    try {
+      final res = await _repository.fetchHazardsLifecycle(
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+        eventType: state.lifecycleEventType,
+        from: _formatFromIso(state.lifecycleFrom),
+        to: _formatToIso(state.lifecycleTo),
+        cursor: state.lifecycleNextCursor,
+      );
+      final existingIds = state.lifecycleItems.map((e) => e.id).toSet();
+      final appended = [
+        ...state.lifecycleItems,
+        ...res.items.where((e) => !existingIds.contains(e.id)),
+      ];
+      emit(state.copyWith(
+        isLoadingMoreLifecycle: false,
+        lifecycleItems: appended,
+        lifecycleNextCursor: res.nextCursor,
+        clearLifecycleNextCursor: res.nextCursor == null,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingMoreLifecycle: false,
+        errorMessage: 'Failed to load more lifecycle: ${_formatError(e)}',
+      ));
+    }
+  }
+
+  Future<void> _onLoadDetailHazardLifecycle(
+    LoadDetailHazardLifecycle event,
+    Emitter<HazardState> emit,
+  ) async {
+    final eventType = event.clearEventType
+        ? null
+        : (event.eventType ?? state.detailEventTypeFilter);
+    emit(state.copyWith(
+      isLoadingDetailLifecycle: true,
+      clearDetailLifecycleNextCursor: true,
+      detailEventTypeFilter: eventType,
+      clearDetailEventTypeFilter: event.clearEventType,
+    ));
+    try {
+      final res = await _repository.fetchHazardLifecycleById(
+        event.hazardId,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+        eventType: eventType,
+        from: _formatFromIso(event.from),
+        to: _formatToIso(event.to),
+      );
+      emit(state.copyWith(
+        isLoadingDetailLifecycle: false,
+        detailLifecycleItems: res.items,
+        detailLifecycleNextCursor: res.nextCursor,
+        clearDetailLifecycleNextCursor: res.nextCursor == null,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingDetailLifecycle: false,
+        errorMessage: 'Failed to load hazard lifecycle: ${_formatError(e)}',
+      ));
+    }
+  }
+
+  Future<void> _onLoadMoreDetailHazardLifecycle(
+    LoadMoreDetailHazardLifecycle event,
+    Emitter<HazardState> emit,
+  ) async {
+    if (state.isLoadingMoreDetailLifecycle || !state.hasMoreDetailLifecycle) {
+      return;
+    }
+    emit(state.copyWith(isLoadingMoreDetailLifecycle: true));
+    try {
+      final res = await _repository.fetchHazardLifecycleById(
+        event.hazardId,
+        siteId: state.activeSiteId,
+        projectId: state.activeProjectId,
+        eventType: state.detailEventTypeFilter,
+        cursor: state.detailLifecycleNextCursor,
+      );
+      final existingIds = state.detailLifecycleItems.map((e) => e.id).toSet();
+      final appended = [
+        ...state.detailLifecycleItems,
+        ...res.items.where((e) => !existingIds.contains(e.id)),
+      ];
+      emit(state.copyWith(
+        isLoadingMoreDetailLifecycle: false,
+        detailLifecycleItems: appended,
+        detailLifecycleNextCursor: res.nextCursor,
+        clearDetailLifecycleNextCursor: res.nextCursor == null,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingMoreDetailLifecycle: false,
+        errorMessage: 'Failed to load more lifecycle: ${_formatError(e)}',
+      ));
+    }
   }
 }

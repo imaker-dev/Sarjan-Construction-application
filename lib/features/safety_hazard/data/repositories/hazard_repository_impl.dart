@@ -647,8 +647,28 @@ class HazardRepositoryImpl implements HazardRepository {
   Future<Hazard?> getHazardById(String id) async {
     if (_remoteDataSource != null && !id.startsWith('DFT-')) {
       final detail = await _remoteDataSource.getHazardDetail(id);
-      _upsertLocal(detail);
-      return detail;
+      List<HazardTimelineEvent> events = detail.timeline;
+      try {
+        final lifecycle = await _remoteDataSource.getHazardLifecycle(id);
+        if (lifecycle.items.isNotEmpty) {
+          events = lifecycle.items;
+        } else {
+          final fetchedEvents = await _remoteDataSource.getHazardEvents(id);
+          if (fetchedEvents.isNotEmpty) {
+            events = fetchedEvents;
+          }
+        }
+      } catch (_) {
+        try {
+          final fetchedEvents = await _remoteDataSource.getHazardEvents(id);
+          if (fetchedEvents.isNotEmpty) {
+            events = fetchedEvents;
+          }
+        } catch (_) {}
+      }
+      final merged = detail.copyWith(timeline: events);
+      _upsertLocal(merged);
+      return merged;
     }
 
     await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -663,6 +683,15 @@ class HazardRepositoryImpl implements HazardRepository {
   Future<Hazard> reportHazard(Hazard hazard, {String? idempotencyKey}) async {
     if (_remoteDataSource != null) {
       final effectiveSiteId = hazard.siteId ?? hazard.site;
+      final audience = <String, dynamic>{'mode': hazard.audienceMode};
+      if (hazard.audienceMode == 'DEPARTMENT' &&
+          hazard.audienceDepartmentId != null &&
+          hazard.audienceDepartmentId!.isNotEmpty) {
+        audience['departmentId'] = hazard.audienceDepartmentId;
+      } else if (hazard.audienceMode == 'EMPLOYEES' &&
+          hazard.audienceEmployeeIds.isNotEmpty) {
+        audience['employeeIds'] = hazard.audienceEmployeeIds;
+      }
       final created = await _remoteDataSource.reportHazard(
         siteId: effectiveSiteId,
         title: hazard.title,
@@ -672,6 +701,17 @@ class HazardRepositoryImpl implements HazardRepository {
             : hazard.workArea,
         category: hazard.category.apiCode,
         severity: hazard.severity.apiValue,
+        floor: hazard.floor,
+        zone: hazard.zone,
+        gpsLat: hazard.gpsLat,
+        gpsLng: hazard.gpsLng,
+        observedAt: hazard.observedAt?.toUtc().toIso8601String(),
+        observedTimezone: hazard.observedTimezone,
+        immediateAction: hazard.immediateControls,
+        reportingDepartmentId: hazard.reportingDepartmentId,
+        linkedEquipment: hazard.linkedEquipment,
+        workActivity: hazard.workActivity,
+        audience: audience,
         documentIds: hazard.documentIds,
         idempotencyKey: idempotencyKey ?? _uuid.v4(),
       );
@@ -1097,5 +1137,187 @@ class HazardRepositoryImpl implements HazardRepository {
     );
     _hazards[index] = updated;
     return updated;
+  }
+
+  @override
+  Future<Hazard> acceptHazard({
+    required String hazardId,
+    required int expectedVersion,
+  }) async {
+    if (_remoteDataSource != null) {
+      final updated = await _remoteDataSource.acceptHazard(
+        id: hazardId,
+        expectedVersion: expectedVersion,
+      );
+      _upsertLocal(updated);
+      return updated;
+    }
+    throw UnimplementedError('API repository unavailable');
+  }
+
+  @override
+  Future<Hazard> startProgress({
+    required String hazardId,
+    required String note,
+    required int expectedVersion,
+  }) async {
+    if (_remoteDataSource != null) {
+      final updated = await _remoteDataSource.startProgress(
+        id: hazardId,
+        note: note,
+        expectedVersion: expectedVersion,
+      );
+      _upsertLocal(updated);
+      return updated;
+    }
+    throw UnimplementedError('API repository unavailable');
+  }
+
+  @override
+  Future<Hazard> submitResolutionApi({
+    required String hazardId,
+    required String notes,
+    required List<String> documentIds,
+    required int expectedVersion,
+  }) async {
+    if (_remoteDataSource != null) {
+      final updated = await _remoteDataSource.submitResolution(
+        id: hazardId,
+        notes: notes,
+        documentIds: documentIds,
+        expectedVersion: expectedVersion,
+      );
+      _upsertLocal(updated);
+      return updated;
+    }
+    throw UnimplementedError('API repository unavailable');
+  }
+
+  @override
+  Future<Hazard> verifyHazard({
+    required String hazardId,
+    required String decision,
+    String? reason,
+    String? notes,
+    required int expectedVersion,
+  }) async {
+    if (_remoteDataSource != null) {
+      final updated = await _remoteDataSource.verifyHazard(
+        id: hazardId,
+        decision: decision,
+        reason: reason,
+        notes: notes,
+        expectedVersion: expectedVersion,
+      );
+      _upsertLocal(updated);
+      return updated;
+    }
+    throw UnimplementedError('API repository unavailable');
+  }
+
+  @override
+  Future<Hazard> reopenHazard({
+    required String hazardId,
+    required String reason,
+    required int expectedVersion,
+  }) async {
+    if (_remoteDataSource != null) {
+      final updated = await _remoteDataSource.reopenHazard(
+        id: hazardId,
+        reason: reason,
+        expectedVersion: expectedVersion,
+      );
+      _upsertLocal(updated);
+      return updated;
+    }
+    throw UnimplementedError('API repository unavailable');
+  }
+
+  @override
+  Future<Hazard> updateHazard({
+    required String hazardId,
+    required Map<String, dynamic> payload,
+  }) async {
+    if (_remoteDataSource != null) {
+      final updated = await _remoteDataSource.updateHazard(hazardId, payload);
+      _upsertLocal(updated);
+      return updated;
+    }
+    throw UnimplementedError('API repository unavailable');
+  }
+
+  @override
+  Future<({List<HazardTimelineEvent> items, String? nextCursor})>
+      fetchHazardsLifecycle({
+    String? siteId,
+    String? projectId,
+    String? hazardId,
+    String? eventType,
+    String? from,
+    String? to,
+    String? cursor,
+    int limit = 50,
+  }) async {
+    if (_remoteDataSource != null) {
+      return _remoteDataSource.getHazardsLifecycle(
+        siteId: siteId,
+        projectId: projectId,
+        hazardId: hazardId,
+        eventType: eventType,
+        from: from,
+        to: to,
+        cursor: cursor,
+        limit: limit,
+      );
+    }
+    final allEvents = <HazardTimelineEvent>[];
+    for (final h in _hazards) {
+      if (hazardId != null && hazardId.isNotEmpty && h.id != hazardId) continue;
+      for (final e in h.timeline) {
+        if (eventType != null &&
+            eventType.isNotEmpty &&
+            e.eventType.toUpperCase() != eventType.toUpperCase()) {
+          continue;
+        }
+        allEvents.add(e);
+      }
+    }
+    allEvents.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    return (items: allEvents, nextCursor: null);
+  }
+
+  @override
+  Future<({List<HazardTimelineEvent> items, String? nextCursor})>
+      fetchHazardLifecycleById(
+    String hazardId, {
+    String? siteId,
+    String? projectId,
+    String? eventType,
+    String? from,
+    String? to,
+    String? cursor,
+    int limit = 50,
+  }) async {
+    if (_remoteDataSource != null && !hazardId.startsWith('DFT-')) {
+      return _remoteDataSource.getHazardLifecycle(
+        hazardId,
+        siteId: siteId,
+        projectId: projectId,
+        hazardId: hazardId,
+        eventType: eventType,
+        from: from,
+        to: to,
+        cursor: cursor,
+        limit: limit,
+      );
+    }
+    final match = _hazards.where((h) => h.id == hazardId).firstOrNull;
+    final items = (match?.timeline ?? const <HazardTimelineEvent>[])
+        .where((e) =>
+            eventType == null ||
+            eventType.isEmpty ||
+            e.eventType.toUpperCase() == eventType.toUpperCase())
+        .toList();
+    return (items: items, nextCursor: null);
   }
 }

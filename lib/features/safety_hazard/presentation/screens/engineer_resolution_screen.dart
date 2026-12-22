@@ -1,8 +1,12 @@
+import 'dart:io';
 import 'package:sarjan_construction/features/safety_hazard/presentation/constants/safety_hazard_strings.dart';
+import 'package:sarjan_construction/features/safety_hazard/presentation/widgets/hazard_document_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
+import 'package:sarjan_construction/core/services/media_upload_service.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/app_text_field.dart';
@@ -35,14 +39,12 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
   late DateTime _completionDate;
   bool _returnToWorkRequested = true;
 
-  final List<String> _afterPhotos = [
-    'assets/images/hazards/after_resolution_photo_1.jpg',
-  ];
-
-  final List<String> _supportingDocs = [
-    'PTW_Signed_Handover_Inspection.pdf',
-    'Structural_Fixing_Checklist.pdf',
-  ];
+  final List<String> _afterPhotos = [];
+  final List<UploadedMediaFile> _uploadedAfterMedia = [];
+  final List<UploadedMediaFile> _uploadedSupportingDocs = [];
+  bool _isUploadingPhoto = false;
+  bool _isUploadingSupportingDoc = false;
+  bool _awaitingSubmitResult = false;
 
   final List<String> _rootCauses = [
     'Unsafe Physical Condition',
@@ -128,6 +130,81 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
     }
   }
 
+  Future<void> _pickAndUploadMedia(
+    Hazard hazard, {
+    required bool isAfterPhoto,
+  }) async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Take Photo'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from Gallery'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    final picked = await ImagePicker().pickImage(
+      source: source,
+      imageQuality: 80,
+      maxWidth: 1600,
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      if (isAfterPhoto) {
+        _isUploadingPhoto = true;
+      } else {
+        _isUploadingSupportingDoc = true;
+      }
+    });
+    try {
+      final uploaded = await MediaUploadService().uploadImage(
+        filePath: picked.path,
+        siteId: hazard.siteId,
+        projectId: hazard.projectId,
+      );
+      if (!mounted) return;
+      setState(() {
+        if (isAfterPhoto) {
+          _uploadedAfterMedia.add(uploaded);
+          _afterPhotos.add(uploaded.url);
+        } else {
+          _uploadedSupportingDocs.add(uploaded);
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+              '${isAfterPhoto ? 'Photo' : 'Attachment'} upload failed: $e'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (isAfterPhoto) {
+            _isUploadingPhoto = false;
+          } else {
+            _isUploadingSupportingDoc = false;
+          }
+        });
+      }
+    }
+  }
+
   void _submitResolution(Hazard hazard, AuthUser user) {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -139,24 +216,46 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
       return;
     }
 
-    final resolution = HazardResolution(
-      hazardId: hazard.id,
-      requiredCorrectiveAction:
-          'Standard corrective actions specified by site safety policy.',
-      workCompleted: _workCompletedController.text.trim(),
-      rootCause: _selectedRootCause,
-      resolutionNotes: _resolutionNotesController.text.trim(),
-      beforePhotos: hazard.attachments,
-      afterPhotos: _afterPhotos,
-      completionDate: _completionDate,
-      submittedBy: user.name,
-      submittedByRole: user.role,
-      supportingDocuments: _supportingDocs,
-      returnToWorkRequested: _returnToWorkRequested,
-    );
+    final allDocumentIds = <String>{
+      ..._uploadedAfterMedia.map((m) => m.documentId),
+      ..._uploadedSupportingDocs.map((d) => d.documentId),
+    }.where((id) => id.isNotEmpty).toList();
 
-    context.read<HazardBloc>().add(SubmitResolutionEvent(resolution));
-    Navigator.of(context).pop();
+    if (allDocumentIds.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please upload at least 1 photo or supporting document.'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+      return;
+    }
+
+    final notesText = [
+      _workCompletedController.text.trim(),
+      if (_resolutionNotesController.text.trim().isNotEmpty)
+        _resolutionNotesController.text.trim(),
+    ].join('\n').trim();
+
+    if (notesText.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Resolution notes are required.'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _awaitingSubmitResult = true);
+    context.read<HazardBloc>().add(
+          SubmitHazardResolutionApiEvent(
+            hazardId: hazard.id,
+            notes: notesText,
+            documentIds: allDocumentIds,
+            expectedVersion: hazard.version,
+          ),
+        );
   }
 
   void _showRequestInfoDialog(Hazard hazard, AuthUser user) {
@@ -287,7 +386,32 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    return BlocBuilder<AuthBloc, AuthState>(
+    return BlocListener<HazardBloc, HazardState>(
+      listener: (context, state) {
+        if (!_awaitingSubmitResult) return;
+        if (state.errorMessage != null) {
+          setState(() => _awaitingSubmitResult = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.errorMessage!),
+              backgroundColor: AppPalette.danger,
+            ),
+          );
+          context.read<HazardBloc>().add(const ClearHazardMessages());
+        } else if (!state.isSubmitting && state.successMessage != null) {
+          final msg = state.successMessage!;
+          setState(() => _awaitingSubmitResult = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(msg),
+              backgroundColor: AppPalette.success,
+            ),
+          );
+          context.read<HazardBloc>().add(const ClearHazardMessages());
+          Navigator.of(context).pop();
+        }
+      },
+      child: BlocBuilder<AuthBloc, AuthState>(
       builder: (context, authState) {
         final currentUser = authState.user ?? const AuthUser.empty();
 
@@ -354,8 +478,10 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                       ],
                     ),
                     Text(
-                      'Ticket: ${hazard.id} • ${hazard.site}',
+                      'Ticket: ${hazard.displayCode} • ${hazard.site}',
                       style: const TextStyle(fontSize: 11, color: Colors.grey),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -426,14 +552,19 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                hazard.id,
-                                style: const TextStyle(
-                                  fontFamily: 'monospace',
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
+                              Expanded(
+                                child: Text(
+                                  hazard.displayCode,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
@@ -571,7 +702,7 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                         Expanded(
                           child: Container(
                             height: 110,
-                            padding: const EdgeInsets.all(8),
+                            clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
                               color: isDark
                                   ? Colors.white.withValues(alpha: 0.04)
@@ -580,81 +711,148 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                               border: Border.all(
                                   color: Colors.red.withValues(alpha: 0.3)),
                             ),
-                            child: const Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.broken_image_outlined,
-                                    color: Colors.red, size: 30),
-                                SizedBox(height: 6),
-                                Text(
-                                  SafetyHazardStrings.beforeReported,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.red,
+                            child: (hazard.documentIds.isNotEmpty ||
+                                    hazard.attachments.isNotEmpty)
+                                ? HazardDocumentImage(
+                                    hazardId: hazard.id,
+                                    documentIdOrUrl:
+                                        hazard.documentIds.isNotEmpty
+                                            ? hazard.documentIds.first
+                                            : hazard.attachments.first,
+                                    width: double.infinity,
+                                    height: 110,
+                                    borderRadius: BorderRadius.circular(9),
+                                  )
+                                : const Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.broken_image_outlined,
+                                          color: Colors.red, size: 30),
+                                      SizedBox(height: 6),
+                                      Text(
+                                        SafetyHazardStrings.beforeReported,
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.red,
+                                        ),
+                                      ),
+                                      Text(
+                                        SafetyHazardStrings.initialEvidencePhoto,
+                                        style: TextStyle(
+                                            fontSize: 9.5, color: Colors.grey),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                Text(
-                                  SafetyHazardStrings.initialEvidencePhoto,
-                                  style: TextStyle(
-                                      fontSize: 9.5, color: Colors.grey),
-                                ),
-                              ],
-                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
 
                         Expanded(
                           child: InkWell(
-                            onTap: () {
-                              setState(() {
-                                _afterPhotos.add(
-                                  'assets/images/hazards/after_photo_${_afterPhotos.length + 1}.jpg',
-                                );
-                              });
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                      SafetyHazardStrings.resolvedAfterPhotoCapturedAndAttached),
-                                  duration: Duration(seconds: 1),
-                                ),
-                              );
-                            },
+                            onTap: _isUploadingPhoto
+                                ? null
+                                : () => _pickAndUploadMedia(
+                                      hazard,
+                                      isAfterPhoto: true,
+                                    ),
                             borderRadius: BorderRadius.circular(10),
                             child: Container(
                               height: 110,
-                              padding: const EdgeInsets.all(8),
+                              clipBehavior: Clip.antiAlias,
                               decoration: BoxDecoration(
                                 color: isDark
                                     ? Colors.white.withValues(alpha: 0.04)
                                     : Colors.green.withValues(alpha: 0.05),
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                    color: Colors.green.withValues(alpha: 0.4)),
+                                  color: _uploadedAfterMedia.isEmpty
+                                      ? AppPalette.danger.withValues(alpha: 0.5)
+                                      : Colors.green.withValues(alpha: 0.4),
+                                ),
                               ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.check_circle_outline_rounded,
-                                      color: Colors.green, size: 30),
-                                  const SizedBox(height: 6),
-                                  const Text(
-                                    SafetyHazardStrings.afterResolution,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.green,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${_afterPhotos.length} Photo Attached (Tap+)',
-                                    style: TextStyle(
-                                        fontSize: 9.5,
-                                        color: theme.colorScheme.primary),
-                                  ),
-                                ],
-                              ),
+                              child: _isUploadingPhoto
+                                  ? const Center(
+                                      child: SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2),
+                                      ),
+                                    )
+                                  : (_uploadedAfterMedia.isNotEmpty
+                                      ? Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            if (_uploadedAfterMedia
+                                                        .last.localPath !=
+                                                    null &&
+                                                File(_uploadedAfterMedia
+                                                        .last.localPath!)
+                                                    .existsSync())
+                                              Image.file(
+                                                File(_uploadedAfterMedia
+                                                    .last.localPath!),
+                                                fit: BoxFit.cover,
+                                              )
+                                            else
+                                              Image.network(
+                                                _uploadedAfterMedia.last.url,
+                                                fit: BoxFit.cover,
+                                              ),
+                                            Positioned(
+                                              bottom: 4,
+                                              right: 4,
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.black54,
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  '${_uploadedAfterMedia.length} +',
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        )
+                                      : Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            const Icon(
+                                                Icons
+                                                    .check_circle_outline_rounded,
+                                                color: Colors.green,
+                                                size: 30),
+                                            const SizedBox(height: 6),
+                                            const Text(
+                                              SafetyHazardStrings
+                                                  .afterResolution,
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: Colors.green,
+                                              ),
+                                            ),
+                                            Text(
+                                              'Tap to Upload Photo *',
+                                              style: TextStyle(
+                                                  fontSize: 9.5,
+                                                  color: theme
+                                                      .colorScheme.primary),
+                                            ),
+                                          ],
+                                        )),
                             ),
                           ),
                         ),
@@ -710,10 +908,14 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                           const Icon(Icons.badge_outlined,
                               size: 18, color: Color(0xFF3B82F6)),
                           const SizedBox(width: 10),
-                          Text(
-                            '${currentUser.name} • ${currentUser.role}',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 13),
+                          Expanded(
+                            child: Text(
+                              '${currentUser.name} • ${currentUser.role}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 13),
+                            ),
                           ),
                         ],
                       ),
@@ -731,35 +933,77 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                       ),
                       child: Column(
                         children: [
-                          ..._supportingDocs.map((doc) => Padding(
+                          if (_uploadedSupportingDocs.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 6),
+                              child: Text(
+                                'No supporting documents attached yet.',
+                                style: TextStyle(
+                                    fontSize: 12, color: Colors.grey),
+                              ),
+                            )
+                          else
+                            ..._uploadedSupportingDocs.asMap().entries.map((entry) {
+                              final idx = entry.key;
+                              final doc = entry.value;
+                              return Padding(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 3),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.picture_as_pdf_outlined,
-                                        size: 16, color: Colors.red),
+                                    const Icon(Icons.image_outlined,
+                                        size: 16, color: Color(0xFF3B82F6)),
                                     const SizedBox(width: 6),
                                     Expanded(
-                                      child: Text(doc,
-                                          style:
-                                              const TextStyle(fontSize: 12.5)),
+                                      child: Text(
+                                        doc.fileName.isNotEmpty
+                                            ? doc.fileName
+                                            : doc.documentId,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 12.5),
+                                      ),
                                     ),
                                     const Icon(Icons.check,
                                         size: 14, color: AppPalette.success),
+                                    const SizedBox(width: 4),
+                                    InkWell(
+                                      onTap: () {
+                                        setState(() {
+                                          _uploadedSupportingDocs
+                                              .removeAt(idx);
+                                        });
+                                      },
+                                      child: const Icon(Icons.close,
+                                          size: 16, color: Colors.grey),
+                                    ),
                                   ],
                                 ),
-                              )),
+                              );
+                            }),
                           const Divider(height: 12),
                           TextButton.icon(
-                            onPressed: () {
-                              setState(() {
-                                _supportingDocs.add(
-                                    'Site_Rectification_Memo_${DateTime.now().minute}.pdf');
-                              });
-                            },
-                            icon: const Icon(Icons.attach_file_rounded, size: 16),
-                            label: const Text(SafetyHazardStrings.attachAdditionalPdfDocument,
-                                style: TextStyle(fontSize: 12)),
+                            onPressed: _isUploadingSupportingDoc
+                                ? null
+                                : () => _pickAndUploadMedia(
+                                      hazard,
+                                      isAfterPhoto: false,
+                                    ),
+                            icon: _isUploadingSupportingDoc
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
+                                  )
+                                : const Icon(Icons.attach_file_rounded,
+                                    size: 16),
+                            label: Text(
+                                _isUploadingSupportingDoc
+                                    ? 'Uploading...'
+                                    : SafetyHazardStrings
+                                        .attachAdditionalPdfDocument,
+                                style: const TextStyle(fontSize: 12)),
                           ),
                         ],
                       ),
@@ -793,10 +1037,10 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
 
                     Row(
                       children: [
-
                         OutlinedButton.icon(
-                          onPressed: () =>
-                              _showRequestInfoDialog(hazard, currentUser),
+                          onPressed: (_awaitingSubmitResult || state.isSubmitting)
+                              ? null
+                              : () => _showRequestInfoDialog(hazard, currentUser),
                           icon: const Icon(Icons.help_outline_rounded, size: 16),
                           label: const Text(SafetyHazardStrings.requestInfo,
                               style: TextStyle(fontSize: 12)),
@@ -808,12 +1052,13 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-
                         Expanded(
                           child: AppButton(
                             text: SafetyHazardStrings.submitResolution,
                             icon: Icons.check_circle_rounded,
                             backgroundColor: const Color(0xFF3B82F6),
+                            isLoading:
+                                _awaitingSubmitResult || state.isSubmitting,
                             onPressed: () =>
                                 _submitResolution(hazard, currentUser),
                           ),
@@ -829,6 +1074,7 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
           },
         );
       },
+    ),
     );
   }
 
