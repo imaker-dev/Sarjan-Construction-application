@@ -717,6 +717,9 @@ class MachineRecord extends Equatable {
   final String? receivedByEmployeeId;
   final String? provenanceExplanation;
   final String? returnReason;
+  final String? qrCardId;
+  final String? qrIssuedAt;
+  final String? matchKind;
   final MachineOwnedTerms? owned;
   final MachineRentedTerms? rented;
   final MachineProvidedTerms? provided;
@@ -775,6 +778,9 @@ class MachineRecord extends Equatable {
     this.receivedByEmployeeId,
     this.provenanceExplanation,
     this.returnReason,
+    this.qrCardId,
+    this.qrIssuedAt,
+    this.matchKind,
     this.owned,
     this.rented,
     this.provided,
@@ -851,6 +857,9 @@ class MachineRecord extends Equatable {
       receivedByEmployeeId: receivedByEmployeeId,
       provenanceExplanation: provenanceExplanation,
       returnReason: returnReason,
+      qrCardId: qrCardId,
+      qrIssuedAt: qrIssuedAt,
+      matchKind: matchKind,
       owned: owned,
       rented: rented,
       provided: provided,
@@ -1014,6 +1023,9 @@ class MachineRecord extends Equatable {
       receivedByEmployeeId: map['receivedByEmployeeId']?.toString(),
       provenanceExplanation: map['provenanceExplanation']?.toString(),
       returnReason: (map['returnReason'] ?? map['lastReturnReason'])?.toString(),
+      qrCardId: (json['qrCardId'] ?? map['qrCardId'])?.toString(),
+      qrIssuedAt: (json['qrIssuedAt'] ?? map['qrIssuedAt'])?.toString(),
+      matchKind: (json['matchKind'] ?? map['matchKind'])?.toString(),
       owned: owned,
       rented: rented,
       provided: provided,
@@ -1077,6 +1089,9 @@ class MachineRecord extends Equatable {
         receivedByEmployeeId,
         provenanceExplanation,
         returnReason,
+        qrCardId,
+        qrIssuedAt,
+        matchKind,
         owned,
         rented,
         provided,
@@ -1098,6 +1113,182 @@ class MachineListPage extends Equatable {
 
   @override
   List<Object?> get props => [items, nextCursor];
+}
+
+class MachineQrCard extends Equatable {
+  final String qrCardId;
+  final String machineId;
+  final String machineCode;
+  final String machineName;
+  final String? manufacturer;
+  final String? model;
+  final String? serialNumber;
+  final MachineOwnershipType? ownershipType;
+  final MachineStatus? machineStatus;
+  final MachineRegisterState? registerState;
+  final String? siteName;
+  final String? categoryName;
+  final String? cardStatus;
+  final String? qrValue;
+  final String? qrImageUrl;
+  final String? issuedAt;
+  final String? revokedAt;
+
+  const MachineQrCard({
+    required this.qrCardId,
+    required this.machineId,
+    required this.machineCode,
+    required this.machineName,
+    this.manufacturer,
+    this.model,
+    this.serialNumber,
+    this.ownershipType,
+    this.machineStatus,
+    this.registerState,
+    this.siteName,
+    this.categoryName,
+    this.cardStatus,
+    this.qrValue,
+    this.qrImageUrl,
+    this.issuedAt,
+    this.revokedAt,
+  });
+
+  bool get isRevoked =>
+      (cardStatus?.toUpperCase() == 'REVOKED') ||
+      (revokedAt != null && revokedAt!.isNotEmpty);
+
+  MachineQrCard withMachine(MachineRecord m) {
+    return MachineQrCard(
+      qrCardId: qrCardId.isNotEmpty ? qrCardId : (m.qrCardId ?? ''),
+      machineId: machineId.isNotEmpty ? machineId : m.id,
+      machineCode: machineCode.isNotEmpty ? machineCode : m.code,
+      machineName: machineName.isNotEmpty ? machineName : m.name,
+      manufacturer: manufacturer ?? m.manufacturer,
+      model: model ?? m.model,
+      serialNumber: serialNumber ?? m.serialNumber,
+      ownershipType: ownershipType ?? m.ownershipType,
+      machineStatus: machineStatus ?? m.status,
+      registerState: registerState ?? m.registerState,
+      siteName: siteName ?? m.siteName,
+      categoryName: categoryName ?? m.categoryName,
+      cardStatus: cardStatus,
+      qrValue: qrValue,
+      qrImageUrl: qrImageUrl,
+      issuedAt: issuedAt ?? m.qrIssuedAt,
+      revokedAt: revokedAt,
+    );
+  }
+
+  factory MachineQrCard.fromMachine(MachineRecord m) {
+    return MachineQrCard(
+      qrCardId: m.qrCardId ?? '',
+      machineId: m.id,
+      machineCode: m.code,
+      machineName: m.name,
+      manufacturer: m.manufacturer,
+      model: m.model,
+      serialNumber: m.serialNumber,
+      ownershipType: m.ownershipType,
+      machineStatus: m.status,
+      registerState: m.registerState,
+      siteName: m.siteName,
+      categoryName: m.categoryName,
+      cardStatus: 'ACTIVE',
+      issuedAt: m.qrIssuedAt,
+    );
+  }
+
+  factory MachineQrCard.fromJson(Map<String, dynamic> json) {
+    final card = json['card'] is Map<String, dynamic>
+        ? json['card'] as Map<String, dynamic>
+        : (json['qrCard'] is Map<String, dynamic>
+            ? json['qrCard'] as Map<String, dynamic>
+            : json);
+    final machine = json['machine'] is Map<String, dynamic>
+        ? json['machine'] as Map<String, dynamic>
+        : (card['machine'] is Map<String, dynamic>
+            ? card['machine'] as Map<String, dynamic>
+            : json);
+
+    final rawImage = (card['qrDataUrl'] ??
+            card['qrImageDataUrl'] ??
+            card['qrImageUrl'] ??
+            card['imageUrl'] ??
+            json['qrDataUrl'] ??
+            '')
+        .toString();
+
+    return MachineQrCard(
+      qrCardId: (card['qrCardId'] ?? card['id'] ?? json['qrCardId'] ?? '')
+          .toString(),
+      machineId: (machine['id'] ?? card['machineId'] ?? json['machineId'] ?? '')
+          .toString(),
+      machineCode:
+          (machine['code'] ?? card['machineCode'] ?? json['machineCode'] ?? '')
+              .toString(),
+      machineName:
+          (machine['name'] ?? card['machineName'] ?? json['machineName'] ?? '')
+              .toString(),
+      manufacturer: machine['manufacturer']?.toString(),
+      model: machine['model']?.toString(),
+      serialNumber: machine['serialNumber']?.toString(),
+      ownershipType: machine['ownershipType'] != null
+          ? MachineOwnershipType.fromApi(machine['ownershipType']?.toString())
+          : null,
+      machineStatus: machine['status'] != null
+          ? MachineStatus.fromApi(machine['status']?.toString())
+          : null,
+      registerState: machine['registerState'] != null
+          ? MachineRegisterState.fromApi(machine['registerState']?.toString())
+          : null,
+      siteName:
+          (machine['siteName'] ?? card['siteName'] ?? json['siteName'])
+              ?.toString(),
+      categoryName: (machine['categoryName'] ??
+              card['categoryName'] ??
+              json['categoryName'])
+          ?.toString(),
+      cardStatus: (card['status'] ?? json['cardStatus'])?.toString(),
+      qrValue: (card['qrValue'] ??
+              card['token'] ??
+              card['payload'] ??
+              json['qrValue'])
+          ?.toString(),
+      qrImageUrl: rawImage.isEmpty
+          ? null
+          : (rawImage.startsWith('data:')
+              ? rawImage
+              : UploadedMediaFile.normalizeUrl(rawImage)),
+      issuedAt: (card['issuedAt'] ??
+              card['qrIssuedAt'] ??
+              json['qrIssuedAt'] ??
+              card['createdAt'])
+          ?.toString(),
+      revokedAt: (card['revokedAt'] ?? json['revokedAt'])?.toString(),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        qrCardId,
+        machineId,
+        machineCode,
+        machineName,
+        manufacturer,
+        model,
+        serialNumber,
+        ownershipType,
+        machineStatus,
+        registerState,
+        siteName,
+        categoryName,
+        cardStatus,
+        qrValue,
+        qrImageUrl,
+        issuedAt,
+        revokedAt,
+      ];
 }
 
 class CreateMachinePayload {

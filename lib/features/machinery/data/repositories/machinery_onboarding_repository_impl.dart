@@ -67,6 +67,9 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
   @override
   Future<Result<MachineListPage>> listMachines({
     String? siteId,
+    String? projectId,
+    String? departmentId,
+    String? categoryId,
     String? status,
     String? ownershipType,
     String? q,
@@ -76,6 +79,9 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
       _guard(
         () => _remoteDataSource.listMachines(
           siteId: siteId,
+          projectId: projectId,
+          departmentId: departmentId,
+          categoryId: categoryId,
           status: status,
           ownershipType: ownershipType,
           q: q,
@@ -232,6 +238,48 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
   @override
   Future<Result<MachineRecord>> scanMachineQr(String qrValue) =>
       _guard(() => _remoteDataSource.scanMachineQr(qrValue));
+
+  @override
+  Future<Result<MachineRecord>> updateRegisterState(
+    String machineId, {
+    required int expectedVersion,
+    required String registerState,
+    required String reason,
+  }) =>
+      _guard(
+        () => _remoteDataSource.updateRegisterState(
+          machineId,
+          expectedVersion: expectedVersion,
+          registerState: registerState,
+          reason: reason,
+        ),
+      );
+
+  @override
+  Future<Result<MachineQrCard>> issueQr(String machineId) =>
+      _guard(() => _remoteDataSource.issueQr(machineId));
+
+  @override
+  Future<Result<MachineQrCard>> getPrintableQr(String machineId) =>
+      _guard(() => _remoteDataSource.getPrintableQr(machineId));
+
+  @override
+  Future<Result<MachineQrCard>> reissueQr(
+    String machineId, {
+    required String reason,
+  }) =>
+      _guard(
+        () => _remoteDataSource.reissueQr(machineId, reason: reason),
+      );
+
+  @override
+  Future<Result<MachineQrCard>> revokeQr(
+    String machineId, {
+    required String reason,
+  }) =>
+      _guard(
+        () => _remoteDataSource.revokeQr(machineId, reason: reason),
+      );
 
   @override
   Future<Result<Uint8List>> downloadSiteDocumentBytes({

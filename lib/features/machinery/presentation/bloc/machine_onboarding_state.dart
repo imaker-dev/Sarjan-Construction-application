@@ -7,6 +7,7 @@ class MachineOnboardingState extends Equatable {
   final bool isSaving;
   final bool isUploadingEvidence;
   final bool isSubmitting;
+  final bool isQrBusy;
   final List<MachineOptionItem> sites;
   final List<MachineOptionItem> departments;
   final List<MachineOptionItem> categories;
@@ -14,6 +15,7 @@ class MachineOnboardingState extends Equatable {
   final List<MachineOptionItem> contractors;
   final List<MachineOptionItem> documentTypes;
   final MachineRecord? machine;
+  final MachineQrCard? qrCard;
   final List<MachineSubmission> submissions;
   final List<MachineLifecycleEvent> events;
   final String? successMessage;
@@ -26,6 +28,7 @@ class MachineOnboardingState extends Equatable {
     this.isSaving = false,
     this.isUploadingEvidence = false,
     this.isSubmitting = false,
+    this.isQrBusy = false,
     this.sites = const [],
     this.departments = const [],
     this.categories = const [],
@@ -33,6 +36,7 @@ class MachineOnboardingState extends Equatable {
     this.contractors = const [],
     this.documentTypes = const [],
     this.machine,
+    this.qrCard,
     this.submissions = const [],
     this.events = const [],
     this.successMessage,
@@ -46,6 +50,7 @@ class MachineOnboardingState extends Equatable {
     bool? isSaving,
     bool? isUploadingEvidence,
     bool? isSubmitting,
+    bool? isQrBusy,
     List<MachineOptionItem>? sites,
     List<MachineOptionItem>? departments,
     List<MachineOptionItem>? categories,
@@ -53,6 +58,8 @@ class MachineOnboardingState extends Equatable {
     List<MachineOptionItem>? contractors,
     List<MachineOptionItem>? documentTypes,
     MachineRecord? machine,
+    MachineQrCard? qrCard,
+    bool clearQrCard = false,
     List<MachineSubmission>? submissions,
     List<MachineLifecycleEvent>? events,
     String? successMessage,
@@ -67,6 +74,7 @@ class MachineOnboardingState extends Equatable {
       isSaving: isSaving ?? this.isSaving,
       isUploadingEvidence: isUploadingEvidence ?? this.isUploadingEvidence,
       isSubmitting: isSubmitting ?? this.isSubmitting,
+      isQrBusy: isQrBusy ?? this.isQrBusy,
       sites: sites ?? this.sites,
       departments: departments ?? this.departments,
       categories: categories ?? this.categories,
@@ -74,6 +82,7 @@ class MachineOnboardingState extends Equatable {
       contractors: contractors ?? this.contractors,
       documentTypes: documentTypes ?? this.documentTypes,
       machine: machine ?? this.machine,
+      qrCard: clearQrCard ? null : (qrCard ?? this.qrCard),
       submissions: submissions ?? this.submissions,
       events: events ?? this.events,
       successMessage:
@@ -91,6 +100,7 @@ class MachineOnboardingState extends Equatable {
         isSaving,
         isUploadingEvidence,
         isSubmitting,
+        isQrBusy,
         sites,
         departments,
         categories,
@@ -98,6 +108,7 @@ class MachineOnboardingState extends Equatable {
         contractors,
         documentTypes,
         machine,
+        qrCard,
         submissions,
         events,
         successMessage,

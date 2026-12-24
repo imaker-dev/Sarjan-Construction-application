@@ -25,6 +25,11 @@ class MachineOnboardingBloc
     on<UploadAndAttachDocumentRequested>(_onUploadAndAttachDocument);
     on<SubmitMachineRequested>(_onSubmit);
     on<ResubmitMachineRequested>(_onResubmit);
+    on<UpdateMachineRegisterStateRequested>(_onUpdateRegisterState);
+    on<LoadMachineQrCardRequested>(_onLoadQrCard);
+    on<IssueMachineQrRequested>(_onIssueQr);
+    on<ReissueMachineQrRequested>(_onReissueQr);
+    on<RevokeMachineQrRequested>(_onRevokeQr);
     on<ClearMachineOnboardingMessages>(_onClearMessages);
   }
 
@@ -148,6 +153,7 @@ class MachineOnboardingBloc
     subsRes.fold((_) {}, (d) => submissions = d);
     eventsRes.fold((_) {}, (d) => events = d);
 
+    MachineRecord? loadedMachine;
     detailRes.fold(
       (failure) => emit(
         state.copyWith(
@@ -158,15 +164,24 @@ class MachineOnboardingBloc
           errorStatusCode: _statusCodeOf(failure),
         ),
       ),
-      (machine) => emit(
-        state.copyWith(
-          isLoadingDetail: false,
-          machine: machine,
-          submissions: submissions,
-          events: events,
-        ),
-      ),
+      (machine) {
+        loadedMachine = machine;
+        emit(
+          state.copyWith(
+            isLoadingDetail: false,
+            machine: machine,
+            submissions: submissions,
+            events: events,
+          ),
+        );
+      },
     );
+
+    if (loadedMachine != null &&
+        loadedMachine!.status == MachineStatus.registered) {
+      final qrRes = await _repository.getPrintableQr(loadedMachine!.id);
+      qrRes.fold((_) {}, (card) => emit(state.copyWith(qrCard: card)));
+    }
   }
 
   Future<void> _onCreateDraft(
@@ -490,6 +505,170 @@ class MachineOnboardingBloc
           successMessage: 'Machine ${machine.code} resubmitted for review',
         ),
       ),
+    );
+  }
+
+  Future<void> _onUpdateRegisterState(
+    UpdateMachineRegisterStateRequested event,
+    Emitter<MachineOnboardingState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        isSubmitting: true,
+        clearError: true,
+        clearSuccess: true,
+      ),
+    );
+    final res = await _repository.updateRegisterState(
+      event.machineId,
+      expectedVersion: event.expectedVersion,
+      registerState: event.registerState,
+      reason: event.reason,
+    );
+    await res.fold(
+      (failure) async {
+        emit(
+          state.copyWith(
+            isSubmitting: false,
+            errorMessage: failure.message,
+            errorStatusCode: _statusCodeOf(failure),
+          ),
+        );
+      },
+      (machine) async {
+        final eventsRes = await _repository.getEvents(machine.id);
+        final events = eventsRes.fold((_) => state.events, (d) => d);
+        emit(
+          state.copyWith(
+            isSubmitting: false,
+            machine: machine,
+            events: events,
+            successMessage:
+                'Register state updated to ${machine.registerState?.label ?? event.registerState}',
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onLoadQrCard(
+    LoadMachineQrCardRequested event,
+    Emitter<MachineOnboardingState> emit,
+  ) async {
+    emit(state.copyWith(isQrBusy: true, clearError: true));
+    final res = await _repository.getPrintableQr(event.machineId);
+    res.fold(
+      (failure) => emit(
+        state.copyWith(
+          isQrBusy: false,
+          errorMessage: failure.message,
+          errorStatusCode: _statusCodeOf(failure),
+        ),
+      ),
+      (card) => emit(state.copyWith(isQrBusy: false, qrCard: card)),
+    );
+  }
+
+  Future<void> _onIssueQr(
+    IssueMachineQrRequested event,
+    Emitter<MachineOnboardingState> emit,
+  ) async {
+    emit(state.copyWith(isQrBusy: true, clearError: true, clearSuccess: true));
+    final res = await _repository.issueQr(event.machineId);
+    await res.fold(
+      (failure) async {
+        emit(
+          state.copyWith(
+            isQrBusy: false,
+            errorMessage: failure.message,
+            errorStatusCode: _statusCodeOf(failure),
+          ),
+        );
+      },
+      (issuedCard) async {
+        final printRes = await _repository.getPrintableQr(event.machineId);
+        final resolvedCard = printRes.fold((_) => issuedCard, (c) => c);
+        final eventsRes = await _repository.getEvents(event.machineId);
+        final events = eventsRes.fold((_) => state.events, (d) => d);
+        emit(
+          state.copyWith(
+            isQrBusy: false,
+            qrCard: resolvedCard,
+            events: events,
+            successMessage: 'QR card issued',
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onReissueQr(
+    ReissueMachineQrRequested event,
+    Emitter<MachineOnboardingState> emit,
+  ) async {
+    emit(state.copyWith(isQrBusy: true, clearError: true, clearSuccess: true));
+    final res = await _repository.reissueQr(
+      event.machineId,
+      reason: event.reason,
+    );
+    await res.fold(
+      (failure) async {
+        emit(
+          state.copyWith(
+            isQrBusy: false,
+            errorMessage: failure.message,
+            errorStatusCode: _statusCodeOf(failure),
+          ),
+        );
+      },
+      (reissuedCard) async {
+        final printRes = await _repository.getPrintableQr(event.machineId);
+        final resolvedCard = printRes.fold((_) => reissuedCard, (c) => c);
+        final eventsRes = await _repository.getEvents(event.machineId);
+        final events = eventsRes.fold((_) => state.events, (d) => d);
+        emit(
+          state.copyWith(
+            isQrBusy: false,
+            qrCard: resolvedCard,
+            events: events,
+            successMessage: 'QR card reissued',
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onRevokeQr(
+    RevokeMachineQrRequested event,
+    Emitter<MachineOnboardingState> emit,
+  ) async {
+    emit(state.copyWith(isQrBusy: true, clearError: true, clearSuccess: true));
+    final res = await _repository.revokeQr(
+      event.machineId,
+      reason: event.reason,
+    );
+    await res.fold(
+      (failure) async {
+        emit(
+          state.copyWith(
+            isQrBusy: false,
+            errorMessage: failure.message,
+            errorStatusCode: _statusCodeOf(failure),
+          ),
+        );
+      },
+      (revokedCard) async {
+        final eventsRes = await _repository.getEvents(event.machineId);
+        final events = eventsRes.fold((_) => state.events, (d) => d);
+        emit(
+          state.copyWith(
+            isQrBusy: false,
+            qrCard: revokedCard,
+            events: events,
+            successMessage: 'QR card revoked',
+          ),
+        );
+      },
     );
   }
 

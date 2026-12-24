@@ -21,6 +21,9 @@ abstract class MachineryOnboardingRepository {
 
   Future<Result<MachineListPage>> listMachines({
     String? siteId,
+    String? projectId,
+    String? departmentId,
+    String? categoryId,
     String? status,
     String? ownershipType,
     String? q,
@@ -97,6 +100,27 @@ abstract class MachineryOnboardingRepository {
   Future<Result<List<MachineLifecycleEvent>>> getEvents(String machineId);
 
   Future<Result<MachineRecord>> scanMachineQr(String qrValue);
+
+  Future<Result<MachineRecord>> updateRegisterState(
+    String machineId, {
+    required int expectedVersion,
+    required String registerState,
+    required String reason,
+  });
+
+  Future<Result<MachineQrCard>> issueQr(String machineId);
+
+  Future<Result<MachineQrCard>> getPrintableQr(String machineId);
+
+  Future<Result<MachineQrCard>> reissueQr(
+    String machineId, {
+    required String reason,
+  });
+
+  Future<Result<MachineQrCard>> revokeQr(
+    String machineId, {
+    required String reason,
+  });
 
   Future<Result<Uint8List>> downloadSiteDocumentBytes({
     required String siteId,

@@ -3,11 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_fleet_bloc.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_fleet_event.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_fleet_state.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_details_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/widgets/machine_qr_card_widget.dart';
 
 class MachineQrScannerScreen extends StatefulWidget {
   const MachineQrScannerScreen({super.key});
@@ -67,11 +69,52 @@ class _MachineQrScannerScreenState extends State<MachineQrScannerScreen> {
         listener: (context, state) {
           final machine = state.scannedMachine;
           if (machine != null) {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute<void>(
-                builder: (_) => MachineDetailsScreen(
-                  machineId: machine.id,
-                  initialRecord: machine,
+            showModalBottomSheet<void>(
+              context: context,
+              isDismissible: false,
+              enableDrag: false,
+              isScrollControlled: true,
+              builder: (ctx) => Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    MachineQrCardWidget(
+                      card: MachineQrCard.fromMachine(machine),
+                      photoUrl: machine.primaryPhotoUrl,
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              Navigator.of(ctx).pop();
+                              _resumeScanner();
+                            },
+                            child: const Text('Scan Another'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: () {
+                              Navigator.of(ctx).pop();
+                              Navigator.of(context).pushReplacement(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => MachineDetailsScreen(
+                                    machineId: machine.id,
+                                    initialRecord: machine,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: const Text('Open Machine'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             );

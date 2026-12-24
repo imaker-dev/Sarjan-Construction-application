@@ -12,6 +12,7 @@ import 'package:sarjan_construction/features/machinery/presentation/bloc/machine
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machine_onboarding_event.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machine_onboarding_state.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/add_machinery_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/digital_machine_card_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/widgets/machine_document_preview.dart';
 import 'package:sarjan_construction/features/machinery/presentation/widgets/machinery_image_widget.dart';
 
@@ -431,6 +432,33 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                               ...state.events.map(
                                 (ev) => _buildEventTile(context, ev),
                               ),
+                            if (machine.status == MachineStatus.registered) ...[
+                              const SizedBox(height: 16),
+                              AppSectionHeader(
+                                title: 'Digital Card & Register',
+                                badge: machine.registerState?.label ?? 'Active',
+                              ),
+                              const SizedBox(height: 8),
+                              AppButton(
+                                text: 'Open Digital Machine Card',
+                                icon: Icons.badge_outlined,
+                                onPressed: () async {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => DigitalMachineCardScreen(
+                                        machine: machine,
+                                        initialCard: state.qrCard,
+                                      ),
+                                    ),
+                                  );
+                                  if (mounted) {
+                                    _bloc.add(
+                                      LoadMachineDetailRequested(machine.id),
+                                    );
+                                  }
+                                },
+                              ),
+                            ],
                             if (machine.isEditable) ...[
                               const SizedBox(height: 20),
                               Row(

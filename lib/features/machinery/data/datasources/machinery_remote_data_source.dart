@@ -23,6 +23,9 @@ abstract class MachineryRemoteDataSource {
 
   Future<MachineListPage> listMachines({
     String? siteId,
+    String? projectId,
+    String? departmentId,
+    String? categoryId,
     String? status,
     String? ownershipType,
     String? q,
@@ -97,6 +100,27 @@ abstract class MachineryRemoteDataSource {
   Future<List<MachineLifecycleEvent>> getEvents(String machineId);
 
   Future<MachineRecord> scanMachineQr(String qrValue);
+
+  Future<MachineRecord> updateRegisterState(
+    String machineId, {
+    required int expectedVersion,
+    required String registerState,
+    required String reason,
+  });
+
+  Future<MachineQrCard> issueQr(String machineId);
+
+  Future<MachineQrCard> getPrintableQr(String machineId);
+
+  Future<MachineQrCard> reissueQr(
+    String machineId, {
+    required String reason,
+  });
+
+  Future<MachineQrCard> revokeQr(
+    String machineId, {
+    required String reason,
+  });
 
   Future<Uint8List> downloadSiteDocumentBytes({
     required String siteId,
@@ -235,6 +259,9 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
   @override
   Future<MachineListPage> listMachines({
     String? siteId,
+    String? projectId,
+    String? departmentId,
+    String? categoryId,
     String? status,
     String? ownershipType,
     String? q,
@@ -245,6 +272,11 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
       AppUrls.machines,
       queryParameters: {
         if (siteId != null && siteId.isNotEmpty) 'siteId': siteId,
+        if (projectId != null && projectId.isNotEmpty) 'projectId': projectId,
+        if (departmentId != null && departmentId.isNotEmpty)
+          'departmentId': departmentId,
+        if (categoryId != null && categoryId.isNotEmpty)
+          'categoryId': categoryId,
         if (status != null && status.isNotEmpty) 'status': status,
         if (ownershipType != null && ownershipType.isNotEmpty)
           'ownershipType': ownershipType,
@@ -526,6 +558,70 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
     );
     final decoded = jsonDecode(res.body) as Map<String, dynamic>;
     return MachineRecord.fromJson(decoded);
+  }
+
+  @override
+  Future<MachineRecord> updateRegisterState(
+    String machineId, {
+    required int expectedVersion,
+    required String registerState,
+    required String reason,
+  }) async {
+    final res = await _apiClient.post(
+      '${AppUrls.machines}/$machineId/register-state',
+      body: {
+        'expectedVersion': expectedVersion,
+        'registerState': registerState,
+        'reason': reason.trim(),
+      },
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    return MachineRecord.fromJson(decoded);
+  }
+
+  @override
+  Future<MachineQrCard> issueQr(String machineId) async {
+    final res = await _apiClient.post(
+      '${AppUrls.machines}/$machineId/qr',
+      body: const <String, dynamic>{},
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    return MachineQrCard.fromJson(decoded);
+  }
+
+  @override
+  Future<MachineQrCard> getPrintableQr(String machineId) async {
+    final res = await _apiClient.get(
+      '${AppUrls.machines}/$machineId/qr/print',
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    return MachineQrCard.fromJson(decoded);
+  }
+
+  @override
+  Future<MachineQrCard> reissueQr(
+    String machineId, {
+    required String reason,
+  }) async {
+    final res = await _apiClient.post(
+      '${AppUrls.machines}/$machineId/qr/reissue',
+      body: {'reason': reason.trim()},
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    return MachineQrCard.fromJson(decoded);
+  }
+
+  @override
+  Future<MachineQrCard> revokeQr(
+    String machineId, {
+    required String reason,
+  }) async {
+    final res = await _apiClient.post(
+      '${AppUrls.machines}/$machineId/qr/revoke',
+      body: {'reason': reason.trim()},
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    return MachineQrCard.fromJson(decoded);
   }
 
   @override

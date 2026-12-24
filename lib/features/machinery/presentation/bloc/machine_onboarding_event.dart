@@ -160,6 +160,67 @@ final class SubmitMachineRequested extends MachineOnboardingEvent {
   List<Object?> get props => [machineId, expectedVersion];
 }
 
+final class UpdateMachineRegisterStateRequested extends MachineOnboardingEvent {
+  final String machineId;
+  final int expectedVersion;
+  final String registerState;
+  final String reason;
+
+  const UpdateMachineRegisterStateRequested({
+    required this.machineId,
+    required this.expectedVersion,
+    required this.registerState,
+    required this.reason,
+  });
+
+  @override
+  List<Object?> get props => [machineId, expectedVersion, registerState, reason];
+}
+
+final class LoadMachineQrCardRequested extends MachineOnboardingEvent {
+  final String machineId;
+
+  const LoadMachineQrCardRequested(this.machineId);
+
+  @override
+  List<Object?> get props => [machineId];
+}
+
+final class IssueMachineQrRequested extends MachineOnboardingEvent {
+  final String machineId;
+
+  const IssueMachineQrRequested(this.machineId);
+
+  @override
+  List<Object?> get props => [machineId];
+}
+
+final class ReissueMachineQrRequested extends MachineOnboardingEvent {
+  final String machineId;
+  final String reason;
+
+  const ReissueMachineQrRequested({
+    required this.machineId,
+    required this.reason,
+  });
+
+  @override
+  List<Object?> get props => [machineId, reason];
+}
+
+final class RevokeMachineQrRequested extends MachineOnboardingEvent {
+  final String machineId;
+  final String reason;
+
+  const RevokeMachineQrRequested({
+    required this.machineId,
+    required this.reason,
+  });
+
+  @override
+  List<Object?> get props => [machineId, reason];
+}
+
 final class ResubmitMachineRequested extends MachineOnboardingEvent {
   final String machineId;
   final int expectedVersion;
