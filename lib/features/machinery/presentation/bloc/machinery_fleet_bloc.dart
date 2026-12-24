@@ -14,6 +14,7 @@ class MachineryFleetBloc
     on<LoadMachineryFleetRequested>(_onLoadFleet);
     on<LoadMoreMachineryFleetRequested>(_onLoadMore);
     on<LookupMachineByCodeRequested>(_onLookupByCode);
+    on<SearchMachinesLookupRequested>(_onSearchLookup);
     on<ScanMachineQrRequested>(_onScanQr);
     on<ClearMachineryFleetMessage>(_onClearMessage);
   }
@@ -30,6 +31,9 @@ class MachineryFleetBloc
         clearSiteId: event.siteId == null,
         selectedStatus: event.status,
         clearStatus: event.status == null,
+        selectedOwnershipType: event.ownershipType,
+        clearOwnershipType: event.ownershipType == null,
+        searchQuery: event.q ?? '',
         clearNextCursor: true,
       ),
     );
@@ -40,6 +44,8 @@ class MachineryFleetBloc
     final machinesFuture = _repository.listMachines(
       siteId: event.siteId,
       status: event.status,
+      ownershipType: event.ownershipType,
+      q: event.q,
       limit: 50,
     );
 
@@ -82,6 +88,8 @@ class MachineryFleetBloc
     final result = await _repository.listMachines(
       siteId: state.selectedSiteId,
       status: state.selectedStatus,
+      ownershipType: state.selectedOwnershipType,
+      q: state.searchQuery.isEmpty ? null : state.searchQuery,
       cursor: cursor,
       limit: 50,
     );
@@ -123,6 +131,42 @@ class MachineryFleetBloc
         state.copyWith(
           isLoading: false,
           machines: [machine],
+          clearNextCursor: true,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onSearchLookup(
+    SearchMachinesLookupRequested event,
+    Emitter<MachineryFleetState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        isLoading: true,
+        clearError: true,
+        searchQuery: event.q ?? '',
+      ),
+    );
+    final result = await _repository.lookupMachines(
+      q: event.q,
+      serial: event.serial,
+      manufacturer: event.manufacturer,
+      model: event.model,
+    );
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          isLoading: false,
+          machines: const [],
+          clearNextCursor: true,
+          errorMessage: failure.message,
+        ),
+      ),
+      (items) => emit(
+        state.copyWith(
+          isLoading: false,
+          machines: items,
           clearNextCursor: true,
         ),
       ),

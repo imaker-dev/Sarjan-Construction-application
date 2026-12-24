@@ -9,6 +9,8 @@ class MachineryFleetState extends Equatable {
   final List<MachineOptionItem> sites;
   final String? selectedSiteId;
   final String? selectedStatus;
+  final String? selectedOwnershipType;
+  final String searchQuery;
   final String? nextCursor;
   final MachineRecord? scannedMachine;
   final String? errorMessage;
@@ -21,6 +23,8 @@ class MachineryFleetState extends Equatable {
     this.sites = const [],
     this.selectedSiteId,
     this.selectedStatus,
+    this.selectedOwnershipType,
+    this.searchQuery = '',
     this.nextCursor,
     this.scannedMachine,
     this.errorMessage,
@@ -36,6 +40,9 @@ class MachineryFleetState extends Equatable {
     bool clearSiteId = false,
     String? selectedStatus,
     bool clearStatus = false,
+    String? selectedOwnershipType,
+    bool clearOwnershipType = false,
+    String? searchQuery,
     String? nextCursor,
     bool clearNextCursor = false,
     MachineRecord? scannedMachine,
@@ -53,6 +60,10 @@ class MachineryFleetState extends Equatable {
           clearSiteId ? null : (selectedSiteId ?? this.selectedSiteId),
       selectedStatus:
           clearStatus ? null : (selectedStatus ?? this.selectedStatus),
+      selectedOwnershipType: clearOwnershipType
+          ? null
+          : (selectedOwnershipType ?? this.selectedOwnershipType),
+      searchQuery: searchQuery ?? this.searchQuery,
       nextCursor: clearNextCursor ? null : (nextCursor ?? this.nextCursor),
       scannedMachine:
           clearScannedMachine ? null : (scannedMachine ?? this.scannedMachine),
@@ -69,6 +80,8 @@ class MachineryFleetState extends Equatable {
         sites,
         selectedSiteId,
         selectedStatus,
+        selectedOwnershipType,
+        searchQuery,
         nextCursor,
         scannedMachine,
         errorMessage,

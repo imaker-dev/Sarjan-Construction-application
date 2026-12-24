@@ -12,6 +12,7 @@ import 'package:sarjan_construction/features/machinery/presentation/bloc/machine
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machine_onboarding_event.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machine_onboarding_state.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/add_machinery_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/widgets/machine_document_preview.dart';
 import 'package:sarjan_construction/features/machinery/presentation/widgets/machinery_image_widget.dart';
 
 class MachineDetailsScreen extends StatefulWidget {
@@ -189,6 +190,12 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                                   'Category',
                                   machine.categoryName ?? machine.categoryId,
                                 ),
+                                if (machine.subcategory?.isNotEmpty ?? false)
+                                  _buildInfoRow(
+                                      'Subcategory', machine.subcategory!),
+                                if (machine.description?.isNotEmpty ?? false)
+                                  _buildInfoRow(
+                                      'Description', machine.description!),
                                 _buildInfoRow(
                                   'Department',
                                   machine.departmentName ??
@@ -211,6 +218,31 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                                   machine.serialNumber,
                                   isBold: true,
                                 ),
+                                if (machine.registrationNumber?.isNotEmpty ??
+                                    false)
+                                  _buildInfoRow('Registration No.',
+                                      machine.registrationNumber!),
+                                if (machine.engineNumber?.isNotEmpty ?? false)
+                                  _buildInfoRow(
+                                      'Engine No.', machine.engineNumber!),
+                                if (machine.chassisNumber?.isNotEmpty ?? false)
+                                  _buildInfoRow(
+                                      'Chassis No.', machine.chassisNumber!),
+                                if (machine.vendorEquipmentRef?.isNotEmpty ??
+                                    false)
+                                  _buildInfoRow('Vendor Equipment Ref',
+                                      machine.vendorEquipmentRef!),
+                                if ((machine.capacityValue?.isNotEmpty ??
+                                        false) &&
+                                    (machine.capacityUnit?.isNotEmpty ?? false))
+                                  _buildInfoRow('Capacity',
+                                      '${machine.capacityValue} ${machine.capacityUnit}'),
+                                if ((machine.ratedPowerValue?.isNotEmpty ??
+                                        false) &&
+                                    (machine.ratedPowerUnit?.isNotEmpty ??
+                                        false))
+                                  _buildInfoRow('Rated Power',
+                                      '${machine.ratedPowerValue} ${machine.ratedPowerUnit}'),
                                 _buildInfoRow(
                                   'Energy Type',
                                   machine.energyType.label,
@@ -227,7 +259,18 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                                     'Initial Hour Meter',
                                     machine.initialHourMeterReading!,
                                   ),
-                                if (machine.hasHourMeter &&
+                                if (machine.hasOdometer == true)
+                                  _buildInfoRow('Has Odometer', 'Yes'),
+                                if (machine.hasOdometer == true &&
+                                    (machine.initialOdometerReading
+                                            ?.isNotEmpty ??
+                                        false))
+                                  _buildInfoRow(
+                                    'Initial Odometer',
+                                    machine.initialOdometerReading!,
+                                  ),
+                                if ((machine.hasHourMeter ||
+                                        machine.hasOdometer == true) &&
                                     (machine.readingAt?.isNotEmpty ?? false))
                                   _buildInfoRow(
                                     'Reading At',
@@ -239,6 +282,30 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                                     'Tank Capacity',
                                     '${machine.tankCapacityLitres} L',
                                   ),
+                                if (machine.workArea?.isNotEmpty ?? false)
+                                  _buildInfoRow('Work Area', machine.workArea!),
+                                if (machine.zone?.isNotEmpty ?? false)
+                                  _buildInfoRow('Zone', machine.zone!),
+                                if (machine.storageLocation?.isNotEmpty ??
+                                    false)
+                                  _buildInfoRow('Storage Location',
+                                      machine.storageLocation!),
+                                if (machine.specifications != null &&
+                                    machine.specifications!.isNotEmpty)
+                                  ...machine.specifications!.entries.map(
+                                    (e) => _buildInfoRow(
+                                      e.key,
+                                      '${e.value ?? ''}',
+                                    ),
+                                  ),
+                                if (machine.provenanceExplanation?.isNotEmpty ??
+                                    false)
+                                  _buildInfoRow('Provenance',
+                                      machine.provenanceExplanation!),
+                                if (machine.plannedArrivalAt?.isNotEmpty ??
+                                    false)
+                                  _buildInfoRow('Planned Arrival',
+                                      machine.plannedArrivalAt!),
                                 if (machine.receivedAt?.isNotEmpty ?? false)
                                   _buildInfoRow(
                                       'Received At', machine.receivedAt!),
@@ -247,11 +314,22 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                                     'Receipt Source',
                                     machine.receiptSource!.label,
                                   ),
+                                if (machine.receiptReference?.isNotEmpty ??
+                                    false)
+                                  _buildInfoRow('Receipt Reference',
+                                      machine.receiptReference!),
                                 if (machine.initialCondition != null)
                                   _buildInfoRow(
                                     'Initial Condition',
                                     machine.initialCondition!.label,
                                   ),
+                                if (machine.observedDamage?.isNotEmpty ?? false)
+                                  _buildInfoRow('Observed Damage',
+                                      machine.observedDamage!),
+                                if (machine.conditionRemarks?.isNotEmpty ??
+                                    false)
+                                  _buildInfoRow('Condition Remarks',
+                                      machine.conditionRemarks!),
                                 if (machine.registerState != null)
                                   _buildInfoRow(
                                     'Register State',
@@ -294,7 +372,12 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                               )
                             else
                               ...machine.documents.map(
-                                (doc) => _buildDocumentTile(context, doc),
+                                (doc) => _buildDocumentTile(
+                                  context,
+                                  machine.id,
+                                  machine.siteId,
+                                  doc,
+                                ),
                               ),
                             const SizedBox(height: 16),
                             AppSectionHeader(
@@ -654,6 +737,14 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
             '${o.purchaseCurrency} ${o.purchaseAmount}',
             isBold: true,
           ),
+          if (o.assetAccountingRef?.isNotEmpty ?? false)
+            _buildInfoRow('Asset Accounting Ref', o.assetAccountingRef!),
+          if (o.warrantyStart?.isNotEmpty ?? false)
+            _buildInfoRow('Warranty Start', o.warrantyStart!),
+          if (o.warrantyEnd?.isNotEmpty ?? false)
+            _buildInfoRow('Warranty End', o.warrantyEnd!),
+          if (o.serviceContact?.isNotEmpty ?? false)
+            _buildInfoRow('Service Contact', o.serviceContact!),
         ],
       );
     }
@@ -662,9 +753,35 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
       return _buildInfoCard(
         context,
         children: [
-          _buildInfoRow('Provider ID', r.providerId),
+          _buildInfoRow('Rental Vendor ID', r.rentalVendorId),
+          if (r.agreementReference?.isNotEmpty ?? false)
+            _buildInfoRow('Agreement Ref', r.agreementReference!),
+          if (r.agreementStart?.isNotEmpty ?? false)
+            _buildInfoRow('Agreement Start', r.agreementStart!),
+          if (r.agreementEnd?.isNotEmpty ?? false)
+            _buildInfoRow('Agreement End', r.agreementEnd!),
+          if (r.rateAmount?.isNotEmpty ?? false)
+            _buildInfoRow(
+              'Rate',
+              '${r.rateCurrency} ${r.rateAmount}',
+              isBold: true,
+            ),
           if (r.billingBasis != null)
             _buildInfoRow('Billing Basis', r.billingBasis!.label),
+          if ((r.minimumBillingQuantity?.isNotEmpty ?? false) &&
+              (r.minimumBillingUnit?.isNotEmpty ?? false))
+            _buildInfoRow('Min Billing',
+                '${r.minimumBillingQuantity} ${r.minimumBillingUnit}'),
+          if (r.mobilizationCharge?.isNotEmpty ?? false)
+            _buildInfoRow('Mobilization Charge', r.mobilizationCharge!),
+          if (r.demobilizationCharge?.isNotEmpty ?? false)
+            _buildInfoRow('Demobilization Charge', r.demobilizationCharge!),
+          if (r.depositAmount?.isNotEmpty ?? false)
+            _buildInfoRow('Deposit Amount', r.depositAmount!),
+          if (r.overtimeTerms?.isNotEmpty ?? false)
+            _buildInfoRow('Overtime Terms', r.overtimeTerms!),
+          if (r.includedOperatingLimits?.isNotEmpty ?? false)
+            _buildInfoRow('Operating Limits', r.includedOperatingLimits!),
           if (r.fuelResponsibility != null)
             _buildInfoRow('Fuel Resp.', r.fuelResponsibility!.label),
           if (r.operatorResponsibility != null)
@@ -681,7 +798,16 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
     return _buildInfoCard(
       context,
       children: [
-        _buildInfoRow('Provider ID', p.providerId),
+        if (p.providingVendorId?.isNotEmpty ?? false)
+          _buildInfoRow('Providing Vendor ID', p.providingVendorId!),
+        if (p.providingContractorId?.isNotEmpty ?? false)
+          _buildInfoRow('Providing Contractor ID', p.providingContractorId!),
+        if (p.authorizationReference?.isNotEmpty ?? false)
+          _buildInfoRow('Authorization Ref', p.authorizationReference!),
+        if (p.availabilityStart?.isNotEmpty ?? false)
+          _buildInfoRow('Availability Start', p.availabilityStart!),
+        if (p.availabilityEnd?.isNotEmpty ?? false)
+          _buildInfoRow('Availability End', p.availabilityEnd!),
         if (p.fuelResponsibility != null)
           _buildInfoRow('Fuel Resp.', p.fuelResponsibility!.label),
         if (p.operatorResponsibility != null)
@@ -695,8 +821,15 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
     );
   }
 
-  Widget _buildDocumentTile(BuildContext context, MachineDocumentItem doc) {
+  Widget _buildDocumentTile(
+    BuildContext context,
+    String machineId,
+    String siteId,
+    MachineDocumentItem doc,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isRestricted = doc.accessCleared == false;
+    final canPreview = !isRestricted && doc.url != null && doc.url!.isNotEmpty;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
@@ -709,7 +842,10 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.description_outlined, size: 22),
+          Icon(
+            doc.isPdf ? Icons.picture_as_pdf_outlined : Icons.description_outlined,
+            size: 22,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -726,7 +862,8 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                   Text(
                     [
                       if (doc.documentNumber != null) 'No: ${doc.documentNumber}',
-                      if (doc.issueDate != null) 'Issued: ${doc.issueDate}',
+                      if (doc.issueDate != null)
+                        'Issued: ${doc.issueDate!.split('T').first}',
                     ].join(' • '),
                     style: const TextStyle(fontSize: 11, color: Colors.grey),
                   ),
@@ -736,6 +873,23 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                     style: const TextStyle(fontSize: 11, color: Colors.grey),
                   ),
               ],
+            ),
+          ),
+          IconButton(
+            tooltip: isRestricted ? 'Access restricted' : 'Preview document',
+            icon: Icon(
+              isRestricted
+                  ? Icons.lock_outline_rounded
+                  : Icons.visibility_outlined,
+              color: canPreview
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.grey,
+            ),
+            onPressed: () => openMachineDocumentPreview(
+              context,
+              machineId: machineId,
+              siteId: siteId,
+              doc: doc,
             ),
           ),
         ],

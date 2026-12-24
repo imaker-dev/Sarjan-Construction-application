@@ -122,6 +122,9 @@ enum MachineCondition {
 
   const MachineCondition(this.apiValue, this.label);
 
+  bool get requiresDamageNote =>
+      this == MachineCondition.poor || this == MachineCondition.damaged;
+
   static MachineCondition fromApi(String? value) {
     final normalized = value?.trim().toUpperCase();
     return MachineCondition.values.firstWhere(

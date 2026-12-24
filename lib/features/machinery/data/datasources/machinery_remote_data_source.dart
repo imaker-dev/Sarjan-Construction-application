@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:sarjan_construction/core/config/app_urls.dart';
 import 'package:sarjan_construction/core/network/api_client.dart';
 import 'package:sarjan_construction/core/services/media_upload_service.dart';
@@ -14,18 +15,30 @@ abstract class MachineryRemoteDataSource {
 
   Future<List<MachineOptionItem>> listCategories();
 
-  Future<List<MachineryProviderItem>> listProviders();
+  Future<List<MachineryProviderItem>> listProviders({String? role});
+
+  Future<List<MachineOptionItem>> listContractors();
 
   Future<List<MachineOptionItem>> listDocumentTypes();
 
   Future<MachineListPage> listMachines({
     String? siteId,
     String? status,
+    String? ownershipType,
+    String? q,
     String? cursor,
     int limit = 50,
   });
 
   Future<MachineRecord> lookupByCode(String code);
+
+  Future<List<MachineRecord>> lookupMachines({
+    String? q,
+    String? serial,
+    String? manufacturer,
+    String? model,
+    int limit = 50,
+  });
 
   Future<MachineRecord> getMachineDetail(String id);
 
@@ -84,6 +97,12 @@ abstract class MachineryRemoteDataSource {
   Future<List<MachineLifecycleEvent>> getEvents(String machineId);
 
   Future<MachineRecord> scanMachineQr(String qrValue);
+
+  Future<Uint8List> downloadSiteDocumentBytes({
+    required String siteId,
+    required String linkId,
+    String disposition = 'inline',
+  });
 }
 
 class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
@@ -158,17 +177,44 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
         .where((c) => c.id.isNotEmpty)
         .toList();
   }
-    @override
-  Future<List<MachineryProviderItem>> listProviders() async {
+  @override
+  Future<List<MachineryProviderItem>> listProviders({String? role}) async {
+    final items = <MachineryProviderItem>[];
+    String? cursor;
+    do {
+      final res = await _apiClient.get(
+        AppUrls.machineryProviders,
+        queryParameters: {
+          if (role != null && role.isNotEmpty) 'role': role,
+          'status': 'ACTIVE',
+          'limit': 50,
+          if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+        },
+      );
+      final decoded = jsonDecode(res.body);
+      final pageItems = _extractList(decoded, const ['items', 'providers', 'data'])
+          .whereType<Map<String, dynamic>>()
+          .map(MachineryProviderItem.fromJson)
+          .where((p) => p.id.isNotEmpty);
+      items.addAll(pageItems);
+      cursor = decoded is Map<String, dynamic>
+          ? decoded['nextCursor']?.toString()
+          : null;
+    } while (cursor != null && cursor.isNotEmpty);
+    return items;
+  }
+
+  @override
+  Future<List<MachineOptionItem>> listContractors() async {
     final res = await _apiClient.get(
-      AppUrls.machineryProviders,
-      queryParameters: const {'status': 'ACTIVE', 'limit': 50},
+      AppUrls.labourContractors,
+      queryParameters: const {'status': 'ACTIVE', 'limit': 100},
     );
     final decoded = jsonDecode(res.body);
-    return _extractList(decoded, const ['items', 'providers', 'data'])
+    return _extractList(decoded, const ['items', 'contractors', 'data'])
         .whereType<Map<String, dynamic>>()
-        .map(MachineryProviderItem.fromJson)
-        .where((p) => p.id.isNotEmpty)
+        .map(MachineOptionItem.fromJson)
+        .where((c) => c.id.isNotEmpty)
         .toList();
   }
 
@@ -190,6 +236,8 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
   Future<MachineListPage> listMachines({
     String? siteId,
     String? status,
+    String? ownershipType,
+    String? q,
     String? cursor,
     int limit = 50,
   }) async {
@@ -198,6 +246,9 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
       queryParameters: {
         if (siteId != null && siteId.isNotEmpty) 'siteId': siteId,
         if (status != null && status.isNotEmpty) 'status': status,
+        if (ownershipType != null && ownershipType.isNotEmpty)
+          'ownershipType': ownershipType,
+        if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
         if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
         'limit': limit.clamp(1, 100),
       },
@@ -228,8 +279,58 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
       AppUrls.machinesLookup,
       queryParameters: {'code': code.trim()},
     );
-    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
-    return MachineRecord.fromJson(decoded);
+    final decoded = jsonDecode(res.body);
+    if (decoded is Map<String, dynamic>) {
+      final list = _extractList(decoded, const ['items', 'machines', 'data']);
+      if (list.isNotEmpty && list.first is Map<String, dynamic>) {
+        return MachineRecord.fromJson(list.first as Map<String, dynamic>);
+      }
+      if (decoded.containsKey('machine') || decoded.containsKey('id')) {
+        return MachineRecord.fromJson(decoded);
+      }
+    }
+    throw FormatException('Machine not found for code: $code');
+  }
+
+  @override
+  Future<List<MachineRecord>> lookupMachines({
+    String? q,
+    String? serial,
+    String? manufacturer,
+    String? model,
+    int limit = 50,
+  }) async {
+    final res = await _apiClient.get(
+      AppUrls.machinesLookup,
+      queryParameters: {
+        if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
+        if (serial != null && serial.trim().isNotEmpty) 'serial': serial.trim(),
+        if (manufacturer != null && manufacturer.trim().isNotEmpty)
+          'manufacturer': manufacturer.trim(),
+        if (model != null && model.trim().isNotEmpty) 'model': model.trim(),
+        'limit': limit.clamp(1, 50),
+      },
+    );
+    final decoded = jsonDecode(res.body);
+    if (decoded is List) {
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(MachineRecord.fromJson)
+          .toList();
+    }
+    if (decoded is Map<String, dynamic>) {
+      final list = _extractList(decoded, const ['items', 'machines', 'data']);
+      if (list.isNotEmpty) {
+        return list
+            .whereType<Map<String, dynamic>>()
+            .map(MachineRecord.fromJson)
+            .toList();
+      }
+      if (decoded.containsKey('machine') || decoded.containsKey('id')) {
+        return [MachineRecord.fromJson(decoded)];
+      }
+    }
+    return const [];
   }
 
   @override
@@ -425,5 +526,18 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
     );
     final decoded = jsonDecode(res.body) as Map<String, dynamic>;
     return MachineRecord.fromJson(decoded);
+  }
+
+  @override
+  Future<Uint8List> downloadSiteDocumentBytes({
+    required String siteId,
+    required String linkId,
+    String disposition = 'inline',
+  }) async {
+    final res = await _apiClient.get(
+      '${AppUrls.sites}/$siteId/documents/$linkId/download',
+      queryParameters: {'disposition': disposition},
+    );
+    return res.bodyBytes;
   }
 }

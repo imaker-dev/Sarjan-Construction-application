@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/errors/failures.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
+import 'package:sarjan_construction/features/machinery/domain/models/machine_enums.dart';
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machine_onboarding_event.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machine_onboarding_state.dart';
@@ -13,7 +14,9 @@ class MachineOnboardingBloc
       : _repository = repository,
         super(const MachineOnboardingState()) {
     on<LoadMachineFormLookupsRequested>(_onLoadLookups);
+    on<LoadProvidersForOwnershipRequested>(_onLoadProvidersForOwnership);
     on<LoadDepartmentsForSiteRequested>(_onLoadDepartmentsForSite);
+    on<LoadContractorsRequested>(_onLoadContractors);
     on<LoadMachineDetailRequested>(_onLoadDetail);
     on<CreateMachineDraftRequested>(_onCreateDraft);
     on<UpdateMachineDraftRequested>(_onUpdateDraft);
@@ -40,25 +43,23 @@ class MachineOnboardingBloc
       category: 'MACHINERY',
     );
     final catsFuture = _repository.listCategories();
-    final providersFuture = _repository.listProviders();
+    final providersFuture = _fetchProvidersForOwnership(event.ownershipType);
     final docTypesFuture = _repository.listDocumentTypes();
 
     final sitesRes = await sitesFuture;
     final deptsRes = await deptsFuture;
     final catsRes = await catsFuture;
-    final providersRes = await providersFuture;
+    final providers = await providersFuture;
     final docTypesRes = await docTypesFuture;
 
     List<MachineOptionItem> sites = state.sites;
     List<MachineOptionItem> depts = state.departments;
     List<MachineOptionItem> cats = state.categories;
-    List<MachineryProviderItem> providers = state.providers;
     List<MachineOptionItem> docTypes = state.documentTypes;
 
     sitesRes.fold((_) {}, (d) => sites = d);
     deptsRes.fold((_) {}, (d) => depts = d);
     catsRes.fold((_) {}, (d) => cats = d);
-    providersRes.fold((_) {}, (d) => providers = d);
     docTypesRes.fold((_) {}, (d) => docTypes = d);
 
     emit(
@@ -71,6 +72,51 @@ class MachineOnboardingBloc
         documentTypes: docTypes,
       ),
     );
+  }
+
+  Future<List<MachineryProviderItem>> _fetchProvidersForOwnership(
+    MachineOwnershipType ownershipType,
+  ) async {
+    switch (ownershipType) {
+      case MachineOwnershipType.companyOwned:
+        final res = await _repository.listProviders(role: 'SUPPLIER');
+        return res.fold((_) => const [], (d) => d);
+      case MachineOwnershipType.rented:
+        final res = await _repository.listProviders(role: 'RENTAL_VENDOR');
+        return res.fold((_) => const [], (d) => d);
+      case MachineOwnershipType.clientProvided:
+      case MachineOwnershipType.subcontractorProvided:
+        final results = await Future.wait([
+          _repository.listProviders(role: 'CLIENT'),
+          _repository.listProviders(role: 'OTHER_PROVIDER'),
+        ]);
+        final byId = <String, MachineryProviderItem>{};
+        for (final res in results) {
+          res.fold((_) {}, (items) {
+            for (final item in items) {
+              byId[item.id] = item;
+            }
+          });
+        }
+        return byId.values.toList();
+    }
+  }
+
+  Future<void> _onLoadProvidersForOwnership(
+    LoadProvidersForOwnershipRequested event,
+    Emitter<MachineOnboardingState> emit,
+  ) async {
+    final providers = await _fetchProvidersForOwnership(event.ownershipType);
+    emit(state.copyWith(providers: providers));
+  }
+
+  Future<void> _onLoadContractors(
+    LoadContractorsRequested event,
+    Emitter<MachineOnboardingState> emit,
+  ) async {
+    if (state.contractors.isNotEmpty) return;
+    final res = await _repository.listContractors();
+    res.fold((_) {}, (d) => emit(state.copyWith(contractors: d)));
   }
 
   Future<void> _onLoadDepartmentsForSite(

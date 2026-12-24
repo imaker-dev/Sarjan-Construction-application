@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:sarjan_construction/core/errors/exceptions.dart';
 import 'package:sarjan_construction/core/errors/failures.dart';
 import 'package:sarjan_construction/core/errors/result.dart';
@@ -52,8 +53,12 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
       _guard(_remoteDataSource.listCategories);
 
   @override
-  Future<Result<List<MachineryProviderItem>>> listProviders() =>
-      _guard(_remoteDataSource.listProviders);
+  Future<Result<List<MachineryProviderItem>>> listProviders({String? role}) =>
+      _guard(() => _remoteDataSource.listProviders(role: role));
+
+  @override
+  Future<Result<List<MachineOptionItem>>> listContractors() =>
+      _guard(_remoteDataSource.listContractors);
 
   @override
   Future<Result<List<MachineOptionItem>>> listDocumentTypes() =>
@@ -63,6 +68,8 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
   Future<Result<MachineListPage>> listMachines({
     String? siteId,
     String? status,
+    String? ownershipType,
+    String? q,
     String? cursor,
     int limit = 50,
   }) =>
@@ -70,6 +77,8 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
         () => _remoteDataSource.listMachines(
           siteId: siteId,
           status: status,
+          ownershipType: ownershipType,
+          q: q,
           cursor: cursor,
           limit: limit,
         ),
@@ -78,6 +87,24 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
   @override
   Future<Result<MachineRecord>> lookupByCode(String code) =>
       _guard(() => _remoteDataSource.lookupByCode(code));
+
+  @override
+  Future<Result<List<MachineRecord>>> lookupMachines({
+    String? q,
+    String? serial,
+    String? manufacturer,
+    String? model,
+    int limit = 50,
+  }) =>
+      _guard(
+        () => _remoteDataSource.lookupMachines(
+          q: q,
+          serial: serial,
+          manufacturer: manufacturer,
+          model: model,
+          limit: limit,
+        ),
+      );
 
   @override
   Future<Result<MachineRecord>> getMachineDetail(String id) =>
@@ -205,4 +232,18 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
   @override
   Future<Result<MachineRecord>> scanMachineQr(String qrValue) =>
       _guard(() => _remoteDataSource.scanMachineQr(qrValue));
+
+  @override
+  Future<Result<Uint8List>> downloadSiteDocumentBytes({
+    required String siteId,
+    required String linkId,
+    String disposition = 'inline',
+  }) =>
+      _guard(
+        () => _remoteDataSource.downloadSiteDocumentBytes(
+          siteId: siteId,
+          linkId: linkId,
+          disposition: disposition,
+        ),
+      );
 }

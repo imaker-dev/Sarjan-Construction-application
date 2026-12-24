@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:sarjan_construction/core/errors/result.dart';
 import 'package:sarjan_construction/core/services/media_upload_service.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
@@ -12,18 +13,30 @@ abstract class MachineryOnboardingRepository {
 
   Future<Result<List<MachineOptionItem>>> listCategories();
 
-  Future<Result<List<MachineryProviderItem>>> listProviders();
+  Future<Result<List<MachineryProviderItem>>> listProviders({String? role});
+
+  Future<Result<List<MachineOptionItem>>> listContractors();
 
   Future<Result<List<MachineOptionItem>>> listDocumentTypes();
 
   Future<Result<MachineListPage>> listMachines({
     String? siteId,
     String? status,
+    String? ownershipType,
+    String? q,
     String? cursor,
     int limit = 50,
   });
 
   Future<Result<MachineRecord>> lookupByCode(String code);
+
+  Future<Result<List<MachineRecord>>> lookupMachines({
+    String? q,
+    String? serial,
+    String? manufacturer,
+    String? model,
+    int limit = 50,
+  });
 
   Future<Result<MachineRecord>> getMachineDetail(String id);
 
@@ -84,4 +97,10 @@ abstract class MachineryOnboardingRepository {
   Future<Result<List<MachineLifecycleEvent>>> getEvents(String machineId);
 
   Future<Result<MachineRecord>> scanMachineQr(String qrValue);
+
+  Future<Result<Uint8List>> downloadSiteDocumentBytes({
+    required String siteId,
+    required String linkId,
+    String disposition = 'inline',
+  });
 }

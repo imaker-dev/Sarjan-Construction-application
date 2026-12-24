@@ -11,6 +11,7 @@ class MachineOnboardingState extends Equatable {
   final List<MachineOptionItem> departments;
   final List<MachineOptionItem> categories;
   final List<MachineryProviderItem> providers;
+  final List<MachineOptionItem> contractors;
   final List<MachineOptionItem> documentTypes;
   final MachineRecord? machine;
   final List<MachineSubmission> submissions;
@@ -29,6 +30,7 @@ class MachineOnboardingState extends Equatable {
     this.departments = const [],
     this.categories = const [],
     this.providers = const [],
+    this.contractors = const [],
     this.documentTypes = const [],
     this.machine,
     this.submissions = const [],
@@ -48,6 +50,7 @@ class MachineOnboardingState extends Equatable {
     List<MachineOptionItem>? departments,
     List<MachineOptionItem>? categories,
     List<MachineryProviderItem>? providers,
+    List<MachineOptionItem>? contractors,
     List<MachineOptionItem>? documentTypes,
     MachineRecord? machine,
     List<MachineSubmission>? submissions,
@@ -68,6 +71,7 @@ class MachineOnboardingState extends Equatable {
       departments: departments ?? this.departments,
       categories: categories ?? this.categories,
       providers: providers ?? this.providers,
+      contractors: contractors ?? this.contractors,
       documentTypes: documentTypes ?? this.documentTypes,
       machine: machine ?? this.machine,
       submissions: submissions ?? this.submissions,
@@ -91,6 +95,7 @@ class MachineOnboardingState extends Equatable {
         departments,
         categories,
         providers,
+        contractors,
         documentTypes,
         machine,
         submissions,

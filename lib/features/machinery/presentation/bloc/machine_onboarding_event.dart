@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
+import 'package:sarjan_construction/features/machinery/domain/models/machine_enums.dart';
 
 sealed class MachineOnboardingEvent extends Equatable {
   const MachineOnboardingEvent();
@@ -10,11 +11,24 @@ sealed class MachineOnboardingEvent extends Equatable {
 
 final class LoadMachineFormLookupsRequested extends MachineOnboardingEvent {
   final String? siteId;
+  final MachineOwnershipType ownershipType;
 
-  const LoadMachineFormLookupsRequested({this.siteId});
+  const LoadMachineFormLookupsRequested({
+    this.siteId,
+    this.ownershipType = MachineOwnershipType.companyOwned,
+  });
 
   @override
-  List<Object?> get props => [siteId];
+  List<Object?> get props => [siteId, ownershipType];
+}
+
+final class LoadProvidersForOwnershipRequested extends MachineOnboardingEvent {
+  final MachineOwnershipType ownershipType;
+
+  const LoadProvidersForOwnershipRequested(this.ownershipType);
+
+  @override
+  List<Object?> get props => [ownershipType];
 }
 
 final class LoadDepartmentsForSiteRequested extends MachineOnboardingEvent {
@@ -24,6 +38,10 @@ final class LoadDepartmentsForSiteRequested extends MachineOnboardingEvent {
 
   @override
   List<Object?> get props => [siteId];
+}
+
+final class LoadContractorsRequested extends MachineOnboardingEvent {
+  const LoadContractorsRequested();
 }
 
 final class LoadMachineDetailRequested extends MachineOnboardingEvent {

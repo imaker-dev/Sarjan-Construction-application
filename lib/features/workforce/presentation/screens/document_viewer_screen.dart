@@ -97,7 +97,7 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
     try {
       final safeName = widget.fileName.trim().isNotEmpty
           ? widget.fileName.trim()
-          : (widget.isPdf ? 'document.pdf' : 'document.jpg');
+          : (_isPdfDocument ? 'document.pdf' : 'document.jpg');
 
       File? savedFile;
       if (Platform.isAndroid) {

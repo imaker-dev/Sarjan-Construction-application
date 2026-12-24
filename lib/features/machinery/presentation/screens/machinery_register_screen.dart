@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/auth/operation_keys.dart';
@@ -28,18 +29,37 @@ class MachineryRegisterScreen extends StatefulWidget {
 class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
   late final MachineryFleetBloc _bloc;
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  Timer? _searchDebounce;
   String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _bloc = MachineryFleetBloc(
       repository: ServiceLocator.instance.get<MachineryOnboardingRepository>(),
     )..add(const LoadMachineryFleetRequested());
   }
 
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 200) {
+      final state = _bloc.state;
+      if (state.nextCursor != null &&
+          state.nextCursor!.isNotEmpty &&
+          !state.isLoadingMore &&
+          !state.isLoading) {
+        _bloc.add(const LoadMoreMachineryFleetRequested());
+      }
+    }
+  }
+
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _scrollController.dispose();
     _searchController.dispose();
     _bloc.close();
     super.dispose();
@@ -50,6 +70,8 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
       LoadMachineryFleetRequested(
         siteId: state.selectedSiteId,
         status: state.selectedStatus,
+        ownershipType: state.selectedOwnershipType,
+        q: _searchQuery.isEmpty ? null : _searchQuery,
       ),
     );
   }
@@ -186,12 +208,31 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onChanged: (val) =>
-                        setState(() => _searchQuery = val.trim()),
+                    onChanged: (val) {
+                      final trimmed = val.trim();
+                      setState(() => _searchQuery = trimmed);
+                      _searchDebounce?.cancel();
+                      _searchDebounce = Timer(
+                        const Duration(milliseconds: 350),
+                        () {
+                          _bloc.add(
+                            LoadMachineryFleetRequested(
+                              siteId: state.selectedSiteId,
+                              status: state.selectedStatus,
+                              ownershipType: state.selectedOwnershipType,
+                              q: trimmed.isEmpty ? null : trimmed,
+                            ),
+                          );
+                        },
+                      );
+                    },
                     onSubmitted: (val) {
+                      _searchDebounce?.cancel();
                       final trimmed = val.trim();
                       if (trimmed.isNotEmpty) {
-                        _bloc.add(LookupMachineByCodeRequested(trimmed));
+                        _bloc.add(SearchMachinesLookupRequested(q: trimmed));
+                      } else {
+                        _reload(state);
                       }
                     },
                   ),
@@ -221,6 +262,33 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
                                 LoadMachineryFleetRequested(
                                   siteId: state.selectedSiteId,
                                   status: selected ? null : status.apiValue,
+                                  ownershipType: state.selectedOwnershipType,
+                                  q: _searchQuery.isEmpty ? null : _searchQuery,
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      }),
+                      ...MachineOwnershipType.values.map((ownership) {
+                        final selected =
+                            state.selectedOwnershipType == ownership.apiValue;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: FilterChip(
+                            label: Text(
+                              ownership.label,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            selected: selected,
+                            onSelected: (_) {
+                              _bloc.add(
+                                LoadMachineryFleetRequested(
+                                  siteId: state.selectedSiteId,
+                                  status: state.selectedStatus,
+                                  ownershipType:
+                                      selected ? null : ownership.apiValue,
+                                  q: _searchQuery.isEmpty ? null : _searchQuery,
                                 ),
                               );
                             },
@@ -228,11 +296,15 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
                         );
                       }),
                       if (state.selectedSiteId != null ||
-                          state.selectedStatus != null)
+                          state.selectedStatus != null ||
+                          state.selectedOwnershipType != null ||
+                          _searchQuery.isNotEmpty)
                         TextButton(
-                          onPressed: () => _bloc.add(
-                            const LoadMachineryFleetRequested(),
-                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                            _bloc.add(const LoadMachineryFleetRequested());
+                          },
                           child: const Text(
                             'Reset',
                             style: TextStyle(fontSize: 12),
@@ -261,6 +333,7 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
                               : RefreshIndicator(
                                   onRefresh: () async => _reload(state),
                                   child: ListView.builder(
+                                    controller: _scrollController,
                                     padding: EdgeInsets.symmetric(
                                       horizontal: context.w(4),
                                       vertical: 6,
