@@ -46,6 +46,15 @@ abstract final class OperationKeys {
   static const String documentRead = 'DOCUMENT_READ';
   static const String documentLink = 'DOCUMENT_LINK';
   static const String documentReview = 'DOCUMENT_REVIEW';
+
+  static const String machineryAssetRegister = 'MACHINERY_ASSET_REGISTER';
+  static const String machineryAssetActivate = 'MACHINERY_ASSET_ACTIVATE';
+  static const String machineryAssetDeactivate = 'MACHINERY_ASSET_DEACTIVATE';
+  static const String machineryQrGenerate = 'MACHINERY_QR_GENERATE';
+  static const String machineryQrPrint = 'MACHINERY_QR_PRINT';
+  static const String machineryQrReissue = 'MACHINERY_QR_REISSUE';
+  static const String machineryQrRevoke = 'MACHINERY_QR_REVOKE';
+  static const String machineryQrScan = 'MACHINERY_QR_SCAN';
 }
 
 abstract final class PermissionKeys {
@@ -59,4 +68,6 @@ abstract final class PermissionKeys {
   static const String departmentRead = 'DEPARTMENT_READ';
   static const String departmentManage = 'DEPARTMENT_MANAGE';
   static const String operationRead = 'OPERATION_READ';
+  static const String machineryMachineCreate = 'MACHINERY_MACHINE_CREATE';
+  static const String machineryMachineRead = 'MACHINERY_MACHINE_READ';
 }

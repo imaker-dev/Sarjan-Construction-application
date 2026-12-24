@@ -141,12 +141,12 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
 
     _safetyDashboardBloc = SafetyDashboardBloc(
       repository: SafetyDashboardRepositoryImpl(),
-    )..add(const LoadSafetyDashboard());
+    );
 
     _workforceBloc = WorkforceBloc(
       repository: WorkforceRepositoryImpl(),
       apiRepository: sl.maybeGet<LabourOnboardingRepository>(),
-    )..add(const LoadWorkforceEvent());
+    );
 
     _hazardBloc = HazardBloc(
       repository: sl.maybeGet<HazardRepository>() ?? HazardRepositoryImpl(),
@@ -154,7 +154,7 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
 
     _safetyOperationsBloc = SafetyOperationsBloc(
       repository: sl.maybeGet<SafetyRepository>() ?? SafetyRepositoryImpl(),
-    )..add(const LoadSafetyOperationsEvent());
+    );
 
     _tasksBloc = TasksBloc(
       repository: TasksRepositoryImpl(),
@@ -209,6 +209,15 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
     final resourceType = (notif.resourceType ?? '').toUpperCase();
     final resourceId = (notif.resourceId ?? '').trim();
     final siteId = _authBloc.state.user?.resolveAttendanceAnchor().siteId;
+
+    if (resourceType == 'TASK' || eventType.contains('TASK')) {
+      if (!_tasksBloc.isClosed) {
+        _tasksBloc.add(const LoadTasksEvent());
+      }
+      return;
+    }
+
+    if (!_isSafetyDepartmentUser) return;
 
     if (resourceType == 'SAFETY_HAZARD' ||
         eventType.startsWith('SAFETY_HAZARD_')) {
@@ -270,13 +279,6 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
       return;
     }
 
-    if (resourceType == 'TASK' || eventType.contains('TASK')) {
-      if (!_tasksBloc.isClosed) {
-        _tasksBloc.add(const LoadTasksEvent());
-      }
-      return;
-    }
-
     if (eventType.startsWith('TVT_') ||
         resourceType == 'SAFETY_TVT_SESSION' ||
         resourceType == 'TVT_REMINDER') {
@@ -286,28 +288,35 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
     }
   }
 
+  bool get _isSafetyDepartmentUser {
+    final user = _authBloc.state.user;
+    return user != null && user.resolvedModuleKey == 'SAFETY';
+  }
+
   void _syncAllRealtimeModules() {
     if (!_authBloc.state.isAuthenticated) return;
-    final siteId = _authBloc.state.user?.resolveAttendanceAnchor().siteId;
-    if (!_hazardBloc.isClosed) {
-      _hazardBloc.add(RefreshHazards(siteId: siteId));
-    }
-    if (!_safetyDashboardBloc.isClosed) {
-      _safetyDashboardBloc.add(const RefreshSafetyDashboard());
-    }
-    if (!_safetyOperationsBloc.isClosed) {
-      _safetyOperationsBloc.add(const LoadSafetyOperationsEvent());
+    if (_isSafetyDepartmentUser) {
+      final siteId = _authBloc.state.user?.resolveAttendanceAnchor().siteId;
+      if (!_hazardBloc.isClosed) {
+        _hazardBloc.add(RefreshHazards(siteId: siteId));
+      }
+      if (!_safetyDashboardBloc.isClosed) {
+        _safetyDashboardBloc.add(const RefreshSafetyDashboard());
+      }
+      if (!_safetyOperationsBloc.isClosed) {
+        _safetyOperationsBloc.add(const LoadSafetyOperationsEvent());
+      }
+      if (!_workforceBloc.isClosed) {
+        _workforceBloc.add(
+          LoadWorkforceEvent(
+            includeDirectory: _authBloc.state.access
+                .hasOperation(OperationKeys.employeeDirectoryView),
+          ),
+        );
+      }
     }
     if (!_tasksBloc.isClosed) {
       _tasksBloc.add(const LoadTasksEvent());
-    }
-    if (!_workforceBloc.isClosed) {
-      _workforceBloc.add(
-        LoadWorkforceEvent(
-          includeDirectory: _authBloc.state.access
-              .hasOperation(OperationKeys.employeeDirectoryView),
-        ),
-      );
     }
   }
 
@@ -383,13 +392,23 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
                 if (notifBloc == null || notifBloc.isClosed) return;
                 if (authState.isAuthenticated) {
                   notifBloc.add(const StartNotificationsRealtime());
-                  if (!_workforceBloc.isClosed) {
-                    _workforceBloc.add(
-                      LoadWorkforceEvent(
-                        includeDirectory: authState.access
-                            .hasOperation(OperationKeys.employeeDirectoryView),
-                      ),
-                    );
+                  if (_isSafetyDepartmentUser) {
+                    if (!_safetyDashboardBloc.isClosed) {
+                      _safetyDashboardBloc.add(const LoadSafetyDashboard());
+                    }
+                    if (!_safetyOperationsBloc.isClosed) {
+                      _safetyOperationsBloc
+                          .add(const LoadSafetyOperationsEvent());
+                    }
+                    if (!_workforceBloc.isClosed) {
+                      _workforceBloc.add(
+                        LoadWorkforceEvent(
+                          includeDirectory: authState.access.hasOperation(
+                            OperationKeys.employeeDirectoryView,
+                          ),
+                        ),
+                      );
+                    }
                   }
                 } else if (authState.isUnauthenticated) {
                   notifBloc.add(const StopNotificationsRealtime());

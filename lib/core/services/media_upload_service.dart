@@ -5,6 +5,7 @@ import 'package:sarjan_construction/core/network/api_client.dart';
 
 class UploadedMediaFile {
   final String documentId;
+  final String? documentTypeId;
   final String url;
   final String fileName;
   final String contentType;
@@ -14,6 +15,7 @@ class UploadedMediaFile {
 
   const UploadedMediaFile({
     required this.documentId,
+    this.documentTypeId,
     required this.url,
     required this.fileName,
     required this.contentType,
@@ -41,6 +43,7 @@ class UploadedMediaFile {
     final rawUrl = (json['url'] ?? '').toString();
     return UploadedMediaFile(
       documentId: (json['documentId'] ?? json['id'] ?? '').toString(),
+      documentTypeId: json['documentTypeId']?.toString(),
       url: normalizeUrl(rawUrl),
       fileName: (json['fileName'] ?? '').toString(),
       contentType: (json['contentType'] ?? '').toString(),

@@ -13,6 +13,9 @@ import 'package:sarjan_construction/features/auth/domain/repositories/auth_repos
 import 'package:sarjan_construction/features/leave/data/datasources/leave_remote_data_source.dart';
 import 'package:sarjan_construction/features/leave/data/repositories/leave_repository_impl.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
+import 'package:sarjan_construction/features/machinery/data/datasources/machinery_remote_data_source.dart';
+import 'package:sarjan_construction/features/machinery/data/repositories/machinery_onboarding_repository_impl.dart';
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
 import 'package:sarjan_construction/features/labour_onboarding/data/datasources/labour_onboarding_remote_data_source.dart';
 import 'package:sarjan_construction/features/labour_onboarding/data/repositories/labour_onboarding_repository_impl.dart';
 import 'package:sarjan_construction/features/labour_onboarding/domain/repositories/labour_onboarding_repository.dart';
@@ -175,6 +178,16 @@ Future<void> configureDependencies({
       remoteDataSource: SafetyDocumentsRemoteDataSourceImpl(
         apiClient: sl.get<ApiClient>(),
       ),
+    ),
+  );
+  sl.registerLazySingleton<MachineryRemoteDataSource>(
+    () => MachineryRemoteDataSourceImpl(
+      apiClient: sl.get<ApiClient>(),
+    ),
+  );
+  sl.registerLazySingleton<MachineryOnboardingRepository>(
+    () => MachineryOnboardingRepositoryImpl(
+      remoteDataSource: sl.get<MachineryRemoteDataSource>(),
     ),
   );
 }
