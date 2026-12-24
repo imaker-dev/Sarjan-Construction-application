@@ -837,7 +837,7 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
           onTap: () {
             Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => MachineDetailsScreen(machine: machine),
+                builder: (_) => MachineDetailsScreen(machineId: machine.id),
               ),
             );
           },

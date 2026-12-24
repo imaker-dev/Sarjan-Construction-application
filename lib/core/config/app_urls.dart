@@ -65,6 +65,13 @@ class AppUrls {
   static const String safetyIncidents = '/safety/incidents';
   static const String mediaUpload = '/media/upload';
 
+  static const String machines = '/machines';
+  static const String machinesScan = '/machines/scan';
+  static const String machinesLookup = '/machines/lookup';
+  static const String machineCategories = '/machinery-categories';
+  static const String machineryProviders = '/machinery-providers';
+  static const String machineDocumentTypes = '/machinery-document-types';
+
   static const String privacyPolicy = 'https://sarjanconstruction.com/privacy';
   static const String termsOfService = 'https://sarjanconstruction.com/terms';
   static const String supportHelpdesk = 'https://sarjanconstruction.com/support';
