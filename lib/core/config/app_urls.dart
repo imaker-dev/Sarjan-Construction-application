@@ -71,6 +71,7 @@ class AppUrls {
   static const String machineCategories = '/machinery-categories';
   static const String machineryProviders = '/machinery-providers';
   static const String machineDocumentTypes = '/machinery-document-types';
+  static const String machineryInspection = '/machinery/inspection';
 
   static const String privacyPolicy = 'https://sarjanconstruction.com/privacy';
   static const String termsOfService = 'https://sarjanconstruction.com/terms';

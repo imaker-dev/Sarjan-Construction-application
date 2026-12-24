@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sarjan_construction/features/safety_dashboard/domain/models/attendance_overview.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/safety_filter.dart';
+import 'package:sarjan_construction/features/safety_dashboard/domain/models/today_activity.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/repositories/safety_dashboard_repository.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_event.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/bloc/safety_dashboard_state.dart';
@@ -33,17 +35,15 @@ class SafetyDashboardBloc
           site: header.site,
         );
       }
-      final metrics = await _repository.getMetrics(activeFilter);
-      final attendance = await _repository.getAttendanceOverview(activeFilter);
-      final alerts = await _repository.getAlerts(activeFilter);
-      final activities = await _repository.getTodayActivities(activeFilter);
+      final attendanceFuture = _repository.getAttendanceOverview(activeFilter);
+      final activitiesFuture = _repository.getTodayActivities(activeFilter);
+      final attendance = await attendanceFuture;
+      final activities = await activitiesFuture;
 
       emit(state.copyWith(
         status: SafetyDashboardStatus.success,
         filter: activeFilter,
-        metrics: metrics,
         attendanceOverview: attendance,
-        alerts: alerts,
         activities: activities,
       ));
     } catch (e) {
@@ -67,17 +67,15 @@ class SafetyDashboardBloc
           site: header.site,
         );
       }
-      final metrics = await _repository.getMetrics(activeFilter);
-      final attendance = await _repository.getAttendanceOverview(activeFilter);
-      final alerts = await _repository.getAlerts(activeFilter);
-      final activities = await _repository.getTodayActivities(activeFilter);
+      final attendanceFuture = _repository.getAttendanceOverview(activeFilter);
+      final activitiesFuture = _repository.getTodayActivities(activeFilter);
+      final attendance = await attendanceFuture;
+      final activities = await activitiesFuture;
 
       emit(state.copyWith(
         status: SafetyDashboardStatus.success,
         filter: activeFilter,
-        metrics: metrics,
         attendanceOverview: attendance,
-        alerts: alerts,
         activities: activities,
         clearActionMessage: true,
       ));
@@ -97,16 +95,14 @@ class SafetyDashboardBloc
       status: SafetyDashboardStatus.loading,
     ));
     try {
-      final metrics = await _repository.getMetrics(event.filter);
-      final attendance = await _repository.getAttendanceOverview(event.filter);
-      final alerts = await _repository.getAlerts(event.filter);
-      final activities = await _repository.getTodayActivities(event.filter);
+      final attendanceFuture = _repository.getAttendanceOverview(event.filter);
+      final activitiesFuture = _repository.getTodayActivities(event.filter);
+      final AttendanceOverview attendance = await attendanceFuture;
+      final List<TodayActivity> activities = await activitiesFuture;
 
       emit(state.copyWith(
         status: SafetyDashboardStatus.success,
-        metrics: metrics,
         attendanceOverview: attendance,
-        alerts: alerts,
         activities: activities,
       ));
     } catch (e) {

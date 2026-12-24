@@ -38,10 +38,10 @@ import 'package:sarjan_construction/features/machinery/presentation/screens/rent
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_transfer_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_document_compliance_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_reports_screen.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_inspection_home_screen.dart';
 import 'package:sarjan_construction/features/safety_audits/presentation/screens/audit_register_screen.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/notifications_bottom_sheet.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_register_screen.dart';
-import 'package:sarjan_construction/features/safety_equipment/presentation/screens/equipment_register_screen.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/screens/hazard_register_screen.dart';
 import 'package:sarjan_construction/features/safety_induction/presentation/screens/induction_register_screen.dart';
 import 'package:sarjan_construction/features/safety_material/presentation/screens/safety_material_request_screen.dart';
@@ -1027,7 +1027,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.precision_manufacturing_rounded,
         iconColor: const Color(0xFF4F46E5),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const EquipmentRegisterScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryInspectionHomeScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
