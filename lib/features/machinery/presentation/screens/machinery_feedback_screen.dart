@@ -111,8 +111,11 @@ class _MachineryFeedbackScreenState extends State<MachineryFeedbackScreen>
       builder: (ctx) => AlertDialog(
         title: const Row(
           children: [
-            Icon(Icons.warning_amber_rounded,
-                color: AppPalette.danger, size: 28),
+            Icon(
+              Icons.warning_amber_rounded,
+              color: AppPalette.danger,
+              size: 28,
+            ),
             SizedBox(width: 8),
             Text(MachineryStrings.emergencySosSentTitle),
           ],
@@ -137,10 +140,14 @@ class _MachineryFeedbackScreenState extends State<MachineryFeedbackScreen>
       appBar: AppBar(
         title: const Column(
           children: [
-            Text(MachineryStrings.feedbackComplaintsSos,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(MachineryStrings.mach059060061RedressalEmergency,
-                style: TextStyle(fontSize: 10, color: Colors.grey)),
+            Text(
+              MachineryStrings.feedbackComplaintsSos,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            Text(
+              MachineryStrings.mach059060061RedressalEmergency,
+              style: TextStyle(fontSize: 10, color: Colors.grey),
+            ),
           ],
         ),
         centerTitle: true,
@@ -155,11 +162,7 @@ class _MachineryFeedbackScreenState extends State<MachineryFeedbackScreen>
       ),
       body: TabBarView(
         controller: _tabController,
-        children: [
-          _buildFeedbackTab(),
-          _buildComplaintTab(),
-          _buildSosTab(),
-        ],
+        children: [_buildFeedbackTab(), _buildComplaintTab(), _buildSosTab()],
       ),
     );
   }
@@ -188,20 +191,25 @@ class _MachineryFeedbackScreenState extends State<MachineryFeedbackScreen>
           ),
           items: const [
             DropdownMenuItem(
-                value: 'Machinery Condition',
-                child: Text(MachineryStrings.catMachineryCondition)),
+              value: 'Machinery Condition',
+              child: Text(MachineryStrings.catMachineryCondition),
+            ),
             DropdownMenuItem(
-                value: 'Operator Performance',
-                child: Text(MachineryStrings.catOperatorSkill)),
+              value: 'Operator Performance',
+              child: Text(MachineryStrings.catOperatorSkill),
+            ),
             DropdownMenuItem(
-                value: 'Fuel Efficiency',
-                child: Text(MachineryStrings.catFuelRefueling)),
+              value: 'Fuel Efficiency',
+              child: Text(MachineryStrings.catFuelRefueling),
+            ),
             DropdownMenuItem(
-                value: 'Dispatch Punctuality',
-                child: Text(MachineryStrings.catDispatchPunctuality)),
+              value: 'Dispatch Punctuality',
+              child: Text(MachineryStrings.catDispatchPunctuality),
+            ),
             DropdownMenuItem(
-                value: 'General Suggestion',
-                child: Text(MachineryStrings.catGeneralSuggestion)),
+              value: 'General Suggestion',
+              child: Text(MachineryStrings.catGeneralSuggestion),
+            ),
           ],
           onChanged: (val) {
             if (val != null) setState(() => _feedbackCategory = val);
@@ -212,8 +220,10 @@ class _MachineryFeedbackScreenState extends State<MachineryFeedbackScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(MachineryStrings.ratingLabel,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+            const Text(
+              MachineryStrings.ratingLabel,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+            ),
             Row(
               children: List.generate(5, (index) {
                 return IconButton(
@@ -284,25 +294,38 @@ class _MachineryFeedbackScreenState extends State<MachineryFeedbackScreen>
                 decoration: InputDecoration(
                   labelText: MachineryStrings.categoryLabel,
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 items: const [
                   DropdownMenuItem(
-                      value: 'Mechanical Defect / Delay',
-                      child: Text(MachineryStrings.catMechanicalDefect,
-                          style: TextStyle(fontSize: 12))),
+                    value: 'Mechanical Defect / Delay',
+                    child: Text(
+                      MachineryStrings.catMechanicalDefect,
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
                   DropdownMenuItem(
-                      value: 'Fuel Supply Delay',
-                      child: Text(MachineryStrings.catFuelSupplyDelay,
-                          style: TextStyle(fontSize: 12))),
+                    value: 'Fuel Supply Delay',
+                    child: Text(
+                      MachineryStrings.catFuelSupplyDelay,
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
                   DropdownMenuItem(
-                      value: 'Operator Issue',
-                      child: Text(MachineryStrings.catOperatorConduct,
-                          style: TextStyle(fontSize: 12))),
+                    value: 'Operator Issue',
+                    child: Text(
+                      MachineryStrings.catOperatorConduct,
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
                   DropdownMenuItem(
-                      value: 'Safety Non-Compliance',
-                      child: Text(MachineryStrings.catSafetyNonCompliance,
-                          style: TextStyle(fontSize: 12))),
+                    value: 'Safety Non-Compliance',
+                    child: Text(
+                      MachineryStrings.catSafetyNonCompliance,
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
                 ],
                 onChanged: (val) {
                   if (val != null) setState(() => _complaintCategory = val);
@@ -317,19 +340,31 @@ class _MachineryFeedbackScreenState extends State<MachineryFeedbackScreen>
                 decoration: InputDecoration(
                   labelText: MachineryStrings.priority,
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 items: const [
                   DropdownMenuItem(
-                      value: 'Critical',
-                      child:
-                          Text(MachineryStrings.priorityCritical, style: TextStyle(fontSize: 12))),
+                    value: 'Critical',
+                    child: Text(
+                      MachineryStrings.priorityCritical,
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
                   DropdownMenuItem(
-                      value: 'High',
-                      child: Text(MachineryStrings.priorityHigh, style: TextStyle(fontSize: 12))),
+                    value: 'High',
+                    child: Text(
+                      MachineryStrings.priorityHigh,
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
                   DropdownMenuItem(
-                      value: 'Normal',
-                      child: Text(MachineryStrings.priorityNormal, style: TextStyle(fontSize: 12))),
+                    value: 'Normal',
+                    child: Text(
+                      MachineryStrings.priorityNormal,
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
                 ],
                 onChanged: (val) {
                   if (val != null) setState(() => _complaintPriority = val);
@@ -403,7 +438,9 @@ class _MachineryFeedbackScreenState extends State<MachineryFeedbackScreen>
                 Text(
                   c['subject'] as String,
                   style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.bold),
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -423,81 +460,86 @@ class _MachineryFeedbackScreenState extends State<MachineryFeedbackScreen>
       padding: const EdgeInsets.all(24),
       child: Column(
         children: [
-        const Center(
-          child: Column(
-            children: [
-              Text(
-                MachineryStrings.machineryEmergencySosMach061,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              SizedBox(height: 6),
-              Text(
-                MachineryStrings.pressAndHoldInCaseOfMachineryOverturnFir,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5, color: Colors.grey),
-              ),
-            ],
+          const Center(
+            child: Column(
+              children: [
+                Text(
+                  MachineryStrings.machineryEmergencySosMach061,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  MachineryStrings.pressAndHoldInCaseOfMachineryOverturnFir,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12.5, color: Colors.grey),
+                ),
+              ],
+            ),
           ),
-        ),
-        const Spacer(),
-        Center(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(100),
-            onTap: _triggerSos,
-            child: Container(
-              width: 170,
-              height: 170,
-              decoration: BoxDecoration(
-                color: AppPalette.danger,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppPalette.danger.withValues(alpha: 0.45),
-                    blurRadius: 30,
-                    spreadRadius: 8,
-                  ),
-                ],
-              ),
-              child: const Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.emergency_rounded, size: 64, color: Colors.white),
-                  SizedBox(height: 6),
-                  Text(
-                    MachineryStrings.sos,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                      letterSpacing: 2,
+          const Spacer(),
+          Center(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(100),
+              onTap: _triggerSos,
+              child: Container(
+                width: 170,
+                height: 170,
+                decoration: BoxDecoration(
+                  color: AppPalette.danger,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppPalette.danger.withValues(alpha: 0.45),
+                      blurRadius: 30,
+                      spreadRadius: 8,
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                child: const Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.emergency_rounded,
+                      size: 64,
+                      color: Colors.white,
+                    ),
+                    SizedBox(height: 6),
+                    Text(
+                      MachineryStrings.sos,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        const Spacer(),
-        if (_sosTriggered)
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppPalette.danger.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppPalette.danger),
-            ),
-            child: const Text(
-              MachineryStrings.activeAlertEmergencyRespondersMachineryS,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppPalette.danger,
-                fontSize: 12,
+          const Spacer(),
+          if (_sosTriggered)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppPalette.danger.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppPalette.danger),
+              ),
+              child: const Text(
+                MachineryStrings.activeAlertEmergencyRespondersMachineryS,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: AppPalette.danger,
+                  fontSize: 12,
+                ),
               ),
             ),
-          ),
-        const SizedBox(height: 20),
-      ],
-    ),);
+          const SizedBox(height: 20),
+        ],
+      ),
+    );
   }
 }

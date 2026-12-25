@@ -286,8 +286,9 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
                                 LoadMachineryFleetRequested(
                                   siteId: state.selectedSiteId,
                                   status: state.selectedStatus,
-                                  ownershipType:
-                                      selected ? null : ownership.apiValue,
+                                  ownershipType: selected
+                                      ? null
+                                      : ownership.apiValue,
                                   q: _searchQuery.isEmpty ? null : _searchQuery,
                                 ),
                               );
@@ -318,54 +319,55 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
                   child: state.isLoading
                       ? const Center(child: CircularProgressIndicator())
                       : state.errorMessage != null && filtered.isEmpty
-                          ? CommonEmptyState(
-                              icon: Icons.error_outline_rounded,
-                              title: 'Unable to Load Fleet',
-                              message: state.errorMessage!,
-                            )
-                          : filtered.isEmpty
-                              ? const CommonEmptyState(
-                                  icon: Icons.precision_manufacturing_outlined,
-                                  title: 'No Machines Found',
-                                  message:
-                                      'No machines match your current site or status filter.',
-                                )
-                              : RefreshIndicator(
-                                  onRefresh: () async => _reload(state),
-                                  child: ListView.builder(
-                                    controller: _scrollController,
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: context.w(4),
-                                      vertical: 6,
-                                    ),
-                                    itemCount: filtered.length +
-                                        (state.nextCursor != null ? 1 : 0),
-                                    itemBuilder: (context, index) {
-                                      if (index >= filtered.length) {
-                                        return Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                              vertical: 12),
-                                          child: Center(
-                                            child: state.isLoadingMore
-                                                ? const CircularProgressIndicator()
-                                                : OutlinedButton(
-                                                    onPressed: () => _bloc.add(
-                                                      const LoadMoreMachineryFleetRequested(),
-                                                    ),
-                                                    child:
-                                                        const Text('Load More'),
-                                                  ),
-                                          ),
-                                        );
-                                      }
-                                      return _buildMachineCard(
-                                        context,
-                                        filtered[index],
-                                        state,
-                                      );
-                                    },
+                      ? CommonEmptyState(
+                          icon: Icons.error_outline_rounded,
+                          title: 'Unable to Load Fleet',
+                          message: state.errorMessage!,
+                        )
+                      : filtered.isEmpty
+                      ? const CommonEmptyState(
+                          icon: Icons.precision_manufacturing_outlined,
+                          title: 'No Machines Found',
+                          message:
+                              'No machines match your current site or status filter.',
+                        )
+                      : RefreshIndicator(
+                          onRefresh: () async => _reload(state),
+                          child: ListView.builder(
+                            controller: _scrollController,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: context.w(4),
+                              vertical: 6,
+                            ),
+                            itemCount:
+                                filtered.length +
+                                (state.nextCursor != null ? 1 : 0),
+                            itemBuilder: (context, index) {
+                              if (index >= filtered.length) {
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
                                   ),
-                                ),
+                                  child: Center(
+                                    child: state.isLoadingMore
+                                        ? const CircularProgressIndicator()
+                                        : OutlinedButton(
+                                            onPressed: () => _bloc.add(
+                                              const LoadMoreMachineryFleetRequested(),
+                                            ),
+                                            child: const Text('Load More'),
+                                          ),
+                                  ),
+                                );
+                              }
+                              return _buildMachineCard(
+                                context,
+                                filtered[index],
+                                state,
+                              );
+                            },
+                          ),
+                        ),
                 ),
               ],
             ),
@@ -375,10 +377,7 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
     );
   }
 
-  Widget _buildSiteDropdown(
-    BuildContext context,
-    MachineryFleetState state,
-  ) {
+  Widget _buildSiteDropdown(BuildContext context, MachineryFleetState state) {
     return DropdownButton<String?>(
       value: state.selectedSiteId,
       hint: const Text('All Sites', style: TextStyle(fontSize: 12)),
@@ -506,8 +505,9 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
                             '${machine.manufacturer} • ${machine.model}',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.65),
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: 0.65,
+                              ),
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

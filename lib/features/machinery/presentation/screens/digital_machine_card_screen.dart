@@ -37,11 +37,13 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
   @override
   void initState() {
     super.initState();
-    _bloc = MachineOnboardingBloc(
-      repository: ServiceLocator.instance.get<MachineryOnboardingRepository>(),
-    )
-      ..add(LoadMachineDetailRequested(widget.machine.id))
-      ..add(LoadMachineQrCardRequested(widget.machine.id));
+    _bloc =
+        MachineOnboardingBloc(
+            repository: ServiceLocator.instance
+                .get<MachineryOnboardingRepository>(),
+          )
+          ..add(LoadMachineDetailRequested(widget.machine.id))
+          ..add(LoadMachineQrCardRequested(widget.machine.id));
   }
 
   @override
@@ -194,8 +196,8 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                       onPrintPressed: state.isQrBusy
                           ? null
                           : () => _bloc.add(
-                                LoadMachineQrCardRequested(machine.id),
-                              ),
+                              LoadMachineQrCardRequested(machine.id),
+                            ),
                     ),
                     if (card.qrValue != null && card.qrValue!.isNotEmpty) ...[
                       const SizedBox(height: 12),
@@ -205,12 +207,14 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.primary
-                              .withValues(alpha: 0.06),
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.06,
+                          ),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: theme.colorScheme.primary
-                                .withValues(alpha: 0.2),
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.2,
+                            ),
                           ),
                         ),
                         child: Row(
@@ -290,8 +294,8 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                         onPressed: state.isQrBusy
                             ? null
                             : () => _bloc.add(
-                                  IssueMachineQrRequested(machine.id),
-                                ),
+                                IssueMachineQrRequested(machine.id),
+                              ),
                       ),
                     )
                   else ...[
@@ -417,8 +421,9 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                             'This digital machinery card is cryptographically tied to the registered asset in Sarjan Construction ERP.',
                             style: TextStyle(
                               fontSize: 11,
-                              color: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.7),
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: 0.7,
+                              ),
                               height: 1.4,
                             ),
                           ),

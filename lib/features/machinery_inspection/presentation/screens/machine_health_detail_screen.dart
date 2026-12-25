@@ -202,6 +202,10 @@ class _MachineHealthDetailScreenState extends State<MachineHealthDetailScreen> {
                     ),
                   ],
                 ),
+                if (uploading) ...[
+                  const SizedBox(height: 8),
+                  const LinearProgressIndicator(minHeight: 3),
+                ],
               ],
             ),
           ),

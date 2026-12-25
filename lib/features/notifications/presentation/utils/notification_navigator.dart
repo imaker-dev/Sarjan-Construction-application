@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
 import 'package:sarjan_construction/features/leave/presentation/screens/leave_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machine_details_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_register_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/inspection_report_detail_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/inspection_task_detail_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machine_health_detail_screen.dart';
@@ -25,10 +27,7 @@ import 'package:sarjan_construction/features/workforce/presentation/screens/work
 class NotificationNavigator {
   const NotificationNavigator._();
 
-  static void openFromNotification(
-    BuildContext context,
-    AppNotification item,
-  ) {
+  static void openFromNotification(BuildContext context, AppNotification item) {
     final navigator = Navigator.of(context);
     openFromPayload(
       navigator: navigator,
@@ -155,9 +154,9 @@ class NotificationNavigator {
     // 6. Onboarding Daily Digest (SITE)
     if (rType == 'SITE' || eType == 'ONBOARDING_DAILY_DIGEST') {
       try {
-        navigator.context
-            .read<WorkforceBloc>()
-            .add(const FilterLabourEvent(onlyIncomplete: true));
+        navigator.context.read<WorkforceBloc>().add(
+          const FilterLabourEvent(onlyIncomplete: true),
+        );
       } catch (_) {}
       navigator.push(
         MaterialPageRoute<void>(builder: (_) => const WorkforceScreen()),
@@ -233,24 +232,43 @@ class NotificationNavigator {
       return;
     }
 
-    if (rType == 'MACHINE' ||
-        eType.startsWith('MACHINE_DAMAGE_') ||
+    if (eType.startsWith('MACHINE_DAMAGE_') ||
         eType == 'MACHINE_SAFETY_HOLD_APPLIED' ||
+        eType == 'MACHINE_SAFETY_HOLD_RELEASED' ||
         eType.startsWith('MACHINE_EXTERNAL_EXAM_') ||
         eType == 'MACHINE_OPERATIONAL_DOCUMENT_EXPIRED') {
       if (rId.isNotEmpty) {
         navigator.push(
           MaterialPageRoute<void>(
-            builder: (_) => MachineHealthDetailScreen(
-              machineId: rId,
-              initialTitle: title,
-            ),
+            builder: (_) =>
+                MachineHealthDetailScreen(machineId: rId, initialTitle: title),
           ),
         );
       } else {
         navigator.push(
           MaterialPageRoute<void>(
             builder: (_) => const MachineryInspectionHomeScreen(initialTab: 2),
+          ),
+        );
+      }
+      return;
+    }
+
+    if (rType == 'MACHINE' ||
+        rType == 'MACHINERY' ||
+        rType.startsWith('MACHINE_') ||
+        eType.startsWith('MACHINE_') ||
+        eType.startsWith('MACHINERY_')) {
+      if (rId.isNotEmpty) {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => MachineDetailsScreen(machineId: rId),
+          ),
+        );
+      } else {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryRegisterScreen(),
           ),
         );
       }

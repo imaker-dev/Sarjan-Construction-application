@@ -85,22 +85,22 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
         title: GestureDetector(
           onTap: () => MainNavScreen.openUserDrawer(context),
           child: Column(
-          children: [
-            Text(
-              MachineryStrings.moduleTitle,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
+            children: [
+              Text(
+                MachineryStrings.moduleTitle,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            Text(
-              MachineryStrings.moduleSubtitle,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                fontSize: 10,
+              Text(
+                MachineryStrings.moduleSubtitle,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  fontSize: 10,
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
         centerTitle: true,
         actions: [
@@ -154,7 +154,6 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
         child: ListView(
           padding: EdgeInsets.symmetric(horizontal: context.w(4), vertical: 12),
           children: [
-
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -198,7 +197,8 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(MachineryStrings.machineryDepartment,
+                              const Text(
+                                MachineryStrings.machineryDepartment,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
@@ -218,7 +218,9 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(20),
@@ -270,12 +272,12 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
               const SizedBox(height: 14),
               InkWell(
                 borderRadius: BorderRadius.circular(12),
-                onTap: () {
-
-                },
+                onTap: () {},
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: AppPalette.danger.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
@@ -285,8 +287,11 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.warning_amber_rounded,
-                          color: AppPalette.danger, size: 24),
+                      const Icon(
+                        Icons.warning_amber_rounded,
+                        color: AppPalette.danger,
+                        size: 24,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -306,15 +311,19 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 11,
-                                color: theme.colorScheme.onSurface
-                                    .withValues(alpha: 0.7),
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.7,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right,
-                          color: AppPalette.danger, size: 20),
+                      const Icon(
+                        Icons.chevron_right,
+                        color: AppPalette.danger,
+                        size: 20,
+                      ),
                     ],
                   ),
                 ),
@@ -452,8 +461,7 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
                   onTap: () => Navigator.of(context)
                       .push(
                         MaterialPageRoute<void>(
-                          builder: (_) =>
-                              const MachineCalendarScheduleScreen(),
+                          builder: (_) => const MachineCalendarScheduleScreen(),
                         ),
                       )
                       .then((_) => _refresh()),
@@ -618,8 +626,9 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
               )
             else
               ...activeOps.map((op) {
-                final matching =
-                    _repo.machinery.where((m) => m.id == op.machineId);
+                final matching = _repo.machinery.where(
+                  (m) => m.id == op.machineId,
+                );
                 final machine = matching.isNotEmpty
                     ? matching.first
                     : MachineryAsset(
@@ -642,8 +651,9 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
                         fuelTankCapacityLiters: 100.0,
                         currentFuelLevelPercent: 50.0,
                         lastInspectionDate: DateTime.now(),
-                        nextServiceDueDate:
-                            DateTime.now().add(const Duration(days: 30)),
+                        nextServiceDueDate: DateTime.now().add(
+                          const Duration(days: 30),
+                        ),
                       );
                 return _buildActiveOperationCard(context, op, machine);
               }),
@@ -679,10 +689,7 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
             ),
             Text(
               label,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 10,
-              ),
+              style: const TextStyle(color: Colors.white70, fontSize: 10),
             ),
           ],
         ),
@@ -710,7 +717,9 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2),
+              color: isDark
+                  ? Colors.white12
+                  : Colors.grey.withValues(alpha: 0.2),
             ),
           ),
           padding: const EdgeInsets.all(8),
@@ -868,7 +877,9 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
                           const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: isDark
                                   ? Colors.grey.shade800
@@ -878,7 +889,9 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
                             child: Text(
                               machine.category.label,
                               style: const TextStyle(
-                                  fontSize: 10, fontWeight: FontWeight.w600),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],
@@ -887,7 +900,9 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.blue.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
@@ -895,8 +910,11 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.play_circle_fill,
-                              size: 11, color: Colors.blue),
+                          Icon(
+                            Icons.play_circle_fill,
+                            size: 11,
+                            color: Colors.blue,
+                          ),
                           SizedBox(width: 4),
                           Text(
                             MachineryStrings.running,
@@ -924,14 +942,19 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Icon(Icons.location_on_outlined,
-                        size: 13, color: Colors.grey.shade600),
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 13,
+                      color: Colors.grey.shade600,
+                    ),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         '${machine.currentSite} • ${machine.currentWorkLocation}',
                         style: TextStyle(
-                            fontSize: 11, color: Colors.grey.shade600),
+                          fontSize: 11,
+                          color: Colors.grey.shade600,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -941,14 +964,19 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Icon(Icons.person_outline,
-                        size: 13, color: Colors.grey.shade600),
+                    Icon(
+                      Icons.person_outline,
+                      size: 13,
+                      color: Colors.grey.shade600,
+                    ),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         'Operator: ${op.operatorName}',
                         style: TextStyle(
-                            fontSize: 11, color: Colors.grey.shade600),
+                          fontSize: 11,
+                          color: Colors.grey.shade600,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

@@ -11,8 +11,8 @@ class MachineOnboardingBloc
   final MachineryOnboardingRepository _repository;
 
   MachineOnboardingBloc({required MachineryOnboardingRepository repository})
-      : _repository = repository,
-        super(const MachineOnboardingState()) {
+    : _repository = repository,
+      super(const MachineOnboardingState()) {
     on<LoadMachineFormLookupsRequested>(_onLoadLookups);
     on<LoadProvidersForOwnershipRequested>(_onLoadProvidersForOwnership);
     on<LoadDepartmentsForSiteRequested>(_onLoadDepartmentsForSite);
@@ -132,10 +132,7 @@ class MachineOnboardingBloc
       siteId: event.siteId,
       category: 'MACHINERY',
     );
-    res.fold(
-      (_) {},
-      (depts) => emit(state.copyWith(departments: depts)),
-    );
+    res.fold((_) {}, (depts) => emit(state.copyWith(departments: depts)));
   }
 
   Future<void> _onLoadDetail(
@@ -284,8 +281,9 @@ class MachineOnboardingBloc
             if (event.markPrimary && photo.id.isNotEmpty) {
               await _repository.setPrimaryPhoto(event.machineId, photo.id);
             }
-            final detailRes =
-                await _repository.getMachineDetail(event.machineId);
+            final detailRes = await _repository.getMachineDetail(
+              event.machineId,
+            );
             detailRes.fold(
               (failure) => emit(
                 state.copyWith(
@@ -406,8 +404,9 @@ class MachineOnboardingBloc
             ),
           ),
           (attachedDoc) async {
-            final detailRes =
-                await _repository.getMachineDetail(event.machineId);
+            final detailRes = await _repository.getMachineDetail(
+              event.machineId,
+            );
             detailRes.fold(
               (failure) => emit(
                 state.copyWith(
@@ -447,11 +446,7 @@ class MachineOnboardingBloc
     Emitter<MachineOnboardingState> emit,
   ) async {
     emit(
-      state.copyWith(
-        isSubmitting: true,
-        clearError: true,
-        clearSuccess: true,
-      ),
+      state.copyWith(isSubmitting: true, clearError: true, clearSuccess: true),
     );
     final res = await _repository.submitMachine(
       event.machineId,
@@ -480,11 +475,7 @@ class MachineOnboardingBloc
     Emitter<MachineOnboardingState> emit,
   ) async {
     emit(
-      state.copyWith(
-        isSubmitting: true,
-        clearError: true,
-        clearSuccess: true,
-      ),
+      state.copyWith(isSubmitting: true, clearError: true, clearSuccess: true),
     );
     final res = await _repository.resubmitMachine(
       event.machineId,
@@ -513,11 +504,7 @@ class MachineOnboardingBloc
     Emitter<MachineOnboardingState> emit,
   ) async {
     emit(
-      state.copyWith(
-        isSubmitting: true,
-        clearError: true,
-        clearSuccess: true,
-      ),
+      state.copyWith(isSubmitting: true, clearError: true, clearSuccess: true),
     );
     final res = await _repository.updateRegisterState(
       event.machineId,

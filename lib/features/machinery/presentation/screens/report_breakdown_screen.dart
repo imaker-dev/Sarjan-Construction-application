@@ -22,10 +22,12 @@ class _ReportBreakdownScreenState extends State<ReportBreakdownScreen> {
   final MachineryRepository _repo = MachineryRepository();
 
   late MachineryAsset _selectedMachine;
-  final _reportedByController =
-      TextEditingController(text: MachineryStrings.sureshPrajapatiOperator);
-  final _operatorController =
-      TextEditingController(text: MachineryStrings.sureshPrajapati);
+  final _reportedByController = TextEditingController(
+    text: MachineryStrings.sureshPrajapatiOperator,
+  );
+  final _operatorController = TextEditingController(
+    text: MachineryStrings.sureshPrajapati,
+  );
   final _meterReadingController = TextEditingController();
   final _descriptionController = TextEditingController();
 
@@ -35,8 +37,7 @@ class _ReportBreakdownScreenState extends State<ReportBreakdownScreen> {
   void initState() {
     super.initState();
     _selectedMachine = widget.preselectedMachine ?? _repo.machinery.first;
-    _meterReadingController.text =
-        _selectedMachine.hourMeterReading.toString();
+    _meterReadingController.text = _selectedMachine.hourMeterReading.toString();
   }
 
   @override
@@ -51,8 +52,7 @@ class _ReportBreakdownScreenState extends State<ReportBreakdownScreen> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
-    final ticketNo =
-        'BD-MACH-${DateTime.now().millisecondsSinceEpoch % 10000}';
+    final ticketNo = 'BD-MACH-${DateTime.now().millisecondsSinceEpoch % 10000}';
     final ticket = MachineBreakdownTicket(
       id: 'BD-${DateTime.now().millisecondsSinceEpoch % 10000}',
       ticketNo: ticketNo,
@@ -63,7 +63,8 @@ class _ReportBreakdownScreenState extends State<ReportBreakdownScreen> {
       project: _selectedMachine.currentProject,
       site: _selectedMachine.currentSite,
       breakdownDateTime: DateTime.now(),
-      meterReading: double.tryParse(_meterReadingController.text.trim()) ??
+      meterReading:
+          double.tryParse(_meterReadingController.text.trim()) ??
           _selectedMachine.hourMeterReading,
       category: _selectedCategory,
       problemDescription: _descriptionController.text.trim(),
@@ -75,7 +76,8 @@ class _ReportBreakdownScreenState extends State<ReportBreakdownScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-            'BREAKDOWN REPORTED: Ticket #$ticketNo logged. ${_selectedMachine.machineCode} marked UNAVAILABLE.'),
+          'BREAKDOWN REPORTED: Ticket #$ticketNo logged. ${_selectedMachine.machineCode} marked UNAVAILABLE.',
+        ),
         backgroundColor: AppPalette.danger,
       ),
     );
@@ -89,10 +91,14 @@ class _ReportBreakdownScreenState extends State<ReportBreakdownScreen> {
       appBar: AppBar(
         title: const Column(
           children: [
-            Text(MachineryStrings.reportMachineBreakdown,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(MachineryStrings.mach044UrgentStoppageTicket,
-                style: TextStyle(fontSize: 10, color: Colors.grey)),
+            Text(
+              MachineryStrings.reportMachineBreakdown,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            Text(
+              MachineryStrings.mach044UrgentStoppageTicket,
+              style: TextStyle(fontSize: 10, color: Colors.grey),
+            ),
           ],
         ),
         centerTitle: true,
@@ -102,7 +108,6 @@ class _ReportBreakdownScreenState extends State<ReportBreakdownScreen> {
         child: ListView(
           padding: EdgeInsets.symmetric(horizontal: context.w(4), vertical: 14),
           children: [
-
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -114,8 +119,11 @@ class _ReportBreakdownScreenState extends State<ReportBreakdownScreen> {
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded,
-                      color: AppPalette.danger, size: 24),
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    color: AppPalette.danger,
+                    size: 24,
+                  ),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -163,8 +171,8 @@ class _ReportBreakdownScreenState extends State<ReportBreakdownScreen> {
                 if (val != null) {
                   setState(() {
                     _selectedMachine = val;
-                    _meterReadingController.text =
-                        val.hourMeterReading.toString();
+                    _meterReadingController.text = val.hourMeterReading
+                        .toString();
                   });
                 }
               },

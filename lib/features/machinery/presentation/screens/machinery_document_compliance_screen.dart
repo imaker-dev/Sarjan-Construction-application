@@ -44,7 +44,8 @@ class _MachineryDocumentComplianceScreenState
 
       if (_searchQuery.isNotEmpty) {
         final query = _searchQuery.toLowerCase();
-        final match = doc.machineName.toLowerCase().contains(query) ||
+        final match =
+            doc.machineName.toLowerCase().contains(query) ||
             doc.documentNo.toLowerCase().contains(query) ||
             doc.category.label.toLowerCase().contains(query) ||
             doc.issuingAuthority.toLowerCase().contains(query);
@@ -60,8 +61,7 @@ class _MachineryDocumentComplianceScreenState
     final isDark = theme.brightness == Brightness.dark;
     final docNoController = TextEditingController(text: doc.documentNo);
     final remarksController = TextEditingController(text: doc.remarks);
-    DateTime selectedDate =
-        DateTime.now().add(const Duration(days: 365));
+    DateTime selectedDate = DateTime.now().add(const Duration(days: 365));
     final dateFormat = DateFormat('dd MMM yyyy');
 
     showDialog<void>(
@@ -179,7 +179,8 @@ class _MachineryDocumentComplianceScreenState
                   labelText: MachineryStrings.renewalRemarksIssuingInspector,
                   controller: remarksController,
                   maxLines: 2,
-                  hintText: MachineryStrings.endorsedFitnessOrInsuranceUpdateNotes,
+                  hintText:
+                      MachineryStrings.endorsedFitnessOrInsuranceUpdateNotes,
                   prefixIcon: Icons.notes_outlined,
                 ),
               ],
@@ -234,8 +235,9 @@ class _MachineryDocumentComplianceScreenState
     MachineryAsset selectedMachine = availableMachines.first;
     DocumentCategory selectedCategory = DocumentCategory.fitness;
     final docNoController = TextEditingController();
-    final authorityController =
-        TextEditingController(text: MachineryStrings.gujaratRtoThirdPartyInspector);
+    final authorityController = TextEditingController(
+      text: MachineryStrings.gujaratRtoThirdPartyInspector,
+    );
     final remarksController = TextEditingController();
     DateTime expiryDate = DateTime.now().add(const Duration(days: 365));
     bool isMandatory = true;
@@ -303,7 +305,9 @@ class _MachineryDocumentComplianceScreenState
                             Text(
                               MachineryStrings.mach057StatutoryPlantRecords,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.6,
+                                ),
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -313,7 +317,8 @@ class _MachineryDocumentComplianceScreenState
                     ],
                   ),
                   const Divider(height: 24),
-                  Text(MachineryStrings.selectMachineLabel,
+                  Text(
+                    MachineryStrings.selectMachineLabel,
                     style: theme.textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -414,8 +419,12 @@ class _MachineryDocumentComplianceScreenState
                       final picked = await showDatePicker(
                         context: context,
                         initialDate: expiryDate,
-                        firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                        lastDate: DateTime.now().add(const Duration(days: 3650)),
+                        firstDate: DateTime.now().subtract(
+                          const Duration(days: 365),
+                        ),
+                        lastDate: DateTime.now().add(
+                          const Duration(days: 3650),
+                        ),
                       );
                       if (picked != null) {
                         setSheetState(() => expiryDate = picked);
@@ -503,7 +512,9 @@ class _MachineryDocumentComplianceScreenState
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               backgroundColor: AppPalette.danger,
-                              content: Text(MachineryStrings.enterDocNumberPrompt),
+                              content: Text(
+                                MachineryStrings.enterDocNumberPrompt,
+                              ),
                             ),
                           );
                           return;
@@ -516,7 +527,9 @@ class _MachineryDocumentComplianceScreenState
                           documentNo: docNo,
                           category: selectedCategory,
                           issuingAuthority: authorityController.text.trim(),
-                          issueDate: DateTime.now().subtract(const Duration(days: 30)),
+                          issueDate: DateTime.now().subtract(
+                            const Duration(days: 30),
+                          ),
                           expiryDate: expiryDate,
                           isMandatory: isMandatory,
                           remarks: remarksController.text.trim(),
@@ -555,7 +568,10 @@ class _MachineryDocumentComplianceScreenState
         .where((d) => !d.isExpired && d.daysUntilExpiry <= 7)
         .length;
     final warningCount = allDocs
-        .where((d) => !d.isExpired && d.daysUntilExpiry > 7 && d.daysUntilExpiry <= 30)
+        .where(
+          (d) =>
+              !d.isExpired && d.daysUntilExpiry > 7 && d.daysUntilExpiry <= 30,
+        )
         .length;
     final validCount = allDocs
         .where((d) => !d.isExpired && d.daysUntilExpiry > 30)
@@ -594,7 +610,6 @@ class _MachineryDocumentComplianceScreenState
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-
             Row(
               children: [
                 Expanded(
@@ -648,34 +663,32 @@ class _MachineryDocumentComplianceScreenState
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: [
-                  'All',
-                  'Expired',
-                  '<= 7 Days',
-                  '<= 30 Days',
-                  'Valid',
-                ].map((filter) {
-                  final isSelected = _selectedStatusFilter == filter;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      selected: isSelected,
-                      label: Text(filter),
-                      onSelected: (_) =>
-                          setState(() => _selectedStatusFilter = filter),
-                      selectedColor:
-                          AppPalette.primary.withValues(alpha: 0.18),
-                      checkmarkColor: AppPalette.primary,
-                      labelStyle: TextStyle(
-                        fontWeight:
-                            isSelected ? FontWeight.bold : FontWeight.normal,
-                        color: isSelected
-                            ? AppPalette.primary
-                            : theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  );
-                }).toList(),
+                children: ['All', 'Expired', '<= 7 Days', '<= 30 Days', 'Valid']
+                    .map((filter) {
+                      final isSelected = _selectedStatusFilter == filter;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          selected: isSelected,
+                          label: Text(filter),
+                          onSelected: (_) =>
+                              setState(() => _selectedStatusFilter = filter),
+                          selectedColor: AppPalette.primary.withValues(
+                            alpha: 0.18,
+                          ),
+                          checkmarkColor: AppPalette.primary,
+                          labelStyle: TextStyle(
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: isSelected
+                                ? AppPalette.primary
+                                : theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      );
+                    })
+                    .toList(),
               ),
             ),
 
@@ -766,10 +779,7 @@ class _MachineryDocumentComplianceScreenState
     final isDark = theme.brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 10,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -850,7 +860,6 @@ class _MachineryDocumentComplianceScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             Wrap(
               spacing: 6,
               runSpacing: 6,
@@ -885,7 +894,8 @@ class _MachineryDocumentComplianceScreenState
                       color: Colors.red.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: Text(MachineryStrings.mandatoryBadge,
+                    child: Text(
+                      MachineryStrings.mandatoryBadge,
                       style: TextStyle(
                         color: Colors.red.shade700,
                         fontSize: 10,
@@ -1012,9 +1022,13 @@ class _MachineryDocumentComplianceScreenState
                   color: doc.isExpired ? AppPalette.danger : AppPalette.primary,
                 ),
                 label: Text(
-                  doc.isExpired ? MachineryStrings.renewExpiredDocument : MachineryStrings.btnRenewDocument,
+                  doc.isExpired
+                      ? MachineryStrings.renewExpiredDocument
+                      : MachineryStrings.btnRenewDocument,
                   style: TextStyle(
-                    color: doc.isExpired ? AppPalette.danger : AppPalette.primary,
+                    color: doc.isExpired
+                        ? AppPalette.danger
+                        : AppPalette.primary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

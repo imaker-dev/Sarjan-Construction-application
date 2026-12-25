@@ -85,34 +85,36 @@ class MachineOnboardingState extends Equatable {
       qrCard: clearQrCard ? null : (qrCard ?? this.qrCard),
       submissions: submissions ?? this.submissions,
       events: events ?? this.events,
-      successMessage:
-          clearSuccess ? null : (successMessage ?? this.successMessage),
+      successMessage: clearSuccess
+          ? null
+          : (successMessage ?? this.successMessage),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      errorStatusCode:
-          clearError ? null : (errorStatusCode ?? this.errorStatusCode),
+      errorStatusCode: clearError
+          ? null
+          : (errorStatusCode ?? this.errorStatusCode),
     );
   }
 
   @override
   List<Object?> get props => [
-        isLoadingLookups,
-        isLoadingDetail,
-        isSaving,
-        isUploadingEvidence,
-        isSubmitting,
-        isQrBusy,
-        sites,
-        departments,
-        categories,
-        providers,
-        contractors,
-        documentTypes,
-        machine,
-        qrCard,
-        submissions,
-        events,
-        successMessage,
-        errorMessage,
-        errorStatusCode,
-      ];
+    isLoadingLookups,
+    isLoadingDetail,
+    isSaving,
+    isUploadingEvidence,
+    isSubmitting,
+    isQrBusy,
+    sites,
+    departments,
+    categories,
+    providers,
+    contractors,
+    documentTypes,
+    machine,
+    qrCard,
+    submissions,
+    events,
+    successMessage,
+    errorMessage,
+    errorStatusCode,
+  ];
 }

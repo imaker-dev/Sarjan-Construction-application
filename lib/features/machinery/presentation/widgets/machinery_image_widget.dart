@@ -27,20 +27,20 @@ class MachineryImageThumbnail extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     Widget fallback() => Container(
-          width: width,
-          height: height,
-          decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.06)
-                : theme.colorScheme.primary.withValues(alpha: 0.08),
-            borderRadius: borderRadius,
-          ),
-          child: Icon(
-            fallbackIcon,
-            size: width * 0.45,
-            color: theme.colorScheme.primary.withValues(alpha: 0.65),
-          ),
-        );
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.06)
+            : theme.colorScheme.primary.withValues(alpha: 0.08),
+        borderRadius: borderRadius,
+      ),
+      child: Icon(
+        fallbackIcon,
+        size: width * 0.45,
+        color: theme.colorScheme.primary.withValues(alpha: 0.65),
+      ),
+    );
 
     if (imagePath.trim().isEmpty) {
       return fallback();
@@ -75,10 +75,7 @@ class MachineryImageThumbnail extends StatelessWidget {
       );
     }
 
-    return ClipRRect(
-      borderRadius: borderRadius,
-      child: imageWidget,
-    );
+    return ClipRRect(borderRadius: borderRadius, child: imageWidget);
   }
 }
 

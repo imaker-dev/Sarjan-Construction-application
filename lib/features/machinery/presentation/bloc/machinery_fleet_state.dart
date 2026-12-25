@@ -56,34 +56,37 @@ class MachineryFleetState extends Equatable {
       isScanning: isScanning ?? this.isScanning,
       machines: machines ?? this.machines,
       sites: sites ?? this.sites,
-      selectedSiteId:
-          clearSiteId ? null : (selectedSiteId ?? this.selectedSiteId),
-      selectedStatus:
-          clearStatus ? null : (selectedStatus ?? this.selectedStatus),
+      selectedSiteId: clearSiteId
+          ? null
+          : (selectedSiteId ?? this.selectedSiteId),
+      selectedStatus: clearStatus
+          ? null
+          : (selectedStatus ?? this.selectedStatus),
       selectedOwnershipType: clearOwnershipType
           ? null
           : (selectedOwnershipType ?? this.selectedOwnershipType),
       searchQuery: searchQuery ?? this.searchQuery,
       nextCursor: clearNextCursor ? null : (nextCursor ?? this.nextCursor),
-      scannedMachine:
-          clearScannedMachine ? null : (scannedMachine ?? this.scannedMachine),
+      scannedMachine: clearScannedMachine
+          ? null
+          : (scannedMachine ?? this.scannedMachine),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 
   @override
   List<Object?> get props => [
-        isLoading,
-        isLoadingMore,
-        isScanning,
-        machines,
-        sites,
-        selectedSiteId,
-        selectedStatus,
-        selectedOwnershipType,
-        searchQuery,
-        nextCursor,
-        scannedMachine,
-        errorMessage,
-      ];
+    isLoading,
+    isLoadingMore,
+    isScanning,
+    machines,
+    sites,
+    selectedSiteId,
+    selectedStatus,
+    selectedOwnershipType,
+    searchQuery,
+    nextCursor,
+    scannedMachine,
+    errorMessage,
+  ];
 }

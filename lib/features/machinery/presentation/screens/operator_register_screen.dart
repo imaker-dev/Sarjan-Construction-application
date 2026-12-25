@@ -30,9 +30,12 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
     final mobileController = TextEditingController();
     final licenseController = TextEditingController();
     final expController = TextEditingController(text: MachineryStrings.txt3);
-    final projectController =
-        TextEditingController(text: MachineryStrings.sarjanHeightsHighriseTower);
-    final siteController = TextEditingController(text: MachineryStrings.towerBYard);
+    final projectController = TextEditingController(
+      text: MachineryStrings.sarjanHeightsHighriseTower,
+    );
+    final siteController = TextEditingController(
+      text: MachineryStrings.towerBYard,
+    );
     String licenseType = 'Heavy Commercial Vehicle (HCV)';
     DateTime expiryDate = DateTime.now().add(const Duration(days: 365 * 2));
     final selectedCategories = <MachineryCategory>{
@@ -53,8 +56,9 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
             height: MediaQuery.of(ctx).size.height * 0.88,
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF0F172A) : Colors.white,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
+              ),
             ),
             padding: EdgeInsets.only(
               bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
@@ -113,25 +117,38 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                           labelText: MachineryStrings.licenseCategoryLabel,
                           prefixIcon: const Icon(Icons.credit_card_outlined),
                           border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10)),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
                         items: const [
                           DropdownMenuItem(
-                              value: 'Heavy Commercial Vehicle (HCV)',
-                              child: Text(MachineryStrings.licenseCategoryHcv,
-                                  style: TextStyle(fontSize: 12))),
+                            value: 'Heavy Commercial Vehicle (HCV)',
+                            child: Text(
+                              MachineryStrings.licenseCategoryHcv,
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
                           DropdownMenuItem(
-                              value: 'Construction Plant Operator (CPCS)',
-                              child: Text(MachineryStrings.licenseCategoryCpcs,
-                                  style: TextStyle(fontSize: 12))),
+                            value: 'Construction Plant Operator (CPCS)',
+                            child: Text(
+                              MachineryStrings.licenseCategoryCpcs,
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
                           DropdownMenuItem(
-                              value: 'Mobile Crane Operator Class II',
-                              child: Text(MachineryStrings.licenseCategoryCrane,
-                                  style: TextStyle(fontSize: 12))),
+                            value: 'Mobile Crane Operator Class II',
+                            child: Text(
+                              MachineryStrings.licenseCategoryCrane,
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
                           DropdownMenuItem(
-                              value: 'Heavy Earthmoving Special',
-                              child: Text(MachineryStrings.licenseCategoryEarthmoving,
-                                  style: TextStyle(fontSize: 12))),
+                            value: 'Heavy Earthmoving Special',
+                            child: Text(
+                              MachineryStrings.licenseCategoryEarthmoving,
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
                         ],
                         onChanged: (val) {
                           if (val != null) {
@@ -151,13 +168,16 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
 
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                              color: isDark
-                                  ? Colors.white12
-                                  : Colors.grey.shade300),
+                            color: isDark
+                                ? Colors.white12
+                                : Colors.grey.shade300,
+                          ),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -165,28 +185,36 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(MachineryStrings.licenseExpiryDate,
-                                    style: TextStyle(
-                                        fontSize: 10, color: Colors.grey)),
+                                const Text(
+                                  MachineryStrings.licenseExpiryDate,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.grey,
+                                  ),
+                                ),
                                 Text(
                                   DateFormat('dd MMM yyyy').format(expiryDate),
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13),
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               ],
                             ),
                             TextButton.icon(
-                              icon: const Icon(Icons.calendar_month_outlined,
-                                  size: 16),
+                              icon: const Icon(
+                                Icons.calendar_month_outlined,
+                                size: 16,
+                              ),
                               label: const Text(MachineryStrings.changeDate),
                               onPressed: () async {
                                 final d = await showDatePicker(
                                   context: ctx,
                                   initialDate: expiryDate,
                                   firstDate: DateTime.now(),
-                                  lastDate: DateTime.now()
-                                      .add(const Duration(days: 365 * 10)),
+                                  lastDate: DateTime.now().add(
+                                    const Duration(days: 365 * 10),
+                                  ),
                                 );
                                 if (d != null) {
                                   setModalState(() => expiryDate = d);
@@ -200,7 +228,9 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                       const Text(
                         MachineryStrings.qualifiedMachineryTypes,
                         style: TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.bold),
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Wrap(
@@ -209,12 +239,15 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                         children: MachineryCategory.values.map((cat) {
                           final isSelected = selectedCategories.contains(cat);
                           return FilterChip(
-                            label: Text(cat.label,
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: isSelected
-                                        ? FontWeight.bold
-                                        : FontWeight.normal)),
+                            label: Text(
+                              cat.label,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                              ),
+                            ),
                             selected: isSelected,
                             onSelected: (selected) {
                               setModalState(() {
@@ -255,16 +288,18 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                         licenseController.text.trim().isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                            content: Text(
-                                MachineryStrings.pleaseFillAllMandatoryOperatorFields)),
+                          content: Text(
+                            MachineryStrings
+                                .pleaseFillAllMandatoryOperatorFields,
+                          ),
+                        ),
                       );
                       return;
                     }
 
                     final newOperator = OperatorProfile(
                       id: 'OP-${DateTime.now().millisecondsSinceEpoch % 10000}',
-                      operatorCode:
-                          'OP-${100 + _repo.operators.length + 1}',
+                      operatorCode: 'OP-${100 + _repo.operators.length + 1}',
                       name: nameController.text.trim(),
                       mobileNumber: mobileController.text.trim(),
                       licenseNumber: licenseController.text.trim(),
@@ -284,7 +319,8 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                            'Operator ${newOperator.name} (${newOperator.operatorCode}) registered successfully!'),
+                          'Operator ${newOperator.name} (${newOperator.operatorCode}) registered successfully!',
+                        ),
                         backgroundColor: AppPalette.success,
                       ),
                     );
@@ -306,7 +342,8 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
     final operators = _repo.operators.where((o) {
       if (_searchQuery.isNotEmpty) {
         final q = _searchQuery.toLowerCase();
-        final match = o.name.toLowerCase().contains(q) ||
+        final match =
+            o.name.toLowerCase().contains(q) ||
             o.operatorCode.toLowerCase().contains(q) ||
             o.mobileNumber.contains(q) ||
             o.licenseNumber.toLowerCase().contains(q);
@@ -322,10 +359,14 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
       appBar: AppBar(
         title: const Column(
           children: [
-            Text(MachineryStrings.operatorRegisterTitle,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(MachineryStrings.operatorRegisterSubtitle,
-                style: TextStyle(fontSize: 10, color: Colors.grey)),
+            Text(
+              MachineryStrings.operatorRegisterTitle,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            Text(
+              MachineryStrings.operatorRegisterSubtitle,
+              style: TextStyle(fontSize: 10, color: Colors.grey),
+            ),
           ],
         ),
         centerTitle: true,
@@ -344,9 +385,11 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
       ),
       body: Column(
         children: [
-
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: context.w(4), vertical: 8),
+            padding: EdgeInsets.symmetric(
+              horizontal: context.w(4),
+              vertical: 8,
+            ),
             child: TextField(
               decoration: InputDecoration(
                 hintText: MachineryStrings.searchOperatorsHint,
@@ -369,8 +412,10 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
             child: Row(
               children: [
                 FilterChip(
-                  label: const Text(MachineryStrings.allCategories,
-                      style: TextStyle(fontSize: 11)),
+                  label: const Text(
+                    MachineryStrings.allCategories,
+                    style: TextStyle(fontSize: 11),
+                  ),
                   selected: _selectedCategory == null,
                   onSelected: (_) => setState(() => _selectedCategory = null),
                 ),
@@ -386,7 +431,10 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                   return Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: FilterChip(
-                      label: Text(c.label, style: const TextStyle(fontSize: 11)),
+                      label: Text(
+                        c.label,
+                        style: const TextStyle(fontSize: 11),
+                      ),
                       selected: _selectedCategory == c,
                       onSelected: (val) =>
                           setState(() => _selectedCategory = val ? c : null),
@@ -426,7 +474,9 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                   )
                 : ListView.builder(
                     padding: EdgeInsets.symmetric(
-                        horizontal: context.w(4), vertical: 6),
+                      horizontal: context.w(4),
+                      vertical: 6,
+                    ),
                     itemCount: operators.length,
                     itemBuilder: (context, index) {
                       final op = operators[index];
@@ -442,8 +492,9 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
   Widget _buildOperatorCard(BuildContext context, OperatorProfile op) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final isLicenseExpiring = op.licenseExpiryDate
-        .isBefore(DateTime.now().add(const Duration(days: 30)));
+    final isLicenseExpiring = op.licenseExpiryDate.isBefore(
+      DateTime.now().add(const Duration(days: 30)),
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -469,13 +520,13 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             Row(
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor:
-                      theme.colorScheme.primary.withValues(alpha: 0.15),
+                  backgroundColor: theme.colorScheme.primary.withValues(
+                    alpha: 0.15,
+                  ),
                   child: Text(
                     op.name.isNotEmpty ? op.name[0] : 'O',
                     style: TextStyle(
@@ -508,7 +559,9 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 1.5),
+                              horizontal: 6,
+                              vertical: 1.5,
+                            ),
                             decoration: BoxDecoration(
                               color: op.isActive
                                   ? AppPalette.success.withValues(alpha: 0.12)
@@ -516,7 +569,9 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              op.isActive ? MachineryStrings.active : MachineryStrings.inactive,
+                              op.isActive
+                                  ? MachineryStrings.active
+                                  : MachineryStrings.inactive,
                               style: TextStyle(
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.bold,
@@ -531,7 +586,9 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                       Text(
                         op.name,
                         style: const TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.bold),
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -539,8 +596,10 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.blue.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
@@ -562,22 +621,28 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
               children: [
                 Icon(Icons.phone, size: 13, color: Colors.grey.shade600),
                 const SizedBox(width: 4),
-                Text(op.mobileNumber,
-                    style:
-                        TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                Text(
+                  op.mobileNumber,
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Icon(Icons.badge_outlined,
-                          size: 13, color: Colors.grey.shade600),
+                      Icon(
+                        Icons.badge_outlined,
+                        size: 13,
+                        color: Colors.grey.shade600,
+                      ),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
                           op.licenseNumber,
                           style: TextStyle(
-                              fontSize: 11, color: Colors.grey.shade600),
+                            fontSize: 11,
+                            color: Colors.grey.shade600,
+                          ),
                           overflow: TextOverflow.ellipsis,
                           maxLines: 1,
                         ),
@@ -591,21 +656,25 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
 
             Row(
               children: [
-                Icon(Icons.verified_outlined,
-                    size: 13, color: Colors.grey.shade600),
+                Icon(
+                  Icons.verified_outlined,
+                  size: 13,
+                  color: Colors.grey.shade600,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     op.licenseType,
-                    style:
-                        TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: isLicenseExpiring
                         ? Colors.orange.withValues(alpha: 0.15)
@@ -617,8 +686,9 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color:
-                          isLicenseExpiring ? Colors.orange : AppPalette.success,
+                      color: isLicenseExpiring
+                          ? Colors.orange
+                          : AppPalette.success,
                     ),
                   ),
                 ),
@@ -631,18 +701,15 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
               runSpacing: 4,
               children: op.qualifiedCategories.map((cat) {
                 return Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.grey.shade800
-                        : Colors.grey.shade100,
+                    color: isDark ? Colors.grey.shade800 : Colors.grey.shade100,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text(
-                    cat.label,
-                    style: const TextStyle(fontSize: 10),
-                  ),
+                  child: Text(cat.label, style: const TextStyle(fontSize: 10)),
                 );
               }).toList(),
             ),
@@ -650,14 +717,19 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
 
             Row(
               children: [
-                Icon(Icons.location_on_outlined,
-                    size: 13, color: Colors.grey.shade600),
+                Icon(
+                  Icons.location_on_outlined,
+                  size: 13,
+                  color: Colors.grey.shade600,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     '${op.currentProject} • ${op.currentSite}',
-                    style:
-                        TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: Colors.grey.shade600,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

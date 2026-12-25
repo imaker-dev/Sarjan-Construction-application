@@ -187,18 +187,18 @@ class RentedDetails extends Equatable {
 
   @override
   List<Object?> get props => [
-        vendorName,
-        vendorContact,
-        agreementNo,
-        startDate,
-        endDate,
-        rentalRate,
-        rateType,
-        minBillingHours,
-        overtimeRate,
-        isOffHired,
-        offHireDate,
-      ];
+    vendorName,
+    vendorContact,
+    agreementNo,
+    startDate,
+    endDate,
+    rentalRate,
+    rateType,
+    minBillingHours,
+    overtimeRate,
+    isOffHired,
+    offHireDate,
+  ];
 }
 
 class MachineryAsset extends Equatable {
@@ -321,33 +321,33 @@ class MachineryAsset extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        machineCode,
-        machineName,
-        category,
-        brand,
-        model,
-        serialNumber,
-        registrationNumber,
-        ownership,
-        condition,
-        status,
-        currentProject,
-        currentSite,
-        currentWorkLocation,
-        currentOperator,
-        hourMeterReading,
-        odometerReading,
-        fuelTankCapacityLiters,
-        currentFuelLevelPercent,
-        rentedDetails,
-        imageUrl,
-        imagePaths,
-        isBlockedForInspection,
-        blockReason,
-        lastInspectionDate,
-        nextServiceDueDate,
-      ];
+    id,
+    machineCode,
+    machineName,
+    category,
+    brand,
+    model,
+    serialNumber,
+    registrationNumber,
+    ownership,
+    condition,
+    status,
+    currentProject,
+    currentSite,
+    currentWorkLocation,
+    currentOperator,
+    hourMeterReading,
+    odometerReading,
+    fuelTankCapacityLiters,
+    currentFuelLevelPercent,
+    rentedDetails,
+    imageUrl,
+    imagePaths,
+    isBlockedForInspection,
+    blockReason,
+    lastInspectionDate,
+    nextServiceDueDate,
+  ];
 }
 
 class MachineBookingRequest extends Equatable {
@@ -444,27 +444,27 @@ class MachineBookingRequest extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        requestNo,
-        requestingDepartment,
-        requestedBy,
-        project,
-        site,
-        machineCategory,
-        specificMachineId,
-        specificMachineName,
-        requiredDate,
-        startTime,
-        endTime,
-        expectedDurationHours,
-        workLocation,
-        workDescription,
-        operatorRequired,
-        priority,
-        status,
-        rejectionReason,
-        submissionTime,
-      ];
+    id,
+    requestNo,
+    requestingDepartment,
+    requestedBy,
+    project,
+    site,
+    machineCategory,
+    specificMachineId,
+    specificMachineName,
+    requiredDate,
+    startTime,
+    endTime,
+    expectedDurationHours,
+    workLocation,
+    workDescription,
+    operatorRequired,
+    priority,
+    status,
+    rejectionReason,
+    submissionTime,
+  ];
 }
 
 class MachineAllocation extends Equatable {
@@ -544,23 +544,23 @@ class MachineAllocation extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        allocationNo,
-        requestId,
-        machineId,
-        machineName,
-        operatorName,
-        operatorPhone,
-        supervisorName,
-        site,
-        workLocation,
-        allocationDate,
-        startTime,
-        endTime,
-        fuelResponsibility,
-        arrivalConfirmed,
-        arrivalTime,
-      ];
+    id,
+    allocationNo,
+    requestId,
+    machineId,
+    machineName,
+    operatorName,
+    operatorPhone,
+    supervisorName,
+    site,
+    workLocation,
+    allocationDate,
+    startTime,
+    endTime,
+    fuelResponsibility,
+    arrivalConfirmed,
+    arrivalTime,
+  ];
 }
 
 class MachineOperationRecord extends Equatable {
@@ -607,7 +607,8 @@ class MachineOperationRecord extends Equatable {
   double get netRunningHours {
     if (endingHourMeter != null && endingHourMeter! >= startingHourMeter) {
       return double.parse(
-          (endingHourMeter! - startingHourMeter).toStringAsFixed(2));
+        (endingHourMeter! - startingHourMeter).toStringAsFixed(2),
+      );
     }
     if (endDateTime != null) {
       final diff = endDateTime!.difference(startDateTime).inMinutes / 60.0;
@@ -660,25 +661,25 @@ class MachineOperationRecord extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        machineId,
-        machineName,
-        allocationId,
-        operatorName,
-        startDateTime,
-        endDateTime,
-        startingHourMeter,
-        endingHourMeter,
-        startingFuelPercent,
-        endingFuelPercent,
-        workDescription,
-        workCompleted,
-        workQuantity,
-        workUnit,
-        isClosed,
-        closingCondition,
-        remarks,
-      ];
+    id,
+    machineId,
+    machineName,
+    allocationId,
+    operatorName,
+    startDateTime,
+    endDateTime,
+    startingHourMeter,
+    endingHourMeter,
+    startingFuelPercent,
+    endingFuelPercent,
+    workDescription,
+    workCompleted,
+    workQuantity,
+    workUnit,
+    isClosed,
+    closingCondition,
+    remarks,
+  ];
 }
 
 class DieselRequest extends Equatable {
@@ -764,24 +765,24 @@ class DieselRequest extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        requestNo,
-        machineId,
-        machineName,
-        operatorName,
-        project,
-        site,
-        currentFuelPercent,
-        requestedQuantityLiters,
-        approvedQuantityLiters,
-        purpose,
-        requestDate,
-        priority,
-        meterReading,
-        status,
-        approverName,
-        rejectionReason,
-      ];
+    id,
+    requestNo,
+    machineId,
+    machineName,
+    operatorName,
+    project,
+    site,
+    currentFuelPercent,
+    requestedQuantityLiters,
+    approvedQuantityLiters,
+    purpose,
+    requestDate,
+    priority,
+    meterReading,
+    status,
+    approverName,
+    rejectionReason,
+  ];
 }
 
 class DieselIssueVoucher extends Equatable {
@@ -815,19 +816,19 @@ class DieselIssueVoucher extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        voucherNo,
-        requestId,
-        machineId,
-        machineName,
-        operatorName,
-        issuedQuantityLiters,
-        issueDateTime,
-        issuedBy,
-        meterReading,
-        slipReceiptNo,
-        remarks,
-      ];
+    id,
+    voucherNo,
+    requestId,
+    machineId,
+    machineName,
+    operatorName,
+    issuedQuantityLiters,
+    issueDateTime,
+    issuedBy,
+    meterReading,
+    slipReceiptNo,
+    remarks,
+  ];
 }
 
 class MachineInspectionRecord extends Equatable {
@@ -863,20 +864,20 @@ class MachineInspectionRecord extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        machineId,
-        machineName,
-        inspectorName,
-        operatorName,
-        inspectionDateTime,
-        hourMeter,
-        overallCondition,
-        result,
-        passedItems,
-        failedItems,
-        remarks,
-        requiresSafetyLockout,
-      ];
+    id,
+    machineId,
+    machineName,
+    inspectorName,
+    operatorName,
+    inspectionDateTime,
+    hourMeter,
+    overallCondition,
+    result,
+    passedItems,
+    failedItems,
+    remarks,
+    requiresSafetyLockout,
+  ];
 }
 
 class MachineBreakdownTicket extends Equatable {
@@ -952,22 +953,22 @@ class MachineBreakdownTicket extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        ticketNo,
-        machineId,
-        machineName,
-        reportedBy,
-        operatorName,
-        project,
-        site,
-        breakdownDateTime,
-        meterReading,
-        category,
-        problemDescription,
-        isResolved,
-        resolutionNotes,
-        resolvedDateTime,
-      ];
+    id,
+    ticketNo,
+    machineId,
+    machineName,
+    reportedBy,
+    operatorName,
+    project,
+    site,
+    breakdownDateTime,
+    meterReading,
+    category,
+    problemDescription,
+    isResolved,
+    resolutionNotes,
+    resolvedDateTime,
+  ];
 }
 
 class MaintenanceJob extends Equatable {
@@ -1043,22 +1044,22 @@ class MaintenanceJob extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        jobNo,
-        machineId,
-        machineName,
-        type,
-        reportedProblem,
-        requiredWork,
-        technicianName,
-        scheduledDate,
-        completedDate,
-        estimatedCost,
-        actualCost,
-        partsReplaced,
-        status,
-        remarks,
-      ];
+    id,
+    jobNo,
+    machineId,
+    machineName,
+    type,
+    reportedProblem,
+    requiredWork,
+    technicianName,
+    scheduledDate,
+    completedDate,
+    estimatedCost,
+    actualCost,
+    partsReplaced,
+    status,
+    remarks,
+  ];
 }
 
 class OperatorProfile extends Equatable {
@@ -1122,19 +1123,19 @@ class OperatorProfile extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        operatorCode,
-        name,
-        mobileNumber,
-        licenseNumber,
-        licenseType,
-        licenseExpiryDate,
-        experienceYears,
-        qualifiedCategories,
-        currentProject,
-        currentSite,
-        isActive,
-      ];
+    id,
+    operatorCode,
+    name,
+    mobileNumber,
+    licenseNumber,
+    licenseType,
+    licenseExpiryDate,
+    experienceYears,
+    qualifiedCategories,
+    currentProject,
+    currentSite,
+    isActive,
+  ];
 }
 
 class MachineryTransfer extends Equatable {
@@ -1202,20 +1203,20 @@ class MachineryTransfer extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        transferNo,
-        machineId,
-        machineName,
-        sourceProject,
-        sourceSite,
-        destinationProject,
-        destinationSite,
-        requestedBy,
-        transferDate,
-        reason,
-        status,
-        arrivalDate,
-      ];
+    id,
+    transferNo,
+    machineId,
+    machineName,
+    sourceProject,
+    sourceSite,
+    destinationProject,
+    destinationSite,
+    requestedBy,
+    transferDate,
+    reason,
+    status,
+    arrivalDate,
+  ];
 }
 
 enum DocumentCategory {
@@ -1292,16 +1293,16 @@ class MachineryComplianceDocument extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        machineId,
-        machineName,
-        documentNo,
-        category,
-        issuingAuthority,
-        issueDate,
-        expiryDate,
-        fileUrl,
-        isMandatory,
-        remarks,
-      ];
+    id,
+    machineId,
+    machineName,
+    documentNo,
+    category,
+    issuingAuthority,
+    issueDate,
+    expiryDate,
+    fileUrl,
+    isMandatory,
+    remarks,
+  ];
 }

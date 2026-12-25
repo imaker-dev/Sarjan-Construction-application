@@ -48,11 +48,15 @@ class _DieselRequestIssueScreenState extends State<DieselRequestIssueScreen>
   }
 
   void _openIssueDieselDialog(DieselRequest req) {
-    final qtyController =
-        TextEditingController(text: req.requestedQuantityLiters.toString());
-    final slipController = TextEditingController(text: MachineryStrings.ioclDisp);
-    final meterController =
-        TextEditingController(text: req.meterReading.toString());
+    final qtyController = TextEditingController(
+      text: req.requestedQuantityLiters.toString(),
+    );
+    final slipController = TextEditingController(
+      text: MachineryStrings.ioclDisp,
+    );
+    final meterController = TextEditingController(
+      text: req.meterReading.toString(),
+    );
 
     showDialog<void>(
       context: context,
@@ -98,7 +102,7 @@ class _DieselRequestIssueScreenState extends State<DieselRequestIssueScreen>
             onPressed: () {
               final issuedQty =
                   double.tryParse(qtyController.text.trim()) ??
-                      req.requestedQuantityLiters;
+                  req.requestedQuantityLiters;
               final voucher = DieselIssueVoucher(
                 id: 'DIV-${DateTime.now().millisecondsSinceEpoch % 10000}',
                 voucherNo:
@@ -110,7 +114,8 @@ class _DieselRequestIssueScreenState extends State<DieselRequestIssueScreen>
                 issuedQuantityLiters: issuedQty,
                 issueDateTime: DateTime.now(),
                 issuedBy: 'Site Fuel Dispatcher',
-                meterReading: double.tryParse(meterController.text.trim()) ??
+                meterReading:
+                    double.tryParse(meterController.text.trim()) ??
                     req.meterReading,
                 slipReceiptNo: slipController.text.trim(),
                 remarks: 'Dispensed at Site Yard Fuel Point.',
@@ -123,7 +128,8 @@ class _DieselRequestIssueScreenState extends State<DieselRequestIssueScreen>
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                      'Diesel Issued: $issuedQty Liters to ${req.machineName}!'),
+                    'Diesel Issued: $issuedQty Liters to ${req.machineName}!',
+                  ),
                   backgroundColor: AppPalette.success,
                 ),
               );
@@ -144,10 +150,14 @@ class _DieselRequestIssueScreenState extends State<DieselRequestIssueScreen>
       appBar: AppBar(
         title: const Column(
           children: [
-            Text(MachineryStrings.dieselOperationsTitle,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(MachineryStrings.dieselOperationsSubtitle,
-                style: TextStyle(fontSize: 10, color: Colors.grey)),
+            Text(
+              MachineryStrings.dieselOperationsTitle,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            Text(
+              MachineryStrings.dieselOperationsSubtitle,
+              style: TextStyle(fontSize: 10, color: Colors.grey),
+            ),
           ],
         ),
         centerTitle: true,
@@ -167,16 +177,18 @@ class _DieselRequestIssueScreenState extends State<DieselRequestIssueScreen>
       body: TabBarView(
         controller: _tabController,
         children: [
-
           requests.isEmpty
               ? const CommonEmptyState(
                   icon: Icons.local_gas_station_outlined,
                   title: MachineryStrings.noDieselRequests,
-                  message: MachineryStrings.tapRequestDieselToSubmitAFuelRequisition,
+                  message:
+                      MachineryStrings.tapRequestDieselToSubmitAFuelRequisition,
                 )
               : ListView.builder(
                   padding: EdgeInsets.symmetric(
-                      horizontal: context.w(4), vertical: 12),
+                    horizontal: context.w(4),
+                    vertical: 12,
+                  ),
                   itemCount: requests.length,
                   itemBuilder: (context, index) {
                     final req = requests[index];
@@ -188,11 +200,14 @@ class _DieselRequestIssueScreenState extends State<DieselRequestIssueScreen>
               ? const CommonEmptyState(
                   icon: Icons.receipt_long_outlined,
                   title: MachineryStrings.noIssueVouchers,
-                  message: MachineryStrings.approvedAndIssuedFuelSlipsWillAppearHere,
+                  message:
+                      MachineryStrings.approvedAndIssuedFuelSlipsWillAppearHere,
                 )
               : ListView.builder(
                   padding: EdgeInsets.symmetric(
-                      horizontal: context.w(4), vertical: 12),
+                    horizontal: context.w(4),
+                    vertical: 12,
+                  ),
                   itemCount: vouchers.length,
                   itemBuilder: (context, index) {
                     final v = vouchers[index];
@@ -237,8 +252,10 @@ class _DieselRequestIssueScreenState extends State<DieselRequestIssueScreen>
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: isPending
                         ? Colors.orange.withValues(alpha: 0.15)
@@ -264,8 +281,11 @@ class _DieselRequestIssueScreenState extends State<DieselRequestIssueScreen>
             const SizedBox(height: 4),
             Row(
               children: [
-                Icon(Icons.person_outline,
-                    size: 13, color: Colors.grey.shade600),
+                Icon(
+                  Icons.person_outline,
+                  size: 13,
+                  color: Colors.grey.shade600,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -289,8 +309,11 @@ class _DieselRequestIssueScreenState extends State<DieselRequestIssueScreen>
             const SizedBox(height: 4),
             Row(
               children: [
-                Icon(Icons.speed_rounded,
-                    size: 13, color: Colors.grey.shade600),
+                Icon(
+                  Icons.speed_rounded,
+                  size: 13,
+                  color: Colors.grey.shade600,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   'Current Fuel Level: ${req.currentFuelPercent}% • Meter: ${req.meterReading} hrs',
@@ -306,11 +329,15 @@ class _DieselRequestIssueScreenState extends State<DieselRequestIssueScreen>
                     child: OutlinedButton(
                       onPressed: () {
                         _repo.rejectDieselRequest(
-                            req.id, 'Fuel quota exceeded for current shift');
+                          req.id,
+                          'Fuel quota exceeded for current shift',
+                        );
                         _refresh();
                       },
-                      child: const Text(MachineryStrings.btnRejectDiesel,
-                          style: TextStyle(color: AppPalette.danger)),
+                      child: const Text(
+                        MachineryStrings.btnRejectDiesel,
+                        style: TextStyle(color: AppPalette.danger),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -363,8 +390,10 @@ class _DieselRequestIssueScreenState extends State<DieselRequestIssueScreen>
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppPalette.success.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
@@ -389,14 +418,18 @@ class _DieselRequestIssueScreenState extends State<DieselRequestIssueScreen>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Dispensed: ${v.issuedQuantityLiters} Liters',
-                    style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.blue)),
-                Text('Slip: ${v.slipReceiptNo}',
-                    style: const TextStyle(
-                        fontSize: 11, fontFamily: 'monospace')),
+                Text(
+                  'Dispensed: ${v.issuedQuantityLiters} Liters',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.blue,
+                  ),
+                ),
+                Text(
+                  'Slip: ${v.slipReceiptNo}',
+                  style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+                ),
               ],
             ),
             const SizedBox(height: 4),
@@ -429,12 +462,14 @@ class _NewDieselRequestSheetState extends State<_NewDieselRequestSheet> {
   final MachineryRepository _repo = MachineryRepository();
 
   late MachineryAsset _selectedMachine;
-  final _operatorController =
-      TextEditingController(text: MachineryStrings.vikramYadavOperator);
+  final _operatorController = TextEditingController(
+    text: MachineryStrings.vikramYadavOperator,
+  );
   final _qtyController = TextEditingController(text: MachineryStrings.txt80);
   final _meterController = TextEditingController();
   final _purposeController = TextEditingController(
-      text: MachineryStrings.routineEarthworkExcavationOperations);
+    text: MachineryStrings.routineEarthworkExcavationOperations,
+  );
 
   @override
   void initState() {
@@ -468,7 +503,8 @@ class _NewDieselRequestSheetState extends State<_NewDieselRequestSheet> {
           double.tryParse(_qtyController.text.trim()) ?? 80.0,
       purpose: _purposeController.text.trim(),
       requestDate: DateTime.now(),
-      meterReading: double.tryParse(_meterController.text.trim()) ??
+      meterReading:
+          double.tryParse(_meterController.text.trim()) ??
           _selectedMachine.hourMeterReading,
       status: FuelRequestStatus.pending,
     );

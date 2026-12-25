@@ -123,8 +123,9 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                     Text(
                       'v${machine.version} • ${machine.status.label}',
                       style: TextStyle(
-                        color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.6,
+                        ),
                         fontSize: 10.5,
                       ),
                     ),
@@ -143,390 +144,401 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
             body: state.isLoadingDetail && machine == null
                 ? const Center(child: CircularProgressIndicator())
                 : machine == null
-                    ? Center(
-                        child: CommonEmptyState(
-                          icon: Icons.precision_manufacturing_outlined,
-                          title: 'Machine Not Found',
-                          message: state.errorMessage ??
-                              'Unable to load machine details.',
-                        ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: () async => _bloc
-                            .add(LoadMachineDetailRequested(widget.machineId)),
-                        child: ListView(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: context.w(4),
-                            vertical: 12,
+                ? Center(
+                    child: CommonEmptyState(
+                      icon: Icons.precision_manufacturing_outlined,
+                      title: 'Machine Not Found',
+                      message:
+                          state.errorMessage ??
+                          'Unable to load machine details.',
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: () async =>
+                        _bloc.add(LoadMachineDetailRequested(widget.machineId)),
+                    child: ListView(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: context.w(4),
+                        vertical: 12,
+                      ),
+                      children: [
+                        _buildHeaderCard(context, machine, isDark),
+                        if (machine.isReturned &&
+                            (machine.returnReason?.isNotEmpty ?? false)) ...[
+                          const SizedBox(height: 12),
+                          _buildReturnBanner(machine.returnReason!),
+                        ],
+                        if (machine.photos.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          AppSectionHeader(
+                            title: 'Machine Photos',
+                            badge: '${machine.photos.length}',
                           ),
+                          const SizedBox(height: 8),
+                          _buildPhotosGallery(context, machine),
+                        ],
+                        const SizedBox(height: 16),
+                        const AppSectionHeader(
+                          title: 'Technical & Registration',
+                          badge: 'Details',
+                        ),
+                        const SizedBox(height: 8),
+                        _buildInfoCard(
+                          context,
                           children: [
-                            _buildHeaderCard(context, machine, isDark),
-                            if (machine.isReturned &&
-                                (machine.returnReason?.isNotEmpty ??
-                                    false)) ...[
-                              const SizedBox(height: 12),
-                              _buildReturnBanner(machine.returnReason!),
-                            ],
-                            if (machine.photos.isNotEmpty) ...[
-                              const SizedBox(height: 16),
-                              AppSectionHeader(
-                                title: 'Machine Photos',
-                                badge: '${machine.photos.length}',
-                              ),
-                              const SizedBox(height: 8),
-                              _buildPhotosGallery(context, machine),
-                            ],
-                            const SizedBox(height: 16),
-                            const AppSectionHeader(
-                              title: 'Technical & Registration',
-                              badge: 'Details',
+                            _buildInfoRow(
+                              'Machine Code',
+                              machine.code,
+                              isBold: true,
                             ),
-                            const SizedBox(height: 8),
-                            _buildInfoCard(
-                              context,
-                              children: [
-                                _buildInfoRow('Machine Code', machine.code,
-                                    isBold: true),
-                                _buildInfoRow(
-                                  'Category',
-                                  machine.categoryName ?? machine.categoryId,
-                                ),
-                                if (machine.subcategory?.isNotEmpty ?? false)
-                                  _buildInfoRow(
-                                      'Subcategory', machine.subcategory!),
-                                if (machine.description?.isNotEmpty ?? false)
-                                  _buildInfoRow(
-                                      'Description', machine.description!),
-                                _buildInfoRow(
-                                  'Department',
-                                  machine.departmentName ??
-                                      machine.departmentId,
-                                ),
-                                _buildInfoRow(
-                                  'Site',
-                                  machine.siteName ?? machine.siteId,
-                                ),
-                                _buildInfoRow(
-                                    'Manufacturer', machine.manufacturer),
-                                _buildInfoRow('Model', machine.model),
-                                if (machine.manufacturingYear != null)
-                                  _buildInfoRow(
-                                    'Manufacturing Year',
-                                    '${machine.manufacturingYear}',
-                                  ),
-                                _buildInfoRow(
-                                  'Serial Number',
-                                  machine.serialNumber,
-                                  isBold: true,
-                                ),
-                                if (machine.registrationNumber?.isNotEmpty ??
-                                    false)
-                                  _buildInfoRow('Registration No.',
-                                      machine.registrationNumber!),
-                                if (machine.engineNumber?.isNotEmpty ?? false)
-                                  _buildInfoRow(
-                                      'Engine No.', machine.engineNumber!),
-                                if (machine.chassisNumber?.isNotEmpty ?? false)
-                                  _buildInfoRow(
-                                      'Chassis No.', machine.chassisNumber!),
-                                if (machine.vendorEquipmentRef?.isNotEmpty ??
-                                    false)
-                                  _buildInfoRow('Vendor Equipment Ref',
-                                      machine.vendorEquipmentRef!),
-                                if ((machine.capacityValue?.isNotEmpty ??
-                                        false) &&
-                                    (machine.capacityUnit?.isNotEmpty ?? false))
-                                  _buildInfoRow('Capacity',
-                                      '${machine.capacityValue} ${machine.capacityUnit}'),
-                                if ((machine.ratedPowerValue?.isNotEmpty ??
-                                        false) &&
-                                    (machine.ratedPowerUnit?.isNotEmpty ??
-                                        false))
-                                  _buildInfoRow('Rated Power',
-                                      '${machine.ratedPowerValue} ${machine.ratedPowerUnit}'),
-                                _buildInfoRow(
-                                  'Energy Type',
-                                  machine.energyType.label,
-                                ),
-                                _buildInfoRow(
-                                  'Has Hour Meter',
-                                  machine.hasHourMeter ? 'Yes' : 'No',
-                                ),
-                                if (machine.hasHourMeter &&
-                                    (machine.initialHourMeterReading
-                                            ?.isNotEmpty ??
-                                        false))
-                                  _buildInfoRow(
-                                    'Initial Hour Meter',
-                                    machine.initialHourMeterReading!,
-                                  ),
-                                if (machine.hasOdometer == true)
-                                  _buildInfoRow('Has Odometer', 'Yes'),
-                                if (machine.hasOdometer == true &&
-                                    (machine.initialOdometerReading
-                                            ?.isNotEmpty ??
-                                        false))
-                                  _buildInfoRow(
-                                    'Initial Odometer',
-                                    machine.initialOdometerReading!,
-                                  ),
-                                if ((machine.hasHourMeter ||
-                                        machine.hasOdometer == true) &&
-                                    (machine.readingAt?.isNotEmpty ?? false))
-                                  _buildInfoRow(
-                                    'Reading At',
-                                    machine.readingAt!,
-                                  ),
-                                if (machine.tankCapacityLitres?.isNotEmpty ??
-                                    false)
-                                  _buildInfoRow(
-                                    'Tank Capacity',
-                                    '${machine.tankCapacityLitres} L',
-                                  ),
-                                if (machine.workArea?.isNotEmpty ?? false)
-                                  _buildInfoRow('Work Area', machine.workArea!),
-                                if (machine.zone?.isNotEmpty ?? false)
-                                  _buildInfoRow('Zone', machine.zone!),
-                                if (machine.storageLocation?.isNotEmpty ??
-                                    false)
-                                  _buildInfoRow('Storage Location',
-                                      machine.storageLocation!),
-                                if (machine.specifications != null &&
-                                    machine.specifications!.isNotEmpty)
-                                  ...machine.specifications!.entries.map(
-                                    (e) => _buildInfoRow(
-                                      e.key,
-                                      '${e.value ?? ''}',
-                                    ),
-                                  ),
-                                if (machine.provenanceExplanation?.isNotEmpty ??
-                                    false)
-                                  _buildInfoRow('Provenance',
-                                      machine.provenanceExplanation!),
-                                if (machine.plannedArrivalAt?.isNotEmpty ??
-                                    false)
-                                  _buildInfoRow('Planned Arrival',
-                                      machine.plannedArrivalAt!),
-                                if (machine.receivedAt?.isNotEmpty ?? false)
-                                  _buildInfoRow(
-                                      'Received At', machine.receivedAt!),
-                                if (machine.receiptSource != null)
-                                  _buildInfoRow(
-                                    'Receipt Source',
-                                    machine.receiptSource!.label,
-                                  ),
-                                if (machine.receiptReference?.isNotEmpty ??
-                                    false)
-                                  _buildInfoRow('Receipt Reference',
-                                      machine.receiptReference!),
-                                if (machine.initialCondition != null)
-                                  _buildInfoRow(
-                                    'Initial Condition',
-                                    machine.initialCondition!.label,
-                                  ),
-                                if (machine.observedDamage?.isNotEmpty ?? false)
-                                  _buildInfoRow('Observed Damage',
-                                      machine.observedDamage!),
-                                if (machine.conditionRemarks?.isNotEmpty ??
-                                    false)
-                                  _buildInfoRow('Condition Remarks',
-                                      machine.conditionRemarks!),
-                                if (machine.registerState != null)
-                                  _buildInfoRow(
-                                    'Register State',
-                                    machine.registerState!.label,
-                                  ),
-                              ],
+                            _buildInfoRow(
+                              'Category',
+                              machine.categoryName ?? machine.categoryId,
                             ),
-                            if (machine.owned != null ||
-                                machine.rented != null ||
-                                machine.provided != null) ...[
-                              const SizedBox(height: 16),
-                              AppSectionHeader(
-                                title: 'Ownership Terms',
-                                badge: machine.ownershipType.label,
+                            if (machine.subcategory?.isNotEmpty ?? false)
+                              _buildInfoRow(
+                                'Subcategory',
+                                machine.subcategory!,
                               ),
-                              const SizedBox(height: 8),
-                              _buildOwnershipCard(context, machine),
-                            ],
-                            const SizedBox(height: 16),
-                            AppSectionHeader(
-                              title: 'Attached Documents',
-                              badge: '${machine.documents.length}',
+                            if (machine.description?.isNotEmpty ?? false)
+                              _buildInfoRow(
+                                'Description',
+                                machine.description!,
+                              ),
+                            _buildInfoRow(
+                              'Department',
+                              machine.departmentName ?? machine.departmentId,
                             ),
-                            const SizedBox(height: 8),
-                            if (machine.documents.isEmpty)
-                              _buildInfoCard(
-                                context,
-                                children: const [
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 8),
-                                    child: Text(
-                                      'No documents attached yet.',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else
-                              ...machine.documents.map(
-                                (doc) => _buildDocumentTile(
-                                  context,
-                                  machine.id,
-                                  machine.siteId,
-                                  doc,
-                                ),
-                              ),
-                            const SizedBox(height: 16),
-                            AppSectionHeader(
-                              title: 'Submissions',
-                              badge: '${state.submissions.length}',
+                            _buildInfoRow(
+                              'Site',
+                              machine.siteName ?? machine.siteId,
                             ),
-                            const SizedBox(height: 8),
-                            if (state.submissions.isEmpty)
-                              _buildInfoCard(
-                                context,
-                                children: const [
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 8),
-                                    child: Text(
-                                      'Not submitted yet.',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else
-                              ...state.submissions.map(
-                                (sub) => _buildSubmissionTile(context, sub),
+                            _buildInfoRow('Manufacturer', machine.manufacturer),
+                            _buildInfoRow('Model', machine.model),
+                            if (machine.manufacturingYear != null)
+                              _buildInfoRow(
+                                'Manufacturing Year',
+                                '${machine.manufacturingYear}',
                               ),
-                            const SizedBox(height: 16),
-                            AppSectionHeader(
-                              title: 'Lifecycle Events',
-                              badge: '${state.events.length}',
+                            _buildInfoRow(
+                              'Serial Number',
+                              machine.serialNumber,
+                              isBold: true,
                             ),
-                            const SizedBox(height: 8),
-                            if (state.events.isEmpty)
-                              _buildInfoCard(
-                                context,
-                                children: const [
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 8),
-                                    child: Text(
-                                      'No lifecycle events recorded.',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else
-                              ...state.events.map(
-                                (ev) => _buildEventTile(context, ev),
+                            if (machine.registrationNumber?.isNotEmpty ?? false)
+                              _buildInfoRow(
+                                'Registration No.',
+                                machine.registrationNumber!,
                               ),
-                            if (machine.status == MachineStatus.registered) ...[
-                              const SizedBox(height: 16),
-                              AppSectionHeader(
-                                title: 'Digital Card & Register',
-                                badge: machine.registerState?.label ?? 'Active',
+                            if (machine.engineNumber?.isNotEmpty ?? false)
+                              _buildInfoRow(
+                                'Engine No.',
+                                machine.engineNumber!,
                               ),
-                              const SizedBox(height: 8),
-                              AppButton(
-                                text: 'Open Digital Machine Card',
-                                icon: Icons.badge_outlined,
-                                onPressed: () async {
-                                  await Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => DigitalMachineCardScreen(
-                                        machine: machine,
-                                        initialCard: state.qrCard,
-                                      ),
-                                    ),
-                                  );
-                                  if (mounted) {
-                                    _bloc.add(
-                                      LoadMachineDetailRequested(machine.id),
-                                    );
-                                  }
-                                },
+                            if (machine.chassisNumber?.isNotEmpty ?? false)
+                              _buildInfoRow(
+                                'Chassis No.',
+                                machine.chassisNumber!,
                               ),
-                            ],
-                            if (machine.isEditable) ...[
-                              const SizedBox(height: 20),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: AppButton(
-                                      text: 'Edit Draft',
-                                      icon: Icons.edit_outlined,
-                                      isOutlined: true,
-                                      onPressed: state.isSubmitting
-                                          ? null
-                                          : () async {
-                                              await Navigator.of(context).push(
-                                                MaterialPageRoute<void>(
-                                                  builder: (_) =>
-                                                      AddMachineryScreen(
-                                                    existingMachine: machine,
-                                                  ),
-                                                ),
-                                              );
-                                              if (mounted) {
-                                                _bloc.add(
-                                                  LoadMachineDetailRequested(
-                                                    widget.machineId,
-                                                  ),
-                                                );
-                                              }
-                                            },
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: AppButton(
-                                      text: machine.isReturned
-                                          ? 'Resubmit'
-                                          : 'Submit',
-                                      icon: Icons.send_rounded,
-                                      isLoading: state.isSubmitting,
-                                      onPressed: state.isSubmitting
-                                          ? null
-                                          : () {
-                                              if (machine.isReturned) {
-                                                _bloc.add(
-                                                  ResubmitMachineRequested(
-                                                    machineId: machine.id,
-                                                    expectedVersion:
-                                                        machine.version,
-                                                  ),
-                                                );
-                                              } else {
-                                                _bloc.add(
-                                                  SubmitMachineRequested(
-                                                    machineId: machine.id,
-                                                    expectedVersion:
-                                                        machine.version,
-                                                  ),
-                                                );
-                                              }
-                                            },
-                                    ),
-                                  ),
-                                ],
+                            if (machine.vendorEquipmentRef?.isNotEmpty ?? false)
+                              _buildInfoRow(
+                                'Vendor Equipment Ref',
+                                machine.vendorEquipmentRef!,
                               ),
-                            ],
-                            const SizedBox(height: 24),
+                            if ((machine.capacityValue?.isNotEmpty ?? false) &&
+                                (machine.capacityUnit?.isNotEmpty ?? false))
+                              _buildInfoRow(
+                                'Capacity',
+                                '${machine.capacityValue} ${machine.capacityUnit}',
+                              ),
+                            if ((machine.ratedPowerValue?.isNotEmpty ??
+                                    false) &&
+                                (machine.ratedPowerUnit?.isNotEmpty ?? false))
+                              _buildInfoRow(
+                                'Rated Power',
+                                '${machine.ratedPowerValue} ${machine.ratedPowerUnit}',
+                              ),
+                            _buildInfoRow(
+                              'Energy Type',
+                              machine.energyType.label,
+                            ),
+                            _buildInfoRow(
+                              'Has Hour Meter',
+                              machine.hasHourMeter ? 'Yes' : 'No',
+                            ),
+                            if (machine.hasHourMeter &&
+                                (machine.initialHourMeterReading?.isNotEmpty ??
+                                    false))
+                              _buildInfoRow(
+                                'Initial Hour Meter',
+                                machine.initialHourMeterReading!,
+                              ),
+                            if (machine.hasOdometer == true)
+                              _buildInfoRow('Has Odometer', 'Yes'),
+                            if (machine.hasOdometer == true &&
+                                (machine.initialOdometerReading?.isNotEmpty ??
+                                    false))
+                              _buildInfoRow(
+                                'Initial Odometer',
+                                machine.initialOdometerReading!,
+                              ),
+                            if ((machine.hasHourMeter ||
+                                    machine.hasOdometer == true) &&
+                                (machine.readingAt?.isNotEmpty ?? false))
+                              _buildInfoRow('Reading At', machine.readingAt!),
+                            if (machine.tankCapacityLitres?.isNotEmpty ?? false)
+                              _buildInfoRow(
+                                'Tank Capacity',
+                                '${machine.tankCapacityLitres} L',
+                              ),
+                            if (machine.workArea?.isNotEmpty ?? false)
+                              _buildInfoRow('Work Area', machine.workArea!),
+                            if (machine.zone?.isNotEmpty ?? false)
+                              _buildInfoRow('Zone', machine.zone!),
+                            if (machine.storageLocation?.isNotEmpty ?? false)
+                              _buildInfoRow(
+                                'Storage Location',
+                                machine.storageLocation!,
+                              ),
+                            if (machine.specifications != null &&
+                                machine.specifications!.isNotEmpty)
+                              ...machine.specifications!.entries.map(
+                                (e) => _buildInfoRow(e.key, '${e.value ?? ''}'),
+                              ),
+                            if (machine.provenanceExplanation?.isNotEmpty ??
+                                false)
+                              _buildInfoRow(
+                                'Provenance',
+                                machine.provenanceExplanation!,
+                              ),
+                            if (machine.plannedArrivalAt?.isNotEmpty ?? false)
+                              _buildInfoRow(
+                                'Planned Arrival',
+                                machine.plannedArrivalAt!,
+                              ),
+                            if (machine.receivedAt?.isNotEmpty ?? false)
+                              _buildInfoRow('Received At', machine.receivedAt!),
+                            if (machine.receiptSource != null)
+                              _buildInfoRow(
+                                'Receipt Source',
+                                machine.receiptSource!.label,
+                              ),
+                            if (machine.receiptReference?.isNotEmpty ?? false)
+                              _buildInfoRow(
+                                'Receipt Reference',
+                                machine.receiptReference!,
+                              ),
+                            if (machine.initialCondition != null)
+                              _buildInfoRow(
+                                'Initial Condition',
+                                machine.initialCondition!.label,
+                              ),
+                            if (machine.observedDamage?.isNotEmpty ?? false)
+                              _buildInfoRow(
+                                'Observed Damage',
+                                machine.observedDamage!,
+                              ),
+                            if (machine.conditionRemarks?.isNotEmpty ?? false)
+                              _buildInfoRow(
+                                'Condition Remarks',
+                                machine.conditionRemarks!,
+                              ),
+                            if (machine.registerState != null)
+                              _buildInfoRow(
+                                'Register State',
+                                machine.registerState!.label,
+                              ),
                           ],
                         ),
-                      ),
+                        if (machine.owned != null ||
+                            machine.rented != null ||
+                            machine.provided != null) ...[
+                          const SizedBox(height: 16),
+                          AppSectionHeader(
+                            title: 'Ownership Terms',
+                            badge: machine.ownershipType.label,
+                          ),
+                          const SizedBox(height: 8),
+                          _buildOwnershipCard(context, machine),
+                        ],
+                        const SizedBox(height: 16),
+                        AppSectionHeader(
+                          title: 'Attached Documents',
+                          badge: '${machine.documents.length}',
+                        ),
+                        const SizedBox(height: 8),
+                        if (machine.documents.isEmpty)
+                          _buildInfoCard(
+                            context,
+                            children: const [
+                              Padding(
+                                padding: EdgeInsets.symmetric(vertical: 8),
+                                child: Text(
+                                  'No documents attached yet.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        else
+                          ...machine.documents.map(
+                            (doc) => _buildDocumentTile(
+                              context,
+                              machine.id,
+                              machine.siteId,
+                              doc,
+                            ),
+                          ),
+                        const SizedBox(height: 16),
+                        AppSectionHeader(
+                          title: 'Submissions',
+                          badge: '${state.submissions.length}',
+                        ),
+                        const SizedBox(height: 8),
+                        if (state.submissions.isEmpty)
+                          _buildInfoCard(
+                            context,
+                            children: const [
+                              Padding(
+                                padding: EdgeInsets.symmetric(vertical: 8),
+                                child: Text(
+                                  'Not submitted yet.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        else
+                          ...state.submissions.map(
+                            (sub) => _buildSubmissionTile(context, sub),
+                          ),
+                        const SizedBox(height: 16),
+                        AppSectionHeader(
+                          title: 'Lifecycle Events',
+                          badge: '${state.events.length}',
+                        ),
+                        const SizedBox(height: 8),
+                        if (state.events.isEmpty)
+                          _buildInfoCard(
+                            context,
+                            children: const [
+                              Padding(
+                                padding: EdgeInsets.symmetric(vertical: 8),
+                                child: Text(
+                                  'No lifecycle events recorded.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        else
+                          ...state.events.map(
+                            (ev) => _buildEventTile(context, ev),
+                          ),
+                        if (machine.status == MachineStatus.registered) ...[
+                          const SizedBox(height: 16),
+                          AppSectionHeader(
+                            title: 'Digital Card & Register',
+                            badge: machine.registerState?.label ?? 'Active',
+                          ),
+                          const SizedBox(height: 8),
+                          AppButton(
+                            text: 'Open Digital Machine Card',
+                            icon: Icons.badge_outlined,
+                            onPressed: () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => DigitalMachineCardScreen(
+                                    machine: machine,
+                                    initialCard: state.qrCard,
+                                  ),
+                                ),
+                              );
+                              if (mounted) {
+                                _bloc.add(
+                                  LoadMachineDetailRequested(machine.id),
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                        if (machine.isEditable) ...[
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: AppButton(
+                                  text: 'Edit Draft',
+                                  icon: Icons.edit_outlined,
+                                  isOutlined: true,
+                                  onPressed: state.isSubmitting
+                                      ? null
+                                      : () async {
+                                          await Navigator.of(context).push(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) =>
+                                                  AddMachineryScreen(
+                                                    existingMachine: machine,
+                                                  ),
+                                            ),
+                                          );
+                                          if (mounted) {
+                                            _bloc.add(
+                                              LoadMachineDetailRequested(
+                                                widget.machineId,
+                                              ),
+                                            );
+                                          }
+                                        },
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: AppButton(
+                                  text: machine.isReturned
+                                      ? 'Resubmit'
+                                      : 'Submit',
+                                  icon: Icons.send_rounded,
+                                  isLoading: state.isSubmitting,
+                                  onPressed: state.isSubmitting
+                                      ? null
+                                      : () {
+                                          if (machine.isReturned) {
+                                            _bloc.add(
+                                              ResubmitMachineRequested(
+                                                machineId: machine.id,
+                                                expectedVersion:
+                                                    machine.version,
+                                              ),
+                                            );
+                                          } else {
+                                            _bloc.add(
+                                              SubmitMachineRequested(
+                                                machineId: machine.id,
+                                                expectedVersion:
+                                                    machine.version,
+                                              ),
+                                            );
+                                          }
+                                        },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                      ],
+                    ),
+                  ),
           );
         },
       ),
@@ -643,8 +655,11 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.assignment_return_outlined,
-              color: Colors.orange, size: 20),
+          const Icon(
+            Icons.assignment_return_outlined,
+            color: Colors.orange,
+            size: 20,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -680,11 +695,8 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
         itemBuilder: (context, index) {
           final photo = machine.photos[index];
           return GestureDetector(
-            onTap: () => showFullScreenImageGallery(
-              context,
-              urls,
-              initialIndex: index,
-            ),
+            onTap: () =>
+                showFullScreenImageGallery(context, urls, initialIndex: index),
             child: Stack(
               children: [
                 MachineryImageThumbnail(
@@ -798,8 +810,10 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
             _buildInfoRow('Billing Basis', r.billingBasis!.label),
           if ((r.minimumBillingQuantity?.isNotEmpty ?? false) &&
               (r.minimumBillingUnit?.isNotEmpty ?? false))
-            _buildInfoRow('Min Billing',
-                '${r.minimumBillingQuantity} ${r.minimumBillingUnit}'),
+            _buildInfoRow(
+              'Min Billing',
+              '${r.minimumBillingQuantity} ${r.minimumBillingUnit}',
+            ),
           if (r.mobilizationCharge?.isNotEmpty ?? false)
             _buildInfoRow('Mobilization Charge', r.mobilizationCharge!),
           if (r.demobilizationCharge?.isNotEmpty ?? false)
@@ -816,7 +830,9 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
             _buildInfoRow('Operator Resp.', r.operatorResponsibility!.label),
           if (r.maintenanceResponsibility != null)
             _buildInfoRow(
-                'Maintenance Resp.', r.maintenanceResponsibility!.label),
+              'Maintenance Resp.',
+              r.maintenanceResponsibility!.label,
+            ),
           if (r.transportResponsibility != null)
             _buildInfoRow('Transport Resp.', r.transportResponsibility!.label),
         ],
@@ -842,7 +858,9 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
           _buildInfoRow('Operator Resp.', p.operatorResponsibility!.label),
         if (p.maintenanceResponsibility != null)
           _buildInfoRow(
-              'Maintenance Resp.', p.maintenanceResponsibility!.label),
+            'Maintenance Resp.',
+            p.maintenanceResponsibility!.label,
+          ),
         if (p.transportResponsibility != null)
           _buildInfoRow('Transport Resp.', p.transportResponsibility!.label),
       ],
@@ -871,7 +889,9 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
       child: Row(
         children: [
           Icon(
-            doc.isPdf ? Icons.picture_as_pdf_outlined : Icons.description_outlined,
+            doc.isPdf
+                ? Icons.picture_as_pdf_outlined
+                : Icons.description_outlined,
             size: 22,
           ),
           const SizedBox(width: 12),
@@ -889,7 +909,8 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                 if (doc.documentNumber != null || doc.issueDate != null)
                   Text(
                     [
-                      if (doc.documentNumber != null) 'No: ${doc.documentNumber}',
+                      if (doc.documentNumber != null)
+                        'No: ${doc.documentNumber}',
                       if (doc.issueDate != null)
                         'Issued: ${doc.issueDate!.split('T').first}',
                     ].join(' • '),
@@ -952,8 +973,7 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
