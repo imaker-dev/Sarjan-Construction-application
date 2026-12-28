@@ -1,5 +1,6 @@
 import 'package:sarjan_construction/core/services/media_upload_service.dart';
 import 'package:sarjan_construction/features/machinery_inspection/data/datasources/machinery_inspection_remote_data_source.dart';
+import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_booking_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_inspection_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/repositories/machinery_inspection_repository.dart';
 
@@ -195,4 +196,141 @@ class MachineryInspectionRepositoryImpl
     required String filePath,
     String? siteId,
   }) => _remoteDataSource.uploadPhoto(filePath: filePath, siteId: siteId);
+
+  @override
+  Future<({List<MachineAvailabilityItem> items, String? nextCursor})>
+  listMachinesAvailability({
+    String? siteId,
+    String? projectId,
+    String? categoryId,
+    String? ownership,
+    String? condition,
+    bool? availableOnly,
+    DateTime? from,
+    DateTime? to,
+    String? q,
+    String? cursor,
+    int limit = 50,
+  }) => _remoteDataSource.listMachinesAvailability(
+    siteId: siteId,
+    projectId: projectId,
+    categoryId: categoryId,
+    ownership: ownership,
+    condition: condition,
+    availableOnly: availableOnly,
+    from: from,
+    to: to,
+    q: q,
+    cursor: cursor,
+    limit: limit,
+  );
+
+  @override
+  Future<MachineAvailabilityDetail> getMachineAvailability(
+    String machineId, {
+    DateTime? from,
+    DateTime? to,
+  }) => _remoteDataSource.getMachineAvailability(machineId, from: from, to: to);
+
+  @override
+  Future<MachineScheduleResponse> getMachineSchedule(
+    String machineId, {
+    DateTime? from,
+    DateTime? to,
+    String? cursor,
+    int limit = 50,
+  }) => _remoteDataSource.getMachineSchedule(
+    machineId,
+    from: from,
+    to: to,
+    cursor: cursor,
+    limit: limit,
+  );
+
+  @override
+  Future<ScheduleSearchResponse> searchMachinerySchedule({
+    required String siteId,
+    String? categoryId,
+    String? q,
+    required DateTime from,
+    required DateTime to,
+    int limit = 50,
+  }) => _remoteDataSource.searchMachinerySchedule(
+    siteId: siteId,
+    categoryId: categoryId,
+    q: q,
+    from: from,
+    to: to,
+    limit: limit,
+  );
+
+  @override
+  Future<MachineryScheduleWeekResponse> getMachineryScheduleWeek({
+    String? machineId,
+    String? categoryId,
+    String? siteId,
+    required DateTime from,
+  }) => _remoteDataSource.getMachineryScheduleWeek(
+    machineId: machineId,
+    categoryId: categoryId,
+    siteId: siteId,
+    from: from,
+  );
+
+  @override
+  Future<({List<MachineryRequestItem> items, String? nextCursor})>
+  listMachineryRequests({
+    String? status,
+    String? siteId,
+    String? departmentId,
+    String? cursor,
+    int limit = 50,
+  }) => _remoteDataSource.listMachineryRequests(
+    status: status,
+    siteId: siteId,
+    departmentId: departmentId,
+    cursor: cursor,
+    limit: limit,
+  );
+
+  @override
+  Future<MachineryRequestItem> getMachineryRequestDetail(String requestId) =>
+      _remoteDataSource.getMachineryRequestDetail(requestId);
+
+  @override
+  Future<List<MachineryRequestHistoryEvent>> getMachineryRequestHistory(
+    String requestId,
+  ) => _remoteDataSource.getMachineryRequestHistory(requestId);
+
+  @override
+  Future<MachineryRequestItem> createMachineryRequest(
+    Map<String, dynamic> payload,
+  ) => _remoteDataSource.createMachineryRequest(payload);
+
+  @override
+  Future<MachineryRequestItem> updateMachineryRequest(
+    String requestId,
+    Map<String, dynamic> payload,
+  ) => _remoteDataSource.updateMachineryRequest(requestId, payload);
+
+  @override
+  Future<MachineryRequestItem> submitMachineryRequest(
+    String requestId, {
+    required int expectedVersion,
+  }) => _remoteDataSource.submitMachineryRequest(
+    requestId,
+    expectedVersion: expectedVersion,
+  );
+
+  @override
+  Future<List<NamedEntityRef>> listMachineCategories() =>
+      _remoteDataSource.listMachineCategories();
+
+  @override
+  Future<List<NamedEntityRef>> listSiteDepartments(String siteId) =>
+      _remoteDataSource.listSiteDepartments(siteId);
+
+  @override
+  Future<List<NamedEntityRef>> listSiteTeam(String siteId) =>
+      _remoteDataSource.listSiteTeam(siteId);
 }

@@ -3,12 +3,14 @@ import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
+import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_booking_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_inspection_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/repositories/machinery_inspection_repository.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/constants/machinery_inspection_strings.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/inspection_checklist_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/inspection_report_detail_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machine_health_detail_screen.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/widgets/machine_photo_thumb.dart';
 
 class InspectionTaskDetailScreen extends StatefulWidget {
   final String taskId;
@@ -106,7 +108,7 @@ class _InspectionTaskDetailScreenState
       final submitted = await Navigator.of(context).push<bool>(
         MaterialPageRoute<bool>(
           builder: (_) => InspectionChecklistScreen(
-            task: res.task,
+            task: res.task.withDetailsFallback(task),
             initialReport: res.report,
           ),
         ),
@@ -131,6 +133,9 @@ class _InspectionTaskDetailScreenState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cardBg = theme.brightness == Brightness.dark
+        ? Colors.black
+        : Colors.white;
     final df = DateFormat('dd MMM yyyy, hh:mm a');
     final task = _task;
 
@@ -138,9 +143,9 @@ class _InspectionTaskDetailScreenState
       appBar: AppCommonAppBar(
         title: task?.machine.name ?? 'Inspection Task',
         subtitle: task != null
-            ? '${task.machine.code} • ${task.purpose}'
+            ? '${task.machine.code} • ${formatApiLabel(task.purpose)}'
             : null,
-        badgeText: task?.status,
+        badgeText: task != null ? formatApiLabel(task.status) : null,
         actions: [
           if (task != null && task.machine.id.isNotEmpty)
             IconButton(
@@ -180,7 +185,12 @@ class _InspectionTaskDetailScreenState
                 children: [
                   if (task.configurationGap != null)
                     Card(
-                      color: AppPalette.warning.withValues(alpha: 0.12),
+                      elevation: 0,
+                      color: cardBg,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: const BorderSide(color: AppPalette.warning),
+                      ),
                       margin: const EdgeInsets.only(bottom: 12),
                       child: ListTile(
                         leading: const Icon(
@@ -192,11 +202,108 @@ class _InspectionTaskDetailScreenState
                       ),
                     ),
                   Card(
+                    elevation: 0,
+                    color: cardBg,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(color: theme.colorScheme.outlineVariant),
+                    ),
+                    margin: const EdgeInsets.only(bottom: 12),
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              MachinePhotoThumb(
+                                imageUrl: task.machine.primaryPhotoUrl,
+                                size: 72,
+                                borderRadius: 12,
+                                enablePreview: true,
+                                previewTitle: task.machine.name,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      task.machine.name,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      [
+                                        task.machine.code,
+                                        if (task.machine.categoryName != null &&
+                                            task
+                                                .machine
+                                                .categoryName!
+                                                .isNotEmpty)
+                                          task.machine.categoryName!,
+                                      ].join(' • '),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      [
+                                        if (task.machine.manufacturer != null &&
+                                            task
+                                                .machine
+                                                .manufacturer!
+                                                .isNotEmpty)
+                                          task.machine.manufacturer!,
+                                        if (task.machine.model != null &&
+                                            task.machine.model!.isNotEmpty)
+                                          task.machine.model!,
+                                        if (task.machine.manufacturingYear !=
+                                            null)
+                                          '${task.machine.manufacturingYear}',
+                                      ].join(' • '),
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: theme.colorScheme.primary,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (task.machine.photoUrls.length > 1) ...[
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              height: 54,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: task.machine.photoUrls.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(width: 8),
+                                itemBuilder: (_, idx) => MachinePhotoThumb(
+                                  imageUrl: task.machine.photoUrls[idx],
+                                  size: 54,
+                                  borderRadius: 8,
+                                  enablePreview: true,
+                                  previewTitle:
+                                      '${task.machine.name} (${idx + 1}/${task.machine.photoUrls.length})',
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          const Divider(height: 1),
+                          const SizedBox(height: 10),
                           Text(
                             'Task Details',
                             style: theme.textTheme.titleSmall?.copyWith(
@@ -204,22 +311,48 @@ class _InspectionTaskDetailScreenState
                             ),
                           ),
                           const SizedBox(height: 8),
-                          _row(
-                            'Machine',
-                            '${task.machine.name} (${task.machine.code})',
-                          ),
-                          if (task.machine.categoryName != null &&
-                              task.machine.categoryName!.isNotEmpty)
-                            _row('Category', task.machine.categoryName!),
+                          if (task.reportCode != null &&
+                              task.reportCode!.isNotEmpty)
+                            _row(
+                              'Report',
+                              '${task.reportCode}${task.reportStatus != null ? ' • ${formatApiLabel(task.reportStatus!)}' : ''}',
+                            ),
+                          if (task.machine.ownershipType != null)
+                            _row(
+                              'Ownership',
+                              formatApiLabel(task.machine.ownershipType!),
+                            ),
+                          if (task.machine.energyType != null)
+                            _row(
+                              'Energy / Fuel',
+                              formatApiLabel(task.machine.energyType!),
+                            ),
+                          if (task.machine.initialCondition != null)
+                            _row(
+                              'Condition',
+                              formatApiLabel(task.machine.initialCondition!),
+                            ),
+                          if (task.machine.serialNumber != null &&
+                              task.machine.serialNumber!.isNotEmpty)
+                            _row('Serial No.', task.machine.serialNumber!),
+                          if (task.machine.registrationNumber != null &&
+                              task.machine.registrationNumber!.isNotEmpty)
+                            _row(
+                              'Registration No.',
+                              task.machine.registrationNumber!,
+                            ),
                           if (task.siteName != null)
                             _row('Site', task.siteName!),
                           if (task.storageLocation != null)
                             _row('Location', task.storageLocation!),
-                          _row('Purpose', task.purpose),
+                          _row('Purpose', formatApiLabel(task.purpose)),
                           if (task.origin.isNotEmpty)
-                            _row('Origin', task.origin),
+                            _row('Origin', formatApiLabel(task.origin)),
                           if (task.assignmentMode.isNotEmpty)
-                            _row('Assignment', task.assignmentMode),
+                            _row(
+                              'Assignment',
+                              formatApiLabel(task.assignmentMode),
+                            ),
                           if (task.backingDepartmentName != null)
                             _row('Backing Dept', task.backingDepartmentName!),
                           if (task.assignedDepartmentName != null)
@@ -227,7 +360,7 @@ class _InspectionTaskDetailScreenState
                           if (task.leadName != null)
                             _row(
                               'Lead Inspector',
-                              '${task.leadName}${task.callerRole != null ? ' (${task.callerRole})' : ''}',
+                              '${task.leadName}${task.callerRole != null ? ' (${formatApiLabel(task.callerRole!)})' : ''}',
                             ),
                           if (task.instructions != null &&
                               task.instructions!.trim().isNotEmpty)
@@ -281,7 +414,9 @@ class _InspectionTaskDetailScreenState
                           Icons.notifications_active_outlined,
                           size: 18,
                         ),
-                        title: Text('$kind • $st'),
+                        title: Text(
+                          '${formatApiLabel(kind)} • ${formatApiLabel(st)}',
+                        ),
                         subtitle: dt != null
                             ? Text(df.format(dt.toLocal()))
                             : null,

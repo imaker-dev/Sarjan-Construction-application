@@ -1,4 +1,5 @@
 import 'package:sarjan_construction/core/services/media_upload_service.dart';
+import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_booking_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_inspection_models.dart';
 
 abstract class MachineryInspectionRepository {
@@ -111,4 +112,82 @@ abstract class MachineryInspectionRepository {
     required String filePath,
     String? siteId,
   });
+
+  Future<({List<MachineAvailabilityItem> items, String? nextCursor})>
+  listMachinesAvailability({
+    String? siteId,
+    String? projectId,
+    String? categoryId,
+    String? ownership,
+    String? condition,
+    bool? availableOnly,
+    DateTime? from,
+    DateTime? to,
+    String? q,
+    String? cursor,
+    int limit = 50,
+  });
+
+  Future<MachineAvailabilityDetail> getMachineAvailability(
+    String machineId, {
+    DateTime? from,
+    DateTime? to,
+  });
+
+  Future<MachineScheduleResponse> getMachineSchedule(
+    String machineId, {
+    DateTime? from,
+    DateTime? to,
+    String? cursor,
+    int limit = 50,
+  });
+
+  Future<ScheduleSearchResponse> searchMachinerySchedule({
+    required String siteId,
+    String? categoryId,
+    String? q,
+    required DateTime from,
+    required DateTime to,
+    int limit = 50,
+  });
+
+  Future<MachineryScheduleWeekResponse> getMachineryScheduleWeek({
+    String? machineId,
+    String? categoryId,
+    String? siteId,
+    required DateTime from,
+  });
+
+  Future<({List<MachineryRequestItem> items, String? nextCursor})>
+  listMachineryRequests({
+    String? status,
+    String? siteId,
+    String? departmentId,
+    String? cursor,
+    int limit = 50,
+  });
+
+  Future<MachineryRequestItem> getMachineryRequestDetail(String requestId);
+
+  Future<List<MachineryRequestHistoryEvent>> getMachineryRequestHistory(
+    String requestId,
+  );
+
+  Future<MachineryRequestItem> createMachineryRequest(
+    Map<String, dynamic> payload,
+  );
+
+  Future<MachineryRequestItem> updateMachineryRequest(
+    String requestId,
+    Map<String, dynamic> payload,
+  );
+
+  Future<MachineryRequestItem> submitMachineryRequest(
+    String requestId, {
+    required int expectedVersion,
+  });
+
+  Future<List<NamedEntityRef>> listMachineCategories();
+  Future<List<NamedEntityRef>> listSiteDepartments(String siteId);
+  Future<List<NamedEntityRef>> listSiteTeam(String siteId);
 }

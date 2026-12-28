@@ -6,6 +6,7 @@ class MachineryInspectionStrings {
   static const String deptInboxTab = 'Dept Inbox';
   static const String myTasksTab = 'My Tasks';
   static const String machinesTab = 'Machines';
+  static const String bookingsTab = 'Bookings';
   static const String historyTab = 'History';
 
   static const String allFilter = 'All';

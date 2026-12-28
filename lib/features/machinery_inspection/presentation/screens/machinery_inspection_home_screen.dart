@@ -7,6 +7,7 @@ import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/core/widgets/realtime_notification_listener.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_qr_scanner_screen.dart';
+import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_booking_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_inspection_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/repositories/machinery_inspection_repository.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/bloc/machinery_inspection_bloc.dart';
@@ -16,6 +17,7 @@ import 'package:sarjan_construction/features/machinery_inspection/presentation/c
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/inspection_report_detail_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/inspection_task_detail_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machine_health_detail_screen.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/widgets/machine_photo_thumb.dart';
 
 class MachineryInspectionHomeScreen extends StatefulWidget {
   final int initialTab;
@@ -318,14 +320,7 @@ class _MachineryInspectionHomeScreenState
               padding: const EdgeInsets.all(32),
               children: [
                 const SizedBox(height: 48),
-                Center(
-                  child: Text(
-                    emptyText,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
+                Center(child: Text(emptyText)),
               ],
             )
           : ListView.builder(
@@ -345,18 +340,37 @@ class _MachineryInspectionHomeScreenState
                   );
                 }
                 final task = tasks[index];
-                final statusColor = task.isReturned || task.overdue
+                final statusColor = task.isReturned
                     ? AppPalette.danger
-                    : (task.isOpen
-                          ? theme.colorScheme.primary
-                          : AppPalette.success);
+                    : task.status == 'SUBMITTED'
+                    ? AppPalette.info
+                    : task.isInProgress
+                    ? AppPalette.warning
+                    : AppPalette.success;
+
+                final cardBg = theme.brightness == Brightness.dark
+                    ? Colors.black
+                    : Colors.white;
 
                 return Card(
-                  margin: const EdgeInsets.only(bottom: 10),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  elevation: 0,
+                  color: cardBg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(
+                      color: task.overdue
+                          ? AppPalette.danger
+                          : theme.colorScheme.outlineVariant,
+                    ),
+                  ),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                     onTap: () async {
-                      if (task.reportId != null && task.status == 'COMPLETED') {
+                      if (task.reportId != null &&
+                          (task.status == 'SUBMITTED' ||
+                              task.status == 'ACCEPTED' ||
+                              task.status == 'CLOSED')) {
                         await Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => InspectionReportDetailScreen(
@@ -365,13 +379,13 @@ class _MachineryInspectionHomeScreenState
                           ),
                         );
                       } else {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
+                        final changed = await Navigator.of(context).push<bool>(
+                          MaterialPageRoute<bool>(
                             builder: (_) =>
                                 InspectionTaskDetailScreen(taskId: task.id),
                           ),
                         );
-                        if (mounted) {
+                        if (changed == true && mounted) {
                           _bloc.add(const LoadDepartmentInboxEvent());
                           if (_myTasksLoaded) {
                             _bloc.add(
@@ -401,7 +415,7 @@ class _MachineryInspectionHomeScreenState
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  task.status,
+                                  formatApiLabel(task.status),
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
@@ -409,77 +423,247 @@ class _MachineryInspectionHomeScreenState
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Text(
-                                task.purpose,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color:
+                                      theme.colorScheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  formatApiLabel(task.purpose),
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
+                              if (task.reportCode != null &&
+                                  task.reportCode!.isNotEmpty) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primary.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    task.reportCode!,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               const Spacer(),
                               if (task.dueAt != null)
-                                Text(
-                                  df.format(task.dueAt!.toLocal()),
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: task.overdue
-                                        ? AppPalette.danger
-                                        : theme.colorScheme.onSurfaceVariant,
-                                  ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.schedule_rounded,
+                                      size: 13,
+                                      color: task.overdue
+                                          ? AppPalette.danger
+                                          : theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      df.format(task.dueAt!.toLocal()),
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: task.overdue
+                                                ? AppPalette.danger
+                                                : theme
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                            fontWeight: task.overdue
+                                                ? FontWeight.w700
+                                                : null,
+                                          ),
+                                    ),
+                                  ],
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${task.machine.name} (${task.machine.code})',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          if (task.machine.categoryName != null &&
-                              task.machine.categoryName!.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              [
-                                task.machine.categoryName!,
-                                if (task.origin.isNotEmpty) task.origin,
-                                if (task.assignmentMode.isNotEmpty)
-                                  task.assignmentMode,
-                              ].join(' • '),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.w600,
+                          const SizedBox(height: 10),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              MachinePhotoThumb(
+                                imageUrl: task.machine.primaryPhotoUrl,
+                                size: 58,
+                                borderRadius: 10,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${task.machine.name} (${task.machine.code})',
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    if (task.machine.categoryName != null &&
+                                        task
+                                            .machine
+                                            .categoryName!
+                                            .isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        task.machine.categoryName!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: theme.colorScheme.primary,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                    ],
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      [
+                                        if (task.machine.manufacturer != null &&
+                                            task
+                                                .machine
+                                                .manufacturer!
+                                                .isNotEmpty)
+                                          task.machine.manufacturer!,
+                                        if (task.machine.model != null &&
+                                            task.machine.model!.isNotEmpty)
+                                          task.machine.model!,
+                                        if (task.machine.manufacturingYear !=
+                                            null)
+                                          '${task.machine.manufacturingYear}',
+                                        if (task.machine.energyType != null &&
+                                            task.machine.energyType!.isNotEmpty)
+                                          formatApiLabel(
+                                            task.machine.energyType!,
+                                          ),
+                                      ].join(' • '),
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
                           if (task.siteName != null ||
                               task.storageLocation != null) ...[
-                            const SizedBox(height: 3),
-                            Text(
-                              [
-                                if (task.siteName != null) task.siteName!,
-                                if (task.storageLocation != null)
-                                  task.storageLocation!,
-                              ].join(' • '),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.location_on_outlined,
+                                  size: 14,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    [
+                                      if (task.siteName != null) task.siteName!,
+                                      if (task.storageLocation != null)
+                                        task.storageLocation!,
+                                    ].join(' • '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
+                            const SizedBox(height: 4),
                           ],
                           if (task.assignedDepartmentName != null ||
-                              task.leadName != null) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              [
-                                if (task.backingDepartmentName != null &&
-                                    task.assignedDepartmentName != null)
-                                  '${task.backingDepartmentName} → ${task.assignedDepartmentName}'
-                                else if (task.assignedDepartmentName != null)
-                                  task.assignedDepartmentName!,
-                                if (task.leadName != null)
-                                  '${task.leadName}${task.callerRole != null ? ' (${task.callerRole})' : ''}',
-                              ].join(' • '),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+                              task.leadName != null)
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.groups_outlined,
+                                  size: 14,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    [
+                                      if (task.backingDepartmentName != null &&
+                                          task.assignedDepartmentName != null)
+                                        '${task.backingDepartmentName} → ${task.assignedDepartmentName}'
+                                      else if (task.assignedDepartmentName !=
+                                          null)
+                                        task.assignedDepartmentName!,
+                                      if (task.leadName != null)
+                                        '${task.leadName}${task.callerRole != null ? ' (${formatApiLabel(task.callerRole!)})' : ''}',
+                                      if (task.origin.isNotEmpty)
+                                        formatApiLabel(task.origin),
+                                    ].join(' • '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          if (task.configurationGap != null &&
+                              task.configurationGap!.trim().isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: cardBg,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppPalette.warning),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.warning_amber_rounded,
+                                    size: 15,
+                                    color: AppPalette.warning,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      task.configurationGap!,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -597,7 +781,7 @@ class _MachineryInspectionHomeScreenState
                           subtitle: Text(
                             [
                               m.code,
-                              if (m.status != null) m.status!,
+                              if (m.status != null) formatApiLabel(m.status),
                               if (m.storageLocation != null) m.storageLocation!,
                             ].join(' • '),
                           ),

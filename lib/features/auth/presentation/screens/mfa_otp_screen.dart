@@ -87,8 +87,8 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
   void _submitOtp() {
     if (_formKey.currentState?.validate() ?? false) {
       context.read<AuthBloc>().add(
-            MfaOtpSubmitted(code: _codeController.text.trim()),
-          );
+        MfaOtpSubmitted(code: _codeController.text.trim()),
+      );
     }
   }
 
@@ -166,8 +166,9 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
                           AuthStrings.codeSentTo(maskedEmail),
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.7),
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.7,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -178,17 +179,19 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: (_expirySecondsLeft == 0
-                                      ? theme.colorScheme.error
-                                      : theme.colorScheme.primary)
-                                  .withValues(alpha: 0.1),
+                              color:
+                                  (_expirySecondsLeft == 0
+                                          ? theme.colorScheme.error
+                                          : theme.colorScheme.primary)
+                                      .withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
                               _expirySecondsLeft == 0
                                   ? AuthStrings.codeExpiredResend
                                   : AuthStrings.expiresIn(
-                                      _formatDuration(_expirySecondsLeft)),
+                                      _formatDuration(_expirySecondsLeft),
+                                    ),
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: _expirySecondsLeft == 0
                                     ? theme.colorScheme.error
@@ -223,22 +226,25 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
                         AppButton(
                           text: AuthStrings.verifyAndSignIn,
                           isLoading: state.isLoading,
-                          onPressed: _expirySecondsLeft == 0 ? null : _submitOtp,
+                          onPressed: _expirySecondsLeft == 0
+                              ? null
+                              : _submitOtp,
                         ),
                         const SizedBox(height: 12),
                         TextButton(
                           onPressed:
                               (_resendCooldownSeconds > 0 || state.isLoading)
-                                  ? null
-                                  : () {
-                                      context
-                                          .read<AuthBloc>()
-                                          .add(const MfaOtpResent());
-                                    },
+                              ? null
+                              : () {
+                                  context.read<AuthBloc>().add(
+                                    const MfaOtpResent(),
+                                  );
+                                },
                           child: Text(
                             _resendCooldownSeconds > 0
                                 ? AuthStrings.resendCodeIn(
-                                    _resendCooldownSeconds)
+                                    _resendCooldownSeconds,
+                                  )
                                 : AuthStrings.resendVerificationCode,
                           ),
                         ),

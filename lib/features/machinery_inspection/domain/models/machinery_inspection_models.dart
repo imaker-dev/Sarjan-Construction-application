@@ -5,11 +5,26 @@ class InspectionMachineSummary extends Equatable {
   final String code;
   final String name;
   final String? categoryName;
+  final String? subcategory;
   final String? primaryPhotoDocumentId;
+  final String? primaryPhotoUrl;
+  final List<String> photoUrls;
   final String? status;
   final String? manufacturer;
   final String? model;
+  final int? manufacturingYear;
   final String? serialNumber;
+  final String? registrationNumber;
+  final String? ownershipType;
+  final String? energyType;
+  final String? initialCondition;
+  final String? capacityValue;
+  final String? capacityUnit;
+  final String? ratedPowerValue;
+  final String? ratedPowerUnit;
+  final String? tankCapacityLitres;
+  final String? workArea;
+  final String? zone;
   final String? storageLocation;
   final String? siteId;
 
@@ -18,11 +33,26 @@ class InspectionMachineSummary extends Equatable {
     required this.code,
     required this.name,
     this.categoryName,
+    this.subcategory,
     this.primaryPhotoDocumentId,
+    this.primaryPhotoUrl,
+    this.photoUrls = const [],
     this.status,
     this.manufacturer,
     this.model,
+    this.manufacturingYear,
     this.serialNumber,
+    this.registrationNumber,
+    this.ownershipType,
+    this.energyType,
+    this.initialCondition,
+    this.capacityValue,
+    this.capacityUnit,
+    this.ratedPowerValue,
+    this.ratedPowerUnit,
+    this.tankCapacityLitres,
+    this.workArea,
+    this.zone,
     this.storageLocation,
     this.siteId,
   });
@@ -31,16 +61,38 @@ class InspectionMachineSummary extends Equatable {
     final category = json['category'] is Map<String, dynamic>
         ? json['category'] as Map<String, dynamic>
         : null;
+    final photoUrls = (json['photoUrls'] as List<dynamic>? ?? const [])
+        .map((e) => e.toString())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final rawPrimaryUrl = json['primaryPhotoUrl']?.toString();
     return InspectionMachineSummary(
       id: (json['id'] ?? '').toString(),
       code: (json['code'] ?? '').toString(),
       name: (json['name'] ?? '').toString(),
       categoryName: (json['categoryName'] ?? category?['name'])?.toString(),
+      subcategory: json['subcategory']?.toString(),
       primaryPhotoDocumentId: json['primaryPhotoDocumentId']?.toString(),
+      primaryPhotoUrl: (rawPrimaryUrl != null && rawPrimaryUrl.isNotEmpty)
+          ? rawPrimaryUrl
+          : (photoUrls.isNotEmpty ? photoUrls.first : null),
+      photoUrls: photoUrls,
       status: json['status']?.toString(),
       manufacturer: json['manufacturer']?.toString(),
       model: json['model']?.toString(),
+      manufacturingYear: (json['manufacturingYear'] as num?)?.toInt(),
       serialNumber: json['serialNumber']?.toString(),
+      registrationNumber: json['registrationNumber']?.toString(),
+      ownershipType: json['ownershipType']?.toString(),
+      energyType: json['energyType']?.toString(),
+      initialCondition: json['initialCondition']?.toString(),
+      capacityValue: json['capacityValue']?.toString(),
+      capacityUnit: json['capacityUnit']?.toString(),
+      ratedPowerValue: json['ratedPowerValue']?.toString(),
+      ratedPowerUnit: json['ratedPowerUnit']?.toString(),
+      tankCapacityLitres: json['tankCapacityLitres']?.toString(),
+      workArea: json['workArea']?.toString(),
+      zone: json['zone']?.toString(),
       storageLocation: json['storageLocation']?.toString(),
       siteId: json['siteId']?.toString(),
     );
@@ -52,11 +104,26 @@ class InspectionMachineSummary extends Equatable {
     code,
     name,
     categoryName,
+    subcategory,
     primaryPhotoDocumentId,
+    primaryPhotoUrl,
+    photoUrls,
     status,
     manufacturer,
     model,
+    manufacturingYear,
     serialNumber,
+    registrationNumber,
+    ownershipType,
+    energyType,
+    initialCondition,
+    capacityValue,
+    capacityUnit,
+    ratedPowerValue,
+    ratedPowerUnit,
+    tankCapacityLitres,
+    workArea,
+    zone,
     storageLocation,
     siteId,
   ];
@@ -130,6 +197,52 @@ class InspectionTaskItem extends Equatable {
   bool get canClaim =>
       allowedActions.contains('CLAIM') ||
       (isOpen && assignedDepartmentId != null);
+
+  InspectionTaskItem withDetailsFallback(InspectionTaskItem fallback) {
+    final useFallbackMachine =
+        machine.primaryPhotoUrl == null &&
+        machine.name == 'Machine' &&
+        machine.code.isEmpty;
+    return InspectionTaskItem(
+      id: id.isNotEmpty ? id : fallback.id,
+      version: version,
+      status: status.isNotEmpty ? status : fallback.status,
+      purpose: purpose.isNotEmpty ? purpose : fallback.purpose,
+      origin: origin.isNotEmpty ? origin : fallback.origin,
+      assignmentMode: assignmentMode.isNotEmpty
+          ? assignmentMode
+          : fallback.assignmentMode,
+      machine: useFallbackMachine ? fallback.machine : machine,
+      siteId: siteId ?? fallback.siteId,
+      siteName: siteName ?? fallback.siteName,
+      storageLocation: storageLocation ?? fallback.storageLocation,
+      backingDepartmentName:
+          backingDepartmentName ?? fallback.backingDepartmentName,
+      assignedDepartmentId:
+          assignedDepartmentId ?? fallback.assignedDepartmentId,
+      assignedDepartmentName:
+          assignedDepartmentName ?? fallback.assignedDepartmentName,
+      leadName: leadName ?? fallback.leadName,
+      callerRole: callerRole ?? fallback.callerRole,
+      dueAt: dueAt ?? fallback.dueAt,
+      deadlineAt: deadlineAt ?? fallback.deadlineAt,
+      overdue: overdue || fallback.overdue,
+      reportId: reportId ?? fallback.reportId,
+      reportCode: reportCode ?? fallback.reportCode,
+      reportStatus: reportStatus ?? fallback.reportStatus,
+      configurationGap: configurationGap ?? fallback.configurationGap,
+      activeHoldCount: activeHoldCount,
+      allowedActions: allowedActions.isNotEmpty
+          ? allowedActions
+          : fallback.allowedActions,
+      instructions: instructions ?? fallback.instructions,
+      supportingDocumentIds: supportingDocumentIds.isNotEmpty
+          ? supportingDocumentIds
+          : fallback.supportingDocumentIds,
+      createdAt: createdAt ?? fallback.createdAt,
+      updatedAt: updatedAt ?? fallback.updatedAt,
+    );
+  }
 
   factory InspectionTaskItem.fromJson(Map<String, dynamic> json) {
     final item = json['item'] is Map<String, dynamic>
@@ -258,6 +371,13 @@ class ChecklistQuestionItem extends Equatable {
   final bool failRequiresPhotos;
   final List<String> choices;
   final String? measurementUnit;
+  final String? competency;
+  final String? legalStanding;
+  final String? originScopeLevel;
+  final String? originTemplateKey;
+  final int? originRevision;
+  final String? applicabilityState;
+  final String? applicabilityReason;
 
   const ChecklistQuestionItem({
     required this.key,
@@ -272,6 +392,13 @@ class ChecklistQuestionItem extends Equatable {
     this.failRequiresPhotos = false,
     this.choices = const [],
     this.measurementUnit,
+    this.competency,
+    this.legalStanding,
+    this.originScopeLevel,
+    this.originTemplateKey,
+    this.originRevision,
+    this.applicabilityState,
+    this.applicabilityReason,
   });
 
   factory ChecklistQuestionItem.fromJson(Map<String, dynamic> json) {
@@ -284,7 +411,13 @@ class ChecklistQuestionItem extends Equatable {
     return ChecklistQuestionItem(
       key: (raw['key'] ?? '').toString(),
       section: (raw['section'] ?? 'General').toString(),
-      check: (raw['check'] ?? raw['label'] ?? raw['key'] ?? '').toString(),
+      check:
+          (raw['check'] ??
+                  raw['description'] ??
+                  raw['label'] ??
+                  raw['key'] ??
+                  '')
+              .toString(),
       responseType: (raw['responseType'] ?? 'PASS_FAIL').toString(),
       requiredField: raw['required'] != false,
       naAllowed: raw['naAllowed'] == true,
@@ -296,6 +429,13 @@ class ChecklistQuestionItem extends Equatable {
           .map((e) => e.toString())
           .toList(),
       measurementUnit: (raw['measurementUnit'] ?? raw['unit'])?.toString(),
+      competency: raw['competency']?.toString(),
+      legalStanding: raw['legalStanding']?.toString(),
+      originScopeLevel: json['originScopeLevel']?.toString(),
+      originTemplateKey: json['originTemplateKey']?.toString(),
+      originRevision: (json['originRevision'] as num?)?.toInt(),
+      applicabilityState: json['applicabilityState']?.toString(),
+      applicabilityReason: json['applicabilityReason']?.toString(),
     );
   }
 
@@ -313,6 +453,13 @@ class ChecklistQuestionItem extends Equatable {
     failRequiresPhotos,
     choices,
     measurementUnit,
+    competency,
+    legalStanding,
+    originScopeLevel,
+    originTemplateKey,
+    originRevision,
+    applicabilityState,
+    applicabilityReason,
   ];
 }
 
@@ -650,6 +797,11 @@ class InspectionReportDetail extends Equatable {
   final String status;
   final String purpose;
   final int version;
+  final int? currentRevision;
+  final DateTime? resolvedAt;
+  final List<String> compositionExplanation;
+  final Map<String, dynamic> resolutionAuditJson;
+  final List<Map<String, dynamic>> templatePinsJson;
   final List<ChecklistQuestionItem> checklistItems;
   final Map<String, dynamic> draftJson;
   final List<Map<String, dynamic>> revisions;
@@ -661,6 +813,11 @@ class InspectionReportDetail extends Equatable {
     required this.status,
     required this.purpose,
     required this.version,
+    this.currentRevision,
+    this.resolvedAt,
+    this.compositionExplanation = const [],
+    this.resolutionAuditJson = const {},
+    this.templatePinsJson = const [],
     this.checklistItems = const [],
     this.draftJson = const {},
     this.revisions = const [],
@@ -678,6 +835,7 @@ class InspectionReportDetail extends Equatable {
         : const <String, dynamic>{};
     final rawItems = resolution['items'] as List<dynamic>? ?? const [];
     final rawDraft = reportMap['draftJson'] ?? reportMap['draftState'];
+    final rawAudit = reportMap['resolutionAuditJson'];
 
     return InspectionReportDetail(
       id: (reportMap['id'] ?? '').toString(),
@@ -685,6 +843,24 @@ class InspectionReportDetail extends Equatable {
       status: (reportMap['status'] ?? 'IN_PROGRESS').toString(),
       purpose: (reportMap['purpose'] ?? 'PERIODIC').toString(),
       version: (reportMap['version'] as num?)?.toInt() ?? 0,
+      currentRevision: (reportMap['currentRevision'] as num?)?.toInt(),
+      resolvedAt: reportMap['resolvedAt'] != null
+          ? DateTime.tryParse(reportMap['resolvedAt'].toString())
+          : null,
+      compositionExplanation:
+          ((resolution['compositionExplanation'] ??
+                          reportMap['compositionExplanation'])
+                      as List<dynamic>? ??
+                  const [])
+              .map((e) => e.toString())
+              .toList(),
+      resolutionAuditJson: rawAudit is Map<String, dynamic>
+          ? rawAudit
+          : const {},
+      templatePinsJson:
+          (reportMap['templatePinsJson'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .toList(),
       checklistItems: rawItems
           .whereType<Map<String, dynamic>>()
           .map(ChecklistQuestionItem.fromJson)
@@ -710,6 +886,11 @@ class InspectionReportDetail extends Equatable {
     status,
     purpose,
     version,
+    currentRevision,
+    resolvedAt,
+    compositionExplanation,
+    resolutionAuditJson,
+    templatePinsJson,
     checklistItems,
     draftJson,
     revisions,

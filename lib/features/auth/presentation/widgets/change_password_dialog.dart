@@ -85,11 +85,12 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                   ? null
                   : () async {
                       if (!(_formKey.currentState?.validate() ?? false)) return;
-                      final err =
-                          await context.read<MfaSettingsCubit>().changePassword(
-                                currentPassword: _currentController.text,
-                                newPassword: _newController.text,
-                              );
+                      final err = await context
+                          .read<MfaSettingsCubit>()
+                          .changePassword(
+                            currentPassword: _currentController.text,
+                            newPassword: _newController.text,
+                          );
                       if (err == null && context.mounted) {
                         Navigator.of(context).pop();
                       }

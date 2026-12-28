@@ -56,6 +56,11 @@ class AuthState extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [status, user, mfaChallenge, errorMessage, infoMessage];
+  List<Object?> get props => [
+    status,
+    user,
+    mfaChallenge,
+    errorMessage,
+    infoMessage,
+  ];
 }

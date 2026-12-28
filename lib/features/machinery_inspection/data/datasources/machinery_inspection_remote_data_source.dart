@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sarjan_construction/core/config/app_urls.dart';
 import 'package:sarjan_construction/core/network/api_client.dart';
 import 'package:sarjan_construction/core/services/media_upload_service.dart';
+import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_booking_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_inspection_models.dart';
 
 abstract class MachineryInspectionRemoteDataSource {
@@ -116,6 +117,85 @@ abstract class MachineryInspectionRemoteDataSource {
     required String filePath,
     String? siteId,
   });
+
+  // ── Machine Availability & Booking (Stage 0 + Stage 1 Steps 1–3) ──
+  Future<({List<MachineAvailabilityItem> items, String? nextCursor})>
+  listMachinesAvailability({
+    String? siteId,
+    String? projectId,
+    String? categoryId,
+    String? ownership,
+    String? condition,
+    bool? availableOnly,
+    DateTime? from,
+    DateTime? to,
+    String? q,
+    String? cursor,
+    int limit = 50,
+  });
+
+  Future<MachineAvailabilityDetail> getMachineAvailability(
+    String machineId, {
+    DateTime? from,
+    DateTime? to,
+  });
+
+  Future<MachineScheduleResponse> getMachineSchedule(
+    String machineId, {
+    DateTime? from,
+    DateTime? to,
+    String? cursor,
+    int limit = 50,
+  });
+
+  Future<ScheduleSearchResponse> searchMachinerySchedule({
+    required String siteId,
+    String? categoryId,
+    String? q,
+    required DateTime from,
+    required DateTime to,
+    int limit = 50,
+  });
+
+  Future<MachineryScheduleWeekResponse> getMachineryScheduleWeek({
+    String? machineId,
+    String? categoryId,
+    String? siteId,
+    required DateTime from,
+  });
+
+  Future<({List<MachineryRequestItem> items, String? nextCursor})>
+  listMachineryRequests({
+    String? status,
+    String? siteId,
+    String? departmentId,
+    String? cursor,
+    int limit = 50,
+  });
+
+  Future<MachineryRequestItem> getMachineryRequestDetail(String requestId);
+
+  Future<List<MachineryRequestHistoryEvent>> getMachineryRequestHistory(
+    String requestId,
+  );
+
+  Future<MachineryRequestItem> createMachineryRequest(
+    Map<String, dynamic> payload,
+  );
+
+  Future<MachineryRequestItem> updateMachineryRequest(
+    String requestId,
+    Map<String, dynamic> payload,
+  );
+
+  Future<MachineryRequestItem> submitMachineryRequest(
+    String requestId, {
+    required int expectedVersion,
+  });
+
+  Future<List<NamedEntityRef>> listMachineCategories();
+  Future<List<NamedEntityRef>> listSiteDepartments(String siteId);
+  Future<List<NamedEntityRef>> listSiteTeam(String siteId);
 }
 
 class MachineryInspectionRemoteDataSourceImpl
@@ -247,6 +327,22 @@ class MachineryInspectionRemoteDataSourceImpl
       body: {'expectedVersion': expectedVersion},
     );
     final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final pretty = const JsonEncoder.withIndent('  ').convert(decoded);
+    debugPrint('========== [Inspection][StartTask] START ($taskId) ==========');
+    final lines = pretty.split('\n');
+    final buffer = StringBuffer();
+    for (final line in lines) {
+      if (buffer.length + line.length + 1 > 700 && buffer.isNotEmpty) {
+        debugPrint(buffer.toString());
+        buffer.clear();
+      }
+      if (buffer.isNotEmpty) buffer.write('\n');
+      buffer.write(line);
+    }
+    if (buffer.isNotEmpty) {
+      debugPrint(buffer.toString());
+    }
+    debugPrint('========== [Inspection][StartTask] END ($taskId) ==========');
     final taskMap = decoded['task'] is Map<String, dynamic>
         ? decoded['task'] as Map<String, dynamic>
         : decoded;
@@ -519,5 +615,287 @@ class MachineryInspectionRemoteDataSourceImpl
     String? siteId,
   }) {
     return _mediaUploadService.uploadImage(filePath: filePath, siteId: siteId);
+  }
+
+  @override
+  Future<({List<MachineAvailabilityItem> items, String? nextCursor})>
+  listMachinesAvailability({
+    String? siteId,
+    String? projectId,
+    String? categoryId,
+    String? ownership,
+    String? condition,
+    bool? availableOnly,
+    DateTime? from,
+    DateTime? to,
+    String? q,
+    String? cursor,
+    int limit = 50,
+  }) async {
+    final res = await _apiClient.get(
+      AppUrls.machinesAvailability,
+      queryParameters: {
+        'limit': limit.clamp(1, 200).toString(),
+        if (siteId != null && siteId.isNotEmpty) 'siteId': siteId,
+        if (projectId != null && projectId.isNotEmpty) 'projectId': projectId,
+        if (categoryId != null && categoryId.isNotEmpty)
+          'categoryId': categoryId,
+        if (ownership != null && ownership.isNotEmpty) 'ownership': ownership,
+        if (condition != null && condition.isNotEmpty) 'condition': condition,
+        if (availableOnly != null) 'availableOnly': availableOnly.toString(),
+        if (from != null) 'from': from.toUtc().toIso8601String(),
+        if (to != null) 'to': to.toUtc().toIso8601String(),
+        if (q != null && q.isNotEmpty) 'q': q,
+        if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+      },
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final items = _extractList(
+      decoded,
+      'items',
+    ).map(MachineAvailabilityItem.fromJson).toList();
+    return (items: items, nextCursor: decoded['nextCursor']?.toString());
+  }
+
+  @override
+  Future<MachineAvailabilityDetail> getMachineAvailability(
+    String machineId, {
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    final res = await _apiClient.get(
+      '${AppUrls.machines}/$machineId/availability',
+      queryParameters: {
+        if (from != null) 'from': from.toUtc().toIso8601String(),
+        if (to != null) 'to': to.toUtc().toIso8601String(),
+      },
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    return MachineAvailabilityDetail.fromJson(decoded);
+  }
+
+  @override
+  Future<MachineScheduleResponse> getMachineSchedule(
+    String machineId, {
+    DateTime? from,
+    DateTime? to,
+    String? cursor,
+    int limit = 50,
+  }) async {
+    final res = await _apiClient.get(
+      '${AppUrls.machines}/$machineId/schedule',
+      queryParameters: {
+        'limit': limit.clamp(1, 200).toString(),
+        if (from != null) 'from': from.toUtc().toIso8601String(),
+        if (to != null) 'to': to.toUtc().toIso8601String(),
+        if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+      },
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final timeline = _extractList(
+      decoded,
+      'timeline',
+    ).map(MachineScheduleEntry.fromJson).toList();
+    return MachineScheduleResponse(
+      timeline: timeline,
+      openPlacements: _extractList(decoded, 'openPlacements'),
+      openMaintenanceEpisodes: _extractList(decoded, 'openMaintenanceEpisodes'),
+      activeHolds: _extractList(decoded, 'activeHolds'),
+      nextCursor: decoded['nextCursor']?.toString(),
+      evaluatedAt: decoded['evaluatedAt'] != null
+          ? DateTime.tryParse(decoded['evaluatedAt'].toString())
+          : null,
+    );
+  }
+
+  @override
+  Future<ScheduleSearchResponse> searchMachinerySchedule({
+    required String siteId,
+    String? categoryId,
+    String? q,
+    required DateTime from,
+    required DateTime to,
+    int limit = 50,
+  }) async {
+    final res = await _apiClient.get(
+      AppUrls.machineryScheduleSearch,
+      queryParameters: {
+        'siteId': siteId,
+        'from': from.toUtc().toIso8601String(),
+        'to': to.toUtc().toIso8601String(),
+        'limit': limit.clamp(1, 50).toString(),
+        if (categoryId != null && categoryId.isNotEmpty)
+          'categoryId': categoryId,
+        if (q != null && q.isNotEmpty) 'q': q,
+      },
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    return ScheduleSearchResponse.fromJson(decoded);
+  }
+
+  @override
+  Future<MachineryScheduleWeekResponse> getMachineryScheduleWeek({
+    String? machineId,
+    String? categoryId,
+    String? siteId,
+    required DateTime from,
+  }) async {
+    final res = await _apiClient.get(
+      AppUrls.machineryScheduleWeek,
+      queryParameters: {
+        'from': from.toUtc().toIso8601String(),
+        if (machineId != null && machineId.isNotEmpty) 'machineId': machineId,
+        if ((machineId == null || machineId.isEmpty) &&
+            categoryId != null &&
+            categoryId.isNotEmpty)
+          'categoryId': categoryId,
+        if ((machineId == null || machineId.isEmpty) &&
+            siteId != null &&
+            siteId.isNotEmpty)
+          'siteId': siteId,
+      },
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    return MachineryScheduleWeekResponse.fromJson(decoded);
+  }
+
+  @override
+  Future<({List<MachineryRequestItem> items, String? nextCursor})>
+  listMachineryRequests({
+    String? status,
+    String? siteId,
+    String? departmentId,
+    String? cursor,
+    int limit = 50,
+  }) async {
+    final isDept = departmentId != null && departmentId.isNotEmpty;
+    final endpoint = isDept
+        ? '${AppUrls.machineryRequests}/department'
+        : '${AppUrls.machineryRequests}/my';
+    final res = await _apiClient.get(
+      endpoint,
+      queryParameters: {
+        'limit': limit.clamp(1, 100).toString(),
+        if (isDept) 'departmentId': departmentId,
+        if (status != null && status.isNotEmpty) 'status': status,
+        if (siteId != null && siteId.isNotEmpty) 'siteId': siteId,
+        if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+      },
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final items = _extractList(
+      decoded,
+      'items',
+    ).map(MachineryRequestItem.fromJson).toList();
+    return (items: items, nextCursor: decoded['nextCursor']?.toString());
+  }
+
+  @override
+  Future<MachineryRequestItem> getMachineryRequestDetail(
+    String requestId,
+  ) async {
+    final res = await _apiClient.get('${AppUrls.machineryRequests}/$requestId');
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final data = decoded['request'] is Map<String, dynamic>
+        ? decoded['request'] as Map<String, dynamic>
+        : decoded;
+    return MachineryRequestItem.fromJson(data);
+  }
+
+  @override
+  Future<List<MachineryRequestHistoryEvent>> getMachineryRequestHistory(
+    String requestId,
+  ) async {
+    final res = await _apiClient.get(
+      '${AppUrls.machineryRequests}/$requestId/history',
+    );
+    return _extractList(
+      jsonDecode(res.body),
+      'events',
+    ).map(MachineryRequestHistoryEvent.fromJson).toList();
+  }
+
+  @override
+  Future<MachineryRequestItem> createMachineryRequest(
+    Map<String, dynamic> payload,
+  ) async {
+    final res = await _apiClient.post(AppUrls.machineryRequests, body: payload);
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final data = decoded['request'] is Map<String, dynamic>
+        ? decoded['request'] as Map<String, dynamic>
+        : decoded;
+    return MachineryRequestItem.fromJson(data);
+  }
+
+  @override
+  Future<MachineryRequestItem> updateMachineryRequest(
+    String requestId,
+    Map<String, dynamic> payload,
+  ) async {
+    final res = await _apiClient.patch(
+      '${AppUrls.machineryRequests}/$requestId',
+      body: payload,
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final data = decoded['request'] is Map<String, dynamic>
+        ? decoded['request'] as Map<String, dynamic>
+        : decoded;
+    return MachineryRequestItem.fromJson(data);
+  }
+
+  @override
+  Future<MachineryRequestItem> submitMachineryRequest(
+    String requestId, {
+    required int expectedVersion,
+  }) async {
+    final res = await _apiClient.post(
+      '${AppUrls.machineryRequests}/$requestId/submit',
+      body: {'expectedVersion': expectedVersion},
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final data = decoded['request'] is Map<String, dynamic>
+        ? decoded['request'] as Map<String, dynamic>
+        : decoded;
+    return MachineryRequestItem.fromJson(data);
+  }
+
+  @override
+  Future<List<NamedEntityRef>> listMachineCategories() async {
+    final res = await _apiClient.get(
+      AppUrls.machineCategories,
+      queryParameters: const {'status': 'PUBLISHED'},
+    );
+    return _extractList(
+      jsonDecode(res.body),
+      'categories',
+    ).map(NamedEntityRef.fromJson).where((e) => e.id.isNotEmpty).toList();
+  }
+
+  @override
+  Future<List<NamedEntityRef>> listSiteDepartments(String siteId) async {
+    final res = await _apiClient.get(
+      AppUrls.departments,
+      queryParameters: {
+        if (siteId.isNotEmpty) 'siteId': siteId,
+        'status': 'ACTIVE',
+      },
+    );
+    return _extractList(
+      jsonDecode(res.body),
+      'departments',
+    ).map(NamedEntityRef.fromJson).where((e) => e.id.isNotEmpty).toList();
+  }
+
+  @override
+  Future<List<NamedEntityRef>> listSiteTeam(String siteId) async {
+    if (siteId.isEmpty) return const [];
+    final res = await _apiClient.get(
+      '${AppUrls.sites}/$siteId/team',
+      queryParameters: const {'status': 'ACTIVE'},
+    );
+    return _extractList(
+      jsonDecode(res.body),
+      'team',
+    ).map(NamedEntityRef.fromJson).where((e) => e.id.isNotEmpty).toList();
   }
 }

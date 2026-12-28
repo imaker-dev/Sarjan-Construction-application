@@ -12,9 +12,11 @@ import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
+import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_booking_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_inspection_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/repositories/machinery_inspection_repository.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/constants/machinery_inspection_strings.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/widgets/machine_photo_thumb.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/enums/document_enums.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/models/safety_document_models.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/repositories/safety_documents_repository.dart';
@@ -130,6 +132,9 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
     super.initState();
     _report = widget.initialReport;
     _hydrateFromDraft();
+    for (final c in _watchedControllers) {
+      c.addListener(_onDraftInputChanged);
+    }
     debugPrint(
       '[Inspection][Template] purpose=${_report.purpose}, items=${_report.checklistItems.map((i) => '{"itemKey":"${i.key}","responseType":"${i.responseType}","naAllowed":${i.naAllowed},"required":${i.requiredField}}').toList()}',
     );
@@ -360,8 +365,34 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
     }
   }
 
+  List<TextEditingController> get _watchedControllers => [
+    _meterHoursCtrl,
+    _meterKmCtrl,
+    _fuelLitresCtrl,
+    _fuelPctCtrl,
+    _fuelGaugeCtrl,
+    _fuelTankCapCtrl,
+    _fuelNoteCtrl,
+    _summaryCtrl,
+    _conditionNotesCtrl,
+    _handoverAtCtrl,
+    _handoverByCtrl,
+    _receivedByEmpCtrl,
+    _existingDamageNotesCtrl,
+    _startingHourMeterCtrl,
+    _startingOdometerCtrl,
+    _discrepanciesCtrl,
+  ];
+
+  void _onDraftInputChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    for (final c in _watchedControllers) {
+      c.removeListener(_onDraftInputChanged);
+    }
     _meterHoursCtrl.dispose();
     _meterKmCtrl.dispose();
     _fuelLitresCtrl.dispose();
@@ -1242,8 +1273,10 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
                   ),
                   items: DamageObservationSeverity.values
                       .map(
-                        (s) =>
-                            DropdownMenuItem(value: s, child: Text(s.apiValue)),
+                        (s) => DropdownMenuItem(
+                          value: s,
+                          child: Text(formatApiLabel(s.apiValue)),
+                        ),
                       )
                       .toList(),
                   onChanged: (v) {
@@ -1491,8 +1524,10 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
                   ),
                   items: DocumentFindingStatus.values
                       .map(
-                        (f) =>
-                            DropdownMenuItem(value: f, child: Text(f.apiValue)),
+                        (f) => DropdownMenuItem(
+                          value: f,
+                          child: Text(formatApiLabel(f.apiValue)),
+                        ),
                       )
                       .toList(),
                   onChanged: (v) {
@@ -1669,25 +1704,139 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
     );
   }
 
+  bool get _canSaveDraft {
+    if (_answers.values.any(
+      (a) =>
+          a.answer != ChecklistAnswerStatus.pending ||
+          (a.remarks?.trim().isNotEmpty ?? false) ||
+          (a.naExplanation?.trim().isNotEmpty ?? false) ||
+          (a.measurementValue?.trim().isNotEmpty ?? false) ||
+          (a.text?.trim().isNotEmpty ?? false) ||
+          a.photoDocumentIds.isNotEmpty,
+    )) {
+      return true;
+    }
+    if (_meterHoursCtrl.text.trim().isNotEmpty ||
+        _meterKmCtrl.text.trim().isNotEmpty ||
+        _summaryCtrl.text.trim().isNotEmpty ||
+        _conditionNotesCtrl.text.trim().isNotEmpty ||
+        _damageObservations.isNotEmpty ||
+        _documentFindings.isNotEmpty) {
+      return true;
+    }
+    return false;
+  }
+
+  bool _isItemValidForSubmit(ChecklistQuestionItem item) {
+    final ans = _answers[item.key];
+    if (item.requiredField &&
+        (ans == null || ans.answer == ChecklistAnswerStatus.pending)) {
+      return false;
+    }
+    if (ans != null &&
+        ans.answer == ChecklistAnswerStatus.notApplicable &&
+        item.naAllowed &&
+        (ans.naExplanation == null || ans.naExplanation!.trim().length < 10)) {
+      return false;
+    }
+    if (ans != null && ans.answer == ChecklistAnswerStatus.fail) {
+      if (item.failRequiresRemarks && (ans.remarks?.trim().isEmpty ?? true)) {
+        return false;
+      }
+      if (item.failRequiresPhotos && ans.photoDocumentIds.isEmpty) {
+        return false;
+      }
+    }
+    if (item.requiredField &&
+        ans != null &&
+        ans.answer != ChecklistAnswerStatus.notApplicable) {
+      if (item.responseType == 'MEASUREMENT' &&
+          (ans.measurementValue == null ||
+              ans.measurementValue!.trim().isEmpty)) {
+        return false;
+      }
+      if (item.responseType == 'TEXT' &&
+          (ans.text == null || ans.text!.trim().isEmpty)) {
+        return false;
+      }
+      if (item.responseType == 'CHOICE' &&
+          (ans.choice == null || ans.choice!.trim().isEmpty)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  String? _itemValidationHint(
+    ChecklistQuestionItem item,
+    ChecklistAnswerDraft ans,
+  ) {
+    if (ans.answer == ChecklistAnswerStatus.notApplicable &&
+        item.naAllowed &&
+        (ans.naExplanation == null || ans.naExplanation!.trim().length < 10)) {
+      return 'N/A explanation requires at least 10 characters';
+    }
+    if (ans.answer == ChecklistAnswerStatus.fail) {
+      final missingRemarks =
+          item.failRequiresRemarks && (ans.remarks?.trim().isEmpty ?? true);
+      final missingPhotos =
+          item.failRequiresPhotos && ans.photoDocumentIds.isEmpty;
+      if (missingRemarks && missingPhotos) {
+        return 'Remarks and at least 1 photo are required for FAIL';
+      }
+      if (missingRemarks) return 'Remarks are required for FAIL';
+      if (missingPhotos) return 'At least 1 photo is required for FAIL';
+    }
+    return null;
+  }
+
+  bool get _canSubmitReport {
+    for (final item in _report.checklistItems) {
+      if (!_isItemValidForSubmit(item)) return false;
+    }
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final cardBg = theme.brightness == Brightness.dark
+        ? Colors.black
+        : Colors.white;
     final busy = _saving || _submitting;
+    final canSave = !busy && _canSaveDraft;
+    final canSubmit = !busy && _canSubmitReport;
 
     return Scaffold(
       appBar: AppCommonAppBar(
         title: _report.code.isNotEmpty ? _report.code : 'Inspection Checklist',
-        subtitle: '${widget.task.machine.name} • ${_report.purpose}',
-        badgeText: _report.status,
+        subtitle:
+            '${widget.task.machine.name} • ${formatApiLabel(_report.purpose)}',
+        badgeText: formatApiLabel(_report.status),
       ),
       bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          decoration: BoxDecoration(
+            color: cs.surface,
+            border: Border(top: BorderSide(color: cs.outlineVariant)),
+          ),
           child: Row(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: busy ? null : () => _saveDraft(),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _canSaveDraft
+                        ? cs.primary
+                        : cs.onSurfaceVariant,
+                    disabledForegroundColor: cs.onSurfaceVariant,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: canSave ? () => _saveDraft() : null,
                   icon: _saving
                       ? const SizedBox(
                           width: 14,
@@ -1700,19 +1849,37 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
+                flex: 2,
                 child: FilledButton.icon(
-                  onPressed: busy ? null : _submit,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _canSubmitReport
+                        ? cs.primary
+                        : cs.surfaceContainerHighest,
+                    foregroundColor: _canSubmitReport
+                        ? cs.onPrimary
+                        : cs.onSurfaceVariant,
+                    disabledBackgroundColor: cs.surfaceContainerHighest,
+                    disabledForegroundColor: cs.onSurfaceVariant,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: canSubmit ? _submit : null,
                   icon: _submitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 14,
                           height: 14,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: cs.onPrimary,
                           ),
                         )
                       : const Icon(Icons.check_circle_outline, size: 18),
-                  label: const Text(MachineryInspectionStrings.submitReport),
+                  label: const Text(
+                    MachineryInspectionStrings.submitReport,
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
             ],
@@ -1723,678 +1890,463 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
         children: [
           if (_uploading) const LinearProgressIndicator(minHeight: 3),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  'Checklist Items (${_report.checklistItems.length})',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+            child: Theme(
+              data: theme.copyWith(
+                cardTheme: CardThemeData(
+                  color: cardBg,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(color: cs.outlineVariant),
                   ),
                 ),
-                const SizedBox(height: 8),
-                ..._report.checklistItems.map((item) {
-                  final ans = _answers[item.key]!;
-                  final attachments = _answerAttachments[item.key] ?? const [];
-                  final options = <ChecklistAnswerStatus>[
-                    ChecklistAnswerStatus.pass,
-                    ChecklistAnswerStatus.fail,
-                    if (item.responseType == 'PASS_FAIL_ATTENTION')
-                      ChecklistAnswerStatus.attention,
-                    if (item.naAllowed) ChecklistAnswerStatus.notApplicable,
-                  ];
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  item.check,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              if (item.requiredField)
-                                const Text(
-                                  ' *',
-                                  style: TextStyle(color: AppPalette.danger),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${item.section} • ${item.severity}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          if (item.responseType == 'MEASUREMENT')
-                            Row(
-                              children: [
-                                Expanded(
-                                  flex: 2,
-                                  child: TextFormField(
-                                    initialValue: ans.measurementValue,
-                                    keyboardType: TextInputType.number,
-                                    decoration: InputDecoration(
-                                      labelText:
-                                          'Value (${item.measurementUnit ?? 'unit'})',
-                                      isDense: true,
-                                      border: const OutlineInputBorder(),
-                                    ),
-                                    onChanged: (v) {
-                                      ans.measurementValue = v;
-                                      ans.answer = v.trim().isNotEmpty
-                                          ? ChecklistAnswerStatus.pass
-                                          : ChecklistAnswerStatus.pending;
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: TextFormField(
-                                    initialValue:
-                                        ans.measurementUnit ??
-                                        item.measurementUnit ??
-                                        '',
-                                    decoration: const InputDecoration(
-                                      labelText: 'Unit',
-                                      isDense: true,
-                                      border: OutlineInputBorder(),
-                                    ),
-                                    onChanged: (v) => ans.measurementUnit = v,
-                                  ),
-                                ),
-                              ],
-                            )
-                          else if (item.responseType == 'TEXT')
-                            TextFormField(
-                              initialValue: ans.text,
-                              decoration: const InputDecoration(
-                                labelText: 'Response',
-                                isDense: true,
-                                border: OutlineInputBorder(),
-                              ),
-                              onChanged: (v) {
-                                ans.text = v;
-                                ans.answer = v.trim().isNotEmpty
-                                    ? ChecklistAnswerStatus.pass
-                                    : ChecklistAnswerStatus.pending;
-                              },
-                            )
-                          else if (item.responseType == 'CHOICE' &&
-                              item.choices.isNotEmpty)
-                            Wrap(
-                              spacing: 6,
-                              children: item.choices.map((c) {
-                                final selected = ans.choice == c;
-                                return ChoiceChip(
-                                  label: Text(c),
-                                  selected: selected,
-                                  onSelected: (_) {
-                                    setState(() {
-                                      ans.choice = c;
-                                      ans.answer = ChecklistAnswerStatus.pass;
-                                    });
-                                  },
-                                  visualDensity: VisualDensity.compact,
-                                );
-                              }).toList(),
-                            )
-                          else
-                            Wrap(
-                              spacing: 6,
-                              children: options.map((opt) {
-                                final selected = ans.answer == opt;
-                                return ChoiceChip(
-                                  label: Text(
-                                    opt.apiValue.replaceAll('_', ' '),
-                                  ),
-                                  selected: selected,
-                                  onSelected: (_) {
-                                    setState(() => ans.answer = opt);
-                                  },
-                                  visualDensity: VisualDensity.compact,
-                                );
-                              }).toList(),
-                            ),
-                          if (item.naAllowed &&
-                              (item.responseType == 'MEASUREMENT' ||
-                                  item.responseType == 'TEXT' ||
-                                  item.responseType == 'CHOICE')) ...[
-                            const SizedBox(height: 6),
-                            FilterChip(
-                              label: const Text('NOT APPLICABLE'),
-                              selected:
-                                  ans.answer ==
-                                  ChecklistAnswerStatus.notApplicable,
-                              onSelected: (isNa) {
-                                setState(() {
-                                  if (isNa) {
-                                    ans.answer =
-                                        ChecklistAnswerStatus.notApplicable;
-                                  } else {
-                                    ans.answer = ChecklistAnswerStatus.pending;
-                                  }
-                                });
-                              },
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          ],
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            key: ValueKey(
-                              '${item.key}_note_${ans.answer == ChecklistAnswerStatus.notApplicable}',
-                            ),
-                            initialValue:
-                                ans.answer ==
-                                    ChecklistAnswerStatus.notApplicable
-                                ? ans.naExplanation
-                                : ans.remarks,
-                            decoration: InputDecoration(
-                              labelText:
-                                  ans.answer ==
-                                      ChecklistAnswerStatus.notApplicable
-                                  ? 'N/A Explanation (min 10 chars) *'
-                                  : (item.failRequiresRemarks &&
-                                            ans.answer ==
-                                                ChecklistAnswerStatus.fail
-                                        ? 'Remarks (Required for FAIL) *'
-                                        : 'Remarks (Optional)'),
-                              isDense: true,
-                              border: const OutlineInputBorder(),
-                            ),
-                            onChanged: (v) {
-                              if (ans.answer ==
-                                  ChecklistAnswerStatus.notApplicable) {
-                                ans.naExplanation = v;
-                              } else {
-                                ans.remarks = v;
-                              }
-                            },
-                          ),
-                          const SizedBox(height: 6),
-                          if (attachments.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: Column(
-                                children: attachments
-                                    .asMap()
-                                    .entries
-                                    .map(
-                                      (entry) => _buildAttachmentCard(
-                                        entry.value,
-                                        onRemove: () {
-                                          setState(() {
-                                            ans.photoDocumentIds.remove(
-                                              entry.value.documentId,
-                                            );
-                                            attachments.removeAt(entry.key);
-                                          });
-                                        },
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                            ),
-                          Row(
-                            children: [
-                              TextButton.icon(
-                                onPressed: () async {
-                                  final res = await _pickAndUploadFile();
-                                  if (res != null && mounted) {
-                                    setState(() {
-                                      ans.photoDocumentIds.add(res.documentId);
-                                      _answerAttachments
-                                          .putIfAbsent(item.key, () => [])
-                                          .add(res);
-                                    });
-                                  }
-                                },
-                                icon: const Icon(
-                                  Icons.attach_file_rounded,
-                                  size: 16,
-                                ),
-                                label: Text(
-                                  'Photos / Files (${ans.photoDocumentIds.length})',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+              ),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _buildReportSummaryCard(theme, cs),
+                  if (widget.task.instructions != null &&
+                      widget.task.instructions!.trim().isNotEmpty)
+                    _buildInstructionsBanner(
+                      theme,
+                      cs,
+                      widget.task.instructions!,
+                    ),
+                  _buildProgressCard(theme, cs),
+                  Text(
+                    'Checklist Items (${_report.checklistItems.length})',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ..._report.checklistItems.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final item = entry.value;
+                    final ans = _answers[item.key]!;
+                    final attachments =
+                        _answerAttachments[item.key] ?? const [];
+                    final options = <ChecklistAnswerStatus>[
+                      ChecklistAnswerStatus.pass,
+                      ChecklistAnswerStatus.fail,
+                      if (item.responseType == 'PASS_FAIL_ATTENTION')
+                        ChecklistAnswerStatus.attention,
+                      if (item.naAllowed) ChecklistAnswerStatus.notApplicable,
+                    ];
+                    final answerColor = _answerToneColor(ans.answer, cs);
+                    final validationHint = _itemValidationHint(item, ans);
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: ans.answer == ChecklistAnswerStatus.pending
+                              ? cs.outlineVariant
+                              : cs.primary,
+                          width: ans.answer == ChecklistAnswerStatus.pending
+                              ? 1
+                              : 1.5,
+                        ),
                       ),
-                    ),
-                  );
-                }),
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Meter & Fuel Observation',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _meterHoursCtrl,
-                                keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  labelText: 'Meter Hours',
-                                  isDense: true,
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: TextField(
-                                controller: _meterKmCtrl,
-                                keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  labelText: 'Meter Km',
-                                  isDense: true,
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        if (_meterAttachment != null)
-                          _buildAttachmentCard(
-                            _meterAttachment!,
-                            onRemove: () {
-                              setState(() {
-                                _meterPhotoId = null;
-                                _meterAttachment = null;
-                              });
-                            },
-                          ),
-                        TextButton.icon(
-                          onPressed: () async {
-                            final res = await _pickAndUploadFile();
-                            if (res != null && mounted) {
-                              setState(() {
-                                _meterPhotoId = res.documentId;
-                                _meterAttachment = res;
-                              });
-                            }
-                          },
-                          icon: const Icon(Icons.attach_file_rounded, size: 16),
-                          label: Text(
-                            _meterPhotoId != null
-                                ? 'Replace Meter Photo / Doc'
-                                : 'Add Meter Photo / Doc',
-                          ),
-                        ),
-                        const Divider(height: 18),
-                        DropdownButtonFormField<FuelObservationMethod>(
-                          initialValue: _fuelMethod,
-                          decoration: const InputDecoration(
-                            labelText: 'Fuel Observation Method',
-                            isDense: true,
-                            border: OutlineInputBorder(),
-                          ),
-                          items: FuelObservationMethod.values
-                              .map(
-                                (m) => DropdownMenuItem(
-                                  value: m,
-                                  child: Text(m.apiValue),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) setState(() => _fuelMethod = v);
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                        if (_fuelMethod == FuelObservationMethod.litres) ...[
-                          TextField(
-                            controller: _fuelLitresCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Litres',
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                        ] else if (_fuelMethod ==
-                            FuelObservationMethod.percentage) ...[
-                          TextField(
-                            controller: _fuelPctCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Percentage (%)',
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                        ] else if (_fuelMethod ==
-                            FuelObservationMethod.gaugeObservation) ...[
-                          TextField(
-                            controller: _fuelGaugeCtrl,
-                            decoration: const InputDecoration(
-                              labelText: 'Gauge Text',
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                        if (_fuelMethod == FuelObservationMethod.litres ||
-                            _fuelMethod == FuelObservationMethod.percentage ||
-                            _fuelMethod ==
-                                FuelObservationMethod.gaugeObservation) ...[
-                          TextField(
-                            controller: _fuelTankCapCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Tank Capacity (L)',
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          CheckboxListTile(
-                            contentPadding: EdgeInsets.zero,
-                            dense: true,
-                            value: _fuelCapacityVerified,
-                            onChanged: (v) => setState(
-                              () => _fuelCapacityVerified = v ?? false,
-                            ),
-                            title: const Text('Tank Capacity Verified'),
-                          ),
-                        ],
-                        TextField(
-                          controller: _fuelNoteCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Fuel Method Note',
-                            isDense: true,
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'General Condition',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        DropdownButtonFormField<GeneralConditionRating>(
-                          initialValue: _conditionRating,
-                          decoration: const InputDecoration(
-                            labelText: 'Condition Rating',
-                            isDense: true,
-                            border: OutlineInputBorder(),
-                          ),
-                          items: GeneralConditionRating.values
-                              .map(
-                                (c) => DropdownMenuItem(
-                                  value: c,
-                                  child: Text(c.apiValue),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) setState(() => _conditionRating = v);
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _summaryCtrl,
-                          maxLines: 2,
-                          decoration: const InputDecoration(
-                            labelText: 'Condition Summary',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _conditionNotesCtrl,
-                          maxLines: 2,
-                          decoration: const InputDecoration(
-                            labelText: 'Condition Notes',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Damage Observations (${_damageObservations.length})',
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            TextButton.icon(
-                              onPressed: _addDamageObservation,
-                              icon: const Icon(Icons.add, size: 16),
-                              label: const Text('Add'),
-                            ),
-                          ],
-                        ),
-                        ..._damageObservations.asMap().entries.map((entry) {
-                          final idx = entry.key;
-                          final d = entry.value;
-                          final obsKey = (d['observationKey'] ?? '').toString();
-                          final atts =
-                              _damageAttachments[obsKey] ??
-                              const <_UploadedAttachment>[];
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              ListTile(
-                                dense: true,
-                                onTap: () =>
-                                    _addDamageObservation(editIndex: idx),
-                                title: Text(
-                                  (d['description'] ?? '').toString(),
-                                ),
-                                subtitle: Text(
-                                  [
-                                    (d['severity'] ?? '').toString(),
-                                    if ((d['immediateAction'] ?? '')
-                                        .toString()
-                                        .isNotEmpty)
-                                      d['immediateAction'].toString(),
-                                  ].join(' • '),
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (atts.isNotEmpty)
-                                      IconButton(
-                                        tooltip: 'Preview attachment',
-                                        icon: Icon(
-                                          Icons.visibility_outlined,
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.primary,
-                                        ),
-                                        onPressed: () =>
-                                            _openAttachmentPreview(atts.first),
-                                      ),
-                                    IconButton(
-                                      tooltip: 'Edit',
-                                      icon: const Icon(
-                                        Icons.edit_outlined,
-                                        size: 18,
-                                      ),
-                                      onPressed: () =>
-                                          _addDamageObservation(editIndex: idx),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 26,
+                                  height: 26,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color:
+                                        ans.answer ==
+                                            ChecklistAnswerStatus.pending
+                                        ? cs.surfaceContainerHighest
+                                        : answerColor.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    '${index + 1}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color:
+                                          ans.answer ==
+                                              ChecklistAnswerStatus.pending
+                                          ? cs.onSurfaceVariant
+                                          : answerColor,
                                     ),
-                                    IconButton(
-                                      tooltip: 'Delete',
-                                      icon: const Icon(
-                                        Icons.delete_outline,
-                                        size: 18,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    item.check,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ),
+                                if (item.requiredField) ...[
+                                  const SizedBox(width: 6),
+                                  _metaBadge(
+                                    cs,
+                                    'Required',
+                                    color: AppPalette.danger,
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                _metaBadge(cs, formatApiLabel(item.section)),
+                                _metaBadge(
+                                  cs,
+                                  formatApiLabel(item.severity),
+                                  color: item.severity == 'CRITICAL'
+                                      ? AppPalette.danger
+                                      : item.severity == 'MAJOR' ||
+                                            item.severity == 'HIGH'
+                                      ? AppPalette.warning
+                                      : null,
+                                ),
+                                if (item.holdEffect.isNotEmpty &&
+                                    item.holdEffect != 'NONE')
+                                  _metaBadge(
+                                    cs,
+                                    formatApiLabel(item.holdEffect),
+                                    color: AppPalette.danger,
+                                    icon: Icons.pan_tool_alt_outlined,
+                                  ),
+                                if (item.competency != null &&
+                                    item.competency!.isNotEmpty)
+                                  _metaBadge(
+                                    cs,
+                                    formatApiLabel(item.competency!),
+                                    icon: Icons.verified_user_outlined,
+                                  ),
+                                if (item.originScopeLevel != null &&
+                                    item.originScopeLevel!.isNotEmpty)
+                                  _metaBadge(
+                                    cs,
+                                    [
+                                      formatApiLabel(item.originScopeLevel!),
+                                      if (item.originTemplateKey != null &&
+                                          item.originTemplateKey!.isNotEmpty)
+                                        formatApiLabel(item.originTemplateKey!),
+                                    ].join(' • '),
+                                  ),
+                                if (item.legalStanding != null &&
+                                    item.legalStanding!.isNotEmpty)
+                                  _metaBadge(
+                                    cs,
+                                    formatApiLabel(item.legalStanding!),
+                                  ),
+                                if (item.failRequiresRemarks ||
+                                    item.failRequiresPhotos)
+                                  _metaBadge(
+                                    cs,
+                                    [
+                                      'On Fail:',
+                                      if (item.failRequiresRemarks) 'Remarks',
+                                      if (item.failRequiresPhotos) 'Photos',
+                                    ].join(' '),
+                                    color: cs.secondary,
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            if (item.responseType == 'MEASUREMENT')
+                              Row(
+                                children: [
+                                  Expanded(
+                                    flex: 2,
+                                    child: TextFormField(
+                                      initialValue: ans.measurementValue,
+                                      keyboardType: TextInputType.number,
+                                      decoration: InputDecoration(
+                                        labelText:
+                                            'Value (${item.measurementUnit ?? 'unit'})',
+                                        isDense: true,
+                                        border: const OutlineInputBorder(),
                                       ),
-                                      onPressed: () {
+                                      onChanged: (v) {
                                         setState(() {
-                                          _damageObservations.removeAt(idx);
-                                          _damageAttachments.remove(obsKey);
+                                          ans.measurementValue = v;
+                                          ans.answer = v.trim().isNotEmpty
+                                              ? ChecklistAnswerStatus.pass
+                                              : ChecklistAnswerStatus.pending;
                                         });
                                       },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: TextFormField(
+                                      initialValue:
+                                          ans.measurementUnit ??
+                                          item.measurementUnit ??
+                                          '',
+                                      decoration: const InputDecoration(
+                                        labelText: 'Unit',
+                                        isDense: true,
+                                        border: OutlineInputBorder(),
+                                      ),
+                                      onChanged: (v) => ans.measurementUnit = v,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else if (item.responseType == 'TEXT')
+                              TextFormField(
+                                initialValue: ans.text,
+                                decoration: const InputDecoration(
+                                  labelText: 'Response',
+                                  isDense: true,
+                                  border: OutlineInputBorder(),
+                                ),
+                                onChanged: (v) {
+                                  setState(() {
+                                    ans.text = v;
+                                    ans.answer = v.trim().isNotEmpty
+                                        ? ChecklistAnswerStatus.pass
+                                        : ChecklistAnswerStatus.pending;
+                                  });
+                                },
+                              )
+                            else if (item.responseType == 'CHOICE' &&
+                                item.choices.isNotEmpty)
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: item.choices.map((c) {
+                                  final selected = ans.choice == c;
+                                  return ChoiceChip(
+                                    label: Text(formatApiLabel(c)),
+                                    selected: selected,
+                                    onSelected: (_) {
+                                      setState(() {
+                                        ans.choice = c;
+                                        ans.answer = ChecklistAnswerStatus.pass;
+                                      });
+                                    },
+                                    visualDensity: VisualDensity.compact,
+                                  );
+                                }).toList(),
+                              )
+                            else
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: options.map((opt) {
+                                  final selected = ans.answer == opt;
+                                  final tone = _answerToneColor(opt, cs);
+                                  return InkWell(
+                                    borderRadius: BorderRadius.circular(10),
+                                    onTap: () =>
+                                        setState(() => ans.answer = opt),
+                                    child: AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 160,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: cardBg,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: selected
+                                              ? cs.primary
+                                              : cs.outlineVariant,
+                                          width: selected ? 1.8 : 1,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            _answerIcon(opt),
+                                            size: 16,
+                                            color: selected
+                                                ? tone
+                                                : cs.onSurfaceVariant,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            opt.apiValue.replaceAll('_', ' '),
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: selected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w600,
+                                              color: selected
+                                                  ? tone
+                                                  : cs.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            if (validationHint != null) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: cardBg,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: AppPalette.danger),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.error_outline_rounded,
+                                      size: 15,
+                                      color: AppPalette.danger,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        validationHint,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppPalette.danger,
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
-                              if (atts.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                    left: 12,
-                                    bottom: 6,
-                                  ),
-                                  child: Column(
-                                    children: atts
-                                        .asMap()
-                                        .entries
-                                        .map(
-                                          (attEntry) => _buildAttachmentCard(
-                                            attEntry.value,
-                                            onRemove: () {
-                                              setState(() {
-                                                final list =
-                                                    _damageAttachments[obsKey];
-                                                if (list != null) {
-                                                  final removed = list.removeAt(
-                                                    attEntry.key,
-                                                  );
-                                                  final ids =
-                                                      d['photoDocumentIds']
-                                                          as List?;
-                                                  ids?.remove(
-                                                    removed.documentId,
-                                                  );
-                                                }
-                                              });
-                                            },
-                                          ),
-                                        )
-                                        .toList(),
-                                  ),
-                                ),
                             ],
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Document Findings (${_documentFindings.length})',
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
+                            if (item.naAllowed &&
+                                (item.responseType == 'MEASUREMENT' ||
+                                    item.responseType == 'TEXT' ||
+                                    item.responseType == 'CHOICE')) ...[
+                              const SizedBox(height: 6),
+                              FilterChip(
+                                label: const Text('NOT APPLICABLE'),
+                                selected:
+                                    ans.answer ==
+                                    ChecklistAnswerStatus.notApplicable,
+                                onSelected: (isNa) {
+                                  setState(() {
+                                    if (isNa) {
+                                      ans.answer =
+                                          ChecklistAnswerStatus.notApplicable;
+                                    } else {
+                                      ans.answer =
+                                          ChecklistAnswerStatus.pending;
+                                    }
+                                  });
+                                },
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ],
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              key: ValueKey(
+                                '${item.key}_note_${ans.answer == ChecklistAnswerStatus.notApplicable}',
+                              ),
+                              initialValue:
+                                  ans.answer ==
+                                      ChecklistAnswerStatus.notApplicable
+                                  ? ans.naExplanation
+                                  : ans.remarks,
+                              decoration: InputDecoration(
+                                labelText:
+                                    ans.answer ==
+                                        ChecklistAnswerStatus.notApplicable
+                                    ? 'N/A Explanation (min 10 chars) *'
+                                    : (item.failRequiresRemarks &&
+                                              ans.answer ==
+                                                  ChecklistAnswerStatus.fail
+                                          ? 'Remarks (Required for FAIL) *'
+                                          : 'Remarks (Optional)'),
+                                isDense: true,
+                                border: const OutlineInputBorder(),
+                              ),
+                              onChanged: (v) {
+                                setState(() {
+                                  if (ans.answer ==
+                                      ChecklistAnswerStatus.notApplicable) {
+                                    ans.naExplanation = v;
+                                  } else {
+                                    ans.remarks = v;
+                                  }
+                                });
+                              },
+                            ),
+                            const SizedBox(height: 6),
+                            if (attachments.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Column(
+                                  children: attachments
+                                      .asMap()
+                                      .entries
+                                      .map(
+                                        (entry) => _buildAttachmentCard(
+                                          entry.value,
+                                          onRemove: () {
+                                            setState(() {
+                                              ans.photoDocumentIds.remove(
+                                                entry.value.documentId,
+                                              );
+                                              attachments.removeAt(entry.key);
+                                            });
+                                          },
+                                        ),
+                                      )
+                                      .toList(),
                                 ),
                               ),
-                            ),
-                            TextButton.icon(
-                              onPressed: _addDocumentFinding,
-                              icon: const Icon(Icons.add, size: 16),
-                              label: const Text('Add'),
-                            ),
-                          ],
-                        ),
-                        ..._documentFindings.asMap().entries.map((entry) {
-                          final idx = entry.key;
-                          final dfItem = entry.value;
-                          return ListTile(
-                            dense: true,
-                            onTap: () => _addDocumentFinding(editIndex: idx),
-                            title: Text(
-                              (dfItem['documentTypeKey'] ?? '').toString(),
-                            ),
-                            subtitle: Text(
-                              [
-                                (dfItem['finding'] ?? '').toString(),
-                                if ((dfItem['remarks'] ?? '')
-                                    .toString()
-                                    .isNotEmpty)
-                                  dfItem['remarks'].toString(),
-                              ].join(' • '),
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
+                            Row(
                               children: [
-                                IconButton(
-                                  tooltip: 'Edit',
-                                  icon: const Icon(
-                                    Icons.edit_outlined,
-                                    size: 18,
-                                  ),
-                                  onPressed: () =>
-                                      _addDocumentFinding(editIndex: idx),
-                                ),
-                                IconButton(
-                                  tooltip: 'Delete',
-                                  icon: const Icon(
-                                    Icons.delete_outline,
-                                    size: 18,
-                                  ),
-                                  onPressed: () {
-                                    setState(() {
-                                      _documentFindings.removeAt(idx);
-                                    });
+                                TextButton.icon(
+                                  onPressed: () async {
+                                    final res = await _pickAndUploadFile();
+                                    if (res != null && mounted) {
+                                      setState(() {
+                                        ans.photoDocumentIds.add(
+                                          res.documentId,
+                                        );
+                                        _answerAttachments
+                                            .putIfAbsent(item.key, () => [])
+                                            .add(res);
+                                      });
+                                    }
                                   },
+                                  icon: const Icon(
+                                    Icons.attach_file_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    'Photos / Files (${ans.photoDocumentIds.length})',
+                                  ),
                                 ),
                               ],
                             ),
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                ),
-                if (_report.purpose == 'INITIAL_RECEIPT') ...[
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
                   const SizedBox(height: 12),
                   Card(
                     child: Padding(
@@ -2402,66 +2354,31 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Initial Receipt Details',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.speed_outlined,
+                                size: 18,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Meter & Fuel Observation',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: _handoverAtCtrl,
-                            readOnly: true,
-                            onTap: () async {
-                              FocusManager.instance.primaryFocus?.unfocus();
-                              final now = DateTime.now();
-                              final picked = await showDatePicker(
-                                context: context,
-                                initialDate: now,
-                                firstDate: DateTime(2020),
-                                lastDate: DateTime(2100),
-                              );
-                              if (picked != null) {
-                                setState(() {
-                                  _handoverAtCtrl.text = picked
-                                      .toUtc()
-                                      .toIso8601String();
-                                });
-                              }
-                            },
-                            decoration: const InputDecoration(
-                              labelText: 'Handover At (ISO UTC)',
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: _handoverByCtrl,
-                            decoration: const InputDecoration(
-                              labelText: 'Handover By Name',
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: _receivedByEmpCtrl,
-                            decoration: const InputDecoration(
-                              labelText: 'Received By Employee ID (UUID)',
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
+                          const Divider(height: 18),
                           Row(
                             children: [
                               Expanded(
                                 child: TextField(
-                                  controller: _startingHourMeterCtrl,
+                                  controller: _meterHoursCtrl,
                                   keyboardType: TextInputType.number,
                                   decoration: const InputDecoration(
-                                    labelText: 'Starting Hour Meter',
+                                    labelText: 'Meter Hours',
                                     isDense: true,
                                     border: OutlineInputBorder(),
                                   ),
@@ -2470,10 +2387,10 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: TextField(
-                                  controller: _startingOdometerCtrl,
+                                  controller: _meterKmCtrl,
                                   keyboardType: TextInputType.number,
                                   decoration: const InputDecoration(
-                                    labelText: 'Starting Odometer',
+                                    labelText: 'Meter Km',
                                     isDense: true,
                                     border: OutlineInputBorder(),
                                   ),
@@ -2482,203 +2399,1071 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
                             ],
                           ),
                           const SizedBox(height: 8),
-                          TextField(
-                            controller: _existingDamageNotesCtrl,
+                          if (_meterAttachment != null)
+                            _buildAttachmentCard(
+                              _meterAttachment!,
+                              onRemove: () {
+                                setState(() {
+                                  _meterPhotoId = null;
+                                  _meterAttachment = null;
+                                });
+                              },
+                            ),
+                          TextButton.icon(
+                            onPressed: () async {
+                              final res = await _pickAndUploadFile();
+                              if (res != null && mounted) {
+                                setState(() {
+                                  _meterPhotoId = res.documentId;
+                                  _meterAttachment = res;
+                                });
+                              }
+                            },
+                            icon: const Icon(
+                              Icons.attach_file_rounded,
+                              size: 16,
+                            ),
+                            label: Text(
+                              _meterPhotoId != null
+                                  ? 'Replace Meter Photo / Doc'
+                                  : 'Add Meter Photo / Doc',
+                            ),
+                          ),
+                          const Divider(height: 18),
+                          DropdownButtonFormField<FuelObservationMethod>(
+                            initialValue: _fuelMethod,
                             decoration: const InputDecoration(
-                              labelText: 'Existing Damage Notes',
+                              labelText: 'Fuel Observation Method',
+                              isDense: true,
+                              border: OutlineInputBorder(),
+                            ),
+                            items: FuelObservationMethod.values
+                                .map(
+                                  (m) => DropdownMenuItem(
+                                    value: m,
+                                    child: Text(formatApiLabel(m.apiValue)),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) setState(() => _fuelMethod = v);
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          if (_fuelMethod == FuelObservationMethod.litres) ...[
+                            TextField(
+                              controller: _fuelLitresCtrl,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Litres',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                          ] else if (_fuelMethod ==
+                              FuelObservationMethod.percentage) ...[
+                            TextField(
+                              controller: _fuelPctCtrl,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Percentage (%)',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                          ] else if (_fuelMethod ==
+                              FuelObservationMethod.gaugeObservation) ...[
+                            TextField(
+                              controller: _fuelGaugeCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Gauge Text',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                          if (_fuelMethod == FuelObservationMethod.litres ||
+                              _fuelMethod == FuelObservationMethod.percentage ||
+                              _fuelMethod ==
+                                  FuelObservationMethod.gaugeObservation) ...[
+                            TextField(
+                              controller: _fuelTankCapCtrl,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Tank Capacity (L)',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              dense: true,
+                              value: _fuelCapacityVerified,
+                              onChanged: (v) => setState(
+                                () => _fuelCapacityVerified = v ?? false,
+                              ),
+                              title: const Text('Tank Capacity Verified'),
+                            ),
+                          ],
+                          TextField(
+                            controller: _fuelNoteCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Fuel Method Note',
                               isDense: true,
                               border: OutlineInputBorder(),
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: _discrepanciesCtrl,
-                            decoration: const InputDecoration(
-                              labelText: 'Discrepancies',
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Row(
                             children: [
+                              Icon(
+                                Icons.fact_check_outlined,
+                                size: 18,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'General Condition',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Divider(height: 18),
+                          DropdownButtonFormField<GeneralConditionRating>(
+                            initialValue: _conditionRating,
+                            decoration: const InputDecoration(
+                              labelText: 'Condition Rating',
+                              isDense: true,
+                              border: OutlineInputBorder(),
+                            ),
+                            items: GeneralConditionRating.values
+                                .map(
+                                  (c) => DropdownMenuItem(
+                                    value: c,
+                                    child: Text(formatApiLabel(c.apiValue)),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) {
+                                setState(() => _conditionRating = v);
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _summaryCtrl,
+                            maxLines: 2,
+                            decoration: const InputDecoration(
+                              labelText: 'Condition Summary',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _conditionNotesCtrl,
+                            maxLines: 2,
+                            decoration: const InputDecoration(
+                              labelText: 'Condition Notes',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.report_problem_outlined,
+                                size: 18,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Accessories (${_accessories.length})',
+                                  'Damage Observations (${_damageObservations.length})',
                                   style: theme.textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               ),
                               TextButton.icon(
-                                onPressed: _addOrEditAccessory,
+                                onPressed: _addDamageObservation,
                                 icon: const Icon(Icons.add, size: 16),
                                 label: const Text('Add'),
                               ),
                             ],
                           ),
-                          ..._accessories.asMap().entries.map((entry) {
+                          if (_damageObservations.isNotEmpty)
+                            const Divider(height: 12),
+                          ..._damageObservations.asMap().entries.map((entry) {
                             final idx = entry.key;
-                            final acc = entry.value;
-                            final isPresent = acc['present'] == true;
-                            return ListTile(
-                              dense: true,
-                              onTap: () => _addOrEditAccessory(editIndex: idx),
-                              title: Text((acc['item'] ?? '').toString()),
-                              subtitle: Text(
-                                [
-                                  isPresent ? 'Present' : 'Missing',
-                                  if ((acc['notes'] ?? '')
-                                      .toString()
-                                      .isNotEmpty)
-                                    acc['notes'].toString(),
-                                ].join(' • '),
-                              ),
-                              trailing: IconButton(
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  size: 18,
+                            final d = entry.value;
+                            final obsKey = (d['observationKey'] ?? '')
+                                .toString();
+                            final atts =
+                                _damageAttachments[obsKey] ??
+                                const <_UploadedAttachment>[];
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ListTile(
+                                  dense: true,
+                                  onTap: () =>
+                                      _addDamageObservation(editIndex: idx),
+                                  title: Text(
+                                    (d['description'] ?? '').toString(),
+                                  ),
+                                  subtitle: Text(
+                                    [
+                                      formatApiLabel(
+                                        (d['severity'] ?? '').toString(),
+                                      ),
+                                      if ((d['immediateAction'] ?? '')
+                                          .toString()
+                                          .isNotEmpty)
+                                        d['immediateAction'].toString(),
+                                    ].join(' • '),
+                                  ),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (atts.isNotEmpty)
+                                        IconButton(
+                                          tooltip: 'Preview attachment',
+                                          icon: Icon(
+                                            Icons.visibility_outlined,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
+                                          ),
+                                          onPressed: () =>
+                                              _openAttachmentPreview(
+                                                atts.first,
+                                              ),
+                                        ),
+                                      IconButton(
+                                        tooltip: 'Edit',
+                                        icon: const Icon(
+                                          Icons.edit_outlined,
+                                          size: 18,
+                                        ),
+                                        onPressed: () => _addDamageObservation(
+                                          editIndex: idx,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Delete',
+                                        icon: const Icon(
+                                          Icons.delete_outline,
+                                          size: 18,
+                                        ),
+                                        onPressed: () {
+                                          setState(() {
+                                            _damageObservations.removeAt(idx);
+                                            _damageAttachments.remove(obsKey);
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                onPressed: () {
-                                  setState(() => _accessories.removeAt(idx));
-                                },
-                              ),
+                                if (atts.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      left: 12,
+                                      bottom: 6,
+                                    ),
+                                    child: Column(
+                                      children: atts
+                                          .asMap()
+                                          .entries
+                                          .map(
+                                            (attEntry) => _buildAttachmentCard(
+                                              attEntry.value,
+                                              onRemove: () {
+                                                setState(() {
+                                                  final list =
+                                                      _damageAttachments[obsKey];
+                                                  if (list != null) {
+                                                    final removed = list
+                                                        .removeAt(attEntry.key);
+                                                    final ids =
+                                                        d['photoDocumentIds']
+                                                            as List?;
+                                                    ids?.remove(
+                                                      removed.documentId,
+                                                    );
+                                                  }
+                                                });
+                                              },
+                                            ),
+                                          )
+                                          .toList(),
+                                    ),
+                                  ),
+                              ],
                             );
                           }),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              OutlinedButton.icon(
-                                onPressed: () async {
-                                  final res = await _pickAndUploadFile();
-                                  if (res != null && mounted) {
-                                    setState(() {
-                                      _arrivalPhotoIds.add(res.documentId);
-                                      _arrivalAttachments.add(res);
-                                    });
-                                  }
-                                },
-                                icon: const Icon(
-                                  Icons.camera_alt_outlined,
-                                  size: 16,
-                                ),
-                                label: Text(
-                                  'Arrival (${_arrivalPhotoIds.length})',
-                                ),
-                              ),
-                              OutlinedButton.icon(
-                                onPressed: () async {
-                                  final res = await _pickAndUploadFile();
-                                  if (res != null && mounted) {
-                                    setState(() {
-                                      _identityPlatePhotoIds.add(
-                                        res.documentId,
-                                      );
-                                      _plateAttachments.add(res);
-                                    });
-                                  }
-                                },
-                                icon: const Icon(
-                                  Icons.badge_outlined,
-                                  size: 16,
-                                ),
-                                label: Text(
-                                  'Plate (${_identityPlatePhotoIds.length})',
-                                ),
-                              ),
-                              OutlinedButton.icon(
-                                onPressed: () async {
-                                  final res = await _pickAndUploadFile();
-                                  if (res != null && mounted) {
-                                    setState(() {
-                                      _existingDamagePhotoIds.add(
-                                        res.documentId,
-                                      );
-                                      _existingDamageAttachments.add(res);
-                                    });
-                                  }
-                                },
-                                icon: const Icon(
-                                  Icons.report_problem_outlined,
-                                  size: 16,
-                                ),
-                                label: Text(
-                                  'Existing Damage (${_existingDamagePhotoIds.length})',
-                                ),
-                              ),
-                              OutlinedButton.icon(
-                                onPressed: () async {
-                                  final res = await _pickAndUploadFile();
-                                  if (res != null && mounted) {
-                                    setState(() {
-                                      _acknowledgementDocIds.add(
-                                        res.documentId,
-                                      );
-                                      _ackAttachments.add(res);
-                                    });
-                                  }
-                                },
-                                icon: const Icon(
-                                  Icons.attach_file_rounded,
-                                  size: 16,
-                                ),
-                                label: Text(
-                                  'Ack Docs (${_acknowledgementDocIds.length})',
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (_arrivalAttachments.isNotEmpty ||
-                              _plateAttachments.isNotEmpty ||
-                              _existingDamageAttachments.isNotEmpty ||
-                              _ackAttachments.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            ..._arrivalAttachments.map(
-                              (att) => _buildAttachmentCard(
-                                att,
-                                onRemove: () => setState(() {
-                                  _arrivalPhotoIds.remove(att.documentId);
-                                  _arrivalAttachments.remove(att);
-                                }),
-                              ),
-                            ),
-                            ..._plateAttachments.map(
-                              (att) => _buildAttachmentCard(
-                                att,
-                                onRemove: () => setState(() {
-                                  _identityPlatePhotoIds.remove(att.documentId);
-                                  _plateAttachments.remove(att);
-                                }),
-                              ),
-                            ),
-                            ..._existingDamageAttachments.map(
-                              (att) => _buildAttachmentCard(
-                                att,
-                                onRemove: () => setState(() {
-                                  _existingDamagePhotoIds.remove(
-                                    att.documentId,
-                                  );
-                                  _existingDamageAttachments.remove(att);
-                                }),
-                              ),
-                            ),
-                            ..._ackAttachments.map(
-                              (att) => _buildAttachmentCard(
-                                att,
-                                onRemove: () => setState(() {
-                                  _acknowledgementDocIds.remove(att.documentId);
-                                  _ackAttachments.remove(att);
-                                }),
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.description_outlined,
+                                size: 18,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Document Findings (${_documentFindings.length})',
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              TextButton.icon(
+                                onPressed: _addDocumentFinding,
+                                icon: const Icon(Icons.add, size: 16),
+                                label: const Text('Add'),
+                              ),
+                            ],
+                          ),
+                          if (_documentFindings.isNotEmpty)
+                            const Divider(height: 12),
+                          ..._documentFindings.asMap().entries.map((entry) {
+                            final idx = entry.key;
+                            final dfItem = entry.value;
+                            return ListTile(
+                              dense: true,
+                              onTap: () => _addDocumentFinding(editIndex: idx),
+                              title: Text(
+                                formatApiLabel(
+                                  (dfItem['documentTypeKey'] ?? '').toString(),
+                                ),
+                              ),
+                              subtitle: Text(
+                                [
+                                  formatApiLabel(
+                                    (dfItem['finding'] ?? '').toString(),
+                                  ),
+                                  if ((dfItem['remarks'] ?? '')
+                                      .toString()
+                                      .isNotEmpty)
+                                    dfItem['remarks'].toString(),
+                                ].join(' • '),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Edit',
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 18,
+                                    ),
+                                    onPressed: () =>
+                                        _addDocumentFinding(editIndex: idx),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Delete',
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      size: 18,
+                                    ),
+                                    onPressed: () {
+                                      setState(() {
+                                        _documentFindings.removeAt(idx);
+                                      });
+                                    },
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_report.purpose == 'INITIAL_RECEIPT') ...[
+                    const SizedBox(height: 12),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Initial Receipt Details',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _handoverAtCtrl,
+                              readOnly: true,
+                              onTap: () async {
+                                FocusManager.instance.primaryFocus?.unfocus();
+                                final now = DateTime.now();
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: now,
+                                  firstDate: DateTime(2020),
+                                  lastDate: DateTime(2100),
+                                );
+                                if (picked != null) {
+                                  setState(() {
+                                    _handoverAtCtrl.text = picked
+                                        .toUtc()
+                                        .toIso8601String();
+                                  });
+                                }
+                              },
+                              decoration: const InputDecoration(
+                                labelText: 'Handover At (ISO UTC)',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _handoverByCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Handover By Name',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _receivedByEmpCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Received By Employee ID (UUID)',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _startingHourMeterCtrl,
+                                    keyboardType: TextInputType.number,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Starting Hour Meter',
+                                      isDense: true,
+                                      border: OutlineInputBorder(),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: TextField(
+                                    controller: _startingOdometerCtrl,
+                                    keyboardType: TextInputType.number,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Starting Odometer',
+                                      isDense: true,
+                                      border: OutlineInputBorder(),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _existingDamageNotesCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Existing Damage Notes',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _discrepanciesCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Discrepancies',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Accessories (${_accessories.length})',
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: _addOrEditAccessory,
+                                  icon: const Icon(Icons.add, size: 16),
+                                  label: const Text('Add'),
+                                ),
+                              ],
+                            ),
+                            ..._accessories.asMap().entries.map((entry) {
+                              final idx = entry.key;
+                              final acc = entry.value;
+                              final isPresent = acc['present'] == true;
+                              return ListTile(
+                                dense: true,
+                                onTap: () =>
+                                    _addOrEditAccessory(editIndex: idx),
+                                title: Text((acc['item'] ?? '').toString()),
+                                subtitle: Text(
+                                  [
+                                    isPresent ? 'Present' : 'Missing',
+                                    if ((acc['notes'] ?? '')
+                                        .toString()
+                                        .isNotEmpty)
+                                      acc['notes'].toString(),
+                                  ].join(' • '),
+                                ),
+                                trailing: IconButton(
+                                  icon: const Icon(
+                                    Icons.delete_outline,
+                                    size: 18,
+                                  ),
+                                  onPressed: () {
+                                    setState(() => _accessories.removeAt(idx));
+                                  },
+                                ),
+                              );
+                            }),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () async {
+                                    final res = await _pickAndUploadFile();
+                                    if (res != null && mounted) {
+                                      setState(() {
+                                        _arrivalPhotoIds.add(res.documentId);
+                                        _arrivalAttachments.add(res);
+                                      });
+                                    }
+                                  },
+                                  icon: const Icon(
+                                    Icons.camera_alt_outlined,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    'Arrival (${_arrivalPhotoIds.length})',
+                                  ),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () async {
+                                    final res = await _pickAndUploadFile();
+                                    if (res != null && mounted) {
+                                      setState(() {
+                                        _identityPlatePhotoIds.add(
+                                          res.documentId,
+                                        );
+                                        _plateAttachments.add(res);
+                                      });
+                                    }
+                                  },
+                                  icon: const Icon(
+                                    Icons.badge_outlined,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    'Plate (${_identityPlatePhotoIds.length})',
+                                  ),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () async {
+                                    final res = await _pickAndUploadFile();
+                                    if (res != null && mounted) {
+                                      setState(() {
+                                        _existingDamagePhotoIds.add(
+                                          res.documentId,
+                                        );
+                                        _existingDamageAttachments.add(res);
+                                      });
+                                    }
+                                  },
+                                  icon: const Icon(
+                                    Icons.report_problem_outlined,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    'Existing Damage (${_existingDamagePhotoIds.length})',
+                                  ),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () async {
+                                    final res = await _pickAndUploadFile();
+                                    if (res != null && mounted) {
+                                      setState(() {
+                                        _acknowledgementDocIds.add(
+                                          res.documentId,
+                                        );
+                                        _ackAttachments.add(res);
+                                      });
+                                    }
+                                  },
+                                  icon: const Icon(
+                                    Icons.attach_file_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    'Ack Docs (${_acknowledgementDocIds.length})',
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (_arrivalAttachments.isNotEmpty ||
+                                _plateAttachments.isNotEmpty ||
+                                _existingDamageAttachments.isNotEmpty ||
+                                _ackAttachments.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              ..._arrivalAttachments.map(
+                                (att) => _buildAttachmentCard(
+                                  att,
+                                  onRemove: () => setState(() {
+                                    _arrivalPhotoIds.remove(att.documentId);
+                                    _arrivalAttachments.remove(att);
+                                  }),
+                                ),
+                              ),
+                              ..._plateAttachments.map(
+                                (att) => _buildAttachmentCard(
+                                  att,
+                                  onRemove: () => setState(() {
+                                    _identityPlatePhotoIds.remove(
+                                      att.documentId,
+                                    );
+                                    _plateAttachments.remove(att);
+                                  }),
+                                ),
+                              ),
+                              ..._existingDamageAttachments.map(
+                                (att) => _buildAttachmentCard(
+                                  att,
+                                  onRemove: () => setState(() {
+                                    _existingDamagePhotoIds.remove(
+                                      att.documentId,
+                                    );
+                                    _existingDamageAttachments.remove(att);
+                                  }),
+                                ),
+                              ),
+                              ..._ackAttachments.map(
+                                (att) => _buildAttachmentCard(
+                                  att,
+                                  onRemove: () => setState(() {
+                                    _acknowledgementDocIds.remove(
+                                      att.documentId,
+                                    );
+                                    _ackAttachments.remove(att);
+                                  }),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReportSummaryCard(ThemeData theme, ColorScheme cs) {
+    final df = DateFormat('dd MMM yyyy, hh:mm a');
+    final task = widget.task;
+    final cardBg = theme.brightness == Brightness.dark
+        ? Colors.black
+        : Colors.white;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Theme(
+        data: theme.copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          leading: MachinePhotoThumb(
+            imageUrl: task.machine.primaryPhotoUrl,
+            size: 52,
+            borderRadius: 10,
+            enablePreview: true,
+            previewTitle: task.machine.name,
+          ),
+          title: Text(
+            task.machine.name,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 2),
+              Text(
+                [
+                  task.machine.code,
+                  if (task.machine.categoryName != null)
+                    task.machine.categoryName!,
+                  formatApiLabel(_report.purpose),
+                ].join(' • '),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (_report.code.isNotEmpty)
+                    _metaBadge(cs, _report.code, color: cs.primary),
+                  _metaBadge(
+                    cs,
+                    formatApiLabel(_report.status),
+                    color: cs.secondary,
+                  ),
+                  if (task.origin.isNotEmpty)
+                    _metaBadge(cs, formatApiLabel(task.origin)),
+                  if (task.assignmentMode.isNotEmpty)
+                    _metaBadge(cs, formatApiLabel(task.assignmentMode)),
+                ],
+              ),
+            ],
+          ),
+          children: [
+            const Divider(height: 12),
+            if (task.siteName != null && task.siteName!.isNotEmpty)
+              _summaryInfoRow(theme, 'Site', task.siteName!),
+            if (task.backingDepartmentName != null)
+              _summaryInfoRow(
+                theme,
+                'Backing Dept',
+                task.backingDepartmentName!,
+              ),
+            if (task.assignedDepartmentName != null)
+              _summaryInfoRow(
+                theme,
+                'Assigned Dept',
+                task.assignedDepartmentName!,
+              ),
+            if (task.leadName != null)
+              _summaryInfoRow(
+                theme,
+                'Lead',
+                '${task.leadName}${task.callerRole != null ? ' (${formatApiLabel(task.callerRole!)})' : ''}',
+              ),
+            if (_report.currentRevision != null)
+              _summaryInfoRow(
+                theme,
+                'Revision',
+                'Rev ${_report.currentRevision} • v${_report.version}',
+              ),
+            if (_report.resolvedAt != null)
+              _summaryInfoRow(
+                theme,
+                'Resolved At',
+                df.format(_report.resolvedAt!.toLocal()),
+              ),
+            if (task.dueAt != null)
+              _summaryInfoRow(
+                theme,
+                'Due At',
+                df.format(task.dueAt!.toLocal()),
+              ),
+            if (task.deadlineAt != null)
+              _summaryInfoRow(
+                theme,
+                'Deadline',
+                df.format(task.deadlineAt!.toLocal()),
+              ),
+            if (task.instructions != null &&
+                task.instructions!.trim().isNotEmpty)
+              _summaryInfoRow(theme, 'Instructions', task.instructions!),
+            if (_report.compositionExplanation.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Template Composition',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              ..._report.compositionExplanation.map(
+                (line) => Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('• ', style: theme.textTheme.bodySmall),
+                      Expanded(
+                        child: Text(
+                          line,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _summaryInfoRow(ThemeData theme, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 112,
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Expanded(child: Text(value, style: theme.textTheme.bodySmall)),
+        ],
+      ),
+    );
+  }
+
+  Widget _metaBadge(
+    ColorScheme cs,
+    String label, {
+    Color? color,
+    IconData? icon,
+  }) {
+    final tone = color ?? cs.onSurfaceVariant;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.black : Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color ?? cs.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: tone),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: tone,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _answerToneColor(ChecklistAnswerStatus status, ColorScheme cs) {
+    switch (status) {
+      case ChecklistAnswerStatus.pass:
+        return AppPalette.success;
+      case ChecklistAnswerStatus.fail:
+        return AppPalette.danger;
+      case ChecklistAnswerStatus.attention:
+        return AppPalette.warning;
+      case ChecklistAnswerStatus.notApplicable:
+        return cs.onSurfaceVariant;
+      case ChecklistAnswerStatus.pending:
+        return cs.primary;
+    }
+  }
+
+  IconData _answerIcon(ChecklistAnswerStatus status) {
+    switch (status) {
+      case ChecklistAnswerStatus.pass:
+        return Icons.check_circle_outline_rounded;
+      case ChecklistAnswerStatus.fail:
+        return Icons.cancel_outlined;
+      case ChecklistAnswerStatus.attention:
+        return Icons.warning_amber_rounded;
+      case ChecklistAnswerStatus.notApplicable:
+        return Icons.block_outlined;
+      case ChecklistAnswerStatus.pending:
+        return Icons.radio_button_unchecked;
+    }
+  }
+
+  Widget _buildInstructionsBanner(
+    ThemeData theme,
+    ColorScheme cs,
+    String instructions,
+  ) {
+    final cardBg = theme.brightness == Brightness.dark
+        ? Colors.black
+        : Colors.white;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppPalette.warning),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.assignment_late_outlined,
+            color: AppPalette.warning,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Inspection Instructions',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: cs.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  instructions,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: cs.onSurface,
+                    height: 1.35,
+                  ),
+                ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProgressCard(ThemeData theme, ColorScheme cs) {
+    final total = _report.checklistItems.length;
+    final validCount = _report.checklistItems
+        .where(_isItemValidForSubmit)
+        .length;
+    final progress = total == 0 ? 1.0 : validCount / total;
+    final allReady = _canSubmitReport;
+    final tone = allReady ? AppPalette.success : cs.primary;
+    final cardBg = theme.brightness == Brightness.dark
+        ? Colors.black
+        : Colors.white;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: allReady ? AppPalette.success : cs.primary),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                allReady ? Icons.verified_rounded : Icons.checklist_rtl_rounded,
+                size: 18,
+                color: tone,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  allReady
+                      ? 'All required items ready to submit'
+                      : 'Complete required items to enable Submit',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: tone,
+                  ),
+                ),
+              ),
+              Text(
+                '$validCount / $total',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: tone,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 6,
+              backgroundColor: cs.surfaceContainerHighest,
+              valueColor: AlwaysStoppedAnimation<Color>(tone),
             ),
           ),
         ],

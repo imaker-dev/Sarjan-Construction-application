@@ -6,6 +6,7 @@ import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/constants/auth_strings.dart';
+import 'package:sarjan_construction/features/auth/presentation/screens/employee_document_upload_screen.dart';
 import 'package:sarjan_construction/features/auth/presentation/screens/profile_access_list_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -14,13 +15,11 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final user = context.select((AuthBloc b) => b.state.user) ??
-        const AuthUser.empty();
+    final user =
+        context.select((AuthBloc b) => b.state.user) ?? const AuthUser.empty();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(AuthStrings.profileTitle),
-      ),
+      appBar: AppBar(title: const Text(AuthStrings.profileTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -77,6 +76,72 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const AppSectionHeader(title: AuthStrings.documentsSection),
+          const SizedBox(height: 6),
+          AppCard(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: theme.colorScheme.primary.withValues(
+                    alpha: 0.12,
+                  ),
+                  child: Icon(
+                    Icons.upload_file_rounded,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        AuthStrings.uploadDocument,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        AuthStrings.uploadDocumentSubtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: () {
+                    final empId = user.employeeId;
+                    if (empId == null || empId.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(AuthStrings.employeeIdUnavailable),
+                        ),
+                      );
+                      return;
+                    }
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => EmployeeDocumentUploadScreen(
+                          employeeId: empId,
+                          employeeName: user.name,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.upload_rounded, size: 18),
+                  label: const Text('Upload'),
                 ),
               ],
             ),
@@ -142,8 +207,8 @@ class ProfileScreen extends StatelessWidget {
                 _ProfileInfoRow(
                   icon: Icons.business_outlined,
                   label: AuthStrings.companyLabel,
-                  value: user.companyCode != null &&
-                          user.companyCode!.isNotEmpty
+                  value:
+                      user.companyCode != null && user.companyCode!.isNotEmpty
                       ? '${user.companyName} (${user.companyCode})'
                       : user.companyName,
                 ),
@@ -187,7 +252,8 @@ class ProfileScreen extends StatelessWidget {
                 _ProfileInfoRow(
                   icon: Icons.verified_user_outlined,
                   label: AuthStrings.functionalRoleLabel,
-                  value: user.functionalRoleKey ?? user.functionalCategory ?? '--',
+                  value:
+                      user.functionalRoleKey ?? user.functionalCategory ?? '--',
                 ),
                 const _ProfileDivider(),
                 _ProfileInfoRow(

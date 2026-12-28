@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/cupertino.dart';
 import 'package:sarjan_construction/core/config/app_urls.dart';
 import 'package:sarjan_construction/core/network/api_client.dart';
 import 'package:sarjan_construction/features/auth/domain/models/auth_models.dart';
@@ -43,6 +42,17 @@ abstract class AuthRemoteDataSource {
     required String token,
     required String password,
   });
+
+  Future<Map<String, dynamic>> uploadEmployeeDocument({
+    required String employeeId,
+    required String filePath,
+    required String documentType,
+    required String title,
+    String? documentNumber,
+    String? issuingAuthority,
+    String? issueDate,
+    String? expiryDate,
+  });
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -68,7 +78,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     if (data['mfaRequired'] == true) {
       return LoginMfaRequired(MfaChallenge.fromJson(data));
     }
-    debugPrint("Login Response: ${data.toString()}",wrapWidth: 1024);
     return LoginSuccess.fromJson(data);
   }
 
@@ -107,7 +116,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       companyIdOverride: companyId,
     );
     final data = jsonDecode(response.body) as Map<String, dynamic>;
-    debugPrint("User Response: $data", wrapWidth: 1024);
     return AuthUser.fromJson(data);
   }
 
@@ -187,5 +195,43 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         'password': password,
       },
     );
+  }
+
+  @override
+  Future<Map<String, dynamic>> uploadEmployeeDocument({
+    required String employeeId,
+    required String filePath,
+    required String documentType,
+    required String title,
+    String? documentNumber,
+    String? issuingAuthority,
+    String? issueDate,
+    String? expiryDate,
+  }) async {
+    final fields = <String, String>{
+      'documentType': documentType,
+      'title': title.trim(),
+    };
+    if (documentNumber != null && documentNumber.trim().isNotEmpty) {
+      fields['documentNumber'] = documentNumber.trim();
+    }
+    if (issuingAuthority != null && issuingAuthority.trim().isNotEmpty) {
+      fields['issuingAuthority'] = issuingAuthority.trim();
+    }
+    if (issueDate != null && issueDate.trim().isNotEmpty) {
+      fields['issueDate'] = issueDate.trim();
+    }
+    if (expiryDate != null && expiryDate.trim().isNotEmpty) {
+      fields['expiryDate'] = expiryDate.trim();
+    }
+    final response = await _apiClient.postMultipart(
+      '${AppUrls.employees}/$employeeId/documents/upload',
+      fields: fields,
+      fileField: 'file',
+      filePath: filePath,
+    );
+    if (response.body.trim().isEmpty) return const {};
+    final decoded = jsonDecode(response.body);
+    return decoded is Map<String, dynamic> ? decoded : const {};
   }
 }

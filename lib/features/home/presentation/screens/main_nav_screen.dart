@@ -25,6 +25,7 @@ import 'package:sarjan_construction/features/housekeeping/presentation/screens/h
 import 'package:sarjan_construction/features/labour_transfer/presentation/screens/labour_transfer_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_dashboard_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_register_screen.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_availability_home_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_booking_inbox_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_operations_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/diesel_request_issue_screen.dart';
@@ -127,6 +128,7 @@ class _MainNavScreenState extends State<MainNavScreen> {
         HazardRegisterScreen(),
         // TasksScreen(),
         DocumentRegisterScreen(),
+        MachineryAvailabilityHomeScreen(),
         SettingsTab(),
       ];
     } else {
@@ -135,6 +137,7 @@ class _MainNavScreenState extends State<MainNavScreen> {
         InventoryRegisterScreen(),
         DepartmentRequestInboxScreen(),
         RetainableRegisterScreen(),
+        MachineryAvailabilityHomeScreen(),
         SettingsTab(),
       ];
     }
@@ -187,6 +190,11 @@ class _MainNavScreenState extends State<MainNavScreen> {
           label: AppStrings.navDocuments,
         ),
         BottomNavigationBarItem(
+          icon: Icon(Icons.event_available_outlined),
+          activeIcon: Icon(Icons.event_available_rounded),
+          label: AppStrings.navAvailability,
+        ),
+        BottomNavigationBarItem(
           icon: Icon(Icons.grid_view_rounded),
           label: AppStrings.navMore,
         ),
@@ -208,6 +216,11 @@ class _MainNavScreenState extends State<MainNavScreen> {
         BottomNavigationBarItem(
           icon: Icon(Icons.handyman_rounded),
           label: AppStrings.storeNavAssets,
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.event_available_outlined),
+          activeIcon: Icon(Icons.event_available_rounded),
+          label: AppStrings.navAvailability,
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.grid_view_rounded),
@@ -299,7 +312,6 @@ class _SettingsTabState extends State<SettingsTab> {
           return ListView(
             padding: context.pAll(4),
             children: [
-
               if (currentUser == null)
                 Container(
                   margin: const EdgeInsets.only(bottom: 14),
@@ -315,8 +327,13 @@ class _SettingsTabState extends State<SettingsTab> {
                     children: [
                       CircleAvatar(
                         radius: 22,
-                        backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.1),
-                        child: Icon(Icons.person_outline_rounded, color: theme.colorScheme.primary),
+                        backgroundColor: theme.colorScheme.primary.withValues(
+                          alpha: 0.1,
+                        ),
+                        child: Icon(
+                          Icons.person_outline_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -404,21 +421,24 @@ class _SettingsTabState extends State<SettingsTab> {
                                     ),
                                     const SizedBox(width: 6),
                                     AppStatusChip(
-                                      label: (currentUser.functionalRoleKey
+                                      label:
+                                          (currentUser
+                                                  .functionalRoleKey
                                                   ?.isNotEmpty ??
                                               false)
                                           ? currentUser.functionalRoleKey!
-                                              .toUpperCase()
+                                                .toUpperCase()
                                           : (isMachinery
-                                              ? HomeStrings.machineryBadge
-                                              : (isSafety
-                                                  ? HomeStrings.safetyBadge
-                                                  : HomeStrings.storeBadge)),
+                                                ? HomeStrings.machineryBadge
+                                                : (isSafety
+                                                      ? HomeStrings.safetyBadge
+                                                      : HomeStrings
+                                                            .storeBadge)),
                                       color: isMachinery
                                           ? Colors.amber.shade800
                                           : (isSafety
-                                              ? AppPalette.success
-                                              : Colors.teal),
+                                                ? AppPalette.success
+                                                : Colors.teal),
                                     ),
                                   ],
                                 ),
@@ -427,7 +447,8 @@ class _SettingsTabState extends State<SettingsTab> {
                                   currentUser.email,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                                    color: theme.colorScheme.onSurface
+                                        .withValues(alpha: 0.65),
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -439,9 +460,13 @@ class _SettingsTabState extends State<SettingsTab> {
                       ),
                       const SizedBox(height: 10),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                          color: theme.colorScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.35),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
@@ -464,7 +489,9 @@ class _SettingsTabState extends State<SettingsTab> {
                                   : 'Sarjan Construction',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.6,
+                                ),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -477,7 +504,10 @@ class _SettingsTabState extends State<SettingsTab> {
                 ),
 
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surface,
                   borderRadius: BorderRadius.circular(14),
@@ -560,7 +590,9 @@ class _SettingsTabState extends State<SettingsTab> {
                 child: Column(
                   children: [
                     InkWell(
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(14),
+                      ),
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -569,7 +601,10 @@ class _SettingsTabState extends State<SettingsTab> {
                         );
                       },
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                         child: Row(
                           children: [
                             Container(
@@ -640,21 +675,33 @@ class _SettingsTabState extends State<SettingsTab> {
                         ),
                       ),
                     ),
-                    Divider(height: 1, color: theme.colorScheme.outline.withValues(alpha: 0.15)),
+                    Divider(
+                      height: 1,
+                      color: theme.colorScheme.outline.withValues(alpha: 0.15),
+                    ),
                     SwitchListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 0,
+                      ),
                       title: Text(
                         AppStrings.darkMode,
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       subtitle: Text(
-                        themeState.isDarkMode ? AppStrings.darkThemeActive : AppStrings.lightThemeActive,
+                        themeState.isDarkMode
+                            ? AppStrings.darkThemeActive
+                            : AppStrings.lightThemeActive,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                       secondary: Icon(
-                        themeState.isDarkMode ? Icons.dark_mode : Icons.light_mode,
+                        themeState.isDarkMode
+                            ? Icons.dark_mode
+                            : Icons.light_mode,
                         color: theme.colorScheme.primary,
                         size: 22,
                       ),
@@ -679,10 +726,14 @@ class _SettingsTabState extends State<SettingsTab> {
               AppSectionHeader(
                 title: isMachinery
                     ? HomeStrings.machineryHubTitle
-                    : (isStore ? AppStrings.storeHubTitle : AppStrings.safetyHubTitle),
+                    : (isStore
+                          ? AppStrings.storeHubTitle
+                          : AppStrings.safetyHubTitle),
                 badge: isMachinery
                     ? HomeStrings.machinery001071
-                    : (isStore ? HomeStrings.store001064 : HomeStrings.modules519),
+                    : (isStore
+                          ? HomeStrings.store001064
+                          : HomeStrings.modules519),
               ),
               const SizedBox(height: 8),
 
@@ -695,7 +746,10 @@ class _SettingsTabState extends State<SettingsTab> {
               const SizedBox(height: 18),
 
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 10,
+                  horizontal: 12,
+                ),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surface,
                   borderRadius: BorderRadius.circular(12),
@@ -706,10 +760,22 @@ class _SettingsTabState extends State<SettingsTab> {
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _StatusBadge(label: HomeStrings.success, color: AppPalette.success),
-                    _StatusBadge(label: HomeStrings.danger, color: AppPalette.danger),
-                    _StatusBadge(label: HomeStrings.warning, color: AppPalette.warning),
-                    _StatusBadge(label: HomeStrings.info, color: AppPalette.info),
+                    _StatusBadge(
+                      label: HomeStrings.success,
+                      color: AppPalette.success,
+                    ),
+                    _StatusBadge(
+                      label: HomeStrings.danger,
+                      color: AppPalette.danger,
+                    ),
+                    _StatusBadge(
+                      label: HomeStrings.warning,
+                      color: AppPalette.warning,
+                    ),
+                    _StatusBadge(
+                      label: HomeStrings.info,
+                      color: AppPalette.info,
+                    ),
                   ],
                 ),
               ),
@@ -764,7 +830,11 @@ class _SettingsTabState extends State<SettingsTab> {
     );
   }
 
-  Widget _buildDepartmentGrid(BuildContext context, ThemeData theme, ActiveDepartment dept) {
+  Widget _buildDepartmentGrid(
+    BuildContext context,
+    ThemeData theme,
+    ActiveDepartment dept,
+  ) {
     final List<_ModuleItemData> items;
     if (dept == ActiveDepartment.machinery) {
       items = _machineryModuleItems(context);
@@ -813,7 +883,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.precision_manufacturing_rounded,
         iconColor: const Color(0xFF2563EB),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const MachineryRegisterScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryRegisterScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -824,7 +896,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.move_to_inbox_rounded,
         iconColor: const Color(0xFF059669),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const MachineBookingInboxScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineBookingInboxScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -835,7 +909,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.timer_outlined,
         iconColor: const Color(0xFFD97706),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const MachineOperationsScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineOperationsScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -846,7 +922,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.local_gas_station_rounded,
         iconColor: const Color(0xFFCA8A04),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const DieselRequestIssueScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const DieselRequestIssueScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -857,7 +935,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.checklist_rounded,
         iconColor: const Color(0xFF10B981),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const DailyInspectionScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const DailyInspectionScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -868,7 +948,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.car_crash_rounded,
         iconColor: const Color(0xFFDC2626),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const ReportBreakdownScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const ReportBreakdownScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -879,7 +961,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.build_circle_outlined,
         iconColor: const Color(0xFF7C3AED),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const MachineryMaintenanceScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryMaintenanceScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -890,7 +974,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.emergency_rounded,
         iconColor: const Color(0xFFEF4444),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const MachineryFeedbackScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryFeedbackScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -901,7 +987,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.badge_rounded,
         iconColor: const Color(0xFF0284C7),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const OperatorRegisterScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const OperatorRegisterScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -912,7 +1000,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.calendar_month_rounded,
         iconColor: const Color(0xFF9333EA),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const MachineCalendarScheduleScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineCalendarScheduleScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -923,7 +1013,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.handshake_outlined,
         iconColor: const Color(0xFF0D9488),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const RentedMachineryManagementScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const RentedMachineryManagementScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -934,7 +1026,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.swap_horiz_rounded,
         iconColor: const Color(0xFF0891B2),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const MachineryTransferScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryTransferScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -945,7 +1039,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.verified_outlined,
         iconColor: const Color(0xFFEA580C),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const MachineryDocumentComplianceScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryDocumentComplianceScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -956,7 +1052,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.bar_chart_rounded,
         iconColor: const Color(0xFF4F46E5),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const MachineryReportsScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryReportsScreen(),
+          ),
         ),
       ),
     ];
@@ -972,7 +1070,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.school_rounded,
         iconColor: const Color(0xFF2563EB),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const InductionRegisterScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const InductionRegisterScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -983,7 +1083,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.emergency_rounded,
         iconColor: const Color(0xFFDC2626),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const EmergencyDashboardScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const EmergencyDashboardScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -1005,7 +1107,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.forum_rounded,
         iconColor: const Color(0xFFD97706),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const MeetingRegisterScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const MeetingRegisterScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -1016,7 +1120,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.handshake_rounded,
         iconColor: const Color(0xFF0891B2),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const ContractorProfileScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const ContractorProfileScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -1040,7 +1146,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.bar_chart_rounded,
         iconColor: const Color(0xFFDB2777),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const ReportsDashboardScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const ReportsDashboardScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -1051,7 +1159,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.inventory_2_rounded,
         iconColor: const Color(0xFF65A30D),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const SafetyMaterialRequestScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const SafetyMaterialRequestScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -1125,7 +1235,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.domain_verification_rounded,
         iconColor: const Color(0xFF7C3AED),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const ClientInventoryScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const ClientInventoryScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -1136,7 +1248,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.shopping_cart_checkout_rounded,
         iconColor: const Color(0xFFD97706),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const PurchaseRequestScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const PurchaseRequestScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -1147,7 +1261,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.emergency_share_rounded,
         iconColor: const Color(0xFFDC2626),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const EmergencyMaterialRequestScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const EmergencyMaterialRequestScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -1224,7 +1340,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.task_alt_rounded,
         iconColor: const Color(0xFFEA580C),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const StoreTasksApprovalsScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const StoreTasksApprovalsScreen(),
+          ),
         ),
       ),
       _ModuleItemData(
@@ -1235,7 +1353,9 @@ class _SettingsTabState extends State<SettingsTab> {
         icon: Icons.rate_review_rounded,
         iconColor: const Color(0xFFD97706),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const StoreFeedbackComplaintScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => const StoreFeedbackComplaintScreen(),
+          ),
         ),
       ),
     ];
@@ -1327,10 +1447,7 @@ class _StatusBadge extends StatelessWidget {
         Container(
           width: 14,
           height: 14,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(height: 3),
         Text(
