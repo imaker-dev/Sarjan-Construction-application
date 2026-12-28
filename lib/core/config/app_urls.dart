@@ -75,6 +75,9 @@ class AppUrls {
   static const String machineDocumentTypes = '/machinery-document-types';
   static const String machineryInspection = '/machinery/inspection';
   static const String machineryRequests = '/machinery-requests';
+  static const String machineryRequestsInbox = '/machinery-requests/inbox';
+  static const String machineryAllocations = '/machinery-allocations';
+  static const String machineryOperators = '/machinery-operators';
   static const String machineryScheduleSearch = '/machinery/schedule/search';
   static const String machineryScheduleWeek = '/machinery/schedule/week';
 

@@ -119,6 +119,7 @@ class _MainNavScreenState extends State<MainNavScreen> {
         MachineryRegisterScreen(),
         MachineBookingInboxScreen(),
         MachineOperationsScreen(),
+        OperatorRegisterScreen(),
         SettingsTab(),
       ];
     } else if (isSafety) {
@@ -160,6 +161,10 @@ class _MainNavScreenState extends State<MainNavScreen> {
         BottomNavigationBarItem(
           icon: Icon(Icons.engineering_rounded),
           label: AppStrings.machineryNavOperations,
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.badge_outlined),
+          label: 'Operators',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.grid_view_rounded),

@@ -13,8 +13,11 @@ import 'package:sarjan_construction/features/auth/domain/repositories/auth_repos
 import 'package:sarjan_construction/features/leave/data/datasources/leave_remote_data_source.dart';
 import 'package:sarjan_construction/features/leave/data/repositories/leave_repository_impl.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
+import 'package:sarjan_construction/features/machinery/data/datasources/machinery_booking_remote_data_source.dart';
 import 'package:sarjan_construction/features/machinery/data/datasources/machinery_remote_data_source.dart';
+import 'package:sarjan_construction/features/machinery/data/repositories/machinery_booking_repository_impl.dart';
 import 'package:sarjan_construction/features/machinery/data/repositories/machinery_onboarding_repository_impl.dart';
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_booking_repository.dart';
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
 import 'package:sarjan_construction/features/machinery_inspection/data/datasources/machinery_inspection_remote_data_source.dart';
 import 'package:sarjan_construction/features/machinery_inspection/data/repositories/machinery_inspection_repository_impl.dart';
@@ -22,6 +25,9 @@ import 'package:sarjan_construction/features/machinery_inspection/domain/reposit
 import 'package:sarjan_construction/features/labour_onboarding/data/datasources/labour_onboarding_remote_data_source.dart';
 import 'package:sarjan_construction/features/labour_onboarding/data/repositories/labour_onboarding_repository_impl.dart';
 import 'package:sarjan_construction/features/labour_onboarding/domain/repositories/labour_onboarding_repository.dart';
+import 'package:sarjan_construction/features/machinery/data/datasources/machinery_operator_remote_data_source.dart';
+import 'package:sarjan_construction/features/machinery/data/repositories/machinery_operator_repository_impl.dart';
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_operator_repository.dart';
 import 'package:sarjan_construction/features/notifications/data/datasources/notifications_remote_data_source.dart';
 import 'package:sarjan_construction/features/notifications/data/repositories/notifications_repository_impl.dart';
 import 'package:sarjan_construction/features/notifications/data/services/local_notification_service.dart';
@@ -201,6 +207,26 @@ Future<void> configureDependencies({
   sl.registerLazySingleton<MachineryInspectionRepository>(
     () => MachineryInspectionRepositoryImpl(
       remoteDataSource: sl.get<MachineryInspectionRemoteDataSource>(),
+    ),
+  );
+  sl.registerLazySingleton<MachineryBookingRemoteDataSource>(
+    () => MachineryBookingRemoteDataSourceImpl(
+      apiClient: sl.get<ApiClient>(),
+    ),
+  );
+  sl.registerLazySingleton<MachineryBookingRepository>(
+    () => MachineryBookingRepositoryImpl(
+      remoteDataSource: sl.get<MachineryBookingRemoteDataSource>(),
+    ),
+  );
+  sl.registerLazySingleton<MachineryOperatorRemoteDataSource>(
+    () => MachineryOperatorRemoteDataSourceImpl(
+      apiClient: sl.get<ApiClient>(),
+    ),
+  );
+  sl.registerLazySingleton<MachineryOperatorRepository>(
+    () => MachineryOperatorRepositoryImpl(
+      remoteDataSource: sl.get<MachineryOperatorRemoteDataSource>(),
     ),
   );
 }

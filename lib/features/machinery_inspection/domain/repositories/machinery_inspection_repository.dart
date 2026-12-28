@@ -187,6 +187,14 @@ abstract class MachineryInspectionRepository {
     required int expectedVersion,
   });
 
+  Future<MachineryRequestItem> respondClarification(
+    String requestId, {
+    required int expectedVersion,
+    required String answer,
+    required String idempotencyKey,
+    List<String>? attachmentDocumentIds,
+  });
+
   Future<List<NamedEntityRef>> listMachineCategories();
   Future<List<NamedEntityRef>> listSiteDepartments(String siteId);
   Future<List<NamedEntityRef>> listSiteTeam(String siteId);

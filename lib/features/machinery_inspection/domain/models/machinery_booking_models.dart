@@ -802,6 +802,7 @@ class MachineryRequestHistoryEvent extends Equatable {
 
   factory MachineryRequestHistoryEvent.fromJson(Map<String, dynamic> json) {
     final actorMap = _asMap(json['actor']) ?? _asMap(json['actorEmployee']);
+    final payload = _asMap(json['payload']);
     return MachineryRequestHistoryEvent(
       id: (json['id'] ?? '').toString(),
       eventType:
@@ -814,7 +815,14 @@ class MachineryRequestHistoryEvent extends Equatable {
           actorMap?['name']?.toString() ??
           json['actorName']?.toString(),
       actorEmployeeCode: actorMap?['employeeCode']?.toString(),
-      note: (json['note'] ?? json['reason'] ?? json['message'])?.toString(),
+      note: (json['note'] ??
+              json['reason'] ??
+              json['message'] ??
+              payload?['question'] ??
+              payload?['answer'] ??
+              payload?['reason'] ??
+              payload?['note'])
+          ?.toString(),
       createdAt: _parseDate(json['createdAt'] ?? json['occurredAt']),
       raw: json,
     );

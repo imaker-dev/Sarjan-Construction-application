@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:uuid/uuid.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
@@ -263,10 +264,68 @@ class _MachineryRequestDetailScreenState
     );
   }
 
+  MachineryRequestHistoryEvent? get _latestClarificationQuestion {
+    for (final ev in _history.reversed) {
+      if (ev.eventType.toUpperCase() == 'CLARIFICATION_REQUIRED') {
+        return ev;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _answerClarification() async {
+    final req = _request;
+    if (req == null) return;
+    final questionEv = _latestClarificationQuestion;
+    final questionText = questionEv?.note ??
+        questionEv?.raw['payload']?['question']?.toString();
+
+    final answer = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _ClarificationAnswerSheet(question: questionText),
+    );
+    if (answer == null || !mounted) return;
+
+    setState(() => _submitting = true);
+    try {
+      await _repo.respondClarification(
+        req.id,
+        expectedVersion: req.version,
+        answer: answer,
+        idempotencyKey: const Uuid().v4(),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Clarification answer submitted'),
+          backgroundColor: AppPalette.success,
+        ),
+      );
+      await _loadData();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to submit answer: $e'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final req = _request;
+    final isClarificationRequired =
+        req != null && req.status.toUpperCase() == 'CLARIFICATION_REQUIRED';
 
     return Scaffold(
       appBar: AppCommonAppBar(
@@ -308,6 +367,26 @@ class _MachineryRequestDetailScreenState
                 ),
               ),
             )
+          : isClarificationRequired
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: FilledButton.icon(
+                  onPressed: _submitting ? null : _answerClarification,
+                  icon: _submitting
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.question_answer_outlined, size: 18),
+                  label: const Text('Answer Clarification'),
+                ),
+              ),
+            )
           : null,
       body: RefreshIndicator(
         onRefresh: _loadData,
@@ -346,6 +425,10 @@ class _MachineryRequestDetailScreenState
                     const SizedBox(height: 10),
                   ],
                   _buildSummaryCard(theme, req),
+                  if (isClarificationRequired) ...[
+                    const SizedBox(height: 12),
+                    _buildClarificationCard(theme),
+                  ],
                   const SizedBox(height: 12),
                   _buildSectionCard(
                     theme: theme,
@@ -551,7 +634,10 @@ class _MachineryRequestDetailScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -571,7 +657,6 @@ class _MachineryRequestDetailScreenState
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
                 Chip(
                   label: Text(
                     formatApiLabel(req.priority),
@@ -579,7 +664,6 @@ class _MachineryRequestDetailScreenState
                   ),
                   visualDensity: VisualDensity.compact,
                 ),
-                const Spacer(),
                 Text(
                   '${req.code} • v${req.version}',
                   style: theme.textTheme.labelSmall,
@@ -758,6 +842,55 @@ class _MachineryRequestDetailScreenState
     );
   }
 
+  Widget _buildClarificationCard(ThemeData theme) {
+    final qEvent = _latestClarificationQuestion;
+    final question = qEvent?.note ??
+        qEvent?.raw['payload']?['question']?.toString() ??
+        'Machinery department requested clarification on this booking.';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppPalette.warning.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppPalette.warning.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.help_outline_rounded,
+            color: AppPalette.warning,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Clarification Required',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.deepOrange,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(question, style: theme.textTheme.bodyMedium),
+                if (qEvent?.actorName != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Asked by ${qEvent!.actorName}',
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildAttachmentsCard(ThemeData theme, MachineryRequestItem req) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -825,6 +958,114 @@ class _MachineryRequestDetailScreenState
               );
             }),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ClarificationAnswerSheet extends StatefulWidget {
+  final String? question;
+
+  const _ClarificationAnswerSheet({this.question});
+
+  @override
+  State<_ClarificationAnswerSheet> createState() =>
+      _ClarificationAnswerSheetState();
+}
+
+class _ClarificationAnswerSheetState extends State<_ClarificationAnswerSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 10, 16, 16 + bottomInset),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const Text(
+                'Answer Clarification',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              if (widget.question != null &&
+                  widget.question!.trim().isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppPalette.warning.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Question: ${widget.question}',
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _controller,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Your Answer *',
+                  hintText: 'Enter clarification response...',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (val) {
+                  if ((val?.trim().isEmpty ?? true)) {
+                    return 'Please enter your answer';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Cancel'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () {
+                        if (_formKey.currentState?.validate() ?? false) {
+                          Navigator.pop(context, _controller.text.trim());
+                        }
+                      },
+                      child: const Text('Submit Answer'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -323,6 +323,21 @@ class MachineryInspectionRepositoryImpl
   );
 
   @override
+  Future<MachineryRequestItem> respondClarification(
+    String requestId, {
+    required int expectedVersion,
+    required String answer,
+    required String idempotencyKey,
+    List<String>? attachmentDocumentIds,
+  }) => _remoteDataSource.respondClarification(
+    requestId,
+    expectedVersion: expectedVersion,
+    answer: answer,
+    idempotencyKey: idempotencyKey,
+    attachmentDocumentIds: attachmentDocumentIds,
+  );
+
+  @override
   Future<List<NamedEntityRef>> listMachineCategories() =>
       _remoteDataSource.listMachineCategories();
 
