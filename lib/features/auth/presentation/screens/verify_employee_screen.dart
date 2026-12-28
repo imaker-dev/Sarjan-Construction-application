@@ -81,9 +81,9 @@ class _VerifyEmployeeViewState extends State<_VerifyEmployeeView> {
           listener: (context, state) {
             if (state.step == ClaimStep.claimedAndAuthenticated &&
                 state.authenticatedUser != null) {
-              context
-                  .read<AuthBloc>()
-                  .add(AuthSessionCompleted(state.authenticatedUser!));
+              context.read<AuthBloc>().add(
+                AuthSessionCompleted(state.authenticatedUser!),
+              );
             } else if (state.step == ClaimStep.claimedMfaRequired) {
               context.go('/login');
             } else if (state.errorMessage != null &&
@@ -104,104 +104,105 @@ class _VerifyEmployeeViewState extends State<_VerifyEmployeeView> {
                   padding: const EdgeInsets.all(24),
                   child: switch (state.step) {
                     ClaimStep.verifying => const Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircularProgressIndicator(),
-                          SizedBox(height: 16),
-                          Text(AuthStrings.verifyingInvitation),
-                        ],
-                      ),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(),
+                        SizedBox(height: 16),
+                        Text(AuthStrings.verifyingInvitation),
+                      ],
+                    ),
                     ClaimStep.invalidOrExpired => _InvalidClaimView(
-                        message: state.errorMessage ??
-                            AuthStrings.invalidInviteFallback,
-                        onTryAnother: () {
-                          _tokenController.clear();
-                          context.read<ClaimCubit>().resetToManualEntry();
-                        },
-                        onBackToLogin: () => context.go('/login'),
-                      ),
+                      message:
+                          state.errorMessage ??
+                          AuthStrings.invalidInviteFallback,
+                      onTryAnother: () {
+                        _tokenController.clear();
+                        context.read<ClaimCubit>().resetToManualEntry();
+                      },
+                      onBackToLogin: () => context.go('/login'),
+                    ),
                     ClaimStep.readyToSetPassword ||
                     ClaimStep.submitting ||
                     ClaimStep.claimedAndAuthenticated ||
-                    ClaimStep.claimedMfaRequired =>
-                      _SetPasswordForm(
-                        formKey: _passwordFormKey,
-                        passwordController: _passwordController,
-                        confirmPasswordController: _confirmPasswordController,
-                        state: state,
-                        onSubmit: () {
-                          if (_passwordFormKey.currentState?.validate() ??
-                              false) {
-                            context.read<ClaimCubit>().acceptAndSignIn(
-                                  password: _passwordController.text,
-                                );
-                          }
-                        },
-                      ),
+                    ClaimStep.claimedMfaRequired => _SetPasswordForm(
+                      formKey: _passwordFormKey,
+                      passwordController: _passwordController,
+                      confirmPasswordController: _confirmPasswordController,
+                      state: state,
+                      onSubmit: () {
+                        if (_passwordFormKey.currentState?.validate() ??
+                            false) {
+                          context.read<ClaimCubit>().acceptAndSignIn(
+                            password: _passwordController.text,
+                          );
+                        }
+                      },
+                    ),
                     ClaimStep.enterToken => Form(
-                        key: _tokenFormKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Icon(
-                              Icons.badge_outlined,
-                              size: 56,
-                              color: theme.colorScheme.primary,
+                      key: _tokenFormKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Icon(
+                            Icons.badge_outlined,
+                            size: 56,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            AuthStrings.enterInvitationCode,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
                             ),
-                            const SizedBox(height: 16),
-                            Text(
-                              AuthStrings.enterInvitationCode,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            AuthStrings.enterInviteSubtitle,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: 0.7,
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              AuthStrings.enterInviteSubtitle,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurface
-                                    .withValues(alpha: 0.7),
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            AppTextField(
-                              controller: _tokenController,
-                              labelText: AuthStrings.invitationCodeLabel,
-                              hintText: AuthStrings.invitationCodeHint,
-                              prefixIcon: Icons.vpn_key_outlined,
-                              textInputAction: TextInputAction.done,
-                              validator: (v) {
-                                if (v == null || v.trim().isEmpty) {
-                                  return AuthStrings.enterInvitationCodeError;
-                                }
-                                return null;
-                              },
-                              onSubmitted: (_) {
-                                if (_tokenFormKey.currentState?.validate() ??
-                                    false) {
-                                  context
-                                      .read<ClaimCubit>()
-                                      .verifyToken(_tokenController.text);
-                                }
-                              },
-                            ),
-                            const SizedBox(height: 24),
-                            AppButton(
-                              text: AuthStrings.verifyInvitation,
-                              onPressed: () {
-                                if (_tokenFormKey.currentState?.validate() ??
-                                    false) {
-                                  context
-                                      .read<ClaimCubit>()
-                                      .verifyToken(_tokenController.text);
-                                }
-                              },
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(height: 24),
+                          AppTextField(
+                            controller: _tokenController,
+                            labelText: AuthStrings.invitationCodeLabel,
+                            hintText: AuthStrings.invitationCodeHint,
+                            prefixIcon: Icons.vpn_key_outlined,
+                            textInputAction: TextInputAction.done,
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty) {
+                                return AuthStrings.enterInvitationCodeError;
+                              }
+                              return null;
+                            },
+                            onSubmitted: (_) {
+                              if (_tokenFormKey.currentState?.validate() ??
+                                  false) {
+                                context.read<ClaimCubit>().verifyToken(
+                                  _tokenController.text,
+                                );
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 24),
+                          AppButton(
+                            text: AuthStrings.verifyInvitation,
+                            onPressed: () {
+                              if (_tokenFormKey.currentState?.validate() ??
+                                  false) {
+                                context.read<ClaimCubit>().verifyToken(
+                                  _tokenController.text,
+                                );
+                              }
+                            },
+                          ),
+                        ],
                       ),
+                    ),
                   },
                 ),
               ),
@@ -252,10 +253,7 @@ class _InvalidClaimView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        AppButton(
-          text: AuthStrings.enterAnotherCode,
-          onPressed: onTryAnother,
-        ),
+        AppButton(text: AuthStrings.enterAnotherCode, onPressed: onTryAnother),
         const SizedBox(height: 12),
         AppButton(
           text: AuthStrings.backToSignIn,
@@ -325,8 +323,7 @@ class _SetPasswordForm extends StatelessWidget {
                   Text(
                     verification.adminLoginId,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color:
-                          theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                     ),
                   ),
                 ],

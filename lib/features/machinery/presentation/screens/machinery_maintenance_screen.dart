@@ -16,8 +16,7 @@ class MachineryMaintenanceScreen extends StatefulWidget {
       _MachineryMaintenanceScreenState();
 }
 
-class _MachineryMaintenanceScreenState
-    extends State<MachineryMaintenanceScreen>
+class _MachineryMaintenanceScreenState extends State<MachineryMaintenanceScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final MachineryRepository _repo = MachineryRepository();
@@ -40,7 +39,8 @@ class _MachineryMaintenanceScreenState
 
   void _openResolveBreakdownDialog(MachineBreakdownTicket ticket) {
     final notesController = TextEditingController(
-        text: MachineryStrings.replacedRupturedHydraulicHoseAssemblyPress);
+      text: MachineryStrings.replacedRupturedHydraulicHoseAssemblyPress,
+    );
 
     showDialog<void>(
       context: context,
@@ -65,7 +65,8 @@ class _MachineryMaintenanceScreenState
               decoration: InputDecoration(
                 labelText: MachineryStrings.repairClearanceNotes,
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               maxLines: 3,
             ),
@@ -77,7 +78,9 @@ class _MachineryMaintenanceScreenState
             child: const Text(MachineryStrings.cancel),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppPalette.success),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppPalette.success,
+            ),
             onPressed: () {
               if (notesController.text.trim().isEmpty) return;
               _repo.resolveBreakdown(ticket.id, notesController.text.trim());
@@ -87,7 +90,8 @@ class _MachineryMaintenanceScreenState
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                      'BREAKDOWN RESOLVED: ${ticket.machineName} released back to Available!'),
+                    'BREAKDOWN RESOLVED: ${ticket.machineName} released back to Available!',
+                  ),
                   backgroundColor: AppPalette.success,
                 ),
               );
@@ -103,10 +107,18 @@ class _MachineryMaintenanceScreenState
     if (_repo.machinery.isEmpty) return;
     MachineryAsset selectedMachine = _repo.machinery.first;
     MaintenanceType selectedType = MaintenanceType.periodicService;
-    final problemController = TextEditingController(text: MachineryStrings.periodic500HourServiceAndFilterReplacement);
-    final workController = TextEditingController(text: MachineryStrings.replaceEngineOilLubePinsAndCheckHydraulicP);
-    final techController = TextEditingController(text: MachineryStrings.santoshHeavyPlantMechanic);
-    final costController = TextEditingController(text: MachineryStrings.txt12500);
+    final problemController = TextEditingController(
+      text: MachineryStrings.periodic500HourServiceAndFilterReplacement,
+    );
+    final workController = TextEditingController(
+      text: MachineryStrings.replaceEngineOilLubePinsAndCheckHydraulicP,
+    );
+    final techController = TextEditingController(
+      text: MachineryStrings.santoshHeavyPlantMechanic,
+    );
+    final costController = TextEditingController(
+      text: MachineryStrings.txt12500,
+    );
     DateTime scheduledDate = DateTime.now().add(const Duration(days: 2));
 
     showDialog<void>(
@@ -114,26 +126,41 @@ class _MachineryMaintenanceScreenState
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) {
           return AlertDialog(
-            title: const Text(MachineryStrings.scheduleMaintenanceJob, style: TextStyle(fontSize: 15)),
+            title: const Text(
+              MachineryStrings.scheduleMaintenanceJob,
+              style: TextStyle(fontSize: 15),
+            ),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(MachineryStrings.selectMachineRequired, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  const Text(
+                    MachineryStrings.selectMachineRequired,
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 4),
                   DropdownButtonFormField<MachineryAsset>(
                     isExpanded: true,
                     initialValue: selectedMachine,
                     decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     items: _repo.machinery.map((m) {
                       return DropdownMenuItem(
                         value: m,
-                        child: Text('${m.machineCode} - ${m.machineName}',
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                        child: Text(
+                          '${m.machineCode} - ${m.machineName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       );
                     }).toList(),
                     onChanged: (val) {
@@ -141,19 +168,30 @@ class _MachineryMaintenanceScreenState
                     },
                   ),
                   const SizedBox(height: 10),
-                  const Text(MachineryStrings.maintenanceTypeRequired, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  const Text(
+                    MachineryStrings.maintenanceTypeRequired,
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 4),
                   DropdownButtonFormField<MaintenanceType>(
                     isExpanded: true,
                     initialValue: selectedType,
                     decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     items: MaintenanceType.values.map((t) {
                       return DropdownMenuItem(
                         value: t,
-                        child: Text(t.label, style: const TextStyle(fontSize: 12)),
+                        child: Text(
+                          t.label,
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       );
                     }).toList(),
                     onChanged: (val) {
@@ -165,7 +203,9 @@ class _MachineryMaintenanceScreenState
                     controller: problemController,
                     decoration: InputDecoration(
                       labelText: MachineryStrings.reportedProblemServiceScope,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -173,7 +213,9 @@ class _MachineryMaintenanceScreenState
                     controller: workController,
                     decoration: InputDecoration(
                       labelText: MachineryStrings.txtRequiredMaintenanceWork,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     maxLines: 2,
                   ),
@@ -182,7 +224,9 @@ class _MachineryMaintenanceScreenState
                     controller: techController,
                     decoration: InputDecoration(
                       labelText: MachineryStrings.assignedMechanicVendor,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -193,7 +237,9 @@ class _MachineryMaintenanceScreenState
                           controller: costController,
                           decoration: InputDecoration(
                             labelText: MachineryStrings.estCost,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                           ),
                           keyboardType: TextInputType.number,
                         ),
@@ -206,12 +252,16 @@ class _MachineryMaintenanceScreenState
                               context: ctx,
                               initialDate: scheduledDate,
                               firstDate: DateTime.now(),
-                              lastDate: DateTime.now().add(const Duration(days: 365)),
+                              lastDate: DateTime.now().add(
+                                const Duration(days: 365),
+                              ),
                             );
                             if (d != null) setDlgState(() => scheduledDate = d);
                           },
-                          child: Text(DateFormat('dd MMM').format(scheduledDate),
-                              style: const TextStyle(fontSize: 12)),
+                          child: Text(
+                            DateFormat('dd MMM').format(scheduledDate),
+                            style: const TextStyle(fontSize: 12),
+                          ),
                         ),
                       ),
                     ],
@@ -228,7 +278,8 @@ class _MachineryMaintenanceScreenState
                 onPressed: () {
                   final newJob = MaintenanceJob(
                     id: 'MJ-${DateTime.now().millisecondsSinceEpoch % 10000}',
-                    jobNo: 'JOB-MAINT-${100 + _repo.maintenanceJobs.length + 1}',
+                    jobNo:
+                        'JOB-MAINT-${100 + _repo.maintenanceJobs.length + 1}',
                     machineId: selectedMachine.id,
                     machineName: selectedMachine.machineName,
                     type: selectedType,
@@ -236,7 +287,8 @@ class _MachineryMaintenanceScreenState
                     requiredWork: workController.text.trim(),
                     technicianName: techController.text.trim(),
                     scheduledDate: scheduledDate,
-                    estimatedCost: double.tryParse(costController.text.trim()) ?? 0.0,
+                    estimatedCost:
+                        double.tryParse(costController.text.trim()) ?? 0.0,
                     status: MaintenanceStatus.scheduled,
                   );
 
@@ -246,7 +298,9 @@ class _MachineryMaintenanceScreenState
 
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Maintenance Job ${newJob.jobNo} scheduled successfully!'),
+                      content: Text(
+                        'Maintenance Job ${newJob.jobNo} scheduled successfully!',
+                      ),
                       backgroundColor: AppPalette.success,
                     ),
                   );
@@ -261,12 +315,15 @@ class _MachineryMaintenanceScreenState
   }
 
   void _openCompleteJobDialog(MaintenanceJob job) {
-    final costController =
-        TextEditingController(text: job.estimatedCost.toString());
+    final costController = TextEditingController(
+      text: job.estimatedCost.toString(),
+    );
     final partsController = TextEditingController(
-        text: MachineryStrings.engineOilFilterPrimaryFuelFilter20l15w40Oi);
+      text: MachineryStrings.engineOilFilterPrimaryFuelFilter20l15w40Oi,
+    );
     final remarksController = TextEditingController(
-        text: MachineryStrings.serviceCompletedTestedEngineIdleAndFullLoa);
+      text: MachineryStrings.serviceCompletedTestedEngineIdleAndFullLoa,
+    );
 
     showDialog<void>(
       context: context,
@@ -279,7 +336,10 @@ class _MachineryMaintenanceScreenState
             children: [
               Text(
                 'Job: ${job.reportedProblem} (${job.machineName})',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -287,7 +347,8 @@ class _MachineryMaintenanceScreenState
                 decoration: InputDecoration(
                   labelText: MachineryStrings.actualServiceCost,
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 keyboardType: TextInputType.number,
               ),
@@ -297,7 +358,8 @@ class _MachineryMaintenanceScreenState
                 decoration: InputDecoration(
                   labelText: MachineryStrings.partsConsumablesReplaced,
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -306,7 +368,8 @@ class _MachineryMaintenanceScreenState
                 decoration: InputDecoration(
                   labelText: MachineryStrings.mechanicSignOffRemarks,
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 maxLines: 2,
               ),
@@ -320,7 +383,8 @@ class _MachineryMaintenanceScreenState
           ),
           ElevatedButton(
             onPressed: () {
-              final cost = double.tryParse(costController.text.trim()) ??
+              final cost =
+                  double.tryParse(costController.text.trim()) ??
                   job.estimatedCost;
               final parts = partsController.text
                   .split(',')
@@ -341,7 +405,8 @@ class _MachineryMaintenanceScreenState
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                      'MAINTENANCE COMPLETED: Job #${job.jobNo} closed and machine released!'),
+                    'MAINTENANCE COMPLETED: Job #${job.jobNo} closed and machine released!',
+                  ),
                   backgroundColor: AppPalette.success,
                 ),
               );
@@ -363,10 +428,14 @@ class _MachineryMaintenanceScreenState
       appBar: AppBar(
         title: const Column(
           children: [
-            Text(MachineryStrings.inspectionsMaintenance,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(MachineryStrings.maintenanceSubtitle,
-                style: TextStyle(fontSize: 10, color: Colors.grey)),
+            Text(
+              MachineryStrings.inspectionsMaintenance,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            Text(
+              MachineryStrings.maintenanceSubtitle,
+              style: TextStyle(fontSize: 10, color: Colors.grey),
+            ),
           ],
         ),
         centerTitle: true,
@@ -407,16 +476,18 @@ class _MachineryMaintenanceScreenState
       body: TabBarView(
         controller: _tabController,
         children: [
-
           breakdowns.isEmpty
               ? const CommonEmptyState(
                   icon: Icons.check_circle_outline_rounded,
                   title: MachineryStrings.noActiveBreakdowns,
-                  message: MachineryStrings.allEquipmentIsOperationalWithZeroReportedS,
+                  message: MachineryStrings
+                      .allEquipmentIsOperationalWithZeroReportedS,
                 )
               : ListView.builder(
                   padding: EdgeInsets.symmetric(
-                      horizontal: context.w(4), vertical: 12),
+                    horizontal: context.w(4),
+                    vertical: 12,
+                  ),
                   itemCount: breakdowns.length,
                   itemBuilder: (context, index) {
                     final bd = breakdowns[index];
@@ -428,11 +499,14 @@ class _MachineryMaintenanceScreenState
               ? const CommonEmptyState(
                   icon: Icons.build_circle_outlined,
                   title: MachineryStrings.noMaintenanceJobs,
-                  message: MachineryStrings.scheduledServicesAndRepairTasksWillShowHer,
+                  message: MachineryStrings
+                      .scheduledServicesAndRepairTasksWillShowHer,
                 )
               : ListView.builder(
                   padding: EdgeInsets.symmetric(
-                      horizontal: context.w(4), vertical: 12),
+                    horizontal: context.w(4),
+                    vertical: 12,
+                  ),
                   itemCount: jobs.length,
                   itemBuilder: (context, index) {
                     final job = jobs[index];
@@ -444,11 +518,14 @@ class _MachineryMaintenanceScreenState
               ? const CommonEmptyState(
                   icon: Icons.checklist_rounded,
                   title: MachineryStrings.noInspectionsLogged,
-                  message: MachineryStrings.dailyPreOperationFitnessRecordsWillAppearH,
+                  message: MachineryStrings
+                      .dailyPreOperationFitnessRecordsWillAppearH,
                 )
               : ListView.builder(
                   padding: EdgeInsets.symmetric(
-                      horizontal: context.w(4), vertical: 12),
+                    horizontal: context.w(4),
+                    vertical: 12,
+                  ),
                   itemCount: inspections.length,
                   itemBuilder: (context, index) {
                     final insp = inspections[index];
@@ -504,7 +581,9 @@ class _MachineryMaintenanceScreenState
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppPalette.danger.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(6),
@@ -523,8 +602,10 @@ class _MachineryMaintenanceScreenState
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: bd.isResolved
                         ? AppPalette.success.withValues(alpha: 0.15)
@@ -532,12 +613,15 @@ class _MachineryMaintenanceScreenState
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    bd.isResolved ? MachineryStrings.resolved : MachineryStrings.unavailableCritical,
+                    bd.isResolved
+                        ? MachineryStrings.resolved
+                        : MachineryStrings.unavailableCritical,
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color:
-                          bd.isResolved ? AppPalette.success : AppPalette.danger,
+                      color: bd.isResolved
+                          ? AppPalette.success
+                          : AppPalette.danger,
                     ),
                   ),
                 ),
@@ -563,13 +647,18 @@ class _MachineryMaintenanceScreenState
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Operator: ${bd.operatorName}',
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-                Text('Meter: ${bd.meterReading} hrs',
-                    style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'monospace')),
+                Text(
+                  'Operator: ${bd.operatorName}',
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                ),
+                Text(
+                  'Meter: ${bd.meterReading} hrs',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'monospace',
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 2),
@@ -640,7 +729,9 @@ class _MachineryMaintenanceScreenState
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.blue.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(6),
@@ -659,8 +750,10 @@ class _MachineryMaintenanceScreenState
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: isDone
                         ? AppPalette.success.withValues(alpha: 0.15)
@@ -698,13 +791,18 @@ class _MachineryMaintenanceScreenState
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Technician: ${job.technicianName}',
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-                Text('Est: ₹${job.estimatedCost.toStringAsFixed(0)}',
-                    style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.teal)),
+                Text(
+                  'Technician: ${job.technicianName}',
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                ),
+                Text(
+                  'Est: ₹${job.estimatedCost.toStringAsFixed(0)}',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.teal,
+                  ),
+                ),
               ],
             ),
 
@@ -726,7 +824,9 @@ class _MachineryMaintenanceScreenState
   }
 
   Widget _buildInspectionCard(
-      BuildContext context, MachineInspectionRecord insp) {
+    BuildContext context,
+    MachineInspectionRecord insp,
+  ) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final isPassed = insp.result == InspectionResult.good;
@@ -762,8 +862,10 @@ class _MachineryMaintenanceScreenState
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: isPassed
                         ? AppPalette.success.withValues(alpha: 0.15)
@@ -775,8 +877,7 @@ class _MachineryMaintenanceScreenState
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color:
-                          isPassed ? AppPalette.success : AppPalette.danger,
+                      color: isPassed ? AppPalette.success : AppPalette.danger,
                     ),
                   ),
                 ),

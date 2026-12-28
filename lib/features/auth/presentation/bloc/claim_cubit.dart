@@ -53,78 +53,83 @@ class ClaimState extends Equatable {
 
   @override
   List<Object?> get props => [
-        step,
-        token,
-        verification,
-        authenticatedUser,
-        mfaChallenge,
-        errorMessage,
-      ];
+    step,
+    token,
+    verification,
+    authenticatedUser,
+    mfaChallenge,
+    errorMessage,
+  ];
 }
 
 class ClaimCubit extends Cubit<ClaimState> {
   final AuthRepository _authRepository;
 
   ClaimCubit({required AuthRepository authRepository})
-      : _authRepository = authRepository,
-        super(const ClaimState());
+    : _authRepository = authRepository,
+      super(const ClaimState());
 
   Future<void> verifyToken(String rawToken) async {
     final trimmed = rawToken.trim();
     if (trimmed.isEmpty) {
-      emit(state.copyWith(
-        errorMessage: 'Please enter your invitation code.',
-      ));
+      emit(state.copyWith(errorMessage: 'Please enter your invitation code.'));
       return;
     }
 
-    emit(state.copyWith(
-      step: ClaimStep.verifying,
-      token: trimmed,
-    ));
+    emit(state.copyWith(step: ClaimStep.verifying, token: trimmed));
 
     try {
-      final verification =
-          await _authRepository.verifyClaimToken(token: trimmed);
+      final verification = await _authRepository.verifyClaimToken(
+        token: trimmed,
+      );
       if (!verification.valid) {
-        emit(state.copyWith(
+        emit(
+          state.copyWith(
+            step: ClaimStep.invalidOrExpired,
+            errorMessage:
+                'This invitation link is invalid or expired. Please contact your manager to resend the invite.',
+          ),
+        );
+        return;
+      }
+      emit(
+        state.copyWith(
+          step: ClaimStep.readyToSetPassword,
+          verification: verification,
+        ),
+      );
+    } on UnauthorizedException {
+      emit(
+        state.copyWith(
           step: ClaimStep.invalidOrExpired,
           errorMessage:
               'This invitation link is invalid or expired. Please contact your manager to resend the invite.',
-        ));
-        return;
-      }
-      emit(state.copyWith(
-        step: ClaimStep.readyToSetPassword,
-        verification: verification,
-      ));
-    } on UnauthorizedException {
-      emit(state.copyWith(
-        step: ClaimStep.invalidOrExpired,
-        errorMessage:
-            'This invitation link is invalid or expired. Please contact your manager to resend the invite.',
-      ));
+        ),
+      );
     } on RateLimitException catch (e) {
-      emit(state.copyWith(
-        step: ClaimStep.invalidOrExpired,
-        errorMessage: e.message,
-      ));
+      emit(
+        state.copyWith(
+          step: ClaimStep.invalidOrExpired,
+          errorMessage: e.message,
+        ),
+      );
     } on NetworkException catch (e) {
-      emit(state.copyWith(
-        step: ClaimStep.enterToken,
-        errorMessage: e.message,
-      ));
+      emit(state.copyWith(step: ClaimStep.enterToken, errorMessage: e.message));
     } on ServerException catch (e) {
-      emit(state.copyWith(
-        step: ClaimStep.invalidOrExpired,
-        errorMessage: e.message,
-      ));
+      emit(
+        state.copyWith(
+          step: ClaimStep.invalidOrExpired,
+          errorMessage: e.message,
+        ),
+      );
     } catch (_) {
-      emit(state.copyWith(
-        step: ClaimStep.invalidOrExpired,
-        errorMessage:
-            'Could not verify invitation. Please check the code and try again.',
-      ));
+      emit(
+        state.copyWith(
+          step: ClaimStep.invalidOrExpired,
+          errorMessage:
+              'Could not verify invitation. Please check the code and try again.',
+        ),
+      );
     }
   }
 
@@ -135,10 +140,7 @@ class ClaimCubit extends Cubit<ClaimState> {
     emit(state.copyWith(step: ClaimStep.submitting));
 
     try {
-      await _authRepository.acceptClaim(
-        token: state.token,
-        password: password,
-      );
+      await _authRepository.acceptClaim(token: state.token, password: password);
 
       final loginResult = await _authRepository.login(
         email: verification.adminLoginId,
@@ -148,44 +150,58 @@ class ClaimCubit extends Cubit<ClaimState> {
 
       switch (loginResult) {
         case AuthAttemptAuthenticated(:final user):
-          emit(state.copyWith(
-            step: ClaimStep.claimedAndAuthenticated,
-            authenticatedUser: user,
-            clearToken: true,
-          ));
+          emit(
+            state.copyWith(
+              step: ClaimStep.claimedAndAuthenticated,
+              authenticatedUser: user,
+              clearToken: true,
+            ),
+          );
         case AuthAttemptMfaRequired(:final challenge):
-          emit(state.copyWith(
-            step: ClaimStep.claimedMfaRequired,
-            mfaChallenge: challenge,
-            clearToken: true,
-          ));
+          emit(
+            state.copyWith(
+              step: ClaimStep.claimedMfaRequired,
+              mfaChallenge: challenge,
+              clearToken: true,
+            ),
+          );
       }
     } on UnauthorizedException {
-      emit(state.copyWith(
-        step: ClaimStep.invalidOrExpired,
-        errorMessage:
-            'This invitation link is invalid or expired. Please contact your manager to resend the invite.',
-      ));
+      emit(
+        state.copyWith(
+          step: ClaimStep.invalidOrExpired,
+          errorMessage:
+              'This invitation link is invalid or expired. Please contact your manager to resend the invite.',
+        ),
+      );
     } on RateLimitException catch (e) {
-      emit(state.copyWith(
-        step: ClaimStep.readyToSetPassword,
-        errorMessage: e.message,
-      ));
+      emit(
+        state.copyWith(
+          step: ClaimStep.readyToSetPassword,
+          errorMessage: e.message,
+        ),
+      );
     } on NetworkException catch (e) {
-      emit(state.copyWith(
-        step: ClaimStep.readyToSetPassword,
-        errorMessage: e.message,
-      ));
+      emit(
+        state.copyWith(
+          step: ClaimStep.readyToSetPassword,
+          errorMessage: e.message,
+        ),
+      );
     } on ServerException catch (e) {
-      emit(state.copyWith(
-        step: ClaimStep.readyToSetPassword,
-        errorMessage: e.message,
-      ));
+      emit(
+        state.copyWith(
+          step: ClaimStep.readyToSetPassword,
+          errorMessage: e.message,
+        ),
+      );
     } catch (_) {
-      emit(state.copyWith(
-        step: ClaimStep.readyToSetPassword,
-        errorMessage: 'Failed to activate account. Please try again.',
-      ));
+      emit(
+        state.copyWith(
+          step: ClaimStep.readyToSetPassword,
+          errorMessage: 'Failed to activate account. Please try again.',
+        ),
+      );
     }
   }
 

@@ -101,4 +101,5 @@ class SafetyDashboardStrings {
   static const String applyLeave = 'Apply Leave';
   static const String uploadDocument = 'Upload Doc';
   static const String createContractor = 'Create Contractor';
+  static const String machineryInspection = 'Machinery Check';
 }

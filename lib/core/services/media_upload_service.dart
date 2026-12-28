@@ -5,6 +5,7 @@ import 'package:sarjan_construction/core/network/api_client.dart';
 
 class UploadedMediaFile {
   final String documentId;
+  final String? linkId;
   final String? documentTypeId;
   final String url;
   final String fileName;
@@ -15,6 +16,7 @@ class UploadedMediaFile {
 
   const UploadedMediaFile({
     required this.documentId,
+    this.linkId,
     this.documentTypeId,
     required this.url,
     required this.fileName,
@@ -43,6 +45,7 @@ class UploadedMediaFile {
     final rawUrl = (json['url'] ?? '').toString();
     return UploadedMediaFile(
       documentId: (json['documentId'] ?? json['id'] ?? '').toString(),
+      linkId: json['documentId'] != null ? json['id']?.toString() : null,
       documentTypeId: json['documentTypeId']?.toString(),
       url: normalizeUrl(rawUrl),
       fileName: (json['fileName'] ?? '').toString(),
@@ -56,7 +59,7 @@ class UploadedMediaFile {
 
 class MediaUploadService {
   MediaUploadService({ApiClient? apiClient})
-      : _apiClient = apiClient ?? ServiceLocator.instance.maybeGet<ApiClient>();
+    : _apiClient = apiClient ?? ServiceLocator.instance.maybeGet<ApiClient>();
 
   final ApiClient? _apiClient;
 

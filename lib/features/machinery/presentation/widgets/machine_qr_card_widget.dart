@@ -105,7 +105,10 @@ class _MachineQrCardWidgetState extends State<MachineQrCardWidget>
                 ),
                 onPressed: widget.onPrintPressed,
                 icon: const Icon(Icons.print_outlined, size: 15),
-                label: const Text('Refresh / Print', style: TextStyle(fontSize: 11)),
+                label: const Text(
+                  'Refresh / Print',
+                  style: TextStyle(fontSize: 11),
+                ),
               ),
           ],
         ),
@@ -119,14 +122,16 @@ class _MachineQrCardWidgetState extends State<MachineQrCardWidget>
     required String headerBadge,
   }) {
     final isDark = theme.brightness == Brightness.dark;
-    final accent =
-        widget.card.isRevoked ? AppPalette.danger : theme.colorScheme.primary;
+    final accent = widget.card.isRevoked
+        ? AppPalette.danger
+        : theme.colorScheme.primary;
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final statusLabel = widget.card.isRevoked
         ? 'REVOKED'
         : (widget.card.cardStatus ?? 'ACTIVE');
-    final statusColor =
-        widget.card.isRevoked ? AppPalette.danger : AppPalette.success;
+    final statusColor = widget.card.isRevoked
+        ? AppPalette.danger
+        : AppPalette.success;
 
     return AspectRatio(
       aspectRatio: 1.586,
@@ -135,10 +140,7 @@ class _MachineQrCardWidgetState extends State<MachineQrCardWidget>
         decoration: BoxDecoration(
           color: cardBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: accent.withValues(alpha: 0.35),
-            width: 1.2,
-          ),
+          border: Border.all(color: accent.withValues(alpha: 0.35), width: 1.2),
           boxShadow: [
             BoxShadow(
               color: accent.withValues(alpha: 0.12),
@@ -342,8 +344,9 @@ class _MachineQrCardWidgetState extends State<MachineQrCardWidget>
   Widget _buildBack(ThemeData theme) {
     final textColor = theme.colorScheme.onSurface;
     final subTextColor = textColor.withValues(alpha: 0.65);
-    final primary =
-        widget.card.isRevoked ? AppPalette.danger : theme.colorScheme.primary;
+    final primary = widget.card.isRevoked
+        ? AppPalette.danger
+        : theme.colorScheme.primary;
     final c = widget.card;
 
     return _buildCardShell(

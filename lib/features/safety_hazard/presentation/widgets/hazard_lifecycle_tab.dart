@@ -46,14 +46,11 @@ class _HazardLifecycleTabState extends State<HazardLifecycleTab> {
     }
   }
 
-  Future<void> _pickDateRange(
-    BuildContext context,
-    HazardState state,
-  ) async {
+  Future<void> _pickDateRange(BuildContext context, HazardState state) async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final initialRange = (state.lifecycleFrom != null &&
-            state.lifecycleTo != null)
+    final initialRange =
+        (state.lifecycleFrom != null && state.lifecycleTo != null)
         ? DateTimeRange(
             start: state.lifecycleFrom!,
             end: state.lifecycleTo!.isAfter(today) ? today : state.lifecycleTo!,
@@ -68,13 +65,13 @@ class _HazardLifecycleTabState extends State<HazardLifecycleTab> {
     );
     if (picked == null || !context.mounted) return;
     context.read<HazardBloc>().add(
-          LoadHazardsLifecycle(
-            siteId: widget.siteId,
-            eventType: state.lifecycleEventType,
-            from: picked.start,
-            to: picked.end,
-          ),
-        );
+      LoadHazardsLifecycle(
+        siteId: widget.siteId,
+        eventType: state.lifecycleEventType,
+        from: picked.start,
+        to: picked.end,
+      ),
+    );
   }
 
   @override
@@ -133,12 +130,12 @@ class _HazardLifecycleTabState extends State<HazardLifecycleTab> {
                         TextButton(
                           onPressed: () {
                             context.read<HazardBloc>().add(
-                                  LoadHazardsLifecycle(
-                                    siteId: widget.siteId,
-                                    eventType: state.lifecycleEventType,
-                                    clearDateRange: true,
-                                  ),
-                                );
+                              LoadHazardsLifecycle(
+                                siteId: widget.siteId,
+                                eventType: state.lifecycleEventType,
+                                clearDateRange: true,
+                              ),
+                            );
                           },
                           child: const Text(SafetyHazardStrings.clearDates),
                         ),
@@ -155,13 +152,13 @@ class _HazardLifecycleTabState extends State<HazardLifecycleTab> {
                           selected: state.lifecycleEventType == null,
                           onSelected: () {
                             context.read<HazardBloc>().add(
-                                  LoadHazardsLifecycle(
-                                    siteId: widget.siteId,
-                                    clearEventType: true,
-                                    from: state.lifecycleFrom,
-                                    to: state.lifecycleTo,
-                                  ),
-                                );
+                              LoadHazardsLifecycle(
+                                siteId: widget.siteId,
+                                clearEventType: true,
+                                from: state.lifecycleFrom,
+                                to: state.lifecycleTo,
+                              ),
+                            );
                           },
                         ),
                         ...HazardLifecycleEventType.values.map((type) {
@@ -173,13 +170,13 @@ class _HazardLifecycleTabState extends State<HazardLifecycleTab> {
                                   state.lifecycleEventType == type.apiValue,
                               onSelected: () {
                                 context.read<HazardBloc>().add(
-                                      LoadHazardsLifecycle(
-                                        siteId: widget.siteId,
-                                        eventType: type.apiValue,
-                                        from: state.lifecycleFrom,
-                                        to: state.lifecycleTo,
-                                      ),
-                                    );
+                                  LoadHazardsLifecycle(
+                                    siteId: widget.siteId,
+                                    eventType: type.apiValue,
+                                    from: state.lifecycleFrom,
+                                    to: state.lifecycleTo,
+                                  ),
+                                );
                               },
                             ),
                           );
@@ -209,76 +206,75 @@ class _HazardLifecycleTabState extends State<HazardLifecycleTab> {
                 child: state.isLoadingLifecycle && state.lifecycleItems.isEmpty
                     ? const Center(child: CircularProgressIndicator())
                     : state.lifecycleItems.isEmpty
-                        ? ListView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.all(32),
-                            children: [
-                              const SizedBox(height: 48),
-                              Icon(
-                                Icons.timeline_rounded,
-                                size: 48,
-                                color: theme.colorScheme.onSurfaceVariant
-                                    .withValues(alpha: 0.4),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                SafetyHazardStrings.noLifecycleEvents,
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                SafetyHazardStrings.noLifecycleEventsDesc,
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          )
-                        : ListView.separated(
-                            controller: _scrollController,
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                            itemCount: state.lifecycleItems.length +
-                                (state.isLoadingMoreLifecycle ? 1 : 0),
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 10),
-                            itemBuilder: (context, index) {
-                              if (index >= state.lifecycleItems.length) {
-                                return const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 16),
-                                  child: Center(
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  ),
-                                );
-                              }
-                              final evt = state.lifecycleItems[index];
-                              return _LifecycleEventCard(
-                                event: evt,
-                                formattedTime: dfEvent.format(
-                                  evt.timestamp.toLocal(),
-                                ),
-                                onTap: evt.hazardId == null ||
-                                        evt.hazardId!.isEmpty
-                                    ? null
-                                    : () {
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute<void>(
-                                            builder: (_) => HazardDetailsScreen(
-                                              hazardId: evt.hazardId!,
-                                              initialTab: 1,
-                                            ),
-                                          ),
-                                        );
-                                      },
-                              );
-                            },
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(32),
+                        children: [
+                          const SizedBox(height: 48),
+                          Icon(
+                            Icons.timeline_rounded,
+                            size: 48,
+                            color: theme.colorScheme.onSurfaceVariant
+                                .withValues(alpha: 0.4),
                           ),
+                          const SizedBox(height: 12),
+                          Text(
+                            SafetyHazardStrings.noLifecycleEvents,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            SafetyHazardStrings.noLifecycleEventsDesc,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.separated(
+                        controller: _scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                        itemCount:
+                            state.lifecycleItems.length +
+                            (state.isLoadingMoreLifecycle ? 1 : 0),
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          if (index >= state.lifecycleItems.length) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            );
+                          }
+                          final evt = state.lifecycleItems[index];
+                          return _LifecycleEventCard(
+                            event: evt,
+                            formattedTime: dfEvent.format(
+                              evt.timestamp.toLocal(),
+                            ),
+                            onTap: evt.hazardId == null || evt.hazardId!.isEmpty
+                                ? null
+                                : () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => HazardDetailsScreen(
+                                          hazardId: evt.hazardId!,
+                                          initialTab: 1,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                          );
+                        },
+                      ),
               ),
             ),
           ],
@@ -314,8 +310,9 @@ class _EventFilterChip extends StatelessWidget {
             : theme.colorScheme.onSurfaceVariant,
       ),
       selectedColor: theme.colorScheme.primary,
-      backgroundColor:
-          theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+      backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(
+        alpha: 0.4,
+      ),
       side: BorderSide(
         color: selected
             ? theme.colorScheme.primary
@@ -365,16 +362,14 @@ class _LifecycleEventCard extends StatelessWidget {
     final badgeColor = _badgeColor(event.eventType);
     final eventTypeLabel =
         HazardLifecycleEventType.fromApi(event.eventType)?.label ??
-            event.eventType;
+        event.eventType;
 
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: theme.dividerColor.withValues(alpha: 0.25),
-        ),
+        side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.25)),
       ),
       child: InkWell(
         onTap: onTap,

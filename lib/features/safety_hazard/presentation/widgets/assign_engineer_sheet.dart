@@ -127,11 +127,11 @@ class _AssignEngineerSheetState extends State<AssignEngineerSheet> {
       final rawList = decoded is List
           ? decoded
           : (decoded is Map<String, dynamic>
-              ? (decoded['items'] ??
-                  decoded['employees'] ??
-                  decoded['data'] ??
-                  const <dynamic>[])
-              : const <dynamic>[]);
+                ? (decoded['items'] ??
+                      decoded['employees'] ??
+                      decoded['data'] ??
+                      const <dynamic>[])
+                : const <dynamic>[]);
       if (rawList is List) {
         final allowedIds = widget.hazard.audienceEmployeeIds;
         for (final item in rawList.whereType<Map<String, dynamic>>()) {
@@ -142,7 +142,10 @@ class _AssignEngineerSheetState extends State<AssignEngineerSheet> {
             continue;
           }
           final name =
-              (item['displayName'] ?? item['name'] ?? item['employeeCode'] ?? id)
+              (item['displayName'] ??
+                      item['name'] ??
+                      item['employeeCode'] ??
+                      id)
                   .toString();
           final role =
               (item['designation'] ?? item['roleName'] ?? item['role'] ?? '')
@@ -189,9 +192,10 @@ class _AssignEngineerSheetState extends State<AssignEngineerSheet> {
     final isDark = theme.brightness == Brightness.dark;
 
     final sheetTitle = switch (_audienceMode) {
-      'DEPARTMENT' => _departmentTitle != null
-          ? 'Assign (${_departmentTitle!})'
-          : 'Assign Department Member',
+      'DEPARTMENT' =>
+        _departmentTitle != null
+            ? 'Assign (${_departmentTitle!})'
+            : 'Assign Department Member',
       'EMPLOYEES' => 'Assign Selected Employee',
       _ => SafetyHazardStrings.assignSiteEngineer,
     };
@@ -234,12 +238,16 @@ class _AssignEngineerSheetState extends State<AssignEngineerSheet> {
                       Text(
                         sheetTitle,
                         style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       Text(
                         'Audience: $_audienceMode',
-                        style:
-                            const TextStyle(fontSize: 11.5, color: Colors.grey),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: Colors.grey,
+                        ),
                       ),
                     ],
                   ),
@@ -262,19 +270,27 @@ class _AssignEngineerSheetState extends State<AssignEngineerSheet> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                        color: theme.colorScheme.primary.withValues(
+                          alpha: 0.08,
+                        ),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color:
-                              theme.colorScheme.primary.withValues(alpha: 0.25),
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.25,
+                          ),
                         ),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.apartment_rounded,
-                              size: 16, color: theme.colorScheme.primary),
+                          Icon(
+                            Icons.apartment_rounded,
+                            size: 16,
+                            color: theme.colorScheme.primary,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -338,18 +354,25 @@ class _AssignEngineerSheetState extends State<AssignEngineerSheet> {
                               ),
                             ),
                           ),
-                          title: Text(emp['name']!,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w600)),
+                          title: Text(
+                            emp['name']!,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
                           subtitle: emp['role']!.isNotEmpty
-                              ? Text(emp['role']!,
-                                  style: const TextStyle(fontSize: 12))
+                              ? Text(
+                                  emp['role']!,
+                                  style: const TextStyle(fontSize: 12),
+                                )
                               : null,
                           trailing: isSelected
-                              ? Icon(Icons.check_circle,
-                                  color: theme.colorScheme.primary)
-                              : const Icon(Icons.circle_outlined,
-                                  color: Colors.grey),
+                              ? Icon(
+                                  Icons.check_circle,
+                                  color: theme.colorScheme.primary,
+                                )
+                              : const Icon(
+                                  Icons.circle_outlined,
+                                  color: Colors.grey,
+                                ),
                           onTap: () {
                             setState(() {
                               _selectedEmployeeId = emp['id'];

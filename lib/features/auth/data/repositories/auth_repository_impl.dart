@@ -18,9 +18,9 @@ class AuthRepositoryImpl implements AuthRepository {
     required AuthRemoteDataSource remoteDataSource,
     required SecureStorageService secureStorage,
     required SharedPreferences prefs,
-  })  : _remoteDataSource = remoteDataSource,
-        _secureStorage = secureStorage,
-        _prefs = prefs;
+  }) : _remoteDataSource = remoteDataSource,
+       _secureStorage = secureStorage,
+       _prefs = prefs;
 
   Future<AuthUser> _persistSessionAndFetchMe(
     LoginSuccess result, {
@@ -31,7 +31,8 @@ class AuthRepositoryImpl implements AuthRepository {
       refreshToken: result.refreshToken,
     );
 
-    final effectiveCompanyId = (companyIdOverride != null && companyIdOverride.isNotEmpty)
+    final effectiveCompanyId =
+        (companyIdOverride != null && companyIdOverride.isNotEmpty)
         ? companyIdOverride
         : (result.user.companyId.isNotEmpty ? result.user.companyId : null);
     if (effectiveCompanyId != null && effectiveCompanyId.isNotEmpty) {
@@ -39,8 +40,9 @@ class AuthRepositoryImpl implements AuthRepository {
     }
 
     try {
-      final fullUser =
-          await _remoteDataSource.fetchMe(companyId: effectiveCompanyId);
+      final fullUser = await _remoteDataSource.fetchMe(
+        companyId: effectiveCompanyId,
+      );
       await _prefs.setString(_keyCachedUser, jsonEncode(fullUser.toJson()));
       return fullUser;
     } catch (_) {
@@ -159,9 +161,27 @@ class AuthRepositoryImpl implements AuthRepository {
       _remoteDataSource.verifyClaimToken(token: token);
 
   @override
-  Future<void> acceptClaim({
-    required String token,
-    required String password,
-  }) =>
+  Future<void> acceptClaim({required String token, required String password}) =>
       _remoteDataSource.acceptClaim(token: token, password: password);
+
+  @override
+  Future<Map<String, dynamic>> uploadEmployeeDocument({
+    required String employeeId,
+    required String filePath,
+    required String documentType,
+    required String title,
+    String? documentNumber,
+    String? issuingAuthority,
+    String? issueDate,
+    String? expiryDate,
+  }) => _remoteDataSource.uploadEmployeeDocument(
+    employeeId: employeeId,
+    filePath: filePath,
+    documentType: documentType,
+    title: title,
+    documentNumber: documentNumber,
+    issuingAuthority: issuingAuthority,
+    issueDate: issueDate,
+    expiryDate: expiryDate,
+  );
 }

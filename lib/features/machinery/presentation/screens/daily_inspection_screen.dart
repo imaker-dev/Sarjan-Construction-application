@@ -22,10 +22,12 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
   final MachineryRepository _repo = MachineryRepository();
 
   late MachineryAsset _selectedMachine;
-  final _inspectorController =
-      TextEditingController(text: MachineryStrings.pankajDesaiSupervisor);
-  final _operatorController =
-      TextEditingController(text: MachineryStrings.vikramYadavOperator);
+  final _inspectorController = TextEditingController(
+    text: MachineryStrings.pankajDesaiSupervisor,
+  );
+  final _operatorController = TextEditingController(
+    text: MachineryStrings.vikramYadavOperator,
+  );
   final _hourMeterController = TextEditingController();
   final _remarksController = TextEditingController();
 
@@ -75,9 +77,10 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
       inspectionDateTime: DateTime.now(),
       hourMeter:
           double.tryParse(_hourMeterController.text.trim()) ??
-              _selectedMachine.hourMeterReading,
-      overallCondition:
-          hasFailed ? MachineryCondition.damaged : MachineryCondition.good,
+          _selectedMachine.hourMeterReading,
+      overallCondition: hasFailed
+          ? MachineryCondition.damaged
+          : MachineryCondition.good,
       result: hasFailed ? InspectionResult.failed : InspectionResult.good,
       passedItems: _checklistState.entries
           .where((e) => e.value)
@@ -86,8 +89,8 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
       failedItems: failedItems,
       remarks: _remarksController.text.trim().isEmpty
           ? (hasFailed
-              ? MachineryStrings.defectsDetectedDuringPreOpInspection
-              : MachineryStrings.allPreOperationalSafetyChecksPassed)
+                ? MachineryStrings.defectsDetectedDuringPreOpInspection
+                : MachineryStrings.allPreOperationalSafetyChecksPassed)
           : _remarksController.text.trim(),
       requiresSafetyLockout: hasFailed,
     );
@@ -96,9 +99,11 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(hasFailed
-            ? 'SAFETY LOCKOUT APPLIED: Machine ${_selectedMachine.machineCode} blocked!'
-            : 'Pre-op Inspection verified for ${_selectedMachine.machineCode}!'),
+        content: Text(
+          hasFailed
+              ? 'SAFETY LOCKOUT APPLIED: Machine ${_selectedMachine.machineCode} blocked!'
+              : 'Pre-op Inspection verified for ${_selectedMachine.machineCode}!',
+        ),
         backgroundColor: hasFailed ? AppPalette.danger : AppPalette.success,
       ),
     );
@@ -117,10 +122,14 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
       appBar: AppBar(
         title: const Column(
           children: [
-            Text(MachineryStrings.dailyInspectionTitle,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(MachineryStrings.dailyInspectionSubtitle,
-                style: TextStyle(fontSize: 10, color: Colors.grey)),
+            Text(
+              MachineryStrings.dailyInspectionTitle,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            Text(
+              MachineryStrings.dailyInspectionSubtitle,
+              style: TextStyle(fontSize: 10, color: Colors.grey),
+            ),
           ],
         ),
         centerTitle: true,
@@ -130,29 +139,33 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
         child: ListView(
           padding: EdgeInsets.symmetric(horizontal: context.w(4), vertical: 14),
           children: [
-
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF1E293B) : Colors.white,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2),
+                  color: isDark
+                      ? Colors.white12
+                      : Colors.grey.withValues(alpha: 0.2),
                 ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(MachineryStrings.selectMachineForInspection,
-                      style:
-                          TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  const Text(
+                    MachineryStrings.selectMachineForInspection,
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<MachineryAsset>(
                     isExpanded: true,
                     initialValue: _selectedMachine,
                     decoration: InputDecoration(
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 10),
+                        horizontal: 10,
+                        vertical: 10,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -172,8 +185,8 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
                       if (val != null) {
                         setState(() {
                           _selectedMachine = val;
-                          _hourMeterController.text =
-                              val.hourMeterReading.toString();
+                          _hourMeterController.text = val.hourMeterReading
+                              .toString();
                         });
                       }
                     },
@@ -218,8 +231,9 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
               hintText: MachineryStrings.eG14805,
               prefixIcon: Icons.timer_outlined,
               keyboardType: TextInputType.number,
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Enter meter reading' : null,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Enter meter reading'
+                  : null,
             ),
 
             const SizedBox(height: 18),
@@ -229,7 +243,9 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
               trailing: failedCount > 0
                   ? Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: AppPalette.danger.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
@@ -252,7 +268,9 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
                 color: isDark ? const Color(0xFF1E293B) : Colors.white,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2),
+                  color: isDark
+                      ? Colors.white12
+                      : Colors.grey.withValues(alpha: 0.2),
                 ),
               ),
               child: Column(
@@ -270,7 +288,9 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
                       ),
                     ),
                     subtitle: Text(
-                      isGood ? MachineryStrings.satisfactorySafe : MachineryStrings.defectDetectedUnsafe,
+                      isGood
+                          ? MachineryStrings.satisfactorySafe
+                          : MachineryStrings.defectDetectedUnsafe,
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
@@ -281,7 +301,9 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
                     activeColor: AppPalette.success,
                     checkColor: Colors.white,
                     secondary: Icon(
-                      isGood ? Icons.check_circle_outline : Icons.cancel_outlined,
+                      isGood
+                          ? Icons.check_circle_outline
+                          : Icons.cancel_outlined,
                       color: isGood ? AppPalette.success : AppPalette.danger,
                     ),
                     onChanged: (val) {
@@ -298,7 +320,8 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
             AppTextField(
               controller: _remarksController,
               labelText: MachineryStrings.inspectorRemarksCorrectiveDirectives,
-              hintText: MachineryStrings.enterAnyObservedLeaksLooseFittingsOrCommen,
+              hintText:
+                  MachineryStrings.enterAnyObservedLeaksLooseFittingsOrCommen,
               maxLines: 2,
             ),
 
@@ -315,12 +338,16 @@ class _DailyInspectionScreenState extends State<DailyInspectionScreen> {
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.lock_person_rounded,
-                        color: AppPalette.danger, size: 24),
+                    Icon(
+                      Icons.lock_person_rounded,
+                      color: AppPalette.danger,
+                      size: 24,
+                    ),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        MachineryStrings.warningSubmittingWithFailedItemsWillAuto,
+                        MachineryStrings
+                            .warningSubmittingWithFailedItemsWillAuto,
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.bold,

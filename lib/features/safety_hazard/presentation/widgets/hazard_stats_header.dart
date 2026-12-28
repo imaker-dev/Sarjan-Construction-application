@@ -72,9 +72,7 @@ class HazardStatsHeader extends StatelessWidget {
         color: AppPalette.danger,
         isAlert: state.overdueCount > 0,
         onTap: () {
-          onFilterSelected?.call(
-            state.filter.copyWith(isOverdueOnly: true),
-          );
+          onFilterSelected?.call(state.filter.copyWith(isOverdueOnly: true));
         },
       ),
       _StatCardData(
@@ -114,17 +112,17 @@ class HazardStatsHeader extends StatelessWidget {
                   color: isDark
                       ? const Color(0xFF1E293B)
                       : (isSelected
-                          ? item.color.withValues(alpha: 0.12)
-                          : Colors.white),
+                            ? item.color.withValues(alpha: 0.12)
+                            : Colors.white),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isSelected
                         ? item.color
                         : (item.isAlert
-                            ? AppPalette.danger.withValues(alpha: 0.6)
-                            : (isDark
-                                ? Colors.white10
-                                : Colors.grey.withValues(alpha: 0.2))),
+                              ? AppPalette.danger.withValues(alpha: 0.6)
+                              : (isDark
+                                    ? Colors.white10
+                                    : Colors.grey.withValues(alpha: 0.2))),
                     width: isSelected || item.isAlert ? 1.5 : 1.0,
                   ),
                   boxShadow: [
@@ -165,7 +163,9 @@ class HazardStatsHeader extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.8,
+                        ),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

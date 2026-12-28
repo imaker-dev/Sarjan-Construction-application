@@ -31,12 +31,12 @@ class ApiClient {
     required PackageInfoService packageInfoService,
     AsyncCallback? onUnauthorized,
     ForbiddenCallback? onForbidden,
-  })  : _client = client ?? http.Client(),
-        _secureStorage = secureStorage,
-        _deviceInfoService = deviceInfoService,
-        _packageInfoService = packageInfoService,
-        _onUnauthorized = onUnauthorized,
-        _onForbidden = onForbidden;
+  }) : _client = client ?? http.Client(),
+       _secureStorage = secureStorage,
+       _deviceInfoService = deviceInfoService,
+       _packageInfoService = packageInfoService,
+       _onUnauthorized = onUnauthorized,
+       _onForbidden = onForbidden;
 
   void setOnUnauthorized(AsyncCallback callback) {
     _onUnauthorized = callback;
@@ -72,11 +72,11 @@ class ApiClient {
     }
 
     if (!kIsWeb) {
-      headers[AppConstants.headerDeviceId] =
-          await _deviceInfoService.getDeviceId();
+      headers[AppConstants.headerDeviceId] = await _deviceInfoService
+          .getDeviceId();
       headers[AppConstants.headerAppVersion] = _packageInfoService.appVersion;
-      headers[AppConstants.headerPlatform] =
-          _deviceInfoService.getPlatformName();
+      headers[AppConstants.headerPlatform] = _deviceInfoService
+          .getPlatformName();
     }
 
     return headers;
@@ -108,7 +108,8 @@ class ApiClient {
         final errorObj = decoded['error'];
         if (errorObj is Map<String, dynamic>) {
           return (
-            message: errorObj['message']?.toString() ??
+            message:
+                errorObj['message']?.toString() ??
                 'Request failed (${response.statusCode})',
             code: errorObj['code']?.toString(),
           );
@@ -120,12 +121,8 @@ class ApiClient {
           );
         }
       }
-    } catch (_) {
-    }
-    return (
-      message: 'Server error: ${response.statusCode}',
-      code: null,
-    );
+    } catch (_) {}
+    return (message: 'Server error: ${response.statusCode}', code: null);
   }
 
   Future<bool> _refreshAccessToken() {
@@ -170,8 +167,7 @@ class ApiClient {
           return true;
         }
       }
-    } catch (_) {
-    }
+    } catch (_) {}
     return false;
   }
 
@@ -194,26 +190,7 @@ class ApiClient {
         companyIdOverride: companyIdOverride,
       );
       response = await requestFn(headers).timeout(_timeout);
-      debugPrint(
-        'API Response [$method] $uri (${response.statusCode})\n'
-        'Response Body: ${_formatResponseBodyForLog(response)}',
-        wrapWidth: 1024,
-      );
-      final responseBody = _formatResponseBodyForLog(response);
-
-      const chunkSize = 800;
-
-      for (var i = 0; i < responseBody.length; i += chunkSize) {
-        final end = (i + chunkSize < responseBody.length)
-            ? i + chunkSize
-            : responseBody.length;
-
-        debugPrint(
-          responseBody.substring(i, end),
-          wrapWidth: 2048,
-        );
-      }
-      print("---------------------");
+      _logResponse('API RESPONSE', method, uri, response);
     } on SocketException {
       throw const NetworkException();
     } on TimeoutException {
@@ -231,11 +208,7 @@ class ApiClient {
             companyIdOverride: companyIdOverride,
           );
           response = await requestFn(retryHeaders).timeout(_timeout);
-          debugPrint(
-            'API Retry Response [$method] $uri (${response.statusCode})\n'
-            'Response Body: ${_formatResponseBodyForLog(response)}',
-            wrapWidth: 1024,
-          );
+          _logResponse('API RETRY RESPONSE', method, uri, response);
         } on SocketException {
           throw const NetworkException();
         } on TimeoutException {
@@ -263,10 +236,7 @@ class ApiClient {
     if (response.statusCode == 403) {
       final parsed = _parseErrorBody(response);
       _onForbidden?.call(parsed.code, parsed.message);
-      throw ForbiddenException(
-        message: parsed.message,
-        errorCode: parsed.code,
-      );
+      throw ForbiddenException(message: parsed.message, errorCode: parsed.code);
     }
     if (response.statusCode == 429) {
       final parsed = _parseErrorBody(response);
@@ -400,12 +370,12 @@ class ApiClient {
         final mediaType = lower.endsWith('.pdf')
             ? MediaType('application', 'pdf')
             : lower.endsWith('.png')
-                ? MediaType('image', 'png')
-                : lower.endsWith('.gif')
-                    ? MediaType('image', 'gif')
-                    : (lower.endsWith('.webp')
-                        ? MediaType('image', 'webp')
-                        : MediaType('image', 'jpeg'));
+            ? MediaType('image', 'png')
+            : lower.endsWith('.gif')
+            ? MediaType('image', 'gif')
+            : (lower.endsWith('.webp')
+                  ? MediaType('image', 'webp')
+                  : MediaType('image', 'jpeg'));
         request.files.add(
           await http.MultipartFile.fromPath(
             fileField,
@@ -424,14 +394,34 @@ class ApiClient {
     );
   }
 
+  void _logResponse(
+    String label,
+    String method,
+    Uri uri,
+    http.Response response,
+  ) {
+    final responseBody = _formatResponseBodyForLog(response);
+    debugPrint('=== $label START [$method] $uri (${response.statusCode}) ===');
+    const chunkSize = 700;
+    for (var i = 0; i < responseBody.length; i += chunkSize) {
+      final end = (i + chunkSize < responseBody.length)
+          ? i + chunkSize
+          : responseBody.length;
+      debugPrint(responseBody.substring(i, end));
+    }
+    debugPrint('=== $label END [$method] $uri (${response.statusCode}) ===');
+  }
+
   String _formatResponseBodyForLog(http.Response response) {
     final contentType = (response.headers['content-type'] ?? '').toLowerCase();
-    final isBinaryType = contentType.startsWith('image/') ||
+    final isBinaryType =
+        contentType.startsWith('image/') ||
         contentType.startsWith('video/') ||
         contentType.startsWith('audio/') ||
         contentType.contains('application/pdf') ||
         contentType.contains('application/octet-stream');
-    final hasNullBytes = !contentType.contains('json') &&
+    final hasNullBytes =
+        !contentType.contains('json') &&
         !contentType.startsWith('text/') &&
         response.bodyBytes.take(256).any((b) => b == 0);
     if (isBinaryType || hasNullBytes) {

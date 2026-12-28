@@ -40,9 +40,11 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
 
   void _openStartOperationDialog() {
     final availableOrReserved = _repo.machinery
-        .where((m) =>
-            m.status == MachineryStatus.available ||
-            m.status == MachineryStatus.reserved)
+        .where(
+          (m) =>
+              m.status == MachineryStatus.available ||
+              m.status == MachineryStatus.reserved,
+        )
         .toList();
 
     if (availableOrReserved.isEmpty) {
@@ -56,16 +58,20 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
     }
 
     MachineryAsset selectedMachine = availableOrReserved.first;
-    final operatorController =
-        TextEditingController(text: selectedMachine.currentOperator == 'Unassigned'
-            ? 'Vikram Yadav'
-            : selectedMachine.currentOperator);
-    final meterController =
-        TextEditingController(text: selectedMachine.hourMeterReading.toString());
+    final operatorController = TextEditingController(
+      text: selectedMachine.currentOperator == 'Unassigned'
+          ? 'Vikram Yadav'
+          : selectedMachine.currentOperator,
+    );
+    final meterController = TextEditingController(
+      text: selectedMachine.hourMeterReading.toString(),
+    );
     final fuelController = TextEditingController(
-        text: selectedMachine.currentFuelLevelPercent.toString());
+      text: selectedMachine.currentFuelLevelPercent.toString(),
+    );
     final descController = TextEditingController(
-        text: MachineryStrings.foundationTrenchingAndRockClearance);
+      text: MachineryStrings.foundationTrenchingAndRockClearance,
+    );
 
     showDialog<void>(
       context: context,
@@ -78,18 +84,22 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(MachineryStrings.selectMachineLabel,
-                      style:
-                          TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  const Text(
+                    MachineryStrings.selectMachineLabel,
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 4),
                   DropdownButtonFormField<MachineryAsset>(
                     isExpanded: true,
                     initialValue: selectedMachine,
                     decoration: InputDecoration(
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 8),
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
                       border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     items: availableOrReserved.map((m) {
                       return DropdownMenuItem(
@@ -106,10 +116,10 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
                       if (val != null) {
                         setDialogState(() {
                           selectedMachine = val;
-                          meterController.text =
-                              val.hourMeterReading.toString();
-                          fuelController.text =
-                              val.currentFuelLevelPercent.toString();
+                          meterController.text = val.hourMeterReading
+                              .toString();
+                          fuelController.text = val.currentFuelLevelPercent
+                              .toString();
                         });
                       }
                     },
@@ -163,10 +173,10 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
                 onPressed: () {
                   final startMeter =
                       double.tryParse(meterController.text.trim()) ??
-                          selectedMachine.hourMeterReading;
+                      selectedMachine.hourMeterReading;
                   final startFuel =
                       double.tryParse(fuelController.text.trim()) ??
-                          selectedMachine.currentFuelLevelPercent;
+                      selectedMachine.currentFuelLevelPercent;
 
                   final op = MachineOperationRecord(
                     id: 'OPR-REC-${DateTime.now().millisecondsSinceEpoch % 10000}',
@@ -188,7 +198,8 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                          'OPERATION STARTED: ${selectedMachine.machineCode} marked Running!'),
+                        'OPERATION STARTED: ${selectedMachine.machineCode} marked Running!',
+                      ),
                       backgroundColor: Colors.blue,
                     ),
                   );
@@ -203,12 +214,17 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
 
   void _openCloseOperationDialog(MachineOperationRecord op) {
     final endMeterController = TextEditingController(
-        text: (op.startingHourMeter + 8.0).toStringAsFixed(1));
+      text: (op.startingHourMeter + 8.0).toStringAsFixed(1),
+    );
     final endFuelController = TextEditingController(
-        text: (op.startingFuelPercent - 35).clamp(0, 100).toString());
+      text: (op.startingFuelPercent - 35).clamp(0, 100).toString(),
+    );
     final completedWorkController = TextEditingController(
-        text: MachineryStrings.completed240M3BasementExcavationTrenching);
-    final quantityController = TextEditingController(text: MachineryStrings.txt240);
+      text: MachineryStrings.completed240M3BasementExcavationTrenching,
+    );
+    final quantityController = TextEditingController(
+      text: MachineryStrings.txt240,
+    );
     final unitController = TextEditingController(text: MachineryStrings.cum);
 
     MachineryCondition closingCondition = MachineryCondition.good;
@@ -219,7 +235,7 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
         builder: (context, setDialogState) {
           final currentEndMeter =
               double.tryParse(endMeterController.text.trim()) ??
-                  op.startingHourMeter;
+              op.startingHourMeter;
           final netHours = (currentEndMeter - op.startingHourMeter)
               .clamp(0, 24)
               .toStringAsFixed(1);
@@ -260,8 +276,10 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
                   ),
                   const SizedBox(height: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.blue.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
@@ -269,14 +287,17 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(MachineryStrings.calculatedRunningHours,
-                            style: TextStyle(fontSize: 11)),
+                        const Text(
+                          MachineryStrings.calculatedRunningHours,
+                          style: TextStyle(fontSize: 11),
+                        ),
                         Text(
                           '$netHours Hours',
                           style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.blue),
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.blue,
+                          ),
                         ),
                       ],
                     ),
@@ -308,24 +329,30 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
                     maxLines: 2,
                   ),
                   const SizedBox(height: 10),
-                  const Text(MachineryStrings.closingMachineCondition,
-                      style:
-                          TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  const Text(
+                    MachineryStrings.closingMachineCondition,
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 4),
                   DropdownButtonFormField<MachineryCondition>(
                     isExpanded: true,
                     initialValue: closingCondition,
                     decoration: InputDecoration(
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 8),
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
                       border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     items: MachineryCondition.values.map((c) {
                       return DropdownMenuItem(
                         value: c,
-                        child:
-                            Text(c.label, style: const TextStyle(fontSize: 12)),
+                        child: Text(
+                          c.label,
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       );
                     }).toList(),
                     onChanged: (val) {
@@ -348,7 +375,7 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
                 onPressed: () {
                   final endMeter =
                       double.tryParse(endMeterController.text.trim()) ??
-                          (op.startingHourMeter + 8.0);
+                      (op.startingHourMeter + 8.0);
                   final endFuel =
                       double.tryParse(endFuelController.text.trim()) ?? 50.0;
                   final workQty =
@@ -370,7 +397,8 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                          'OPERATION CLOSED: Logged $netHours net hours. ${op.machineName} released!'),
+                        'OPERATION CLOSED: Logged $netHours net hours. ${op.machineName} released!',
+                      ),
                       backgroundColor: AppPalette.success,
                     ),
                   );
@@ -392,10 +420,14 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
       appBar: AppBar(
         title: const Column(
           children: [
-            Text(MachineryStrings.machineOperationsHours,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(MachineryStrings.mach031036StartCloseLogsOperatingHours,
-                style: TextStyle(fontSize: 10, color: Colors.grey)),
+            Text(
+              MachineryStrings.machineOperationsHours,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            Text(
+              MachineryStrings.mach031036StartCloseLogsOperatingHours,
+              style: TextStyle(fontSize: 10, color: Colors.grey),
+            ),
           ],
         ),
         centerTitle: true,
@@ -409,8 +441,10 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
         actions: [
           IconButton(
             tooltip: MachineryStrings.fuelOperations,
-            icon: const Icon(Icons.local_gas_station_rounded,
-                color: Colors.amber),
+            icon: const Icon(
+              Icons.local_gas_station_rounded,
+              color: Colors.amber,
+            ),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -434,17 +468,18 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
       body: TabBarView(
         controller: _tabController,
         children: [
-
           activeOps.isEmpty
               ? const CommonEmptyState(
                   icon: Icons.pause_circle_outline_rounded,
                   title: MachineryStrings.noActiveOperations,
-                  message:
-                      MachineryStrings.tapStartMachineToLogStartingHourMeterAndBe,
+                  message: MachineryStrings
+                      .tapStartMachineToLogStartingHourMeterAndBe,
                 )
               : ListView.builder(
                   padding: EdgeInsets.symmetric(
-                      horizontal: context.w(4), vertical: 12),
+                    horizontal: context.w(4),
+                    vertical: 12,
+                  ),
                   itemCount: activeOps.length,
                   itemBuilder: (context, index) {
                     final op = activeOps[index];
@@ -456,12 +491,14 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
               ? const CommonEmptyState(
                   icon: Icons.history_rounded,
                   title: MachineryStrings.noClosedOperations,
-                  message:
-                      MachineryStrings.completedShiftOperationsAndCalculatedRunti,
+                  message: MachineryStrings
+                      .completedShiftOperationsAndCalculatedRunti,
                 )
               : ListView.builder(
                   padding: EdgeInsets.symmetric(
-                      horizontal: context.w(4), vertical: 12),
+                    horizontal: context.w(4),
+                    vertical: 12,
+                  ),
                   itemCount: closedOps.length,
                   itemBuilder: (context, index) {
                     final op = closedOps[index];
@@ -514,8 +551,10 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.blue.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
@@ -523,8 +562,11 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.play_circle_fill,
-                          size: 11, color: Colors.blue),
+                      Icon(
+                        Icons.play_circle_fill,
+                        size: 11,
+                        color: Colors.blue,
+                      ),
                       SizedBox(width: 4),
                       Text(
                         MachineryStrings.running1,
@@ -552,8 +594,11 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
             const SizedBox(height: 6),
             Row(
               children: [
-                Icon(Icons.person_outline,
-                    size: 13, color: Colors.grey.shade600),
+                Icon(
+                  Icons.person_outline,
+                  size: 13,
+                  color: Colors.grey.shade600,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -585,9 +630,10 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
                 Text(
                   'Fuel Tank: ${op.startingFuelPercent}%',
                   style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.teal),
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.teal,
+                  ),
                 ),
               ],
             ),
@@ -644,8 +690,10 @@ class _MachineOperationsScreenState extends State<MachineOperationsScreen>
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppPalette.success.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),

@@ -46,10 +46,8 @@ class SecuritySettingsCard extends StatelessWidget {
     final cubit = context.read<MfaSettingsCubit>();
     await showDialog<void>(
       context: context,
-      builder: (_) => BlocProvider.value(
-        value: cubit,
-        child: const ChangePasswordDialog(),
-      ),
+      builder: (_) =>
+          BlocProvider.value(value: cubit, child: const ChangePasswordDialog()),
     );
   }
 
@@ -89,10 +87,10 @@ class SecuritySettingsCard extends StatelessWidget {
                   state.isLoading
                       ? AuthStrings.checkingMfaStatus
                       : state.mfaEnabled
-                          ? AuthStrings.mfaEnabledWithType(
-                              state.mfaType ?? AuthStrings.defaultMfaType,
-                            )
-                          : AuthStrings.mfaProtectedSubtitle,
+                      ? AuthStrings.mfaEnabledWithType(
+                          state.mfaType ?? AuthStrings.defaultMfaType,
+                        )
+                      : AuthStrings.mfaProtectedSubtitle,
                   style: theme.textTheme.bodySmall,
                 ),
                 secondary: Icon(

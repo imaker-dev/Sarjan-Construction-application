@@ -16,8 +16,7 @@ class MachineBookingInboxScreen extends StatefulWidget {
       _MachineBookingInboxScreenState();
 }
 
-class _MachineBookingInboxScreenState
-    extends State<MachineBookingInboxScreen> {
+class _MachineBookingInboxScreenState extends State<MachineBookingInboxScreen> {
   final MachineryRepository _repo = MachineryRepository();
   String _selectedFilter = 'Pending';
 
@@ -26,25 +25,27 @@ class _MachineBookingInboxScreenState
   }
 
   void _openAllocationDialog(MachineBookingRequest req) {
-
     final candidateMachines = _repo.machinery
-        .where((m) =>
-            m.category == req.machineCategory &&
-            (m.status == MachineryStatus.available ||
-                m.status == MachineryStatus.reserved))
+        .where(
+          (m) =>
+              m.category == req.machineCategory &&
+              (m.status == MachineryStatus.available ||
+                  m.status == MachineryStatus.reserved),
+        )
         .toList();
 
     MachineryAsset? selectedMachine = candidateMachines.isNotEmpty
         ? candidateMachines.first
         : (_repo.machinery.isNotEmpty ? _repo.machinery.first : null);
 
-    OperatorProfile? selectedOperator =
-        _repo.operators.isNotEmpty ? _repo.operators.first : null;
+    OperatorProfile? selectedOperator = _repo.operators.isNotEmpty
+        ? _repo.operators.first
+        : null;
 
-    final supervisorController =
-        TextEditingController(text: MachineryStrings.pankajDesaiMachinerySupervisor);
-    final locationController =
-        TextEditingController(text: req.workLocation);
+    final supervisorController = TextEditingController(
+      text: MachineryStrings.pankajDesaiMachinerySupervisor,
+    );
+    final locationController = TextEditingController(text: req.workLocation);
 
     showDialog<void>(
       context: context,
@@ -62,18 +63,22 @@ class _MachineBookingInboxScreenState
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                   const SizedBox(height: 12),
-                  const Text(MachineryStrings.selectMachineAssetRequired,
-                      style:
-                          TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  const Text(
+                    MachineryStrings.selectMachineAssetRequired,
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 4),
                   DropdownButtonFormField<MachineryAsset>(
                     isExpanded: true,
                     initialValue: selectedMachine,
                     decoration: InputDecoration(
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 8),
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
                       border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     items: _repo.machinery.map((m) {
                       return DropdownMenuItem(
@@ -91,18 +96,22 @@ class _MachineBookingInboxScreenState
                     },
                   ),
                   const SizedBox(height: 12),
-                  const Text(MachineryStrings.assignOperatorRequired,
-                      style:
-                          TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  const Text(
+                    MachineryStrings.assignOperatorRequired,
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 4),
                   DropdownButtonFormField<OperatorProfile>(
                     isExpanded: true,
                     initialValue: selectedOperator,
                     decoration: InputDecoration(
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 8),
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
                       border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     items: _repo.operators.map((o) {
                       return DropdownMenuItem(
@@ -125,9 +134,12 @@ class _MachineBookingInboxScreenState
                     decoration: InputDecoration(
                       labelText: MachineryStrings.confirmedWorkLocation,
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 10),
+                        horizontal: 10,
+                        vertical: 10,
+                      ),
                       border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                   ),
                 ],
@@ -173,7 +185,8 @@ class _MachineBookingInboxScreenState
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                          'Allocated: ${selectedMachine!.machineCode} assigned to ${req.requestNo}!'),
+                        'Allocated: ${selectedMachine!.machineCode} assigned to ${req.requestNo}!',
+                      ),
                       backgroundColor: AppPalette.success,
                     ),
                   );
@@ -209,7 +222,8 @@ class _MachineBookingInboxScreenState
                 hintText:
                     MachineryStrings.eGNoAvailableExcavatorsScheduledForMainten,
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               maxLines: 2,
             ),
@@ -261,10 +275,14 @@ class _MachineBookingInboxScreenState
       appBar: AppBar(
         title: const Column(
           children: [
-            Text(MachineryStrings.bookingInboxTitle,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(MachineryStrings.bookingInboxSubtitle,
-                style: TextStyle(fontSize: 10, color: Colors.grey)),
+            Text(
+              MachineryStrings.bookingInboxTitle,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            Text(
+              MachineryStrings.bookingInboxSubtitle,
+              style: TextStyle(fontSize: 10, color: Colors.grey),
+            ),
           ],
         ),
         centerTitle: true,
@@ -291,17 +309,30 @@ class _MachineBookingInboxScreenState
       ),
       body: Column(
         children: [
-
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: context.w(4), vertical: 8),
+            padding: EdgeInsets.symmetric(
+              horizontal: context.w(4),
+              vertical: 8,
+            ),
             child: Row(
               children: [
-                _buildSegmentButton(MachineryStrings.pending,
-                    'Pending (${_repo.pendingRequestsCount})', isDark),
+                _buildSegmentButton(
+                  MachineryStrings.pending,
+                  'Pending (${_repo.pendingRequestsCount})',
+                  isDark,
+                ),
                 const SizedBox(width: 8),
-                _buildSegmentButton(MachineryStrings.tabAllocated, MachineryStrings.allocatedRunning, isDark),
+                _buildSegmentButton(
+                  MachineryStrings.tabAllocated,
+                  MachineryStrings.allocatedRunning,
+                  isDark,
+                ),
                 const SizedBox(width: 8),
-                _buildSegmentButton('All', 'All Requests (${all.length})', isDark),
+                _buildSegmentButton(
+                  'All',
+                  'All Requests (${all.length})',
+                  isDark,
+                ),
               ],
             ),
           ),
@@ -311,12 +342,14 @@ class _MachineBookingInboxScreenState
                 ? const CommonEmptyState(
                     icon: Icons.inbox_outlined,
                     title: MachineryStrings.noBookingRequests,
-                    message:
-                        MachineryStrings.thereAreCurrentlyNoMachineBookingRequestsI,
+                    message: MachineryStrings
+                        .thereAreCurrentlyNoMachineBookingRequestsI,
                   )
                 : ListView.builder(
                     padding: EdgeInsets.symmetric(
-                        horizontal: context.w(4), vertical: 6),
+                      horizontal: context.w(4),
+                      vertical: 6,
+                    ),
                     itemCount: filtered.length,
                     itemBuilder: (context, index) {
                       final req = filtered[index];
@@ -347,7 +380,9 @@ class _MachineBookingInboxScreenState
             border: Border.all(
               color: isSelected
                   ? theme.colorScheme.primary
-                  : (isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2)),
+                  : (isDark
+                        ? Colors.white12
+                        : Colors.grey.withValues(alpha: 0.2)),
             ),
           ),
           child: Center(
@@ -372,7 +407,8 @@ class _MachineBookingInboxScreenState
   Widget _buildRequestCard(BuildContext context, MachineBookingRequest req) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final isPending = req.status == BookingRequestStatus.pendingReview ||
+    final isPending =
+        req.status == BookingRequestStatus.pendingReview ||
         req.status == BookingRequestStatus.submitted;
 
     Color priorityColor;
@@ -402,7 +438,6 @@ class _MachineBookingInboxScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             Row(
               children: [
                 Expanded(
@@ -425,7 +460,9 @@ class _MachineBookingInboxScreenState
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: priorityColor.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
@@ -444,8 +481,10 @@ class _MachineBookingInboxScreenState
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: isPending
                         ? Colors.orange.withValues(alpha: 0.15)
@@ -467,10 +506,7 @@ class _MachineBookingInboxScreenState
 
             Text(
               'Required: ${req.machineCategory.label}',
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
 
@@ -487,19 +523,26 @@ class _MachineBookingInboxScreenState
 
             Row(
               children: [
-                Icon(Icons.calendar_today_rounded,
-                    size: 13, color: Colors.grey.shade600),
+                Icon(
+                  Icons.calendar_today_rounded,
+                  size: 13,
+                  color: Colors.grey.shade600,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   DateFormat('dd MMM yyyy').format(req.requiredDate),
                   style: TextStyle(
-                      fontSize: 11.5,
-                      color: Colors.grey.shade700,
-                      fontWeight: FontWeight.bold),
+                    fontSize: 11.5,
+                    color: Colors.grey.shade700,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(width: 12),
-                Icon(Icons.access_time_rounded,
-                    size: 13, color: Colors.grey.shade600),
+                Icon(
+                  Icons.access_time_rounded,
+                  size: 13,
+                  color: Colors.grey.shade600,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   '${req.startTime} - ${req.endTime} (${req.expectedDurationHours} hrs)',
@@ -511,8 +554,11 @@ class _MachineBookingInboxScreenState
 
             Row(
               children: [
-                Icon(Icons.place_outlined,
-                    size: 13, color: Colors.grey.shade600),
+                Icon(
+                  Icons.place_outlined,
+                  size: 13,
+                  color: Colors.grey.shade600,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -528,8 +574,11 @@ class _MachineBookingInboxScreenState
 
             Row(
               children: [
-                Icon(Icons.person_outline,
-                    size: 13, color: Colors.grey.shade600),
+                Icon(
+                  Icons.person_outline,
+                  size: 13,
+                  color: Colors.grey.shade600,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -549,15 +598,19 @@ class _MachineBookingInboxScreenState
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => _openRejectDialog(req),
-                      child: const Text(MachineryStrings.btnRejectDiesel,
-                          style: TextStyle(color: AppPalette.danger)),
+                      child: const Text(
+                        MachineryStrings.btnRejectDiesel,
+                        style: TextStyle(color: AppPalette.danger),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: ElevatedButton.icon(
-                      icon: const Icon(Icons.assignment_turned_in_rounded,
-                          size: 16),
+                      icon: const Icon(
+                        Icons.assignment_turned_in_rounded,
+                        size: 16,
+                      ),
                       label: const Text(MachineryStrings.btnAllocate),
                       onPressed: () => _openAllocationDialog(req),
                     ),

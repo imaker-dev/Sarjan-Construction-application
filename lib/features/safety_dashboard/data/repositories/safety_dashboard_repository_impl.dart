@@ -15,6 +15,10 @@ class SafetyDashboardRepositoryImpl implements SafetyDashboardRepository {
   final ApiClient? _injectedApiClient;
   final Set<String> _resolvedAlertIds = <String>{};
   final Map<String, bool> _toggledActivityStates = <String, bool>{};
+  ({String? siteId, String siteName, String projectName})? _cachedSite;
+  String? _cachedSiteFilterName;
+  Future<({String? siteId, String siteName, String projectName})>?
+      _inFlightSiteLookup;
 
   SafetyDashboardRepositoryImpl({ApiClient? apiClient})
       : _injectedApiClient = apiClient;
@@ -43,44 +47,68 @@ class SafetyDashboardRepositoryImpl implements SafetyDashboardRepository {
 
   Future<({String? siteId, String siteName, String projectName})>
       _resolveActiveSite(SafetyFilterState filter) async {
+    if (_cachedSite != null && _cachedSiteFilterName == filter.site) {
+      return _cachedSite!;
+    }
+    if (_inFlightSiteLookup != null && _cachedSiteFilterName == filter.site) {
+      return _inFlightSiteLookup!;
+    }
+
     final client = _apiClient;
     if (client == null) {
       return (siteId: null, siteName: filter.site, projectName: filter.project);
     }
-    try {
-      final res = await client.get(AppUrls.sites);
-      final sites = _extractItems(jsonDecode(res.body));
-      if (sites.isEmpty) {
+
+    _cachedSiteFilterName = filter.site;
+    _inFlightSiteLookup = () async {
+      try {
+        final res = await client.get(AppUrls.sites);
+        final sites = _extractItems(jsonDecode(res.body));
+        if (sites.isEmpty) {
+          return (
+            siteId: null,
+            siteName: filter.site,
+            projectName: filter.project,
+          );
+        }
+        Map<String, dynamic> chosen = sites.first;
+        if (filter.site.isNotEmpty) {
+          for (final s in sites) {
+            final name = (s['name'] ?? '').toString();
+            if (name == filter.site) {
+              chosen = s;
+              break;
+            }
+          }
+        }
+        final siteId = chosen['id']?.toString();
+        final siteName = (chosen['name'] ?? chosen['code'] ?? '').toString();
+        final projectMap = chosen['project'] is Map<String, dynamic>
+            ? chosen['project'] as Map<String, dynamic>
+            : null;
+        final projectName = (projectMap?['name'] ??
+                chosen['projectName'] ??
+                chosen['code'] ??
+                '')
+            .toString();
+        final resolved = (
+          siteId: siteId,
+          siteName: siteName,
+          projectName: projectName,
+        );
+        _cachedSite = resolved;
+        return resolved;
+      } catch (_) {
         return (
           siteId: null,
           siteName: filter.site,
           projectName: filter.project,
         );
+      } finally {
+        _inFlightSiteLookup = null;
       }
-      Map<String, dynamic> chosen = sites.first;
-      if (filter.site.isNotEmpty) {
-        for (final s in sites) {
-          final name = (s['name'] ?? '').toString();
-          if (name == filter.site) {
-            chosen = s;
-            break;
-          }
-        }
-      }
-      final siteId = chosen['id']?.toString();
-      final siteName = (chosen['name'] ?? chosen['code'] ?? '').toString();
-      final projectMap = chosen['project'] is Map<String, dynamic>
-          ? chosen['project'] as Map<String, dynamic>
-          : null;
-      final projectName = (projectMap?['name'] ??
-              chosen['projectName'] ??
-              chosen['code'] ??
-              '')
-          .toString();
-      return (siteId: siteId, siteName: siteName, projectName: projectName);
-    } catch (_) {
-      return (siteId: null, siteName: filter.site, projectName: filter.project);
-    }
+    }();
+    return _inFlightSiteLookup!;
   }
 
   @override

@@ -54,8 +54,16 @@ abstract class AuthRepository {
 
   Future<ClaimVerification> verifyClaimToken({required String token});
 
-  Future<void> acceptClaim({
-    required String token,
-    required String password,
+  Future<void> acceptClaim({required String token, required String password});
+
+  Future<Map<String, dynamic>> uploadEmployeeDocument({
+    required String employeeId,
+    required String filePath,
+    required String documentType,
+    required String title,
+    String? documentNumber,
+    String? issuingAuthority,
+    String? issueDate,
+    String? expiryDate,
   });
 }

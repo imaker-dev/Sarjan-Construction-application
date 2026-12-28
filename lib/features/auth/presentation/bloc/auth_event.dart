@@ -65,10 +65,7 @@ class ForbiddenAccessDetected extends AuthEvent {
   final String? errorCode;
   final String message;
 
-  const ForbiddenAccessDetected({
-    this.errorCode,
-    required this.message,
-  });
+  const ForbiddenAccessDetected({this.errorCode, required this.message});
 
   @override
   List<Object?> get props => [errorCode, message];

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/cupertino.dart';
 import 'package:sarjan_construction/core/config/app_urls.dart';
 import 'package:sarjan_construction/core/network/api_client.dart';
 import 'package:sarjan_construction/features/auth/domain/models/auth_models.dart';
@@ -16,9 +15,7 @@ abstract class AuthRemoteDataSource {
     required String code,
   });
 
-  Future<MfaChallenge> resendMfaOtp({
-    required String mfaToken,
-  });
+  Future<MfaChallenge> resendMfaOtp({required String mfaToken});
 
   Future<AuthUser> fetchMe({String? companyId});
 
@@ -39,9 +36,17 @@ abstract class AuthRemoteDataSource {
 
   Future<ClaimVerification> verifyClaimToken({required String token});
 
-  Future<void> acceptClaim({
-    required String token,
-    required String password,
+  Future<void> acceptClaim({required String token, required String password});
+
+  Future<Map<String, dynamic>> uploadEmployeeDocument({
+    required String employeeId,
+    required String filePath,
+    required String documentType,
+    required String title,
+    String? documentNumber,
+    String? issuingAuthority,
+    String? issueDate,
+    String? expiryDate,
   });
 }
 
@@ -49,7 +54,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final ApiClient _apiClient;
 
   AuthRemoteDataSourceImpl({required ApiClient apiClient})
-      : _apiClient = apiClient;
+    : _apiClient = apiClient;
 
   @override
   Future<LoginResult> login({
@@ -59,16 +64,12 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final response = await _apiClient.post(
       AppUrls.login,
       skipAuth: true,
-      body: {
-        'loginId': loginId,
-        'password': password,
-      },
+      body: {'loginId': loginId, 'password': password},
     );
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     if (data['mfaRequired'] == true) {
       return LoginMfaRequired(MfaChallenge.fromJson(data));
     }
-    debugPrint("Login Response: ${data.toString()}",wrapWidth: 1024);
     return LoginSuccess.fromJson(data);
   }
 
@@ -80,10 +81,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final response = await _apiClient.post(
       AppUrls.mfaVerify,
       skipAuth: true,
-      body: {
-        'mfaToken': mfaToken,
-        'code': code,
-      },
+      body: {'mfaToken': mfaToken, 'code': code},
     );
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     return LoginSuccess.fromJson(data);
@@ -107,7 +105,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       companyIdOverride: companyId,
     );
     final data = jsonDecode(response.body) as Map<String, dynamic>;
-    debugPrint("User Response: $data", wrapWidth: 1024);
     return AuthUser.fromJson(data);
   }
 
@@ -123,10 +120,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }) async {
     final response = await _apiClient.post(
       AppUrls.changePassword,
-      body: {
-        'currentPassword': currentPassword,
-        'newPassword': newPassword,
-      },
+      body: {'currentPassword': currentPassword, 'newPassword': newPassword},
     );
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     return data['message']?.toString() ?? 'Password changed successfully';
@@ -182,10 +176,45 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     await _apiClient.post(
       AppUrls.claimAccept,
       skipAuth: true,
-      body: {
-        'token': token,
-        'password': password,
-      },
+      body: {'token': token, 'password': password},
     );
+  }
+
+  @override
+  Future<Map<String, dynamic>> uploadEmployeeDocument({
+    required String employeeId,
+    required String filePath,
+    required String documentType,
+    required String title,
+    String? documentNumber,
+    String? issuingAuthority,
+    String? issueDate,
+    String? expiryDate,
+  }) async {
+    final fields = <String, String>{
+      'documentType': documentType,
+      'title': title.trim(),
+    };
+    if (documentNumber != null && documentNumber.trim().isNotEmpty) {
+      fields['documentNumber'] = documentNumber.trim();
+    }
+    if (issuingAuthority != null && issuingAuthority.trim().isNotEmpty) {
+      fields['issuingAuthority'] = issuingAuthority.trim();
+    }
+    if (issueDate != null && issueDate.trim().isNotEmpty) {
+      fields['issueDate'] = issueDate.trim();
+    }
+    if (expiryDate != null && expiryDate.trim().isNotEmpty) {
+      fields['expiryDate'] = expiryDate.trim();
+    }
+    final response = await _apiClient.postMultipart(
+      '${AppUrls.employees}/$employeeId/documents/upload',
+      fields: fields,
+      fileField: 'file',
+      filePath: filePath,
+    );
+    if (response.body.trim().isEmpty) return const {};
+    final decoded = jsonDecode(response.body);
+    return decoded is Map<String, dynamic> ? decoded : const {};
   }
 }

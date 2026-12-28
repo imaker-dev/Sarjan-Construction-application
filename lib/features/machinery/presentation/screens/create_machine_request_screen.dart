@@ -22,20 +22,31 @@ class _CreateMachineRequestScreenState
   final _formKey = GlobalKey<FormState>();
   final MachineryRepository _repo = MachineryRepository();
 
-  final _requesterController =
-      TextEditingController(text: MachineryStrings.erRajeshSharmaLeadSiteEngineer);
-  final _departmentController =
-      TextEditingController(text: MachineryStrings.siteEngineering);
-  final _projectController =
-      TextEditingController(text: MachineryStrings.sarjanHeightsHighriseTower);
-  final _siteController =
-      TextEditingController(text: MachineryStrings.towerBExcavationZone);
-  final _workLocationController =
-      TextEditingController(text: MachineryStrings.substructureGrid4);
+  final _requesterController = TextEditingController(
+    text: MachineryStrings.erRajeshSharmaLeadSiteEngineer,
+  );
+  final _departmentController = TextEditingController(
+    text: MachineryStrings.siteEngineering,
+  );
+  final _projectController = TextEditingController(
+    text: MachineryStrings.sarjanHeightsHighriseTower,
+  );
+  final _siteController = TextEditingController(
+    text: MachineryStrings.towerBExcavationZone,
+  );
+  final _workLocationController = TextEditingController(
+    text: MachineryStrings.substructureGrid4,
+  );
   final _workDescController = TextEditingController();
-  final _durationController = TextEditingController(text: MachineryStrings.txt801);
-  final _startTimeController = TextEditingController(text: MachineryStrings.txt0830Am);
-  final _endTimeController = TextEditingController(text: MachineryStrings.txt0530Pm);
+  final _durationController = TextEditingController(
+    text: MachineryStrings.txt801,
+  );
+  final _startTimeController = TextEditingController(
+    text: MachineryStrings.txt0830Am,
+  );
+  final _endTimeController = TextEditingController(
+    text: MachineryStrings.txt0530Pm,
+  );
 
   MachineryCategory _selectedCategory = MachineryCategory.excavator;
   BookingPriority _selectedPriority = BookingPriority.normal;
@@ -104,10 +115,14 @@ class _CreateMachineRequestScreenState
       appBar: AppBar(
         title: const Column(
           children: [
-            Text(MachineryStrings.createMachineRequest,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(MachineryStrings.mach022SiteEngineeringBooking,
-                style: TextStyle(fontSize: 10, color: Colors.grey)),
+            Text(
+              MachineryStrings.createMachineRequest,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            Text(
+              MachineryStrings.mach022SiteEngineeringBooking,
+              style: TextStyle(fontSize: 10, color: Colors.grey),
+            ),
           ],
         ),
         centerTitle: true,
@@ -218,7 +233,9 @@ class _CreateMachineRequestScreenState
                 color: isDark ? const Color(0xFF1E293B) : Colors.white,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2),
+                  color: isDark
+                      ? Colors.white12
+                      : Colors.grey.withValues(alpha: 0.2),
                 ),
               ),
               child: Row(
@@ -226,20 +243,27 @@ class _CreateMachineRequestScreenState
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.calendar_month_rounded,
-                          color: theme.colorScheme.primary, size: 22),
+                      Icon(
+                        Icons.calendar_month_rounded,
+                        color: theme.colorScheme.primary,
+                        size: 22,
+                      ),
                       const SizedBox(width: 10),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(MachineryStrings.requiredDateLabel,
-                              style: TextStyle(
-                                  fontSize: 11, color: Colors.grey)),
+                          const Text(
+                            MachineryStrings.requiredDateLabel,
+                            style: TextStyle(fontSize: 11, color: Colors.grey),
+                          ),
                           Text(
-                            DateFormat('EEEE, dd MMM yyyy')
-                                .format(_requiredDate),
+                            DateFormat(
+                              'EEEE, dd MMM yyyy',
+                            ).format(_requiredDate),
                             style: const TextStyle(
-                                fontSize: 13.5, fontWeight: FontWeight.bold),
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ],
                       ),
@@ -299,11 +323,14 @@ class _CreateMachineRequestScreenState
 
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text(MachineryStrings.operatorRequiredByDept,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+              title: const Text(
+                MachineryStrings.operatorRequiredByDept,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+              ),
               subtitle: const Text(
-                  MachineryStrings.operatorWillBeDispatchedWithMachineryAss,
-                  style: TextStyle(fontSize: 11, color: Colors.grey)),
+                MachineryStrings.operatorWillBeDispatchedWithMachineryAss,
+                style: TextStyle(fontSize: 11, color: Colors.grey),
+              ),
               value: _operatorRequired,
               onChanged: (val) => setState(() => _operatorRequired = val),
             ),
@@ -327,8 +354,10 @@ class _CreateMachineRequestScreenState
             ),
             const SizedBox(height: 12),
 
-            const Text(MachineryStrings.bookingPriorityLabel,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            const Text(
+              MachineryStrings.bookingPriorityLabel,
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 6),
             Row(
               children: BookingPriority.values.map((p) {
@@ -357,12 +386,16 @@ class _CreateMachineRequestScreenState
                         decoration: BoxDecoration(
                           color: isSelected
                               ? chipColor.withValues(alpha: 0.15)
-                              : (isDark ? const Color(0xFF1E293B) : Colors.white),
+                              : (isDark
+                                    ? const Color(0xFF1E293B)
+                                    : Colors.white),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: isSelected
                                 ? chipColor
-                                : (isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2)),
+                                : (isDark
+                                      ? Colors.white12
+                                      : Colors.grey.withValues(alpha: 0.2)),
                             width: isSelected ? 1.5 : 1.0,
                           ),
                         ),

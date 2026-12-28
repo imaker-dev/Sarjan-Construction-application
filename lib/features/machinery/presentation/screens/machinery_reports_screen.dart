@@ -25,7 +25,7 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
     'This Week',
     'This Month',
     'This Quarter',
-    'Year-to-Date'
+    'Year-to-Date',
   ];
 
   final List<String> _projects = [
@@ -51,9 +51,7 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
             Icon(
@@ -77,9 +75,9 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
             const SizedBox(height: 10),
             Text(
               'Filter Scope: $_selectedProject',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.grey.shade600,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: Colors.grey.shade600),
             ),
           ],
         ),
@@ -115,7 +113,7 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
     'Fleet Utilization',
     'Fuel Analytics',
     'Maintenance & Breakdown',
-    'Rented Expenditure'
+    'Rented Expenditure',
   ];
 
   @override
@@ -153,8 +151,11 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
                 value: 'PDF',
                 child: Row(
                   children: [
-                    Icon(Icons.picture_as_pdf_rounded,
-                        color: AppPalette.danger, size: 20),
+                    Icon(
+                      Icons.picture_as_pdf_rounded,
+                      color: AppPalette.danger,
+                      size: 20,
+                    ),
                     SizedBox(width: 8),
                     Text(MachineryStrings.exportPdf),
                   ],
@@ -164,8 +165,11 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
                 value: 'XLSX',
                 child: Row(
                   children: [
-                    Icon(Icons.table_view_rounded,
-                        color: AppPalette.success, size: 20),
+                    Icon(
+                      Icons.table_view_rounded,
+                      color: AppPalette.success,
+                      size: 20,
+                    ),
                     SizedBox(width: 8),
                     Text(MachineryStrings.exportExcel),
                   ],
@@ -175,8 +179,11 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
                 value: 'CSV',
                 child: Row(
                   children: [
-                    Icon(Icons.code_rounded,
-                        color: AppPalette.primary, size: 20),
+                    Icon(
+                      Icons.code_rounded,
+                      color: AppPalette.primary,
+                      size: 20,
+                    ),
                     SizedBox(width: 8),
                     Text(MachineryStrings.exportCsv),
                   ],
@@ -190,7 +197,9 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
           isScrollable: true,
           indicatorColor: AppPalette.primary,
           labelColor: AppPalette.primary,
-          unselectedLabelColor: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          unselectedLabelColor: theme.colorScheme.onSurface.withValues(
+            alpha: 0.6,
+          ),
           tabs: const [
             Tab(
               icon: Icon(Icons.speed_rounded, size: 20),
@@ -213,16 +222,11 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
       ),
       body: Column(
         children: [
-
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 10,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
             child: Row(
               children: [
-
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     isExpanded: true,
@@ -312,14 +316,18 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
   Widget _buildUtilizationReportTab() {
     final theme = Theme.of(context);
     final machines = _repo.machinery;
-    final totalRunning =
-        machines.where((m) => m.status == MachineryStatus.running).length;
-    final totalIdle =
-        machines.where((m) => m.status == MachineryStatus.idle).length;
-    final totalAvailable =
-        machines.where((m) => m.status == MachineryStatus.available).length;
-    final totalBreakdown =
-        machines.where((m) => m.status == MachineryStatus.breakdown).length;
+    final totalRunning = machines
+        .where((m) => m.status == MachineryStatus.running)
+        .length;
+    final totalIdle = machines
+        .where((m) => m.status == MachineryStatus.idle)
+        .length;
+    final totalAvailable = machines
+        .where((m) => m.status == MachineryStatus.available)
+        .length;
+    final totalBreakdown = machines
+        .where((m) => m.status == MachineryStatus.breakdown)
+        .length;
 
     final overallUtilization = machines.isEmpty
         ? 0.0
@@ -328,7 +336,6 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-
         _buildSummaryHeaderCard(
           title: MachineryStrings.fleetOperatingEfficiency,
           mainMetric: '${overallUtilization.toStringAsFixed(1)}%',
@@ -458,9 +465,12 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        MachineryStrings.cat120GcMotorGraderIsIdleAtCentralDepotS,
+                        MachineryStrings
+                            .cat120GcMotorGraderIsIdleAtCentralDepotS,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.6,
+                          ),
                         ),
                       ),
                     ],
@@ -578,8 +588,9 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
     final jobs = _repo.maintenanceJobs;
     final breakdowns = _repo.breakdowns;
     final totalJobs = jobs.length;
-    final completedJobs =
-        jobs.where((j) => j.status == MaintenanceStatus.completed).length;
+    final completedJobs = jobs
+        .where((j) => j.status == MaintenanceStatus.completed)
+        .length;
     final resolvedBreakdowns = breakdowns.where((b) => b.isResolved).length;
 
     final totalActualCost = jobs.fold<double>(
@@ -672,15 +683,29 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
 
         const SizedBox(height: 20),
 
-        const AppSectionHeader(
-          title: MachineryStrings.topReplacedSpareParts,
-        ),
+        const AppSectionHeader(title: MachineryStrings.topReplacedSpareParts),
         const SizedBox(height: 8),
 
-        _buildPartTile(MachineryStrings.mainHydraulicReturnFilter10Micron, MachineryStrings.qty6, '₹18,400'),
-        _buildPartTile(MachineryStrings.alternatorDriveVBeltSet, MachineryStrings.qty4, '₹5,200'),
-        _buildPartTile(MachineryStrings.excavatorHeavyDutyBucketTeethPins, MachineryStrings.qty12, '₹9,600'),
-        _buildPartTile(MachineryStrings.txt15w40Ci4EngineOil210lDrum, MachineryStrings.qty2, '₹72,000'),
+        _buildPartTile(
+          MachineryStrings.mainHydraulicReturnFilter10Micron,
+          MachineryStrings.qty6,
+          '₹18,400',
+        ),
+        _buildPartTile(
+          MachineryStrings.alternatorDriveVBeltSet,
+          MachineryStrings.qty4,
+          '₹5,200',
+        ),
+        _buildPartTile(
+          MachineryStrings.excavatorHeavyDutyBucketTeethPins,
+          MachineryStrings.qty12,
+          '₹9,600',
+        ),
+        _buildPartTile(
+          MachineryStrings.txt15w40Ci4EngineOil210lDrum,
+          MachineryStrings.qty2,
+          '₹72,000',
+        ),
 
         const SizedBox(height: 40),
       ],
@@ -773,7 +798,8 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
                       Expanded(
                         child: Text(
                           r?.vendorName ?? 'Vendor Unspecified',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: AppPalette.primary,
                               ),
@@ -783,9 +809,9 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
                       Text(
                         '${currencyFormat.format(r?.rentalRate ?? 0)} / ${r?.rateType}',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: AppPalette.success,
-                            ),
+                          fontWeight: FontWeight.bold,
+                          color: AppPalette.success,
+                        ),
                       ),
                     ],
                   ),
@@ -793,16 +819,16 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
                   Text(
                     m.machineName,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Agreement: ${r?.agreementNo ?? "N/A"} • Ends: ${r?.endDate != null ? DateFormat("dd MMM yyyy").format(r!.endDate) : "Ongoing"}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.grey.shade600,
-                          fontSize: 11,
-                        ),
+                      color: Colors.grey.shade600,
+                      fontSize: 11,
+                    ),
                   ),
                 ],
               ),
@@ -830,10 +856,7 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: color.withValues(alpha: 0.35),
-          width: 1.5,
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.35), width: 1.5),
       ),
       child: Row(
         children: [
@@ -922,10 +945,7 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
           const SizedBox(height: 2),
           Text(
             subtitle,
-            style: TextStyle(
-              fontSize: 10,
-              color: Colors.grey.shade500,
-            ),
+            style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
             overflow: TextOverflow.ellipsis,
           ),
         ],
@@ -994,10 +1014,7 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
         side: BorderSide(color: Colors.grey.shade300),
       ),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 4,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -1019,10 +1036,7 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
         ),
         subtitle: Text(
           'Slip: ${v.slipReceiptNo} • By: ${v.issuedBy} • ${dateFormat.format(v.issueDateTime)}',
-          style: TextStyle(
-            fontSize: 10,
-            color: Colors.grey.shade600,
-          ),
+          style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
           overflow: TextOverflow.ellipsis,
         ),
       ),
@@ -1040,10 +1054,7 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
         side: BorderSide(color: Colors.grey.shade300),
       ),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 2,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
         leading: const Icon(
           Icons.settings_suggest_rounded,
           color: AppPalette.primary,
@@ -1069,10 +1080,7 @@ class _MachineryReportsScreenState extends State<MachineryReportsScreen>
             ),
             Text(
               qty,
-              style: TextStyle(
-                fontSize: 10,
-                color: Colors.grey.shade500,
-              ),
+              style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
             ),
           ],
         ),

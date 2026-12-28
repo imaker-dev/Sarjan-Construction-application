@@ -92,8 +92,11 @@ enum UserRole {
   });
 
   static UserRole fromString(String roleStr) {
-    final lower =
-        roleStr.toLowerCase().replaceAll('_', ' ').replaceAll('-', ' ').trim();
+    final lower = roleStr
+        .toLowerCase()
+        .replaceAll('_', ' ')
+        .replaceAll('-', ' ')
+        .trim();
     if (lower.contains('admin') ||
         lower.contains('owner') ||
         lower.contains('super')) {
@@ -239,48 +242,48 @@ class AuthUser extends Equatable {
     this.primaryDepartment,
     List<String> authorizedProjects = const [],
     Map<String, List<String>> authorizedSitesByProject = const {},
-  })  : _authorizedProjects = authorizedProjects,
-        _authorizedSitesByProject = authorizedSitesByProject;
+  }) : _authorizedProjects = authorizedProjects,
+       _authorizedSitesByProject = authorizedSitesByProject;
 
   const AuthUser.empty()
-      : id = '',
-        name = 'User',
-        email = '',
-        loginIdType = null,
-        status = null,
-        role = 'User',
-        roleName = null,
-        functionalRoleKey = null,
-        functionalCategory = null,
-        roles = const [],
-        department = 'Store',
-        companyId = '',
-        companyCode = null,
-        companyName = '',
-        permissions = const [],
-        operations = const [],
-        employeeId = null,
-        employeeCode = null,
-        designation = null,
-        tradeCategory = null,
-        contactPhone = null,
-        contactEmail = null,
-        joiningDate = null,
-        headOfficeId = null,
-        headOfficeName = null,
-        siteId = null,
-        siteName = null,
-        sites = const {},
-        isPlatform = false,
-        isCompanyScoped = false,
-        mfaEnabled = false,
-        mfaType = null,
-        delegations = null,
-        assignments = const [],
-        departments = const [],
-        primaryDepartment = null,
-        _authorizedProjects = const [],
-        _authorizedSitesByProject = const {};
+    : id = '',
+      name = 'User',
+      email = '',
+      loginIdType = null,
+      status = null,
+      role = 'User',
+      roleName = null,
+      functionalRoleKey = null,
+      functionalCategory = null,
+      roles = const [],
+      department = 'Store',
+      companyId = '',
+      companyCode = null,
+      companyName = '',
+      permissions = const [],
+      operations = const [],
+      employeeId = null,
+      employeeCode = null,
+      designation = null,
+      tradeCategory = null,
+      contactPhone = null,
+      contactEmail = null,
+      joiningDate = null,
+      headOfficeId = null,
+      headOfficeName = null,
+      siteId = null,
+      siteName = null,
+      sites = const {},
+      isPlatform = false,
+      isCompanyScoped = false,
+      mfaEnabled = false,
+      mfaType = null,
+      delegations = null,
+      assignments = const [],
+      departments = const [],
+      primaryDepartment = null,
+      _authorizedProjects = const [],
+      _authorizedSitesByProject = const {};
 
   static AuthUser forRole(UserRole userRole) {
     String dept = 'Store';
@@ -452,7 +455,8 @@ class AuthUser extends Equatable {
       headOfficeId: headOfficeId ?? primaryDepartment?.headOfficeId,
       headOfficeName: headOfficeName ?? primaryDepartment?.headOfficeName,
       siteId: siteId ?? primaryDepartment?.siteId,
-      siteName: siteName ??
+      siteName:
+          siteName ??
           primaryDepartment?.siteName ??
           primaryDepartment?.departmentName,
       sites: sites,
@@ -550,47 +554,47 @@ class AuthUser extends Equatable {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'email': email,
-        'loginIdType': loginIdType,
-        'status': status,
-        'role': role,
-        'roleName': roleName,
-        'functionalRoleKey': functionalRoleKey,
-        'functionalCategory': functionalCategory,
-        'roles': roles,
-        'department': department,
-        'permissions': permissions,
-        'operations': operations,
-        'employeeId': employeeId,
-        'employeeCode': employeeCode,
-        'designation': designation,
-        'tradeCategory': tradeCategory,
-        'contactPhone': contactPhone,
-        'contactEmail': contactEmail,
-        'joiningDate': joiningDate,
-        'companyId': companyId,
-        'companyCode': companyCode,
-        'companyName': companyName,
-        'headOfficeId': headOfficeId,
-        'headOfficeName': headOfficeName,
-        'siteId': siteId,
-        'siteName': siteName,
-        'sites': sites.entries
-            .map((e) => {'siteId': e.key, 'siteName': e.value})
-            .toList(),
-        'isPlatform': isPlatform,
-        'isCompanyScoped': isCompanyScoped,
-        'mfaEnabled': mfaEnabled,
-        'mfaType': mfaType,
-        'delegations': delegations?.toJson(),
-        'assignments': assignments.map((a) => a.toJson()).toList(),
-        'departments': departments.map((d) => d.toJson()).toList(),
-        'primaryDepartment': primaryDepartment?.toJson(),
-        'authorizedProjects': _authorizedProjects,
-        'authorizedSitesByProject': _authorizedSitesByProject,
-      };
+    'id': id,
+    'name': name,
+    'email': email,
+    'loginIdType': loginIdType,
+    'status': status,
+    'role': role,
+    'roleName': roleName,
+    'functionalRoleKey': functionalRoleKey,
+    'functionalCategory': functionalCategory,
+    'roles': roles,
+    'department': department,
+    'permissions': permissions,
+    'operations': operations,
+    'employeeId': employeeId,
+    'employeeCode': employeeCode,
+    'designation': designation,
+    'tradeCategory': tradeCategory,
+    'contactPhone': contactPhone,
+    'contactEmail': contactEmail,
+    'joiningDate': joiningDate,
+    'companyId': companyId,
+    'companyCode': companyCode,
+    'companyName': companyName,
+    'headOfficeId': headOfficeId,
+    'headOfficeName': headOfficeName,
+    'siteId': siteId,
+    'siteName': siteName,
+    'sites': sites.entries
+        .map((e) => {'siteId': e.key, 'siteName': e.value})
+        .toList(),
+    'isPlatform': isPlatform,
+    'isCompanyScoped': isCompanyScoped,
+    'mfaEnabled': mfaEnabled,
+    'mfaType': mfaType,
+    'delegations': delegations?.toJson(),
+    'assignments': assignments.map((a) => a.toJson()).toList(),
+    'departments': departments.map((d) => d.toJson()).toList(),
+    'primaryDepartment': primaryDepartment?.toJson(),
+    'authorizedProjects': _authorizedProjects,
+    'authorizedSitesByProject': _authorizedSitesByProject,
+  };
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
     String extractString(dynamic val) {
@@ -615,12 +619,14 @@ class AuthUser extends Equatable {
     final employeeMap = json['employee'] is Map<String, dynamic>
         ? json['employee'] as Map<String, dynamic>
         : null;
-    final headOfficeMap = (json['headOffice'] ??
-            employeeMap?['headOffice'] ??
-            companyMap?['headOffice']) as Map<String, dynamic>?;
-    final siteMap = (json['site'] ??
-            employeeMap?['site'] ??
-            companyMap?['site']) as Map<String, dynamic>?;
+    final headOfficeMap =
+        (json['headOffice'] ??
+                employeeMap?['headOffice'] ??
+                companyMap?['headOffice'])
+            as Map<String, dynamic>?;
+    final siteMap =
+        (json['site'] ?? employeeMap?['site'] ?? companyMap?['site'])
+            as Map<String, dynamic>?;
 
     final parsedSites = <String, String>{};
     for (final rawList in [
@@ -632,14 +638,15 @@ class AuthUser extends Equatable {
         for (final item in rawList.whereType<Map<String, dynamic>>()) {
           final sid = (item['siteId'] ?? item['id'])?.toString();
           if (sid != null && sid.isNotEmpty) {
-            parsedSites[sid] =
-                (item['siteName'] ?? item['name'] ?? sid).toString();
+            parsedSites[sid] = (item['siteName'] ?? item['name'] ?? sid)
+                .toString();
           }
         }
       }
     }
 
-    final parsedRoles = (json['roles'] as List<dynamic>?)
+    final parsedRoles =
+        (json['roles'] as List<dynamic>?)
             ?.map(extractString)
             .where((e) => e.isNotEmpty)
             .toList() ??
@@ -653,13 +660,15 @@ class AuthUser extends Equatable {
         ? json['delegations'] as Map<String, dynamic>
         : null;
 
-    final assignmentsList = (json['assignments'] as List<dynamic>?)
+    final assignmentsList =
+        (json['assignments'] as List<dynamic>?)
             ?.whereType<Map<String, dynamic>>()
             .map(RoleAssignment.fromJson)
             .toList() ??
         const <RoleAssignment>[];
 
-    final departmentsList = (json['departments'] as List<dynamic>?)
+    final departmentsList =
+        (json['departments'] as List<dynamic>?)
             ?.whereType<Map<String, dynamic>>()
             .map(DepartmentMembership.fromJson)
             .toList() ??
@@ -672,7 +681,8 @@ class AuthUser extends Equatable {
         : null;
 
     final permissionsRaw = <String>[];
-    final rawPerms = json['permissions'] ??
+    final rawPerms =
+        json['permissions'] ??
         json['authorities'] ??
         json['privileges'] ??
         json['scopes'];
@@ -681,21 +691,20 @@ class AuthUser extends Equatable {
         if (p is String && p.isNotEmpty) {
           permissionsRaw.add(p);
         } else if (p is Map) {
-          final pStr =
-              (p['name'] ?? p['code'] ?? p['permission'] ?? '').toString();
+          final pStr = (p['name'] ?? p['code'] ?? p['permission'] ?? '')
+              .toString();
           if (pStr.isNotEmpty) permissionsRaw.add(pStr);
         }
       }
     }
 
     final deptFromJson = extractString(json['department']);
-    final primaryDept = primaryDepartmentObj ??
+    final primaryDept =
+        primaryDepartmentObj ??
         departmentsList.where((d) => d.isPrimary).firstOrNull ??
         departmentsList.firstOrNull;
-    final functionalRoleKeyRaw =
-        json['functionalRoleKey']?.toString().trim();
-    final functionalCategoryRaw =
-        json['functionalCategory']?.toString().trim();
+    final functionalRoleKeyRaw = json['functionalRoleKey']?.toString().trim();
+    final functionalCategoryRaw = json['functionalCategory']?.toString().trim();
     String departmentRaw;
     if (deptFromJson.isNotEmpty) {
       departmentRaw = deptFromJson;
@@ -722,39 +731,43 @@ class AuthUser extends Equatable {
       }
     }
 
-    final authorizedProjectsRaw = (json['authorizedProjects'] as List<dynamic>?)
+    final authorizedProjectsRaw =
+        (json['authorizedProjects'] as List<dynamic>?)
             ?.map((e) => e.toString())
             .toList() ??
         const <String>[];
 
     final sitesMapRaw =
         (json['authorizedSitesByProject'] as Map<String, dynamic>?)?.map(
-              (k, v) => MapEntry(
-                k,
-                (v as List<dynamic>).map((e) => e.toString()).toList(),
-              ),
-            ) ??
-            const <String, List<String>>{};
+          (k, v) => MapEntry(
+            k,
+            (v as List<dynamic>).map((e) => e.toString()).toList(),
+          ),
+        ) ??
+        const <String, List<String>>{};
 
     return AuthUser(
-      id: (json['id'] ??
-              json['sub'] ??
-              json['userId'] ??
-              json['principalId'] ??
-              '')
-          .toString(),
-      name: (json['displayName'] ??
-              json['name'] ??
-              json['fullName'] ??
-              json['adminDisplayName'] ??
-              '')
-          .toString(),
-      email: (json['loginId'] ??
-              json['email'] ??
-              json['contactEmail'] ??
-              json['adminLoginId'] ??
-              '')
-          .toString(),
+      id:
+          (json['id'] ??
+                  json['sub'] ??
+                  json['userId'] ??
+                  json['principalId'] ??
+                  '')
+              .toString(),
+      name:
+          (json['displayName'] ??
+                  json['name'] ??
+                  json['fullName'] ??
+                  json['adminDisplayName'] ??
+                  '')
+              .toString(),
+      email:
+          (json['loginId'] ??
+                  json['email'] ??
+                  json['contactEmail'] ??
+                  json['adminLoginId'] ??
+                  '')
+              .toString(),
       loginIdType: json['loginIdType']?.toString(),
       status: json['status']?.toString(),
       role: primaryRole,
@@ -764,13 +777,13 @@ class AuthUser extends Equatable {
       roles: parsedRoles.isNotEmpty ? parsedRoles : [primaryRole],
       department: departmentRaw,
       permissions: permissionsRaw,
-      operations: (json['operations'] as List<dynamic>?)
+      operations:
+          (json['operations'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           const [],
       employeeId: (json['employeeId'] ?? employeeMap?['id'])?.toString(),
-      employeeCode:
-          (json['employeeCode'] ?? employeeMap?['code'])?.toString(),
+      employeeCode: (json['employeeCode'] ?? employeeMap?['code'])?.toString(),
       designation: json['designation']?.toString(),
       tradeCategory: json['tradeCategory']?.toString(),
       contactPhone: json['contactPhone']?.toString(),
@@ -778,36 +791,41 @@ class AuthUser extends Equatable {
       joiningDate: json['joiningDate']?.toString(),
       companyId: (companyMap?['id'] ?? json['companyId'] ?? '').toString(),
       companyCode: (companyMap?['code'] ?? json['companyCode'])?.toString(),
-      companyName: (companyMap?['name'] ??
-              json['companyName'] ??
-              json['companyCode'] ??
-              'Sarjan Construction')
-          .toString(),
-      headOfficeId: (json['headOfficeId'] ??
-              primaryDepartmentObj?.headOfficeId ??
-              employeeMap?['headOfficeId'] ??
-              companyMap?['headOfficeId'] ??
-              headOfficeMap?['id'])
-          ?.toString(),
-      headOfficeName: (json['headOfficeName'] ??
-              primaryDepartmentObj?.headOfficeName ??
-              employeeMap?['headOfficeName'] ??
-              companyMap?['headOfficeName'] ??
-              headOfficeMap?['name'])
-          ?.toString(),
-      siteId: (json['siteId'] ??
-              json['primarySiteId'] ??
-              primaryDepartmentObj?.siteId ??
-              employeeMap?['siteId'] ??
-              employeeMap?['primarySiteId'] ??
-              siteMap?['id'])
-          ?.toString(),
-      siteName: (json['siteName'] ??
-              primaryDepartmentObj?.siteName ??
-              primaryDepartmentObj?.departmentName ??
-              employeeMap?['siteName'] ??
-              siteMap?['name'])
-          ?.toString(),
+      companyName:
+          (companyMap?['name'] ??
+                  json['companyName'] ??
+                  json['companyCode'] ??
+                  'Sarjan Construction')
+              .toString(),
+      headOfficeId:
+          (json['headOfficeId'] ??
+                  primaryDepartmentObj?.headOfficeId ??
+                  employeeMap?['headOfficeId'] ??
+                  companyMap?['headOfficeId'] ??
+                  headOfficeMap?['id'])
+              ?.toString(),
+      headOfficeName:
+          (json['headOfficeName'] ??
+                  primaryDepartmentObj?.headOfficeName ??
+                  employeeMap?['headOfficeName'] ??
+                  companyMap?['headOfficeName'] ??
+                  headOfficeMap?['name'])
+              ?.toString(),
+      siteId:
+          (json['siteId'] ??
+                  json['primarySiteId'] ??
+                  primaryDepartmentObj?.siteId ??
+                  employeeMap?['siteId'] ??
+                  employeeMap?['primarySiteId'] ??
+                  siteMap?['id'])
+              ?.toString(),
+      siteName:
+          (json['siteName'] ??
+                  primaryDepartmentObj?.siteName ??
+                  primaryDepartmentObj?.departmentName ??
+                  employeeMap?['siteName'] ??
+                  siteMap?['name'])
+              ?.toString(),
       sites: parsedSites,
       isPlatform:
           (companyMap?['isPlatform'] ?? json['isPlatform']) as bool? ?? false,
@@ -827,27 +845,27 @@ class AuthUser extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        name,
-        email,
-        loginIdType,
-        status,
-        role,
-        roleName,
-        functionalRoleKey,
-        functionalCategory,
-        roles,
-        department,
-        permissions,
-        operations,
-        companyId,
-        companyName,
-        isCompanyScoped,
-        mfaEnabled,
-        mfaType,
-        delegations,
-        assignments,
-        _authorizedProjects,
-        _authorizedSitesByProject,
-      ];
+    id,
+    name,
+    email,
+    loginIdType,
+    status,
+    role,
+    roleName,
+    functionalRoleKey,
+    functionalCategory,
+    roles,
+    department,
+    permissions,
+    operations,
+    companyId,
+    companyName,
+    isCompanyScoped,
+    mfaEnabled,
+    mfaType,
+    delegations,
+    assignments,
+    _authorizedProjects,
+    _authorizedSitesByProject,
+  ];
 }

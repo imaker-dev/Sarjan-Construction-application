@@ -26,9 +26,12 @@ class _RentedMachineryManagementScreenState
   }
 
   void _openOffHireDialog(MachineryAsset machine) {
-    final meterController =
-        TextEditingController(text: machine.hourMeterReading.toString());
-    final handoverController = TextEditingController(text: MachineryStrings.dharmeshStorekeeper);
+    final meterController = TextEditingController(
+      text: machine.hourMeterReading.toString(),
+    );
+    final handoverController = TextEditingController(
+      text: MachineryStrings.dharmeshStorekeeper,
+    );
     final remarksController = TextEditingController();
     String returnCondition = 'Good Condition';
 
@@ -46,7 +49,9 @@ class _RentedMachineryManagementScreenState
                   Text(
                     'Vendor: ${machine.rentedDetails?.vendorName ?? "Rented Vendor"}',
                     style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.bold),
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   AppTextField(
@@ -62,21 +67,31 @@ class _RentedMachineryManagementScreenState
                     decoration: InputDecoration(
                       labelText: MachineryStrings.returnMachineCondition,
                       border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     items: const [
                       DropdownMenuItem(
-                          value: 'Good Condition',
-                          child: Text(MachineryStrings.conditionGoodNoDamage,
-                              style: TextStyle(fontSize: 12))),
+                        value: 'Good Condition',
+                        child: Text(
+                          MachineryStrings.conditionGoodNoDamage,
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
                       DropdownMenuItem(
-                          value: 'Minor Wear & Tear',
-                          child: Text(MachineryStrings.conditionMinorWearTear,
-                              style: TextStyle(fontSize: 12))),
+                        value: 'Minor Wear & Tear',
+                        child: Text(
+                          MachineryStrings.conditionMinorWearTear,
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
                       DropdownMenuItem(
-                          value: 'Damaged - Penalty Applicable',
-                          child: Text(MachineryStrings.conditionDamagedPenalty,
-                              style: TextStyle(fontSize: 12))),
+                        value: 'Damaged - Penalty Applicable',
+                        child: Text(
+                          MachineryStrings.conditionDamagedPenalty,
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
                     ],
                     onChanged: (val) {
                       if (val != null) {
@@ -94,7 +109,8 @@ class _RentedMachineryManagementScreenState
                   AppTextField(
                     controller: remarksController,
                     labelText: MachineryStrings.vendorHandoverAcknowledgement,
-                    hintText: MachineryStrings.eGHandedOverToDriverRajuWithGatePass,
+                    hintText:
+                        MachineryStrings.eGHandedOverToDriverRajuWithGatePass,
                     maxLines: 2,
                   ),
                 ],
@@ -109,7 +125,7 @@ class _RentedMachineryManagementScreenState
                 onPressed: () {
                   final meter =
                       double.tryParse(meterController.text.trim()) ??
-                          machine.hourMeterReading;
+                      machine.hourMeterReading;
                   _repo.offHireRentedMachine(
                     machineId: machine.id,
                     finalHourMeter: meter,
@@ -122,7 +138,8 @@ class _RentedMachineryManagementScreenState
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                          'Machine ${machine.machineCode} off-hired and returned to vendor!'),
+                        'Machine ${machine.machineCode} off-hired and returned to vendor!',
+                      ),
                       backgroundColor: AppPalette.success,
                     ),
                   );
@@ -140,9 +157,11 @@ class _RentedMachineryManagementScreenState
     DateTime newEndDate = (machine.rentedDetails?.endDate ?? DateTime.now())
         .add(const Duration(days: 30));
     final costController = TextEditingController(
-        text: (machine.rentedDetails?.rentalRate ?? 50000).toString());
+      text: (machine.rentedDetails?.rentalRate ?? 50000).toString(),
+    );
     final reasonController = TextEditingController(
-        text: MachineryStrings.workExtendedForContinuousStructuralFoundat);
+      text: MachineryStrings.workExtendedForContinuousStructuralFoundat,
+    );
 
     showDialog<void>(
       context: context,
@@ -172,14 +191,22 @@ class _RentedMachineryManagementScreenState
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(MachineryStrings.currentExpiry,
-                                style: TextStyle(fontSize: 10, color: Colors.grey)),
+                            const Text(
+                              MachineryStrings.currentExpiry,
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: Colors.grey,
+                              ),
+                            ),
                             Text(
                               machine.rentedDetails?.endDate != null
-                                  ? DateFormat('dd MMM yyyy')
-                                      .format(machine.rentedDetails!.endDate)
+                                  ? DateFormat(
+                                      'dd MMM yyyy',
+                                    ).format(machine.rentedDetails!.endDate)
                                   : 'N/A',
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
@@ -187,13 +214,19 @@ class _RentedMachineryManagementScreenState
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            const Text(MachineryStrings.newEndDate,
-                                style: TextStyle(fontSize: 10, color: Colors.grey)),
+                            const Text(
+                              MachineryStrings.newEndDate,
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: Colors.grey,
+                              ),
+                            ),
                             Text(
                               DateFormat('dd MMM yyyy').format(newEndDate),
                               style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.blue),
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blue,
+                              ),
                             ),
                           ],
                         ),
@@ -209,8 +242,9 @@ class _RentedMachineryManagementScreenState
                         context: ctx,
                         initialDate: newEndDate,
                         firstDate: DateTime.now(),
-                        lastDate:
-                            DateTime.now().add(const Duration(days: 365 * 3)),
+                        lastDate: DateTime.now().add(
+                          const Duration(days: 365 * 3),
+                        ),
                       );
                       if (picked != null) {
                         setDlgState(() => newEndDate = picked);
@@ -252,7 +286,8 @@ class _RentedMachineryManagementScreenState
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                          'Rental agreement for ${machine.machineCode} extended to ${DateFormat("dd MMM yyyy").format(newEndDate)}!'),
+                        'Rental agreement for ${machine.machineCode} extended to ${DateFormat("dd MMM yyyy").format(newEndDate)}!',
+                      ),
                       backgroundColor: AppPalette.success,
                     ),
                   );
@@ -293,10 +328,14 @@ class _RentedMachineryManagementScreenState
       appBar: AppBar(
         title: const Column(
           children: [
-            Text(MachineryStrings.rentedManagementTitle,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(MachineryStrings.rentedManagementSubtitle,
-                style: TextStyle(fontSize: 10, color: Colors.grey)),
+            Text(
+              MachineryStrings.rentedManagementTitle,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            Text(
+              MachineryStrings.rentedManagementSubtitle,
+              style: TextStyle(fontSize: 10, color: Colors.grey),
+            ),
           ],
         ),
         centerTitle: true,
@@ -310,7 +349,6 @@ class _RentedMachineryManagementScreenState
       ),
       body: Column(
         children: [
-
           Container(
             padding: const EdgeInsets.all(14),
             margin: EdgeInsets.symmetric(horizontal: context.w(4), vertical: 8),
@@ -331,14 +369,17 @@ class _RentedMachineryManagementScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(MachineryStrings.totalRentedUnits,
-                          style: TextStyle(color: Colors.white70, fontSize: 11)),
+                      const Text(
+                        MachineryStrings.totalRentedUnits,
+                        style: TextStyle(color: Colors.white70, fontSize: 11),
+                      ),
                       Text(
                         '${rentedList.length} Units',
                         style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16),
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
                     ],
                   ),
@@ -348,15 +389,18 @@ class _RentedMachineryManagementScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      const Text(MachineryStrings.monthlyRentCommitment,
-                          style: TextStyle(color: Colors.white70, fontSize: 11),
-                          overflow: TextOverflow.ellipsis),
+                      const Text(
+                        MachineryStrings.monthlyRentCommitment,
+                        style: TextStyle(color: Colors.white70, fontSize: 11),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       Text(
                         '₹${totalMonthlyRent.toStringAsFixed(0)} / mo',
                         style: const TextStyle(
-                            color: Colors.amberAccent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16),
+                          color: Colors.amberAccent,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
                     ],
                   ),
@@ -369,9 +413,17 @@ class _RentedMachineryManagementScreenState
             padding: EdgeInsets.symmetric(horizontal: context.w(4)),
             child: Row(
               children: [
-                _buildSegment(MachineryStrings.active, MachineryStrings.activeRented, isDark),
+                _buildSegment(
+                  MachineryStrings.active,
+                  MachineryStrings.activeRented,
+                  isDark,
+                ),
                 const SizedBox(width: 8),
-                _buildSegment(MachineryStrings.offhired, MachineryStrings.offHiredReturned, isDark),
+                _buildSegment(
+                  MachineryStrings.offhired,
+                  MachineryStrings.offHiredReturned,
+                  isDark,
+                ),
                 const SizedBox(width: 8),
                 _buildSegment('All', 'All (${rentedList.length})', isDark),
               ],
@@ -384,12 +436,14 @@ class _RentedMachineryManagementScreenState
                 ? const CommonEmptyState(
                     icon: Icons.precision_manufacturing_outlined,
                     title: MachineryStrings.noRentedMachineryFound,
-                    message:
-                        MachineryStrings.thereAreCurrentlyNoMachinesMatchingThisRen,
+                    message: MachineryStrings
+                        .thereAreCurrentlyNoMachinesMatchingThisRen,
                   )
                 : ListView.builder(
                     padding: EdgeInsets.symmetric(
-                        horizontal: context.w(4), vertical: 6),
+                      horizontal: context.w(4),
+                      vertical: 6,
+                    ),
                     itemCount: filtered.length,
                     itemBuilder: (context, index) {
                       final machine = filtered[index];
@@ -443,7 +497,10 @@ class _RentedMachineryManagementScreenState
   }
 
   Widget _buildRentedCard(
-      BuildContext context, MachineryAsset machine, bool isDark) {
+    BuildContext context,
+    MachineryAsset machine,
+    bool isDark,
+  ) {
     final theme = Theme.of(context);
     final rent = machine.rentedDetails;
     final isOffHired = rent?.isOffHired ?? false;
@@ -471,7 +528,6 @@ class _RentedMachineryManagementScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             Row(
               children: [
                 Text(
@@ -493,8 +549,10 @@ class _RentedMachineryManagementScreenState
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2.5,
+                  ),
                   decoration: BoxDecoration(
                     color: isOffHired
                         ? Colors.grey.withValues(alpha: 0.15)
@@ -502,7 +560,9 @@ class _RentedMachineryManagementScreenState
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    isOffHired ? MachineryStrings.offHired : MachineryStrings.activeAgreement,
+                    isOffHired
+                        ? MachineryStrings.offHired
+                        : MachineryStrings.activeAgreement,
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
@@ -516,8 +576,10 @@ class _RentedMachineryManagementScreenState
 
             Text(
               machine.machineName,
-              style:
-                  const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.bold,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -537,9 +599,10 @@ class _RentedMachineryManagementScreenState
                 Text(
                   '₹${rent?.rentalRate.toStringAsFixed(0)} / ${rent?.rateType ?? "mo"}',
                   style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.teal),
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.teal,
+                  ),
                 ),
               ],
             ),
@@ -547,8 +610,11 @@ class _RentedMachineryManagementScreenState
 
             Row(
               children: [
-                Icon(Icons.date_range_outlined,
-                    size: 13, color: Colors.grey.shade600),
+                Icon(
+                  Icons.date_range_outlined,
+                  size: 13,
+                  color: Colors.grey.shade600,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   rent != null
@@ -565,8 +631,10 @@ class _RentedMachineryManagementScreenState
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      icon: const Icon(Icons.assignment_return_outlined,
-                          size: 16),
+                      icon: const Icon(
+                        Icons.assignment_return_outlined,
+                        size: 16,
+                      ),
                       label: const Text(MachineryStrings.btnOffHireMachine),
                       onPressed: () => _openOffHireDialog(machine),
                     ),

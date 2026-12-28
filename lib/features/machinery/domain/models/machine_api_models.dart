@@ -7,25 +7,37 @@ class CategoryDescriptorField extends Equatable {
   final String type;
   final String label;
   final bool required;
+  final List<String> options;
 
   const CategoryDescriptorField({
     required this.key,
     required this.type,
     required this.label,
     this.required = false,
+    this.options = const [],
   });
 
   factory CategoryDescriptorField.fromJson(Map<String, dynamic> json) {
+    final constraints = json['constraints'] is Map<String, dynamic>
+        ? json['constraints'] as Map<String, dynamic>
+        : null;
+    final rawOptions =
+        (constraints?['options'] ?? json['options']) as List<dynamic>? ??
+        const [];
     return CategoryDescriptorField(
       key: (json['key'] ?? '').toString(),
       type: (json['type'] ?? 'STRING').toString().toUpperCase(),
       label: (json['label'] ?? json['key'] ?? '').toString(),
       required: json['required'] as bool? ?? false,
+      options: rawOptions
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toList(),
     );
   }
 
   @override
-  List<Object?> get props => [key, type, label, required];
+  List<Object?> get props => [key, type, label, required, options];
 }
 
 class CategoryApplicability extends Equatable {
@@ -58,13 +70,13 @@ class CategoryApplicability extends Equatable {
 
   @override
   List<Object?> get props => [
-        hasFuelTank,
-        hasOdometer,
-        hasHourMeter,
-        hasRegistrationPlate,
-        hasEngine,
-        hasChassis,
-      ];
+    hasFuelTank,
+    hasOdometer,
+    hasHourMeter,
+    hasRegistrationPlate,
+    hasEngine,
+    hasChassis,
+  ];
 }
 
 class MachineOptionItem extends Equatable {
@@ -98,20 +110,21 @@ class MachineOptionItem extends Equatable {
           .map(CategoryDescriptorField.fromJson)
           .where((f) => f.key.isNotEmpty)
           .toList(),
-      applicability:
-          rawApp != null ? CategoryApplicability.fromJson(rawApp) : null,
+      applicability: rawApp != null
+          ? CategoryApplicability.fromJson(rawApp)
+          : null,
     );
   }
 
   @override
   List<Object?> get props => [
-        id,
-        name,
-        code,
-        requiresExpiry,
-        descriptorFields,
-        applicability,
-      ];
+    id,
+    name,
+    code,
+    requiresExpiry,
+    descriptorFields,
+    applicability,
+  ];
 }
 
 class MachineryProviderItem extends Equatable {
@@ -187,33 +200,33 @@ class MachineOwnedTerms extends Equatable {
   }
 
   Map<String, dynamic> toJson() => {
-        if (purchaseDate.isNotEmpty) 'purchaseDate': purchaseDate,
-        if (supplierId.isNotEmpty) 'supplierId': supplierId,
-        if (invoiceNumber.isNotEmpty) 'invoiceNumber': invoiceNumber,
-        if (purchaseAmount.isNotEmpty) 'purchaseAmount': purchaseAmount,
-        if (purchaseAmount.isNotEmpty) 'purchaseCurrency': purchaseCurrency,
-        if (assetAccountingRef != null && assetAccountingRef!.isNotEmpty)
-          'assetAccountingRef': assetAccountingRef,
-        if (warrantyStart != null && warrantyStart!.isNotEmpty)
-          'warrantyStart': warrantyStart,
-        if (warrantyEnd != null && warrantyEnd!.isNotEmpty)
-          'warrantyEnd': warrantyEnd,
-        if (serviceContact != null && serviceContact!.isNotEmpty)
-          'serviceContact': serviceContact,
-      };
+    if (purchaseDate.isNotEmpty) 'purchaseDate': purchaseDate,
+    if (supplierId.isNotEmpty) 'supplierId': supplierId,
+    if (invoiceNumber.isNotEmpty) 'invoiceNumber': invoiceNumber,
+    if (purchaseAmount.isNotEmpty) 'purchaseAmount': purchaseAmount,
+    if (purchaseAmount.isNotEmpty) 'purchaseCurrency': purchaseCurrency,
+    if (assetAccountingRef != null && assetAccountingRef!.isNotEmpty)
+      'assetAccountingRef': assetAccountingRef,
+    if (warrantyStart != null && warrantyStart!.isNotEmpty)
+      'warrantyStart': warrantyStart,
+    if (warrantyEnd != null && warrantyEnd!.isNotEmpty)
+      'warrantyEnd': warrantyEnd,
+    if (serviceContact != null && serviceContact!.isNotEmpty)
+      'serviceContact': serviceContact,
+  };
 
   @override
   List<Object?> get props => [
-        purchaseDate,
-        supplierId,
-        invoiceNumber,
-        purchaseAmount,
-        purchaseCurrency,
-        assetAccountingRef,
-        warrantyStart,
-        warrantyEnd,
-        serviceContact,
-      ];
+    purchaseDate,
+    supplierId,
+    invoiceNumber,
+    purchaseAmount,
+    purchaseCurrency,
+    assetAccountingRef,
+    warrantyStart,
+    warrantyEnd,
+    serviceContact,
+  ];
 }
 
 class MachineRentedTerms extends Equatable {
@@ -259,8 +272,8 @@ class MachineRentedTerms extends Equatable {
 
   factory MachineRentedTerms.fromJson(Map<String, dynamic> json) {
     return MachineRentedTerms(
-      rentalVendorId:
-          (json['rentalVendorId'] ?? json['providerId'] ?? '').toString(),
+      rentalVendorId: (json['rentalVendorId'] ?? json['providerId'] ?? '')
+          .toString(),
       agreementReference: json['agreementReference']?.toString(),
       agreementStart: json['agreementStart']?.toString(),
       agreementEnd: json['agreementEnd']?.toString(),
@@ -275,78 +288,80 @@ class MachineRentedTerms extends Equatable {
       mobilizationCharge: json['mobilizationCharge']?.toString(),
       demobilizationCharge: json['demobilizationCharge']?.toString(),
       depositAmount: json['depositAmount']?.toString(),
-      fuelResponsibility:
-          MachineResponsibility.fromApi(json['fuelResponsibility']?.toString()),
+      fuelResponsibility: MachineResponsibility.fromApi(
+        json['fuelResponsibility']?.toString(),
+      ),
       operatorResponsibility: MachineResponsibility.fromApi(
-          json['operatorResponsibility']?.toString()),
+        json['operatorResponsibility']?.toString(),
+      ),
       maintenanceResponsibility: MachineResponsibility.fromApi(
-          json['maintenanceResponsibility']?.toString()),
+        json['maintenanceResponsibility']?.toString(),
+      ),
       transportResponsibility: MachineResponsibility.fromApi(
-          json['transportResponsibility']?.toString()),
+        json['transportResponsibility']?.toString(),
+      ),
       includedOperatingLimits: json['includedOperatingLimits']?.toString(),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        if (rentalVendorId.isNotEmpty) 'rentalVendorId': rentalVendorId,
-        if (agreementReference != null && agreementReference!.isNotEmpty)
-          'agreementReference': agreementReference,
-        if (agreementStart != null && agreementStart!.isNotEmpty)
-          'agreementStart': agreementStart,
-        if (agreementEnd != null && agreementEnd!.isNotEmpty)
-          'agreementEnd': agreementEnd,
-        if (rateAmount != null && rateAmount!.isNotEmpty) ...{
-          'rateAmount': rateAmount,
-          'rateCurrency': rateCurrency,
-        },
-        if (billingBasis != null) 'billingBasis': billingBasis!.apiValue,
-        if (minimumBillingQuantity != null &&
-            minimumBillingQuantity!.isNotEmpty)
-          'minimumBillingQuantity': minimumBillingQuantity,
-        if (minimumBillingUnit != null && minimumBillingUnit!.isNotEmpty)
-          'minimumBillingUnit': minimumBillingUnit,
-        if (overtimeTerms != null && overtimeTerms!.isNotEmpty)
-          'overtimeTerms': overtimeTerms,
-        if (mobilizationCharge != null && mobilizationCharge!.isNotEmpty)
-          'mobilizationCharge': mobilizationCharge,
-        if (demobilizationCharge != null && demobilizationCharge!.isNotEmpty)
-          'demobilizationCharge': demobilizationCharge,
-        if (depositAmount != null && depositAmount!.isNotEmpty)
-          'depositAmount': depositAmount,
-        if (fuelResponsibility != null)
-          'fuelResponsibility': fuelResponsibility!.apiValue,
-        if (operatorResponsibility != null)
-          'operatorResponsibility': operatorResponsibility!.apiValue,
-        if (maintenanceResponsibility != null)
-          'maintenanceResponsibility': maintenanceResponsibility!.apiValue,
-        if (transportResponsibility != null)
-          'transportResponsibility': transportResponsibility!.apiValue,
-        if (includedOperatingLimits != null &&
-            includedOperatingLimits!.isNotEmpty)
-          'includedOperatingLimits': includedOperatingLimits,
-      };
+    if (rentalVendorId.isNotEmpty) 'rentalVendorId': rentalVendorId,
+    if (agreementReference != null && agreementReference!.isNotEmpty)
+      'agreementReference': agreementReference,
+    if (agreementStart != null && agreementStart!.isNotEmpty)
+      'agreementStart': agreementStart,
+    if (agreementEnd != null && agreementEnd!.isNotEmpty)
+      'agreementEnd': agreementEnd,
+    if (rateAmount != null && rateAmount!.isNotEmpty) ...{
+      'rateAmount': rateAmount,
+      'rateCurrency': rateCurrency,
+    },
+    if (billingBasis != null) 'billingBasis': billingBasis!.apiValue,
+    if (minimumBillingQuantity != null && minimumBillingQuantity!.isNotEmpty)
+      'minimumBillingQuantity': minimumBillingQuantity,
+    if (minimumBillingUnit != null && minimumBillingUnit!.isNotEmpty)
+      'minimumBillingUnit': minimumBillingUnit,
+    if (overtimeTerms != null && overtimeTerms!.isNotEmpty)
+      'overtimeTerms': overtimeTerms,
+    if (mobilizationCharge != null && mobilizationCharge!.isNotEmpty)
+      'mobilizationCharge': mobilizationCharge,
+    if (demobilizationCharge != null && demobilizationCharge!.isNotEmpty)
+      'demobilizationCharge': demobilizationCharge,
+    if (depositAmount != null && depositAmount!.isNotEmpty)
+      'depositAmount': depositAmount,
+    if (fuelResponsibility != null)
+      'fuelResponsibility': fuelResponsibility!.apiValue,
+    if (operatorResponsibility != null)
+      'operatorResponsibility': operatorResponsibility!.apiValue,
+    if (maintenanceResponsibility != null)
+      'maintenanceResponsibility': maintenanceResponsibility!.apiValue,
+    if (transportResponsibility != null)
+      'transportResponsibility': transportResponsibility!.apiValue,
+    if (includedOperatingLimits != null && includedOperatingLimits!.isNotEmpty)
+      'includedOperatingLimits': includedOperatingLimits,
+  };
 
   @override
   List<Object?> get props => [
-        rentalVendorId,
-        agreementReference,
-        agreementStart,
-        agreementEnd,
-        rateAmount,
-        rateCurrency,
-        billingBasis,
-        minimumBillingQuantity,
-        minimumBillingUnit,
-        overtimeTerms,
-        mobilizationCharge,
-        demobilizationCharge,
-        depositAmount,
-        fuelResponsibility,
-        operatorResponsibility,
-        maintenanceResponsibility,
-        transportResponsibility,
-        includedOperatingLimits,
-      ];
+    rentalVendorId,
+    agreementReference,
+    agreementStart,
+    agreementEnd,
+    rateAmount,
+    rateCurrency,
+    billingBasis,
+    minimumBillingQuantity,
+    minimumBillingUnit,
+    overtimeTerms,
+    mobilizationCharge,
+    demobilizationCharge,
+    depositAmount,
+    fuelResponsibility,
+    operatorResponsibility,
+    maintenanceResponsibility,
+    transportResponsibility,
+    includedOperatingLimits,
+  ];
 }
 
 class MachineProvidedTerms extends Equatable {
@@ -374,59 +389,62 @@ class MachineProvidedTerms extends Equatable {
 
   factory MachineProvidedTerms.fromJson(Map<String, dynamic> json) {
     return MachineProvidedTerms(
-      providingVendorId:
-          (json['providingVendorId'] ?? json['providerId'])?.toString(),
+      providingVendorId: (json['providingVendorId'] ?? json['providerId'])
+          ?.toString(),
       providingContractorId: json['providingContractorId']?.toString(),
       authorizationReference: json['authorizationReference']?.toString(),
       availabilityStart: json['availabilityStart']?.toString(),
       availabilityEnd: json['availabilityEnd']?.toString(),
-      fuelResponsibility:
-          MachineResponsibility.fromApi(json['fuelResponsibility']?.toString()),
+      fuelResponsibility: MachineResponsibility.fromApi(
+        json['fuelResponsibility']?.toString(),
+      ),
       operatorResponsibility: MachineResponsibility.fromApi(
-          json['operatorResponsibility']?.toString()),
+        json['operatorResponsibility']?.toString(),
+      ),
       maintenanceResponsibility: MachineResponsibility.fromApi(
-          json['maintenanceResponsibility']?.toString()),
+        json['maintenanceResponsibility']?.toString(),
+      ),
       transportResponsibility: MachineResponsibility.fromApi(
-          json['transportResponsibility']?.toString()),
+        json['transportResponsibility']?.toString(),
+      ),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        if (providingVendorId != null && providingVendorId!.isNotEmpty)
-          'providingVendorId': providingVendorId,
-        if (providingContractorId != null &&
-            providingContractorId!.isNotEmpty &&
-            (providingVendorId == null || providingVendorId!.isEmpty))
-          'providingContractorId': providingContractorId,
-        if (authorizationReference != null &&
-            authorizationReference!.isNotEmpty)
-          'authorizationReference': authorizationReference,
-        if (availabilityStart != null && availabilityStart!.isNotEmpty)
-          'availabilityStart': availabilityStart,
-        if (availabilityEnd != null && availabilityEnd!.isNotEmpty)
-          'availabilityEnd': availabilityEnd,
-        if (fuelResponsibility != null)
-          'fuelResponsibility': fuelResponsibility!.apiValue,
-        if (operatorResponsibility != null)
-          'operatorResponsibility': operatorResponsibility!.apiValue,
-        if (maintenanceResponsibility != null)
-          'maintenanceResponsibility': maintenanceResponsibility!.apiValue,
-        if (transportResponsibility != null)
-          'transportResponsibility': transportResponsibility!.apiValue,
-      };
+    if (providingVendorId != null && providingVendorId!.isNotEmpty)
+      'providingVendorId': providingVendorId,
+    if (providingContractorId != null &&
+        providingContractorId!.isNotEmpty &&
+        (providingVendorId == null || providingVendorId!.isEmpty))
+      'providingContractorId': providingContractorId,
+    if (authorizationReference != null && authorizationReference!.isNotEmpty)
+      'authorizationReference': authorizationReference,
+    if (availabilityStart != null && availabilityStart!.isNotEmpty)
+      'availabilityStart': availabilityStart,
+    if (availabilityEnd != null && availabilityEnd!.isNotEmpty)
+      'availabilityEnd': availabilityEnd,
+    if (fuelResponsibility != null)
+      'fuelResponsibility': fuelResponsibility!.apiValue,
+    if (operatorResponsibility != null)
+      'operatorResponsibility': operatorResponsibility!.apiValue,
+    if (maintenanceResponsibility != null)
+      'maintenanceResponsibility': maintenanceResponsibility!.apiValue,
+    if (transportResponsibility != null)
+      'transportResponsibility': transportResponsibility!.apiValue,
+  };
 
   @override
   List<Object?> get props => [
-        providingVendorId,
-        providingContractorId,
-        authorizationReference,
-        availabilityStart,
-        availabilityEnd,
-        fuelResponsibility,
-        operatorResponsibility,
-        maintenanceResponsibility,
-        transportResponsibility,
-      ];
+    providingVendorId,
+    providingContractorId,
+    authorizationReference,
+    availabilityStart,
+    availabilityEnd,
+    fuelResponsibility,
+    operatorResponsibility,
+    maintenanceResponsibility,
+    transportResponsibility,
+  ];
 }
 
 class MachinePhotoItem extends Equatable {
@@ -450,17 +468,18 @@ class MachinePhotoItem extends Equatable {
     final doc = json['document'] is Map<String, dynamic>
         ? json['document'] as Map<String, dynamic>
         : null;
-    final rawUrl = (json['url'] ??
-            json['signedUrl'] ??
-            json['downloadUrl'] ??
-            json['imageUrl'] ??
-            json['fileUrl'] ??
-            json['mediaUrl'] ??
-            doc?['url'] ??
-            doc?['signedUrl'] ??
-            doc?['downloadUrl'] ??
-            '')
-        .toString();
+    final rawUrl =
+        (json['url'] ??
+                json['signedUrl'] ??
+                json['downloadUrl'] ??
+                json['imageUrl'] ??
+                json['fileUrl'] ??
+                json['mediaUrl'] ??
+                doc?['url'] ??
+                doc?['signedUrl'] ??
+                doc?['downloadUrl'] ??
+                '')
+            .toString();
     return MachinePhotoItem(
       id: (json['id'] ?? json['photoId'] ?? '').toString(),
       documentId: (json['documentId'] ?? doc?['id'] ?? '').toString(),
@@ -472,7 +491,14 @@ class MachinePhotoItem extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, documentId, url, caption, sortOrder, isPrimary];
+  List<Object?> get props => [
+    id,
+    documentId,
+    url,
+    caption,
+    sortOrder,
+    isPrimary,
+  ];
 }
 
 class MachineDocumentItem extends Equatable {
@@ -526,29 +552,30 @@ class MachineDocumentItem extends Equatable {
   factory MachineDocumentItem.fromJson(Map<String, dynamic> json) {
     final docTypeMap = json['documentType'] as Map<String, dynamic>?;
     final docMap = json['document'] as Map<String, dynamic>?;
-    final rawUrl = (json['url'] ??
-            json['signedUrl'] ??
-            docMap?['url'] ??
-            docMap?['signedUrl'] ??
-            '')
-        .toString();
+    final rawUrl =
+        (json['url'] ??
+                json['signedUrl'] ??
+                docMap?['url'] ??
+                docMap?['signedUrl'] ??
+                '')
+            .toString();
     return MachineDocumentItem(
       id: (json['id'] ?? '').toString(),
       documentId: (json['documentId'] ?? docMap?['id'] ?? '').toString(),
-      linkId: (json['linkId'] ??
-              json['siteDocumentLinkId'] ??
-              json['documentLinkId'])
+      linkId:
+          (json['linkId'] ??
+                  json['siteDocumentLinkId'] ??
+                  json['documentLinkId'])
+              ?.toString(),
+      documentTypeId: (json['documentTypeId'] ?? docTypeMap?['id'] ?? '')
+          .toString(),
+      documentTypeName: (json['documentTypeName'] ?? docTypeMap?['name'])
           ?.toString(),
-      documentTypeId:
-          (json['documentTypeId'] ?? docTypeMap?['id'] ?? '').toString(),
-      documentTypeName:
-          (json['documentTypeName'] ?? docTypeMap?['name'])?.toString(),
       documentNumber: json['documentNumber']?.toString(),
       issueDate: json['issueDate']?.toString(),
       remarks: json['remarks']?.toString(),
       fileName: (json['fileName'] ?? docMap?['fileName'])?.toString(),
-      contentType:
-          (json['contentType'] ?? docMap?['contentType'])?.toString(),
+      contentType: (json['contentType'] ?? docMap?['contentType'])?.toString(),
       accessCleared: json['accessCleared'] as bool?,
       url: rawUrl.isEmpty ? null : UploadedMediaFile.normalizeUrl(rawUrl),
     );
@@ -556,19 +583,19 @@ class MachineDocumentItem extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        documentId,
-        linkId,
-        documentTypeId,
-        documentTypeName,
-        documentNumber,
-        issueDate,
-        remarks,
-        fileName,
-        contentType,
-        accessCleared,
-        url,
-      ];
+    id,
+    documentId,
+    linkId,
+    documentTypeId,
+    documentTypeName,
+    documentNumber,
+    issueDate,
+    remarks,
+    fileName,
+    contentType,
+    accessCleared,
+    url,
+  ];
 }
 
 class MachineSubmission extends Equatable {
@@ -593,11 +620,15 @@ class MachineSubmission extends Equatable {
   factory MachineSubmission.fromJson(Map<String, dynamic> json) {
     final reviewer = json['reviewedBy'] as Map<String, dynamic>?;
     final rawOutcome =
-        (json['submissionOutcome'] ?? json['outcome'] ?? json['status'] ?? json['decision'])
+        (json['submissionOutcome'] ??
+                json['outcome'] ??
+                json['status'] ??
+                json['decision'])
             ?.toString();
     return MachineSubmission(
       id: (json['id'] ?? '').toString(),
-      revision: (json['revision'] as num?)?.toInt() ??
+      revision:
+          (json['revision'] as num?)?.toInt() ??
           (json['version'] as num?)?.toInt() ??
           1,
       outcome: MachineSubmissionOutcome.fromApi(rawOutcome),
@@ -612,14 +643,14 @@ class MachineSubmission extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        revision,
-        outcome,
-        submittedAt,
-        reviewedAt,
-        reason,
-        reviewerName,
-      ];
+    id,
+    revision,
+    outcome,
+    submittedAt,
+    reviewedAt,
+    reason,
+    reviewerName,
+  ];
 }
 
 class MachineLifecycleEvent extends Equatable {
@@ -658,13 +689,13 @@ class MachineLifecycleEvent extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        rawEventType,
-        eventType,
-        actorName,
-        message,
-        createdAt,
-      ];
+    id,
+    rawEventType,
+    eventType,
+    actorName,
+    message,
+    createdAt,
+  ];
 }
 
 class MachineRecord extends Equatable {
@@ -791,7 +822,9 @@ class MachineRecord extends Equatable {
   });
 
   String? get primaryPhotoUrl {
-    final primary = photos.where((p) => p.isPrimary && p.url.isNotEmpty).toList();
+    final primary = photos
+        .where((p) => p.isPrimary && p.url.isNotEmpty)
+        .toList();
     if (primary.isNotEmpty) {
       return primary.first.url;
     }
@@ -886,27 +919,28 @@ class MachineRecord extends Equatable {
     final rawPhotos = (mapPhotos is List && mapPhotos.isNotEmpty)
         ? mapPhotos
         : (json['photos'] as List<dynamic>? ??
-            (mapPhotos as List<dynamic>? ?? const []));
+              (mapPhotos as List<dynamic>? ?? const []));
 
     final mapDocs = map['documents'];
     final rawDocs = (mapDocs is List && mapDocs.isNotEmpty)
         ? mapDocs
         : (json['documents'] as List<dynamic>? ??
-            (mapDocs as List<dynamic>? ?? const []));
+              (mapDocs as List<dynamic>? ?? const []));
 
     final primaryPhotoMap = map['primaryPhoto'] is Map<String, dynamic>
         ? map['primaryPhoto'] as Map<String, dynamic>
         : (json['primaryPhoto'] is Map<String, dynamic>
-            ? json['primaryPhoto'] as Map<String, dynamic>
-            : null);
-    final rawPrimaryDirect = (map['primaryPhotoUrl'] ??
-            json['primaryPhotoUrl'] ??
-            primaryPhotoMap?['url'] ??
-            primaryPhotoMap?['signedUrl'] ??
-            primaryPhotoMap?['downloadUrl'] ??
-            map['thumbnailUrl'] ??
-            '')
-        .toString();
+              ? json['primaryPhoto'] as Map<String, dynamic>
+              : null);
+    final rawPrimaryDirect =
+        (map['primaryPhotoUrl'] ??
+                json['primaryPhotoUrl'] ??
+                primaryPhotoMap?['url'] ??
+                primaryPhotoMap?['signedUrl'] ??
+                primaryPhotoMap?['downloadUrl'] ??
+                map['thumbnailUrl'] ??
+                '')
+            .toString();
     final primaryPhotoUrlDirect = rawPrimaryDirect.isEmpty
         ? null
         : UploadedMediaFile.normalizeUrl(rawPrimaryDirect);
@@ -917,8 +951,9 @@ class MachineRecord extends Equatable {
         .where((u) => u.isNotEmpty)
         .toList();
 
-    final ownershipType =
-        MachineOwnershipType.fromApi(map['ownershipType']?.toString());
+    final ownershipType = MachineOwnershipType.fromApi(
+      map['ownershipType']?.toString(),
+    );
 
     MachineOwnedTerms? owned;
     if (map['owned'] is Map<String, dynamic>) {
@@ -933,8 +968,9 @@ class MachineRecord extends Equatable {
 
     MachineRentedTerms? rented;
     if (map['rented'] is Map<String, dynamic>) {
-      rented =
-          MachineRentedTerms.fromJson(map['rented'] as Map<String, dynamic>);
+      rented = MachineRentedTerms.fromJson(
+        map['rented'] as Map<String, dynamic>,
+      );
     } else if (ownershipType == MachineOwnershipType.rented &&
         (map['rentalVendorId'] != null ||
             map['providerId'] != null ||
@@ -961,23 +997,21 @@ class MachineRecord extends Equatable {
       id: (map['id'] ?? '').toString(),
       code: (map['code'] ?? '').toString(),
       status: MachineStatus.fromApi(map['status']?.toString()),
-      registerState:
-          MachineRegisterState.fromApi(map['registerState']?.toString()),
+      registerState: MachineRegisterState.fromApi(
+        map['registerState']?.toString(),
+      ),
       version: (map['version'] as num?)?.toInt() ?? 0,
-      departmentId:
-          (map['departmentId'] ?? deptMap?['id'] ?? '').toString(),
-      departmentName:
-          (map['departmentName'] ?? deptMap?['name'])?.toString(),
+      departmentId: (map['departmentId'] ?? deptMap?['id'] ?? '').toString(),
+      departmentName: (map['departmentName'] ?? deptMap?['name'])?.toString(),
       siteId: (map['siteId'] ?? siteMap?['id'] ?? '').toString(),
       siteName: (map['siteName'] ?? siteMap?['name'])?.toString(),
       categoryId: (map['categoryId'] ?? catMap?['id'] ?? '').toString(),
       categoryName: (map['categoryName'] ?? catMap?['name'])?.toString(),
       categoryVersionPinned:
           (map['categoryVersionPinned'] ?? map['categoryRevision']) is num
-              ? ((map['categoryVersionPinned'] ?? map['categoryRevision'])
-                      as num)
-                  .toInt()
-              : null,
+          ? ((map['categoryVersionPinned'] ?? map['categoryRevision']) as num)
+                .toInt()
+          : null,
       ownershipType: ownershipType,
       name: (map['name'] ?? '').toString(),
       subcategory: map['subcategory']?.toString(),
@@ -1022,7 +1056,8 @@ class MachineRecord extends Equatable {
       conditionRemarks: map['conditionRemarks']?.toString(),
       receivedByEmployeeId: map['receivedByEmployeeId']?.toString(),
       provenanceExplanation: map['provenanceExplanation']?.toString(),
-      returnReason: (map['returnReason'] ?? map['lastReturnReason'])?.toString(),
+      returnReason: (map['returnReason'] ?? map['lastReturnReason'])
+          ?.toString(),
       qrCardId: (json['qrCardId'] ?? map['qrCardId'])?.toString(),
       qrIssuedAt: (json['qrIssuedAt'] ?? map['qrIssuedAt'])?.toString(),
       matchKind: (json['matchKind'] ?? map['matchKind'])?.toString(),
@@ -1044,72 +1079,69 @@ class MachineRecord extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        code,
-        status,
-        registerState,
-        version,
-        departmentId,
-        siteId,
-        categoryId,
-        ownershipType,
-        name,
-        subcategory,
-        description,
-        manufacturer,
-        model,
-        manufacturingYear,
-        serialNumber,
-        registrationNumber,
-        engineNumber,
-        chassisNumber,
-        vendorEquipmentRef,
-        specifications,
-        capacityValue,
-        capacityUnit,
-        ratedPowerValue,
-        ratedPowerUnit,
-        energyType,
-        hasHourMeter,
-        hasOdometer,
-        initialHourMeterReading,
-        initialOdometerReading,
-        readingAt,
-        tankCapacityLitres,
-        workArea,
-        zone,
-        storageLocation,
-        plannedArrivalAt,
-        receivedAt,
-        receiptSource,
-        receiptReference,
-        initialCondition,
-        observedDamage,
-        conditionRemarks,
-        receivedByEmployeeId,
-        provenanceExplanation,
-        returnReason,
-        qrCardId,
-        qrIssuedAt,
-        matchKind,
-        owned,
-        rented,
-        provided,
-        primaryPhotoUrlDirect,
-        photoUrls,
-        photos,
-        documents,
-      ];
+    id,
+    code,
+    status,
+    registerState,
+    version,
+    departmentId,
+    siteId,
+    categoryId,
+    ownershipType,
+    name,
+    subcategory,
+    description,
+    manufacturer,
+    model,
+    manufacturingYear,
+    serialNumber,
+    registrationNumber,
+    engineNumber,
+    chassisNumber,
+    vendorEquipmentRef,
+    specifications,
+    capacityValue,
+    capacityUnit,
+    ratedPowerValue,
+    ratedPowerUnit,
+    energyType,
+    hasHourMeter,
+    hasOdometer,
+    initialHourMeterReading,
+    initialOdometerReading,
+    readingAt,
+    tankCapacityLitres,
+    workArea,
+    zone,
+    storageLocation,
+    plannedArrivalAt,
+    receivedAt,
+    receiptSource,
+    receiptReference,
+    initialCondition,
+    observedDamage,
+    conditionRemarks,
+    receivedByEmployeeId,
+    provenanceExplanation,
+    returnReason,
+    qrCardId,
+    qrIssuedAt,
+    matchKind,
+    owned,
+    rented,
+    provided,
+    primaryPhotoUrlDirect,
+    photoUrls,
+    photos,
+    documents,
+  ];
 }
 
 class MachineListPage extends Equatable {
   final List<MachineRecord> items;
   final String? nextCursor;
 
-  const MachineListPage({
-    required this.items,
-    this.nextCursor,
-  });
+  const MachineListPage({required this.items, this.nextCursor});
 
   @override
   List<Object?> get props => [items, nextCursor];
@@ -1203,21 +1235,22 @@ class MachineQrCard extends Equatable {
     final card = json['card'] is Map<String, dynamic>
         ? json['card'] as Map<String, dynamic>
         : (json['qrCard'] is Map<String, dynamic>
-            ? json['qrCard'] as Map<String, dynamic>
-            : json);
+              ? json['qrCard'] as Map<String, dynamic>
+              : json);
     final machine = json['machine'] is Map<String, dynamic>
         ? json['machine'] as Map<String, dynamic>
         : (card['machine'] is Map<String, dynamic>
-            ? card['machine'] as Map<String, dynamic>
-            : json);
+              ? card['machine'] as Map<String, dynamic>
+              : json);
 
-    final rawImage = (card['qrDataUrl'] ??
-            card['qrImageDataUrl'] ??
-            card['qrImageUrl'] ??
-            card['imageUrl'] ??
-            json['qrDataUrl'] ??
-            '')
-        .toString();
+    final rawImage =
+        (card['qrDataUrl'] ??
+                card['qrImageDataUrl'] ??
+                card['qrImageUrl'] ??
+                card['imageUrl'] ??
+                json['qrDataUrl'] ??
+                '')
+            .toString();
 
     return MachineQrCard(
       qrCardId: (card['qrCardId'] ?? card['id'] ?? json['qrCardId'] ?? '')
@@ -1242,53 +1275,55 @@ class MachineQrCard extends Equatable {
       registerState: machine['registerState'] != null
           ? MachineRegisterState.fromApi(machine['registerState']?.toString())
           : null,
-      siteName:
-          (machine['siteName'] ?? card['siteName'] ?? json['siteName'])
+      siteName: (machine['siteName'] ?? card['siteName'] ?? json['siteName'])
+          ?.toString(),
+      categoryName:
+          (machine['categoryName'] ??
+                  card['categoryName'] ??
+                  json['categoryName'])
               ?.toString(),
-      categoryName: (machine['categoryName'] ??
-              card['categoryName'] ??
-              json['categoryName'])
-          ?.toString(),
       cardStatus: (card['status'] ?? json['cardStatus'])?.toString(),
-      qrValue: (card['qrValue'] ??
-              card['token'] ??
-              card['payload'] ??
-              json['qrValue'])
-          ?.toString(),
+      qrValue:
+          (card['qrValue'] ??
+                  card['token'] ??
+                  card['payload'] ??
+                  json['qrValue'])
+              ?.toString(),
       qrImageUrl: rawImage.isEmpty
           ? null
           : (rawImage.startsWith('data:')
-              ? rawImage
-              : UploadedMediaFile.normalizeUrl(rawImage)),
-      issuedAt: (card['issuedAt'] ??
-              card['qrIssuedAt'] ??
-              json['qrIssuedAt'] ??
-              card['createdAt'])
-          ?.toString(),
+                ? rawImage
+                : UploadedMediaFile.normalizeUrl(rawImage)),
+      issuedAt:
+          (card['issuedAt'] ??
+                  card['qrIssuedAt'] ??
+                  json['qrIssuedAt'] ??
+                  card['createdAt'])
+              ?.toString(),
       revokedAt: (card['revokedAt'] ?? json['revokedAt'])?.toString(),
     );
   }
 
   @override
   List<Object?> get props => [
-        qrCardId,
-        machineId,
-        machineCode,
-        machineName,
-        manufacturer,
-        model,
-        serialNumber,
-        ownershipType,
-        machineStatus,
-        registerState,
-        siteName,
-        categoryName,
-        cardStatus,
-        qrValue,
-        qrImageUrl,
-        issuedAt,
-        revokedAt,
-      ];
+    qrCardId,
+    machineId,
+    machineCode,
+    machineName,
+    manufacturer,
+    model,
+    serialNumber,
+    ownershipType,
+    machineStatus,
+    registerState,
+    siteName,
+    categoryName,
+    cardStatus,
+    qrValue,
+    qrImageUrl,
+    issuedAt,
+    revokedAt,
+  ];
 }
 
 class CreateMachinePayload {
@@ -1395,87 +1430,87 @@ class CreateMachinePayload {
       energyType == MachineEnergyType.manual;
 
   Map<String, dynamic> toJson() => {
-        'idempotencyKey': idempotencyKey,
-        'departmentId': departmentId,
-        'siteId': siteId,
-        'categoryId': categoryId,
-        'ownershipType': ownershipType.apiValue,
-        'name': name,
-        if (subcategory != null && subcategory!.isNotEmpty)
-          'subcategory': subcategory,
-        if (description != null && description!.isNotEmpty)
-          'description': description,
-        if (manufacturer.isNotEmpty) 'manufacturer': manufacturer,
-        if (model.isNotEmpty) 'model': model,
-        if (manufacturingYear != null) 'manufacturingYear': manufacturingYear,
-        if (serialNumber.isNotEmpty) 'serialNumber': serialNumber,
-        if (registrationNumber != null && registrationNumber!.isNotEmpty)
-          'registrationNumber': registrationNumber,
-        if (engineNumber != null && engineNumber!.isNotEmpty)
-          'engineNumber': engineNumber,
-        if (chassisNumber != null && chassisNumber!.isNotEmpty)
-          'chassisNumber': chassisNumber,
-        if (vendorEquipmentRef != null && vendorEquipmentRef!.isNotEmpty)
-          'vendorEquipmentRef': vendorEquipmentRef,
-        if (specifications != null && specifications!.isNotEmpty)
-          'specifications': specifications,
-        if (capacityValue != null &&
-            capacityValue!.isNotEmpty &&
-            capacityUnit != null &&
-            capacityUnit!.isNotEmpty) ...{
-          'capacityValue': capacityValue,
-          'capacityUnit': capacityUnit,
-        },
-        if (ratedPowerValue != null &&
-            ratedPowerValue!.isNotEmpty &&
-            ratedPowerUnit != null &&
-            ratedPowerUnit!.isNotEmpty) ...{
-          'ratedPowerValue': ratedPowerValue,
-          'ratedPowerUnit': ratedPowerUnit,
-        },
-        'energyType': energyType.apiValue,
-        'hasHourMeter': hasHourMeter,
-        'hasOdometer': hasOdometer,
-        if (hasHourMeter &&
-            initialHourMeterReading != null &&
-            initialHourMeterReading!.isNotEmpty)
-          'initialHourMeterReading': initialHourMeterReading,
-        if (hasOdometer &&
-            initialOdometerReading != null &&
-            initialOdometerReading!.isNotEmpty)
-          'initialOdometerReading': initialOdometerReading,
-        if (_hasAnyMeterReading && readingAt != null && readingAt!.isNotEmpty)
-          'readingAt': readingAt,
-        if (!_forbidsTankCapacity &&
-            tankCapacityLitres != null &&
-            tankCapacityLitres!.isNotEmpty)
-          'tankCapacityLitres': tankCapacityLitres,
-        if (workArea != null && workArea!.isNotEmpty) 'workArea': workArea,
-        if (zone != null && zone!.isNotEmpty) 'zone': zone,
-        if (storageLocation != null && storageLocation!.isNotEmpty)
-          'storageLocation': storageLocation,
-        if (plannedArrivalAt != null && plannedArrivalAt!.isNotEmpty)
-          'plannedArrivalAt': plannedArrivalAt,
-        if (receivedAt.isNotEmpty) 'receivedAt': receivedAt,
-        'receiptSource': receiptSource.apiValue,
-        if (receiptReference != null && receiptReference!.isNotEmpty)
-          'receiptReference': receiptReference,
-        'initialCondition': initialCondition.apiValue,
-        if (observedDamage != null && observedDamage!.isNotEmpty)
-          'observedDamage': observedDamage,
-        if (conditionRemarks != null && conditionRemarks!.isNotEmpty)
-          'conditionRemarks': conditionRemarks,
-        if (receivedByEmployeeId != null && receivedByEmployeeId!.isNotEmpty)
-          'receivedByEmployeeId': receivedByEmployeeId,
-        if (provenanceExplanation != null && provenanceExplanation!.isNotEmpty)
-          'provenanceExplanation': provenanceExplanation,
-        if (ownershipType == MachineOwnershipType.companyOwned && owned != null)
-          'owned': owned!.toJson(),
-        if (ownershipType == MachineOwnershipType.rented && rented != null)
-          'rented': rented!.toJson(),
-        if (ownershipType.isProvided && provided != null)
-          'provided': provided!.toJson(),
-      };
+    'idempotencyKey': idempotencyKey,
+    'departmentId': departmentId,
+    'siteId': siteId,
+    'categoryId': categoryId,
+    'ownershipType': ownershipType.apiValue,
+    'name': name,
+    if (subcategory != null && subcategory!.isNotEmpty)
+      'subcategory': subcategory,
+    if (description != null && description!.isNotEmpty)
+      'description': description,
+    if (manufacturer.isNotEmpty) 'manufacturer': manufacturer,
+    if (model.isNotEmpty) 'model': model,
+    if (manufacturingYear != null) 'manufacturingYear': manufacturingYear,
+    if (serialNumber.isNotEmpty) 'serialNumber': serialNumber,
+    if (registrationNumber != null && registrationNumber!.isNotEmpty)
+      'registrationNumber': registrationNumber,
+    if (engineNumber != null && engineNumber!.isNotEmpty)
+      'engineNumber': engineNumber,
+    if (chassisNumber != null && chassisNumber!.isNotEmpty)
+      'chassisNumber': chassisNumber,
+    if (vendorEquipmentRef != null && vendorEquipmentRef!.isNotEmpty)
+      'vendorEquipmentRef': vendorEquipmentRef,
+    if (specifications != null && specifications!.isNotEmpty)
+      'specifications': specifications,
+    if (capacityValue != null &&
+        capacityValue!.isNotEmpty &&
+        capacityUnit != null &&
+        capacityUnit!.isNotEmpty) ...{
+      'capacityValue': capacityValue,
+      'capacityUnit': capacityUnit,
+    },
+    if (ratedPowerValue != null &&
+        ratedPowerValue!.isNotEmpty &&
+        ratedPowerUnit != null &&
+        ratedPowerUnit!.isNotEmpty) ...{
+      'ratedPowerValue': ratedPowerValue,
+      'ratedPowerUnit': ratedPowerUnit,
+    },
+    'energyType': energyType.apiValue,
+    'hasHourMeter': hasHourMeter,
+    'hasOdometer': hasOdometer,
+    if (hasHourMeter &&
+        initialHourMeterReading != null &&
+        initialHourMeterReading!.isNotEmpty)
+      'initialHourMeterReading': initialHourMeterReading,
+    if (hasOdometer &&
+        initialOdometerReading != null &&
+        initialOdometerReading!.isNotEmpty)
+      'initialOdometerReading': initialOdometerReading,
+    if (_hasAnyMeterReading && readingAt != null && readingAt!.isNotEmpty)
+      'readingAt': readingAt,
+    if (!_forbidsTankCapacity &&
+        tankCapacityLitres != null &&
+        tankCapacityLitres!.isNotEmpty)
+      'tankCapacityLitres': tankCapacityLitres,
+    if (workArea != null && workArea!.isNotEmpty) 'workArea': workArea,
+    if (zone != null && zone!.isNotEmpty) 'zone': zone,
+    if (storageLocation != null && storageLocation!.isNotEmpty)
+      'storageLocation': storageLocation,
+    if (plannedArrivalAt != null && plannedArrivalAt!.isNotEmpty)
+      'plannedArrivalAt': plannedArrivalAt,
+    if (receivedAt.isNotEmpty) 'receivedAt': receivedAt,
+    'receiptSource': receiptSource.apiValue,
+    if (receiptReference != null && receiptReference!.isNotEmpty)
+      'receiptReference': receiptReference,
+    'initialCondition': initialCondition.apiValue,
+    if (observedDamage != null && observedDamage!.isNotEmpty)
+      'observedDamage': observedDamage,
+    if (conditionRemarks != null && conditionRemarks!.isNotEmpty)
+      'conditionRemarks': conditionRemarks,
+    if (receivedByEmployeeId != null && receivedByEmployeeId!.isNotEmpty)
+      'receivedByEmployeeId': receivedByEmployeeId,
+    if (provenanceExplanation != null && provenanceExplanation!.isNotEmpty)
+      'provenanceExplanation': provenanceExplanation,
+    if (ownershipType == MachineOwnershipType.companyOwned && owned != null)
+      'owned': owned!.toJson(),
+    if (ownershipType == MachineOwnershipType.rented && rented != null)
+      'rented': rented!.toJson(),
+    if (ownershipType.isProvided && provided != null)
+      'provided': provided!.toJson(),
+  };
 }
 
 class UpdateMachinePayload {
@@ -1574,86 +1609,81 @@ class UpdateMachinePayload {
       energyType == MachineEnergyType.manual;
 
   Map<String, dynamic> toJson() => {
-        'expectedVersion': expectedVersion,
-        if (departmentId != null) 'departmentId': departmentId,
-        if (siteId != null) 'siteId': siteId,
-        if (categoryId != null) 'categoryId': categoryId,
-        if (ownershipType != null) 'ownershipType': ownershipType!.apiValue,
-        if (name != null) 'name': name,
-        if (subcategory != null && subcategory!.isNotEmpty)
-          'subcategory': subcategory,
-        if (description != null && description!.isNotEmpty)
-          'description': description,
-        if (manufacturer != null) 'manufacturer': manufacturer,
-        if (model != null) 'model': model,
-        if (manufacturingYear != null) 'manufacturingYear': manufacturingYear,
-        if (serialNumber != null) 'serialNumber': serialNumber,
-        if (registrationNumber != null && registrationNumber!.isNotEmpty)
-          'registrationNumber': registrationNumber,
-        if (engineNumber != null && engineNumber!.isNotEmpty)
-          'engineNumber': engineNumber,
-        if (chassisNumber != null && chassisNumber!.isNotEmpty)
-          'chassisNumber': chassisNumber,
-        if (vendorEquipmentRef != null && vendorEquipmentRef!.isNotEmpty)
-          'vendorEquipmentRef': vendorEquipmentRef,
-        if (specifications != null && specifications!.isNotEmpty)
-          'specifications': specifications,
-        if (capacityValue != null &&
-            capacityValue!.isNotEmpty &&
-            capacityUnit != null &&
-            capacityUnit!.isNotEmpty) ...{
-          'capacityValue': capacityValue,
-          'capacityUnit': capacityUnit,
-        },
-        if (ratedPowerValue != null &&
-            ratedPowerValue!.isNotEmpty &&
-            ratedPowerUnit != null &&
-            ratedPowerUnit!.isNotEmpty) ...{
-          'ratedPowerValue': ratedPowerValue,
-          'ratedPowerUnit': ratedPowerUnit,
-        },
-        if (energyType != null) 'energyType': energyType!.apiValue,
-        if (hasHourMeter != null) 'hasHourMeter': hasHourMeter,
-        if (hasOdometer != null) 'hasOdometer': hasOdometer,
-        if (initialHourMeterReading != null &&
-            initialHourMeterReading!.isNotEmpty)
-          'initialHourMeterReading': initialHourMeterReading,
-        if (initialOdometerReading != null &&
-            initialOdometerReading!.isNotEmpty)
-          'initialOdometerReading': initialOdometerReading,
-        if (readingAt != null && readingAt!.isNotEmpty) 'readingAt': readingAt,
-        if (!_forbidsTankCapacity &&
-            tankCapacityLitres != null &&
-            tankCapacityLitres!.isNotEmpty)
-          'tankCapacityLitres': tankCapacityLitres,
-        if (workArea != null && workArea!.isNotEmpty) 'workArea': workArea,
-        if (zone != null && zone!.isNotEmpty) 'zone': zone,
-        if (storageLocation != null && storageLocation!.isNotEmpty)
-          'storageLocation': storageLocation,
-        if (plannedArrivalAt != null && plannedArrivalAt!.isNotEmpty)
-          'plannedArrivalAt': plannedArrivalAt,
-        if (receivedAt != null && receivedAt!.isNotEmpty)
-          'receivedAt': receivedAt,
-        if (receiptSource != null) 'receiptSource': receiptSource!.apiValue,
-        if (receiptReference != null && receiptReference!.isNotEmpty)
-          'receiptReference': receiptReference,
-        if (initialCondition != null)
-          'initialCondition': initialCondition!.apiValue,
-        if (observedDamage != null && observedDamage!.isNotEmpty)
-          'observedDamage': observedDamage,
-        if (conditionRemarks != null && conditionRemarks!.isNotEmpty)
-          'conditionRemarks': conditionRemarks,
-        if (receivedByEmployeeId != null && receivedByEmployeeId!.isNotEmpty)
-          'receivedByEmployeeId': receivedByEmployeeId,
-        if (provenanceExplanation != null && provenanceExplanation!.isNotEmpty)
-          'provenanceExplanation': provenanceExplanation,
-        if (ownershipType == MachineOwnershipType.companyOwned && owned != null)
-          'owned': owned!.toJson(),
-        if (ownershipType == MachineOwnershipType.rented && rented != null)
-          'rented': rented!.toJson(),
-        if (ownershipType != null &&
-            ownershipType!.isProvided &&
-            provided != null)
-          'provided': provided!.toJson(),
-      };
+    'expectedVersion': expectedVersion,
+    if (departmentId != null) 'departmentId': departmentId,
+    if (siteId != null) 'siteId': siteId,
+    if (categoryId != null) 'categoryId': categoryId,
+    if (ownershipType != null) 'ownershipType': ownershipType!.apiValue,
+    if (name != null) 'name': name,
+    if (subcategory != null && subcategory!.isNotEmpty)
+      'subcategory': subcategory,
+    if (description != null && description!.isNotEmpty)
+      'description': description,
+    if (manufacturer != null) 'manufacturer': manufacturer,
+    if (model != null) 'model': model,
+    if (manufacturingYear != null) 'manufacturingYear': manufacturingYear,
+    if (serialNumber != null) 'serialNumber': serialNumber,
+    if (registrationNumber != null && registrationNumber!.isNotEmpty)
+      'registrationNumber': registrationNumber,
+    if (engineNumber != null && engineNumber!.isNotEmpty)
+      'engineNumber': engineNumber,
+    if (chassisNumber != null && chassisNumber!.isNotEmpty)
+      'chassisNumber': chassisNumber,
+    if (vendorEquipmentRef != null && vendorEquipmentRef!.isNotEmpty)
+      'vendorEquipmentRef': vendorEquipmentRef,
+    if (specifications != null && specifications!.isNotEmpty)
+      'specifications': specifications,
+    if (capacityValue != null &&
+        capacityValue!.isNotEmpty &&
+        capacityUnit != null &&
+        capacityUnit!.isNotEmpty) ...{
+      'capacityValue': capacityValue,
+      'capacityUnit': capacityUnit,
+    },
+    if (ratedPowerValue != null &&
+        ratedPowerValue!.isNotEmpty &&
+        ratedPowerUnit != null &&
+        ratedPowerUnit!.isNotEmpty) ...{
+      'ratedPowerValue': ratedPowerValue,
+      'ratedPowerUnit': ratedPowerUnit,
+    },
+    if (energyType != null) 'energyType': energyType!.apiValue,
+    if (hasHourMeter != null) 'hasHourMeter': hasHourMeter,
+    if (hasOdometer != null) 'hasOdometer': hasOdometer,
+    if (initialHourMeterReading != null && initialHourMeterReading!.isNotEmpty)
+      'initialHourMeterReading': initialHourMeterReading,
+    if (initialOdometerReading != null && initialOdometerReading!.isNotEmpty)
+      'initialOdometerReading': initialOdometerReading,
+    if (readingAt != null && readingAt!.isNotEmpty) 'readingAt': readingAt,
+    if (!_forbidsTankCapacity &&
+        tankCapacityLitres != null &&
+        tankCapacityLitres!.isNotEmpty)
+      'tankCapacityLitres': tankCapacityLitres,
+    if (workArea != null && workArea!.isNotEmpty) 'workArea': workArea,
+    if (zone != null && zone!.isNotEmpty) 'zone': zone,
+    if (storageLocation != null && storageLocation!.isNotEmpty)
+      'storageLocation': storageLocation,
+    if (plannedArrivalAt != null && plannedArrivalAt!.isNotEmpty)
+      'plannedArrivalAt': plannedArrivalAt,
+    if (receivedAt != null && receivedAt!.isNotEmpty) 'receivedAt': receivedAt,
+    if (receiptSource != null) 'receiptSource': receiptSource!.apiValue,
+    if (receiptReference != null && receiptReference!.isNotEmpty)
+      'receiptReference': receiptReference,
+    if (initialCondition != null)
+      'initialCondition': initialCondition!.apiValue,
+    if (observedDamage != null && observedDamage!.isNotEmpty)
+      'observedDamage': observedDamage,
+    if (conditionRemarks != null && conditionRemarks!.isNotEmpty)
+      'conditionRemarks': conditionRemarks,
+    if (receivedByEmployeeId != null && receivedByEmployeeId!.isNotEmpty)
+      'receivedByEmployeeId': receivedByEmployeeId,
+    if (provenanceExplanation != null && provenanceExplanation!.isNotEmpty)
+      'provenanceExplanation': provenanceExplanation,
+    if (ownershipType == MachineOwnershipType.companyOwned && owned != null)
+      'owned': owned!.toJson(),
+    if (ownershipType == MachineOwnershipType.rented && rented != null)
+      'rented': rented!.toJson(),
+    if (ownershipType != null && ownershipType!.isProvided && provided != null)
+      'provided': provided!.toJson(),
+  };
 }

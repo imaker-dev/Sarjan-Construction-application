@@ -1,32 +1,32 @@
 import 'package:flutter/material.dart';
 
-enum AppColorTheme {
-  orange(
-    label: 'Orange (Default)',
-    primary: Color(0xFFF97316),
-    secondary: Color(0xFFF59E0B),
-  ),
+  enum AppColorTheme {
+    orange(
+      label: 'Orange (Default)',
+      primary: Color(0xFFF97316),
+      secondary: Color(0xFFF59E0B),
+    ),
 
-  blue(
-    label: 'Blue',
-    primary: Color(0xFF5D87FF),
-    secondary: Color(0xFF44B7F7),
-  ),
-  emerald(
-    label: 'Emerald',
-    primary: Color(0xFF10B981),
-    secondary: Color(0xFF06B6D4),
-  ),
-  rose(
-    label: 'Rose',
-    primary: Color(0xFFE11D48),
-    secondary: Color(0xFFF43F5E),
-  ),
-  violet(
-    label: 'Violet',
-    primary: Color(0xFF753CEF),
-    secondary: Color(0xFFB63CEF),
-  );
+    blue(
+      label: 'Blue',
+      primary: Color(0xFF5D87FF),
+      secondary: Color(0xFF44B7F7),
+    ),
+    emerald(
+      label: 'Emerald',
+      primary: Color(0xFF10B981),
+      secondary: Color(0xFF06B6D4),
+    ),
+    rose(
+      label: 'Rose',
+      primary: Color(0xFFE11D48),
+      secondary: Color(0xFFF43F5E),
+    ),
+    violet(
+      label: 'Violet',
+      primary: Color(0xFF753CEF),
+      secondary: Color(0xFFB63CEF),
+    );
 
   final String label;
   final Color primary;

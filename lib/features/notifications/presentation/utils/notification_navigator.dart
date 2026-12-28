@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
 import 'package:sarjan_construction/features/leave/presentation/screens/leave_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machine_details_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_register_screen.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/inspection_report_detail_screen.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/inspection_task_detail_screen.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machine_health_detail_screen.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_inspection_home_screen.dart';
 import 'package:sarjan_construction/features/labour_onboarding/domain/models/labour_onboarding_models.dart';
 import 'package:sarjan_construction/features/notifications/domain/models/app_notification.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_register_screen.dart';
@@ -21,10 +27,7 @@ import 'package:sarjan_construction/features/workforce/presentation/screens/work
 class NotificationNavigator {
   const NotificationNavigator._();
 
-  static void openFromNotification(
-    BuildContext context,
-    AppNotification item,
-  ) {
+  static void openFromNotification(BuildContext context, AppNotification item) {
     final navigator = Navigator.of(context);
     openFromPayload(
       navigator: navigator,
@@ -151,9 +154,9 @@ class NotificationNavigator {
     // 6. Onboarding Daily Digest (SITE)
     if (rType == 'SITE' || eType == 'ONBOARDING_DAILY_DIGEST') {
       try {
-        navigator.context
-            .read<WorkforceBloc>()
-            .add(const FilterLabourEvent(onlyIncomplete: true));
+        navigator.context.read<WorkforceBloc>().add(
+          const FilterLabourEvent(onlyIncomplete: true),
+        );
       } catch (_) {}
       navigator.push(
         MaterialPageRoute<void>(builder: (_) => const WorkforceScreen()),
@@ -189,7 +192,90 @@ class NotificationNavigator {
       return;
     }
 
-    // 9. Approval Tasks
+    // 9. Machinery Inspections, Damage & Holds
+    if (rType == 'MACHINE_INSPECTION_TASK' ||
+        eType.startsWith('MACHINE_INSPECTION_TASK_') ||
+        eType == 'MACHINE_INSPECTION_ESCALATED' ||
+        eType == 'MACHINE_INSPECTION_DUE_SOON' ||
+        eType == 'MACHINE_INSPECTION_OVERDUE') {
+      if (rId.isNotEmpty) {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => InspectionTaskDetailScreen(taskId: rId),
+          ),
+        );
+      } else {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryInspectionHomeScreen(),
+          ),
+        );
+      }
+      return;
+    }
+
+    if (rType == 'MACHINE_HEALTH_REPORT' ||
+        eType.startsWith('MACHINE_INSPECTION_REPORT_')) {
+      if (rId.isNotEmpty) {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => InspectionReportDetailScreen(reportId: rId),
+          ),
+        );
+      } else {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryInspectionHomeScreen(initialTab: 1),
+          ),
+        );
+      }
+      return;
+    }
+
+    if (eType.startsWith('MACHINE_DAMAGE_') ||
+        eType == 'MACHINE_SAFETY_HOLD_APPLIED' ||
+        eType == 'MACHINE_SAFETY_HOLD_RELEASED' ||
+        eType.startsWith('MACHINE_EXTERNAL_EXAM_') ||
+        eType == 'MACHINE_OPERATIONAL_DOCUMENT_EXPIRED') {
+      if (rId.isNotEmpty) {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                MachineHealthDetailScreen(machineId: rId, initialTitle: title),
+          ),
+        );
+      } else {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryInspectionHomeScreen(initialTab: 2),
+          ),
+        );
+      }
+      return;
+    }
+
+    if (rType == 'MACHINE' ||
+        rType == 'MACHINERY' ||
+        rType.startsWith('MACHINE_') ||
+        eType.startsWith('MACHINE_') ||
+        eType.startsWith('MACHINERY_')) {
+      if (rId.isNotEmpty) {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => MachineDetailsScreen(machineId: rId),
+          ),
+        );
+      } else {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryRegisterScreen(),
+          ),
+        );
+      }
+      return;
+    }
+
+    // 10. Approval Tasks
     if (rType == 'APPROVAL_TASK' || eType.startsWith('APPROVAL_TASK_')) {
       navigator.push(
         MaterialPageRoute<void>(builder: (_) => const TasksScreen()),

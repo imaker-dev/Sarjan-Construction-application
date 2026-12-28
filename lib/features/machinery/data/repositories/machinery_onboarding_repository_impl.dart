@@ -7,7 +7,8 @@ import 'package:sarjan_construction/features/machinery/data/datasources/machiner
 import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
 
-class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository {
+class MachineryOnboardingRepositoryImpl
+    implements MachineryOnboardingRepository {
   final MachineryRemoteDataSource _remoteDataSource;
 
   MachineryOnboardingRepositoryImpl({
@@ -40,13 +41,9 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
   Future<Result<List<MachineOptionItem>>> listDepartments({
     String? siteId,
     String category = 'MACHINERY',
-  }) =>
-      _guard(
-        () => _remoteDataSource.listDepartments(
-          siteId: siteId,
-          category: category,
-        ),
-      );
+  }) => _guard(
+    () => _remoteDataSource.listDepartments(siteId: siteId, category: category),
+  );
 
   @override
   Future<Result<List<MachineOptionItem>>> listCategories() =>
@@ -75,20 +72,19 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
     String? q,
     String? cursor,
     int limit = 50,
-  }) =>
-      _guard(
-        () => _remoteDataSource.listMachines(
-          siteId: siteId,
-          projectId: projectId,
-          departmentId: departmentId,
-          categoryId: categoryId,
-          status: status,
-          ownershipType: ownershipType,
-          q: q,
-          cursor: cursor,
-          limit: limit,
-        ),
-      );
+  }) => _guard(
+    () => _remoteDataSource.listMachines(
+      siteId: siteId,
+      projectId: projectId,
+      departmentId: departmentId,
+      categoryId: categoryId,
+      status: status,
+      ownershipType: ownershipType,
+      q: q,
+      cursor: cursor,
+      limit: limit,
+    ),
+  );
 
   @override
   Future<Result<MachineRecord>> lookupByCode(String code) =>
@@ -101,16 +97,15 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
     String? manufacturer,
     String? model,
     int limit = 50,
-  }) =>
-      _guard(
-        () => _remoteDataSource.lookupMachines(
-          q: q,
-          serial: serial,
-          manufacturer: manufacturer,
-          model: model,
-          limit: limit,
-        ),
-      );
+  }) => _guard(
+    () => _remoteDataSource.lookupMachines(
+      q: q,
+      serial: serial,
+      manufacturer: manufacturer,
+      model: model,
+      limit: limit,
+    ),
+  );
 
   @override
   Future<Result<MachineRecord>> getMachineDetail(String id) =>
@@ -119,27 +114,24 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
   @override
   Future<Result<MachineRecord>> createMachineDraft(
     CreateMachinePayload payload,
-  ) =>
-      _guard(() => _remoteDataSource.createMachineDraft(payload));
+  ) => _guard(() => _remoteDataSource.createMachineDraft(payload));
 
   @override
   Future<Result<MachineRecord>> updateMachineDraft(
     String id,
     UpdateMachinePayload payload,
-  ) =>
-      _guard(() => _remoteDataSource.updateMachineDraft(id, payload));
+  ) => _guard(() => _remoteDataSource.updateMachineDraft(id, payload));
 
   @override
   Future<Result<UploadedMediaFile>> uploadEvidenceFile({
     required String filePath,
     String? siteId,
-  }) =>
-      _guard(
-        () => _remoteDataSource.uploadEvidenceFile(
-          filePath: filePath,
-          siteId: siteId,
-        ),
-      );
+  }) => _guard(
+    () => _remoteDataSource.uploadEvidenceFile(
+      filePath: filePath,
+      siteId: siteId,
+    ),
+  );
 
   @override
   Future<Result<UploadedMediaFile>> uploadSiteDocument({
@@ -149,17 +141,16 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
     String? title,
     String? documentNumber,
     String? issueDate,
-  }) =>
-      _guard(
-        () => _remoteDataSource.uploadSiteDocument(
-          siteId: siteId,
-          filePath: filePath,
-          documentType: documentType,
-          title: title,
-          documentNumber: documentNumber,
-          issueDate: issueDate,
-        ),
-      );
+  }) => _guard(
+    () => _remoteDataSource.uploadSiteDocument(
+      siteId: siteId,
+      filePath: filePath,
+      documentType: documentType,
+      title: title,
+      documentNumber: documentNumber,
+      issueDate: issueDate,
+    ),
+  );
 
   @override
   Future<Result<MachinePhotoItem>> attachPhoto(
@@ -167,15 +158,14 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
     required String documentId,
     String? caption,
     int sortOrder = 0,
-  }) =>
-      _guard(
-        () => _remoteDataSource.attachPhoto(
-          machineId,
-          documentId: documentId,
-          caption: caption,
-          sortOrder: sortOrder,
-        ),
-      );
+  }) => _guard(
+    () => _remoteDataSource.attachPhoto(
+      machineId,
+      documentId: documentId,
+      caption: caption,
+      sortOrder: sortOrder,
+    ),
+  );
 
   @override
   Future<Result<void>> setPrimaryPhoto(String machineId, String photoId) =>
@@ -190,42 +180,39 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
     String? issueDate,
     String? expiryDate,
     String? remarks,
-  }) =>
-      _guard(
-        () => _remoteDataSource.attachDocument(
-          machineId,
-          documentId: documentId,
-          documentTypeId: documentTypeId,
-          documentNumber: documentNumber,
-          issueDate: issueDate,
-          expiryDate: expiryDate,
-          remarks: remarks,
-        ),
-      );
+  }) => _guard(
+    () => _remoteDataSource.attachDocument(
+      machineId,
+      documentId: documentId,
+      documentTypeId: documentTypeId,
+      documentNumber: documentNumber,
+      issueDate: issueDate,
+      expiryDate: expiryDate,
+      remarks: remarks,
+    ),
+  );
 
   @override
   Future<Result<MachineRecord>> submitMachine(
     String machineId, {
     required int expectedVersion,
-  }) =>
-      _guard(
-        () => _remoteDataSource.submitMachine(
-          machineId,
-          expectedVersion: expectedVersion,
-        ),
-      );
+  }) => _guard(
+    () => _remoteDataSource.submitMachine(
+      machineId,
+      expectedVersion: expectedVersion,
+    ),
+  );
 
   @override
   Future<Result<MachineRecord>> resubmitMachine(
     String machineId, {
     required int expectedVersion,
-  }) =>
-      _guard(
-        () => _remoteDataSource.resubmitMachine(
-          machineId,
-          expectedVersion: expectedVersion,
-        ),
-      );
+  }) => _guard(
+    () => _remoteDataSource.resubmitMachine(
+      machineId,
+      expectedVersion: expectedVersion,
+    ),
+  );
 
   @override
   Future<Result<List<MachineSubmission>>> getSubmissions(String machineId) =>
@@ -245,15 +232,14 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
     required int expectedVersion,
     required String registerState,
     required String reason,
-  }) =>
-      _guard(
-        () => _remoteDataSource.updateRegisterState(
-          machineId,
-          expectedVersion: expectedVersion,
-          registerState: registerState,
-          reason: reason,
-        ),
-      );
+  }) => _guard(
+    () => _remoteDataSource.updateRegisterState(
+      machineId,
+      expectedVersion: expectedVersion,
+      registerState: registerState,
+      reason: reason,
+    ),
+  );
 
   @override
   Future<Result<MachineQrCard>> issueQr(String machineId) =>
@@ -267,31 +253,24 @@ class MachineryOnboardingRepositoryImpl implements MachineryOnboardingRepository
   Future<Result<MachineQrCard>> reissueQr(
     String machineId, {
     required String reason,
-  }) =>
-      _guard(
-        () => _remoteDataSource.reissueQr(machineId, reason: reason),
-      );
+  }) => _guard(() => _remoteDataSource.reissueQr(machineId, reason: reason));
 
   @override
   Future<Result<MachineQrCard>> revokeQr(
     String machineId, {
     required String reason,
-  }) =>
-      _guard(
-        () => _remoteDataSource.revokeQr(machineId, reason: reason),
-      );
+  }) => _guard(() => _remoteDataSource.revokeQr(machineId, reason: reason));
 
   @override
   Future<Result<Uint8List>> downloadSiteDocumentBytes({
     required String siteId,
     required String linkId,
     String disposition = 'inline',
-  }) =>
-      _guard(
-        () => _remoteDataSource.downloadSiteDocumentBytes(
-          siteId: siteId,
-          linkId: linkId,
-          disposition: disposition,
-        ),
-      );
+  }) => _guard(
+    () => _remoteDataSource.downloadSiteDocumentBytes(
+      siteId: siteId,
+      linkId: linkId,
+      disposition: disposition,
+    ),
+  );
 }

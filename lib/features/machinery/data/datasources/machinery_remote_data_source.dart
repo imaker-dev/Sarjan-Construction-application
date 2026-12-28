@@ -112,15 +112,9 @@ abstract class MachineryRemoteDataSource {
 
   Future<MachineQrCard> getPrintableQr(String machineId);
 
-  Future<MachineQrCard> reissueQr(
-    String machineId, {
-    required String reason,
-  });
+  Future<MachineQrCard> reissueQr(String machineId, {required String reason});
 
-  Future<MachineQrCard> revokeQr(
-    String machineId, {
-    required String reason,
-  });
+  Future<MachineQrCard> revokeQr(String machineId, {required String reason});
 
   Future<Uint8List> downloadSiteDocumentBytes({
     required String siteId,
@@ -136,11 +130,14 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
   MachineryRemoteDataSourceImpl({
     required ApiClient apiClient,
     MediaUploadService? mediaUploadService,
-  })  : _apiClient = apiClient,
-        _mediaUploadService =
-            mediaUploadService ?? MediaUploadService(apiClient: apiClient);
+  }) : _apiClient = apiClient,
+       _mediaUploadService =
+           mediaUploadService ?? MediaUploadService(apiClient: apiClient);
 
-  List<dynamic> _extractList(dynamic decoded, [List<String> keys = const ['items', 'data']]) {
+  List<dynamic> _extractList(
+    dynamic decoded, [
+    List<String> keys = const ['items', 'data'],
+  ]) {
     if (decoded is List) return decoded;
     if (decoded is Map<String, dynamic>) {
       for (final key in keys) {
@@ -157,7 +154,10 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
     final decoded = jsonDecode(res.body);
     return _extractList(decoded, const ['sites', 'items', 'data'])
         .whereType<Map<String, dynamic>>()
-        .where((m) => (m['status']?.toString().toUpperCase() ?? 'ACTIVE') == 'ACTIVE')
+        .where(
+          (m) =>
+              (m['status']?.toString().toUpperCase() ?? 'ACTIVE') == 'ACTIVE',
+        )
         .map(MachineOptionItem.fromJson)
         .where((s) => s.id.isNotEmpty)
         .toList();
@@ -201,6 +201,7 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
         .where((c) => c.id.isNotEmpty)
         .toList();
   }
+
   @override
   Future<List<MachineryProviderItem>> listProviders({String? role}) async {
     final items = <MachineryProviderItem>[];
@@ -216,10 +217,11 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
         },
       );
       final decoded = jsonDecode(res.body);
-      final pageItems = _extractList(decoded, const ['items', 'providers', 'data'])
-          .whereType<Map<String, dynamic>>()
-          .map(MachineryProviderItem.fromJson)
-          .where((p) => p.id.isNotEmpty);
+      final pageItems =
+          _extractList(decoded, const ['items', 'providers', 'data'])
+              .whereType<Map<String, dynamic>>()
+              .map(MachineryProviderItem.fromJson)
+              .where((p) => p.id.isNotEmpty);
       items.addAll(pageItems);
       cursor = decoded is Map<String, dynamic>
           ? decoded['nextCursor']?.toString()
@@ -249,7 +251,8 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
     return _extractList(decoded, const ['documentTypes', 'items', 'data'])
         .whereType<Map<String, dynamic>>()
         .where(
-          (m) => (m['status']?.toString().toUpperCase() ?? 'ACTIVE') == 'ACTIVE',
+          (m) =>
+              (m['status']?.toString().toUpperCase() ?? 'ACTIVE') == 'ACTIVE',
         )
         .map(MachineOptionItem.fromJson)
         .where((t) => t.id.isNotEmpty)
@@ -374,10 +377,7 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
 
   @override
   Future<MachineRecord> createMachineDraft(CreateMachinePayload payload) async {
-    final res = await _apiClient.post(
-      AppUrls.machines,
-      body: payload.toJson(),
-    );
+    final res = await _apiClient.post(AppUrls.machines, body: payload.toJson());
     final decoded = jsonDecode(res.body) as Map<String, dynamic>;
     return MachineRecord.fromJson(decoded);
   }
@@ -400,10 +400,7 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
     required String filePath,
     String? siteId,
   }) {
-    return _mediaUploadService.uploadImage(
-      filePath: filePath,
-      siteId: siteId,
-    );
+    return _mediaUploadService.uploadImage(filePath: filePath, siteId: siteId);
   }
 
   @override
@@ -540,9 +537,7 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
 
   @override
   Future<List<MachineLifecycleEvent>> getEvents(String machineId) async {
-    final res = await _apiClient.get(
-      '${AppUrls.machines}/$machineId/events',
-    );
+    final res = await _apiClient.get('${AppUrls.machines}/$machineId/events');
     final decoded = jsonDecode(res.body);
     return _extractList(decoded, const ['events', 'items', 'data'])
         .whereType<Map<String, dynamic>>()
@@ -591,9 +586,7 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
 
   @override
   Future<MachineQrCard> getPrintableQr(String machineId) async {
-    final res = await _apiClient.get(
-      '${AppUrls.machines}/$machineId/qr/print',
-    );
+    final res = await _apiClient.get('${AppUrls.machines}/$machineId/qr/print');
     final decoded = jsonDecode(res.body) as Map<String, dynamic>;
     return MachineQrCard.fromJson(decoded);
   }

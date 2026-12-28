@@ -74,7 +74,7 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
 
                       const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
-                      if (state.isLoading && state.metrics == null)
+                      if (state.isLoading && state.attendanceOverview == null)
                         const SliverFillRemaining(
                           child: Center(
                             child: CircularProgressIndicator(),

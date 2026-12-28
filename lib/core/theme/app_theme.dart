@@ -4,6 +4,22 @@ import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 class AppTheme {
   AppTheme._();
 
+  static TextTheme _compactTextTheme(TextTheme base) {
+    return base.copyWith(
+      headlineMedium: base.headlineMedium?.copyWith(fontSize: 22),
+      headlineSmall: base.headlineSmall?.copyWith(fontSize: 19),
+      titleLarge: base.titleLarge?.copyWith(fontSize: 17),
+      titleMedium: base.titleMedium?.copyWith(fontSize: 14.5),
+      titleSmall: base.titleSmall?.copyWith(fontSize: 13),
+      bodyLarge: base.bodyLarge?.copyWith(fontSize: 14),
+      bodyMedium: base.bodyMedium?.copyWith(fontSize: 12.5),
+      bodySmall: base.bodySmall?.copyWith(fontSize: 11.5),
+      labelLarge: base.labelLarge?.copyWith(fontSize: 13),
+      labelMedium: base.labelMedium?.copyWith(fontSize: 11.5),
+      labelSmall: base.labelSmall?.copyWith(fontSize: 10.5),
+    );
+  }
+
   static ThemeData light(AppColorTheme theme) {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: theme.primary,
@@ -15,6 +31,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      textTheme: _compactTextTheme(ThemeData.light().textTheme),
       scaffoldBackgroundColor: const Color(0xFFF9FAFB),
       extensions: const [AppSemanticColors.light],
       appBarTheme: AppBarTheme(
@@ -35,7 +52,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
@@ -52,7 +72,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppPalette.danger),
         ),
-        hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+        hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -62,7 +82,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
         ),
       ),
     );
@@ -80,9 +100,12 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      textTheme: _compactTextTheme(ThemeData.dark().textTheme),
       scaffoldBackgroundColor: AppPalette.darkBackground,
       extensions: const [AppSemanticColors.dark],
-      dialogTheme: const DialogThemeData(backgroundColor: AppPalette.darkDialog),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: AppPalette.darkDialog,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppPalette.darkBackground,
         foregroundColor: AppPalette.darkForeground,
@@ -100,7 +123,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: const Color(0xFF243046),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: Color(0xFF334155)),
@@ -117,7 +143,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppPalette.danger),
         ),
-        hintStyle: const TextStyle(color: AppPalette.darkMuted, fontSize: 14),
+        hintStyle: const TextStyle(color: AppPalette.darkMuted, fontSize: 13),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -127,7 +153,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
         ),
       ),
     );
