@@ -2,8 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
-import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.dart';
@@ -202,33 +202,25 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
                           ),
                         ),
                         const SizedBox(height: 24),
-                        AppTextField(
+                        _OtpAutoAdvanceField(
                           controller: _codeController,
-                          labelText: AuthStrings.sixDigitOtpLabel,
-                          hintText: AuthStrings.otpHint,
-                          prefixIcon: Icons.pin_outlined,
-                          keyboardType: TextInputType.number,
-                          textInputAction: TextInputAction.done,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(6),
-                          ],
-                          validator: (value) {
-                            final text = value?.trim() ?? '';
-                            if (text.length != 6) {
-                              return AuthStrings.enterSixDigitOtpError;
+                          enabled: !state.isLoading && _expirySecondsLeft > 0,
+                          onCompleted: (_) {
+                            if (_expirySecondsLeft > 0 && !state.isLoading) {
+                              _submitOtp();
                             }
-                            return null;
                           },
-                          onSubmitted: (_) => _submitOtp(),
                         ),
                         const SizedBox(height: 24),
-                        AppButton(
-                          text: AuthStrings.verifyAndSignIn,
-                          isLoading: state.isLoading,
-                          onPressed: _expirySecondsLeft == 0
-                              ? null
-                              : _submitOtp,
+                        PulseToConfirm(
+                          trigger: _codeController.text.trim().length == 6,
+                          child: AppButton(
+                            text: AuthStrings.verifyAndSignIn,
+                            isLoading: state.isLoading,
+                            onPressed: _expirySecondsLeft == 0
+                                ? null
+                                : _submitOtp,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         TextButton(
@@ -257,6 +249,201 @@ class _MfaOtpScreenState extends State<MfaOtpScreen> {
           },
         ),
       ),
+    );
+  }
+}
+
+class _OtpAutoAdvanceField extends StatefulWidget {
+  final TextEditingController controller;
+  final bool enabled;
+  final ValueChanged<String> onCompleted;
+
+  const _OtpAutoAdvanceField({
+    required this.controller,
+    required this.enabled,
+    required this.onCompleted,
+  });
+
+  @override
+  State<_OtpAutoAdvanceField> createState() => _OtpAutoAdvanceFieldState();
+}
+
+class _OtpAutoAdvanceFieldState extends State<_OtpAutoAdvanceField> {
+  static const int _length = 6;
+  late final List<TextEditingController> _boxes;
+  late final List<FocusNode> _nodes;
+  int _focusedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _boxes = List.generate(_length, (_) => TextEditingController());
+    _nodes = List.generate(
+      _length,
+      (i) => FocusNode()
+        ..addListener(() {
+          if (_nodes[i].hasFocus && mounted) {
+            setState(() => _focusedIndex = i);
+          }
+        }),
+    );
+  }
+
+  @override
+  void dispose() {
+    for (final c in _boxes) {
+      c.dispose();
+    }
+    for (final n in _nodes) {
+      n.dispose();
+    }
+    super.dispose();
+  }
+
+  void _syncController({bool triggerComplete = false}) {
+    final code = _boxes.map((b) => b.text).join();
+    widget.controller.text = code;
+    setState(() {});
+    if (triggerComplete && code.length == _length) {
+      widget.onCompleted(code);
+    }
+  }
+
+  void _handleChanged(int index, String value) {
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+    if (digits.length > 1) {
+      for (var i = 0; i < _length; i++) {
+        _boxes[i].text = i < digits.length ? digits[i] : '';
+      }
+      final nextFocus = digits.length >= _length ? _length - 1 : digits.length;
+      _nodes[nextFocus].requestFocus();
+      _syncController(triggerComplete: digits.length >= _length);
+      return;
+    }
+
+    if (digits.isNotEmpty) {
+      _boxes[index].text = digits;
+      _boxes[index].selection = const TextSelection.collapsed(offset: 1);
+      if (index + 1 < _length) {
+        _nodes[index + 1].requestFocus();
+      } else {
+        _nodes[index].unfocus();
+      }
+      _syncController(triggerComplete: index == _length - 1);
+    } else {
+      if (index > 0) {
+        _nodes[index - 1].requestFocus();
+      }
+      _syncController();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final cardBg = theme.brightness == Brightness.dark
+        ? Colors.black
+        : Colors.white;
+
+    return FormField<String>(
+      validator: (_) {
+        final text = widget.controller.text.trim();
+        if (text.length != _length) {
+          return AuthStrings.enterSixDigitOtpError;
+        }
+        return null;
+      },
+      builder: (field) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              AuthStrings.sixDigitOtpLabel,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurface.withValues(alpha: 0.8),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List.generate(_length, (i) {
+                final hasDigit = _boxes[i].text.isNotEmpty;
+                final isFocused = _focusedIndex == i && _nodes[i].hasFocus;
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: i == _length - 1 ? 0 : 8),
+                    child: AnimatedContainer(
+                      duration: AppMotion.effective(context, AppMotion.quick),
+                      curve: AppMotion.easeMove,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: field.hasError
+                              ? cs.error
+                              : (isFocused || hasDigit)
+                              ? cs.primary
+                              : cs.outlineVariant,
+                          width: isFocused ? 2 : 1.2,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: KeyboardListener(
+                        focusNode: FocusNode(skipTraversal: true),
+                        onKeyEvent: (event) {
+                          if (event is KeyDownEvent &&
+                              event.logicalKey ==
+                                  LogicalKeyboardKey.backspace &&
+                              _boxes[i].text.isEmpty &&
+                              i > 0) {
+                            _boxes[i - 1].clear();
+                            _nodes[i - 1].requestFocus();
+                            _syncController();
+                          }
+                        },
+                        child: TextField(
+                          controller: _boxes[i],
+                          focusNode: _nodes[i],
+                          enabled: widget.enabled,
+                          textAlign: TextAlign.center,
+                          keyboardType: TextInputType.number,
+                          maxLength: 6,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          decoration: const InputDecoration(
+                            counterText: '',
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          onChanged: (v) {
+                            _handleChanged(i, v);
+                            field.didChange(widget.controller.text);
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+            if (field.hasError) ...[
+              const SizedBox(height: 8),
+              Text(
+                field.errorText!,
+                style: TextStyle(color: cs.error, fontSize: 12),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

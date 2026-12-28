@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_card.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
@@ -23,127 +24,133 @@ class ProfileScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          AppCard(
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: theme.colorScheme.primary,
-                  child: Text(
-                    user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
+          StaggerListRow(
+            index: 0,
+            child: AppCard(
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: theme.colorScheme.primary,
+                    child: Text(
+                      user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user.name,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user.name,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        user.designation ?? user.roleName ?? user.role,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                        const SizedBox(height: 2),
+                        Text(
+                          user.designation ?? user.roleName ?? user.role,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          if (user.status != null && user.status!.isNotEmpty)
-                            AppStatusChip(
-                              label: user.status!,
-                              color: AppPalette.success,
-                            ),
-                          if (user.functionalRoleKey != null &&
-                              user.functionalRoleKey!.isNotEmpty)
-                            AppStatusChip(
-                              label: user.functionalRoleKey!,
-                              color: theme.colorScheme.primary,
-                            ),
-                        ],
-                      ),
-                    ],
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            if (user.status != null && user.status!.isNotEmpty)
+                              AppStatusChip(
+                                label: user.status!,
+                                color: AppPalette.success,
+                              ),
+                            if (user.functionalRoleKey != null &&
+                                user.functionalRoleKey!.isNotEmpty)
+                              AppStatusChip(
+                                label: user.functionalRoleKey!,
+                                color: theme.colorScheme.primary,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),
           const AppSectionHeader(title: AuthStrings.documentsSection),
           const SizedBox(height: 6),
-          AppCard(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: theme.colorScheme.primary.withValues(
-                    alpha: 0.12,
+          StaggerListRow(
+            index: 1,
+            child: AppCard(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: theme.colorScheme.primary.withValues(
+                      alpha: 0.12,
+                    ),
+                    child: Icon(
+                      Icons.upload_file_rounded,
+                      color: theme.colorScheme.primary,
+                    ),
                   ),
-                  child: Icon(
-                    Icons.upload_file_rounded,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AuthStrings.uploadDocument,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AuthStrings.uploadDocument,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        AuthStrings.uploadDocumentSubtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                        const SizedBox(height: 2),
+                        Text(
+                          AuthStrings.uploadDocumentSubtitle,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.icon(
-                  onPressed: () {
-                    final empId = user.employeeId;
-                    if (empId == null || empId.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(AuthStrings.employeeIdUnavailable),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    onPressed: () {
+                      final empId = user.employeeId;
+                      if (empId == null || empId.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(AuthStrings.employeeIdUnavailable),
+                          ),
+                        );
+                        return;
+                      }
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => EmployeeDocumentUploadScreen(
+                            employeeId: empId,
+                            employeeName: user.name,
+                          ),
                         ),
                       );
-                      return;
-                    }
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => EmployeeDocumentUploadScreen(
-                          employeeId: empId,
-                          employeeName: user.name,
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.upload_rounded, size: 18),
-                  label: const Text('Upload'),
-                ),
-              ],
+                    },
+                    icon: const Icon(Icons.upload_rounded, size: 18),
+                    label: const Text('Upload'),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),

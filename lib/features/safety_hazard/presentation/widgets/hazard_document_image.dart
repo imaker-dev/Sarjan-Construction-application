@@ -71,7 +71,9 @@ class _HazardDocumentImageState extends State<HazardDocumentImage> {
     }
 
     final ds = ServiceLocator.instance.maybeGet<HazardRemoteDataSource>();
-    if (ds == null || widget.hazardId.isEmpty || widget.documentIdOrUrl.isEmpty) {
+    if (ds == null ||
+        widget.hazardId.isEmpty ||
+        widget.documentIdOrUrl.isEmpty) {
       setState(() => _failed = true);
       return;
     }
@@ -130,8 +132,8 @@ class _HazardDocumentImageState extends State<HazardDocumentImage> {
                         fit: BoxFit.contain,
                       )
                     : (_bytes != null
-                        ? Image.memory(_bytes!, fit: BoxFit.contain)
-                        : const SizedBox.shrink()),
+                          ? Image.memory(_bytes!, fit: BoxFit.contain)
+                          : const SizedBox.shrink()),
               ),
             ),
             Positioned(
@@ -179,10 +181,7 @@ class _HazardDocumentImageState extends State<HazardDocumentImage> {
 
     return GestureDetector(
       onTap: () => _openPreview(context),
-      child: ClipRRect(
-        borderRadius: widget.borderRadius,
-        child: content,
-      ),
+      child: ClipRRect(borderRadius: widget.borderRadius, child: content),
     );
   }
 

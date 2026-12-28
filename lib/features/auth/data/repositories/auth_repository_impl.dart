@@ -174,15 +174,14 @@ class AuthRepositoryImpl implements AuthRepository {
     String? issuingAuthority,
     String? issueDate,
     String? expiryDate,
-  }) =>
-      _remoteDataSource.uploadEmployeeDocument(
-        employeeId: employeeId,
-        filePath: filePath,
-        documentType: documentType,
-        title: title,
-        documentNumber: documentNumber,
-        issuingAuthority: issuingAuthority,
-        issueDate: issueDate,
-        expiryDate: expiryDate,
-      );
+  }) => _remoteDataSource.uploadEmployeeDocument(
+    employeeId: employeeId,
+    filePath: filePath,
+    documentType: documentType,
+    title: title,
+    documentNumber: documentNumber,
+    issuingAuthority: issuingAuthority,
+    issueDate: issueDate,
+    expiryDate: expiryDate,
+  );
 }

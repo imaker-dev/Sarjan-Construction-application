@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
@@ -169,7 +170,10 @@ class _InspectionTaskDetailScreenState
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: _buildActionButton(task),
+                child: PulseToConfirm(
+                  trigger: !_acting,
+                  child: _buildActionButton(task) ?? const SizedBox.shrink(),
+                ),
               ),
             ),
       body: _loading
@@ -219,7 +223,7 @@ class _InspectionTaskDetailScreenState
                             children: [
                               MachinePhotoThumb(
                                 imageUrl: task.machine.primaryPhotoUrl,
-                                size: 72,
+                                size: 80,
                                 borderRadius: 12,
                                 enablePreview: true,
                                 previewTitle: task.machine.name,

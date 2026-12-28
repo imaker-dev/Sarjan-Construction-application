@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
@@ -38,8 +39,12 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen>
     _tabController = TabController(length: 2, vsync: this)
       ..addListener(_onTabChanged);
     final bloc = context.read<HazardBloc>();
-    final siteId =
-        context.read<AuthBloc>().state.user?.resolveAttendanceAnchor().siteId;
+    final siteId = context
+        .read<AuthBloc>()
+        .state
+        .user
+        ?.resolveAttendanceAnchor()
+        .siteId;
     if (bloc.state.status == HazardStatus.initial ||
         bloc.state.status == HazardStatus.failure) {
       bloc.add(LoadHazards(siteId: siteId));
@@ -51,8 +56,12 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen>
     setState(() {});
     if (_tabController.index == 1 && !_lifecycleLoaded) {
       _lifecycleLoaded = true;
-      final siteId =
-          context.read<AuthBloc>().state.user?.resolveAttendanceAnchor().siteId;
+      final siteId = context
+          .read<AuthBloc>()
+          .state
+          .user
+          ?.resolveAttendanceAnchor()
+          .siteId;
       context.read<HazardBloc>().add(LoadHazardsLifecycle(siteId: siteId));
     }
   }
@@ -67,10 +76,8 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen>
   }
 
   void _openFilterSheet(BuildContext context, HazardState state) {
-    showModalBottomSheet<void>(
+    showSpringModalBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => HazardFilterSheet(
         currentFilter: state.filter,
         onApply: (newFilter) {
@@ -125,14 +132,18 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen>
                       child: Center(
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 5),
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.primary
-                                .withValues(alpha: 0.12),
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.12,
+                            ),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: theme.colorScheme.primary
-                                  .withValues(alpha: 0.3),
+                              color: theme.colorScheme.primary.withValues(
+                                alpha: 0.3,
+                              ),
                             ),
                           ),
                           child: Row(
@@ -219,350 +230,381 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen>
                 controller: _tabController,
                 children: [
                   RefreshIndicator(
-                onRefresh: () async {
-                  final bloc = context.read<HazardBloc>();
-                  bloc.add(
-                    RefreshHazards(
-                      siteId: currentUser.resolveAttendanceAnchor().siteId,
-                    ),
-                  );
-                  await bloc.stream.firstWhere(
-                    (s) => s.status != HazardStatus.loading,
-                  );
-                },
-                child: CustomScrollView(
-                  slivers: [
-                    const SliverToBoxAdapter(child: SizedBox(height: 12)),
-                    SliverToBoxAdapter(
-                      child: HazardStatsHeader(
-                        state: state,
-                        onFilterSelected: (newFilter) {
-                          context
-                              .read<HazardBloc>()
-                              .add(ApplyHazardFilter(newFilter));
-                        },
-                      ),
-                    ),
-                    const SliverToBoxAdapter(child: SizedBox(height: 14)),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextField(
-                              controller: _searchController,
-                              onChanged: (query) {
-                                context
-                                    .read<HazardBloc>()
-                                    .add(SearchHazards(query));
-                              },
-                              decoration: InputDecoration(
-                                hintText: AppStrings.searchHazardsHint,
-                                hintStyle: TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.grey.withValues(alpha: 0.8),
+                    onRefresh: () async {
+                      final bloc = context.read<HazardBloc>();
+                      bloc.add(
+                        RefreshHazards(
+                          siteId: currentUser.resolveAttendanceAnchor().siteId,
+                        ),
+                      );
+                      await bloc.stream.firstWhere(
+                        (s) => s.status != HazardStatus.loading,
+                      );
+                    },
+                    child: CustomScrollView(
+                      slivers: [
+                        const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                        SliverToBoxAdapter(
+                          child: HazardStatsHeader(
+                            state: state,
+                            onFilterSelected: (newFilter) {
+                              context.read<HazardBloc>().add(
+                                ApplyHazardFilter(newFilter),
+                              );
+                            },
+                          ),
+                        ),
+                        const SliverToBoxAdapter(child: SizedBox(height: 14)),
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                TextField(
+                                  controller: _searchController,
+                                  onChanged: (query) {
+                                    context.read<HazardBloc>().add(
+                                      SearchHazards(query),
+                                    );
+                                  },
+                                  decoration: InputDecoration(
+                                    hintText: AppStrings.searchHazardsHint,
+                                    hintStyle: TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.grey.withValues(alpha: 0.8),
+                                    ),
+                                    prefixIcon: const Icon(
+                                      Icons.search_rounded,
+                                    ),
+                                    suffixIcon:
+                                        _searchController.text.isNotEmpty
+                                        ? IconButton(
+                                            icon: const Icon(
+                                              Icons.clear,
+                                              size: 18,
+                                            ),
+                                            onPressed: () {
+                                              _searchController.clear();
+                                              context.read<HazardBloc>().add(
+                                                const SearchHazards(''),
+                                              );
+                                            },
+                                          )
+                                        : null,
+                                    filled: true,
+                                    fillColor: isDark
+                                        ? Colors.white.withValues(alpha: 0.05)
+                                        : Colors.grey.withValues(alpha: 0.08),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: BorderSide.none,
+                                    ),
+                                  ),
                                 ),
-                                prefixIcon: const Icon(Icons.search_rounded),
-                                suffixIcon: _searchController.text.isNotEmpty
-                                    ? IconButton(
-                                        icon: const Icon(Icons.clear, size: 18),
+                                if (state.filter.hasActiveFilters) ...[
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: SingleChildScrollView(
+                                          scrollDirection: Axis.horizontal,
+                                          child: Row(
+                                            children: [
+                                              if (state.filter.severity != null)
+                                                _buildActiveFilterPill(
+                                                  'Sev: ${state.filter.severity!.label}',
+                                                  () => context
+                                                      .read<HazardBloc>()
+                                                      .add(
+                                                        ApplyHazardFilter(
+                                                          state.filter.copyWith(
+                                                            clearSeverity: true,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                ),
+                                              if (state.filter.status != null)
+                                                _buildActiveFilterPill(
+                                                  'Status: ${state.filter.status!.label}',
+                                                  () => context
+                                                      .read<HazardBloc>()
+                                                      .add(
+                                                        ApplyHazardFilter(
+                                                          state.filter.copyWith(
+                                                            clearStatus: true,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                ),
+                                              if (state.filter.category != null)
+                                                _buildActiveFilterPill(
+                                                  'Cat: ${state.filter.category!.label}',
+                                                  () => context
+                                                      .read<HazardBloc>()
+                                                      .add(
+                                                        ApplyHazardFilter(
+                                                          state.filter.copyWith(
+                                                            clearCategory: true,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                ),
+                                              if (state.filter.site != null &&
+                                                  state.filter.site != 'All')
+                                                _buildActiveFilterPill(
+                                                  'Site: ${state.filter.site}',
+                                                  () => context
+                                                      .read<HazardBloc>()
+                                                      .add(
+                                                        ApplyHazardFilter(
+                                                          state.filter.copyWith(
+                                                            clearSite: true,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                ),
+                                              if (state
+                                                          .filter
+                                                          .assignedEngineer !=
+                                                      null &&
+                                                  state
+                                                          .filter
+                                                          .assignedEngineer !=
+                                                      'All')
+                                                _buildActiveFilterPill(
+                                                  'Eng: ${state.filter.assignedEngineer}',
+                                                  () => context
+                                                      .read<HazardBloc>()
+                                                      .add(
+                                                        ApplyHazardFilter(
+                                                          state.filter.copyWith(
+                                                            clearAssignedEngineer:
+                                                                true,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                ),
+                                              if (state.filter.isOverdueOnly ==
+                                                  true)
+                                                _buildActiveFilterPill(
+                                                  'Overdue Only',
+                                                  () => context
+                                                      .read<HazardBloc>()
+                                                      .add(
+                                                        ApplyHazardFilter(
+                                                          state.filter.copyWith(
+                                                            clearOverdueOnly:
+                                                                true,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                  color: AppPalette.danger,
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      TextButton(
                                         onPressed: () {
                                           _searchController.clear();
-                                          context
-                                              .read<HazardBloc>()
-                                              .add(const SearchHazards(''));
+                                          context.read<HazardBloc>().add(
+                                            const ResetHazardFilter(),
+                                          );
                                         },
-                                      )
-                                    : null,
-                                filled: true,
-                                fillColor: isDark
-                                    ? Colors.white.withValues(alpha: 0.05)
-                                    : Colors.grey.withValues(alpha: 0.08),
-                                contentPadding:
-                                    const EdgeInsets.symmetric(vertical: 10),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide.none,
-                                ),
-                              ),
-                            ),
-                            if (state.filter.hasActiveFilters) ...[
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: SingleChildScrollView(
-                                      scrollDirection: Axis.horizontal,
-                                      child: Row(
-                                        children: [
-                                          if (state.filter.severity != null)
-                                            _buildActiveFilterPill(
-                                              'Sev: ${state.filter.severity!.label}',
-                                              () => context
-                                                  .read<HazardBloc>()
-                                                  .add(
-                                                    ApplyHazardFilter(
-                                                      state.filter.copyWith(
-                                                          clearSeverity: true),
-                                                    ),
-                                                  ),
-                                            ),
-                                          if (state.filter.status != null)
-                                            _buildActiveFilterPill(
-                                              'Status: ${state.filter.status!.label}',
-                                              () => context
-                                                  .read<HazardBloc>()
-                                                  .add(
-                                                    ApplyHazardFilter(
-                                                      state.filter.copyWith(
-                                                          clearStatus: true),
-                                                    ),
-                                                  ),
-                                            ),
-                                          if (state.filter.category != null)
-                                            _buildActiveFilterPill(
-                                              'Cat: ${state.filter.category!.label}',
-                                              () => context
-                                                  .read<HazardBloc>()
-                                                  .add(
-                                                    ApplyHazardFilter(
-                                                      state.filter.copyWith(
-                                                          clearCategory: true),
-                                                    ),
-                                                  ),
-                                            ),
-                                          if (state.filter.site != null &&
-                                              state.filter.site != 'All')
-                                            _buildActiveFilterPill(
-                                              'Site: ${state.filter.site}',
-                                              () => context
-                                                  .read<HazardBloc>()
-                                                  .add(
-                                                    ApplyHazardFilter(
-                                                      state.filter.copyWith(
-                                                          clearSite: true),
-                                                    ),
-                                                  ),
-                                            ),
-                                          if (state.filter.assignedEngineer !=
-                                                  null &&
-                                              state.filter.assignedEngineer !=
-                                                  'All')
-                                            _buildActiveFilterPill(
-                                              'Eng: ${state.filter.assignedEngineer}',
-                                              () => context
-                                                  .read<HazardBloc>()
-                                                  .add(
-                                                    ApplyHazardFilter(
-                                                      state.filter.copyWith(
-                                                          clearAssignedEngineer:
-                                                              true),
-                                                    ),
-                                                  ),
-                                            ),
-                                          if (state.filter.isOverdueOnly ==
-                                              true)
-                                            _buildActiveFilterPill(
-                                              'Overdue Only',
-                                              () => context
-                                                  .read<HazardBloc>()
-                                                  .add(
-                                                    ApplyHazardFilter(
-                                                      state.filter.copyWith(
-                                                          clearOverdueOnly:
-                                                              true),
-                                                    ),
-                                                  ),
-                                              color: AppPalette.danger,
-                                            ),
-                                        ],
+                                        child: const Text(
+                                          SafetyHazardStrings.clear,
+                                          style: TextStyle(fontSize: 12),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      context
-                                          .read<HazardBloc>()
-                                          .add(const ResetHazardFilter());
-                                    },
-                                    child: const Text(
-                                      SafetyHazardStrings.clear,
-                                      style: TextStyle(fontSize: 12),
-                                    ),
+                                    ],
                                   ),
                                 ],
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 4),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Hazard Records (${state.filteredHazards.length})',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.grey,
-                              ),
+                              ],
                             ),
-                            Text(
-                              SafetyHazardStrings.mandatory5StepWorkflow,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                    if (state.status == HazardStatus.loading &&
-                        state.allHazards.isNotEmpty)
-                      const SliverToBoxAdapter(
-                        child: LinearProgressIndicator(minHeight: 2),
-                      ),
-                    if (state.status == HazardStatus.loading &&
-                        state.allHazards.isEmpty)
-                      const SliverFillRemaining(
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (state.filteredHazards.isEmpty)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Center(
+                        const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                        SliverToBoxAdapter(
                           child: Padding(
-                            padding: const EdgeInsets.all(32),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 4,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Icon(
-                                  Icons.search_off_rounded,
-                                  size: 54,
-                                  color: Colors.grey.withValues(alpha: 0.4),
-                                ),
-                                const SizedBox(height: 14),
-                                const Text(
-                                  SafetyHazardStrings.noHazardsMatchFilters,
-                                  style: TextStyle(
-                                    fontSize: 16,
+                                Text(
+                                  'Hazard Records (${state.filteredHazards.length})',
+                                  style: const TextStyle(
+                                    fontSize: 13,
                                     fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                const Text(
-                                  SafetyHazardStrings
-                                      .tryAdjustingYourSearchQueryStatusOrSever,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
                                     color: Colors.grey,
                                   ),
                                 ),
-                                const SizedBox(height: 18),
-                                OutlinedButton.icon(
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    context
-                                        .read<HazardBloc>()
-                                        .add(const ResetHazardFilter());
-                                  },
-                                  icon: const Icon(Icons.refresh_rounded,
-                                      size: 16),
-                                  label: const Text(
-                                      SafetyHazardStrings.resetAllFilters),
+                                Text(
+                                  SafetyHazardStrings.mandatory5StepWorkflow,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: theme.colorScheme.primary,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                      )
-                    else
-                      SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final hazard = state.filteredHazards[index];
-                            return HazardCardItem(
-                              hazard: hazard,
-                              currentUser: currentUser,
-                              onTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => HazardDetailsScreen(
-                                      hazardId: hazard.id,
+                        if (state.status == HazardStatus.loading &&
+                            state.allHazards.isNotEmpty)
+                          const SliverToBoxAdapter(
+                            child: LinearProgressIndicator(minHeight: 2),
+                          ),
+                        if (state.status == HazardStatus.loading &&
+                            state.allHazards.isEmpty)
+                          const SliverFillRemaining(
+                            child: Center(child: CircularProgressIndicator()),
+                          )
+                        else if (state.filteredHazards.isEmpty)
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(32),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.search_off_rounded,
+                                      size: 54,
+                                      color: Colors.grey.withValues(alpha: 0.4),
                                     ),
-                                  ),
-                                );
-                              },
-                              onTrackResolutionTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => HazardDetailsScreen(
-                                      hazardId: hazard.id,
-                                      initialTab: 1,
+                                    const SizedBox(height: 14),
+                                    const Text(
+                                      SafetyHazardStrings.noHazardsMatchFilters,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
-                                  ),
-                                );
-                              },
-                              onResolveTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => EngineerResolutionScreen(
-                                      hazardId: hazard.id,
+                                    const SizedBox(height: 6),
+                                    const Text(
+                                      SafetyHazardStrings
+                                          .tryAdjustingYourSearchQueryStatusOrSever,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: Colors.grey,
+                                      ),
                                     ),
-                                  ),
-                                );
-                              },
-                              onVerifyTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => SafetyVerificationScreen(
-                                      hazardId: hazard.id,
+                                    const SizedBox(height: 18),
+                                    OutlinedButton.icon(
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        context.read<HazardBloc>().add(
+                                          const ResetHazardFilter(),
+                                        );
+                                      },
+                                      icon: const Icon(
+                                        Icons.refresh_rounded,
+                                        size: 16,
+                                      ),
+                                      label: const Text(
+                                        SafetyHazardStrings.resetAllFilters,
+                                      ),
                                     ),
-                                  ),
-                                );
-                              },
-                            );
-                          },
-                          childCount: state.filteredHazards.length,
-                        ),
-                      ),
-                    if (state.hasMore)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 10),
-                          child: state.isLoadingMore
-                              ? const Center(
-                                  child: CircularProgressIndicator(),
-                                )
-                              : OutlinedButton.icon(
-                                  onPressed: () {
-                                    context
-                                        .read<HazardBloc>()
-                                        .add(const LoadMoreHazards());
-                                  },
-                                  icon: const Icon(Icons.expand_more_rounded),
-                                  label: const Text(
-                                    SafetyHazardStrings.loadMoreHazards,
-                                  ),
+                                  ],
                                 ),
-                        ),
-                      ),
-                    const SliverToBoxAdapter(child: SizedBox(height: 80)),
-                  ],
-                ),
-              ),
+                              ),
+                            ),
+                          )
+                        else
+                          SliverList(
+                            delegate: SliverChildBuilderDelegate((
+                              context,
+                              index,
+                            ) {
+                              final hazard = state.filteredHazards[index];
+                              return StaggerListRow(
+                                index: index,
+                                child: HazardCardItem(
+                                  hazard: hazard,
+                                  currentUser: currentUser,
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => HazardDetailsScreen(
+                                          hazardId: hazard.id,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  onTrackResolutionTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => HazardDetailsScreen(
+                                          hazardId: hazard.id,
+                                          initialTab: 1,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  onResolveTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            EngineerResolutionScreen(
+                                              hazardId: hazard.id,
+                                            ),
+                                      ),
+                                    );
+                                  },
+                                  onVerifyTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            SafetyVerificationScreen(
+                                              hazardId: hazard.id,
+                                            ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              );
+                            }, childCount: state.filteredHazards.length),
+                          ),
+                        if (state.hasMore)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 10,
+                              ),
+                              child: state.isLoadingMore
+                                  ? const Center(
+                                      child: CircularProgressIndicator(),
+                                    )
+                                  : OutlinedButton.icon(
+                                      onPressed: () {
+                                        context.read<HazardBloc>().add(
+                                          const LoadMoreHazards(),
+                                        );
+                                      },
+                                      icon: const Icon(
+                                        Icons.expand_more_rounded,
+                                      ),
+                                      label: const Text(
+                                        SafetyHazardStrings.loadMoreHazards,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        const SliverToBoxAdapter(child: SizedBox(height: 80)),
+                      ],
+                    ),
+                  ),
                   HazardLifecycleTab(
                     siteId: currentUser.resolveAttendanceAnchor().siteId,
                   ),
@@ -575,8 +617,11 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen>
     );
   }
 
-  Widget _buildActiveFilterPill(String label, VoidCallback onRemove,
-      {Color? color}) {
+  Widget _buildActiveFilterPill(
+    String label,
+    VoidCallback onRemove, {
+    Color? color,
+  }) {
     final activeColor = color ?? Theme.of(context).colorScheme.primary;
 
     return Container(

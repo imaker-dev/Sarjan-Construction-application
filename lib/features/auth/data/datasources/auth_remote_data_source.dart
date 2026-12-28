@@ -15,9 +15,7 @@ abstract class AuthRemoteDataSource {
     required String code,
   });
 
-  Future<MfaChallenge> resendMfaOtp({
-    required String mfaToken,
-  });
+  Future<MfaChallenge> resendMfaOtp({required String mfaToken});
 
   Future<AuthUser> fetchMe({String? companyId});
 
@@ -38,10 +36,7 @@ abstract class AuthRemoteDataSource {
 
   Future<ClaimVerification> verifyClaimToken({required String token});
 
-  Future<void> acceptClaim({
-    required String token,
-    required String password,
-  });
+  Future<void> acceptClaim({required String token, required String password});
 
   Future<Map<String, dynamic>> uploadEmployeeDocument({
     required String employeeId,
@@ -59,7 +54,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final ApiClient _apiClient;
 
   AuthRemoteDataSourceImpl({required ApiClient apiClient})
-      : _apiClient = apiClient;
+    : _apiClient = apiClient;
 
   @override
   Future<LoginResult> login({
@@ -69,10 +64,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final response = await _apiClient.post(
       AppUrls.login,
       skipAuth: true,
-      body: {
-        'loginId': loginId,
-        'password': password,
-      },
+      body: {'loginId': loginId, 'password': password},
     );
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     if (data['mfaRequired'] == true) {
@@ -89,10 +81,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final response = await _apiClient.post(
       AppUrls.mfaVerify,
       skipAuth: true,
-      body: {
-        'mfaToken': mfaToken,
-        'code': code,
-      },
+      body: {'mfaToken': mfaToken, 'code': code},
     );
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     return LoginSuccess.fromJson(data);
@@ -131,10 +120,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }) async {
     final response = await _apiClient.post(
       AppUrls.changePassword,
-      body: {
-        'currentPassword': currentPassword,
-        'newPassword': newPassword,
-      },
+      body: {'currentPassword': currentPassword, 'newPassword': newPassword},
     );
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     return data['message']?.toString() ?? 'Password changed successfully';
@@ -190,10 +176,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     await _apiClient.post(
       AppUrls.claimAccept,
       skipAuth: true,
-      body: {
-        'token': token,
-        'password': password,
-      },
+      body: {'token': token, 'password': password},
     );
   }
 

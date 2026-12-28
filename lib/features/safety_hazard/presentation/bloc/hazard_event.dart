@@ -128,12 +128,12 @@ class AssignEngineerEvent extends HazardEvent {
 
   @override
   List<Object?> get props => [
-        hazardId,
-        engineerName,
-        engineerId,
-        assignedBy,
-        assignedByRole,
-      ];
+    hazardId,
+    engineerName,
+    engineerId,
+    assignedBy,
+    assignedByRole,
+  ];
 }
 
 class SubmitResolutionEvent extends HazardEvent {
@@ -166,12 +166,7 @@ class EscalateHazardEvent extends HazardEvent {
   });
 
   @override
-  List<Object?> get props => [
-        hazardId,
-        reason,
-        escalatedBy,
-        escalatedByRole,
-      ];
+  List<Object?> get props => [hazardId, reason, escalatedBy, escalatedByRole];
 }
 
 class RequestMoreInfoEvent extends HazardEvent {
@@ -188,12 +183,7 @@ class RequestMoreInfoEvent extends HazardEvent {
   });
 
   @override
-  List<Object?> get props => [
-        hazardId,
-        query,
-        requestedBy,
-        requestedByRole,
-      ];
+  List<Object?> get props => [hazardId, query, requestedBy, requestedByRole];
 }
 
 class ReturnToWorkEvent extends HazardEvent {
@@ -208,11 +198,7 @@ class ReturnToWorkEvent extends HazardEvent {
   });
 
   @override
-  List<Object?> get props => [
-        hazardId,
-        authorizedBy,
-        authorizedByRole,
-      ];
+  List<Object?> get props => [hazardId, authorizedBy, authorizedByRole];
 }
 
 class ClearHazardMessages extends HazardEvent {
@@ -280,7 +266,13 @@ class VerifyHazardApiEvent extends HazardEvent {
   });
 
   @override
-  List<Object?> get props => [hazardId, decision, reason, notes, expectedVersion];
+  List<Object?> get props => [
+    hazardId,
+    decision,
+    reason,
+    notes,
+    expectedVersion,
+  ];
 }
 
 class ReopenHazardEvent extends HazardEvent {
@@ -302,10 +294,7 @@ class UpdateHazardEvent extends HazardEvent {
   final String hazardId;
   final Map<String, dynamic> payload;
 
-  const UpdateHazardEvent({
-    required this.hazardId,
-    required this.payload,
-  });
+  const UpdateHazardEvent({required this.hazardId, required this.payload});
 
   @override
   List<Object?> get props => [hazardId, payload];
@@ -334,15 +323,15 @@ class LoadHazardsLifecycle extends HazardEvent {
 
   @override
   List<Object?> get props => [
-        siteId,
-        projectId,
-        hazardId,
-        eventType,
-        from,
-        to,
-        clearEventType,
-        clearDateRange,
-      ];
+    siteId,
+    projectId,
+    hazardId,
+    eventType,
+    from,
+    to,
+    clearEventType,
+    clearDateRange,
+  ];
 }
 
 class LoadMoreHazardsLifecycle extends HazardEvent {
@@ -368,13 +357,13 @@ class LoadDetailHazardLifecycle extends HazardEvent {
 
   @override
   List<Object?> get props => [
-        hazardId,
-        eventType,
-        from,
-        to,
-        clearEventType,
-        clearDateRange,
-      ];
+    hazardId,
+    eventType,
+    from,
+    to,
+    clearEventType,
+    clearDateRange,
+  ];
 }
 
 class LoadMoreDetailHazardLifecycle extends HazardEvent {

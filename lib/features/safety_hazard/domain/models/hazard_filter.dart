@@ -69,13 +69,13 @@ class HazardFilter extends Equatable {
 
   @override
   List<Object?> get props => [
-        severity,
-        category,
-        status,
-        site,
-        workArea,
-        assignedEngineer,
-        isOverdueOnly,
-        searchQuery,
-      ];
+    severity,
+    category,
+    status,
+    site,
+    workArea,
+    assignedEngineer,
+    isOverdueOnly,
+    searchQuery,
+  ];
 }

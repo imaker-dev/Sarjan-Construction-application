@@ -343,9 +343,14 @@ class MachineryInspectionRemoteDataSourceImpl
       debugPrint(buffer.toString());
     }
     debugPrint('========== [Inspection][StartTask] END ($taskId) ==========');
-    final taskMap = decoded['task'] is Map<String, dynamic>
+    final rawTaskMap = decoded['task'] is Map<String, dynamic>
         ? decoded['task'] as Map<String, dynamic>
         : decoded;
+    final taskMap =
+        (rawTaskMap['machine'] == null &&
+            decoded['machine'] is Map<String, dynamic>)
+        ? <String, dynamic>{...rawTaskMap, 'machine': decoded['machine']}
+        : rawTaskMap;
     return (
       task: InspectionTaskItem.fromJson(taskMap),
       report: InspectionReportDetail.fromJson(decoded),

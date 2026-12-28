@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_booking_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/repositories/machinery_inspection_repository.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/widgets/machine_photo_thumb.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/enums/document_enums.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/models/safety_document_models.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/repositories/safety_documents_repository.dart';
@@ -283,6 +285,10 @@ class _MachineryBookingFormScreenState
     _workQtyUnitCtrl.addListener(_onFormFieldChanged);
     _gpsLatCtrl.addListener(_onFormFieldChanged);
     _gpsLngCtrl.addListener(_onFormFieldChanged);
+    _capValueCtrl.addListener(_onFormFieldChanged);
+    _prodMinutesCtrl.addListener(_onFormFieldChanged);
+    _attachmentReqCtrl.addListener(_onFormFieldChanged);
+    _attachmentReqCountCtrl.addListener(_onFormFieldChanged);
     _loadLookups();
   }
 
@@ -312,9 +318,30 @@ class _MachineryBookingFormScreenState
     final qtySet = _workQtyCtrl.text.trim().isNotEmpty;
     final unitSet = _workQtyUnitCtrl.text.trim().isNotEmpty;
     if (qtySet != unitSet) return false;
+    if (qtySet && (double.tryParse(_workQtyCtrl.text.trim()) ?? -1) < 0) {
+      return false;
+    }
+    final capSet = _capValueCtrl.text.trim().isNotEmpty;
+    if (capSet && (double.tryParse(_capValueCtrl.text.trim()) ?? 0) <= 0) {
+      return false;
+    }
+    final prodSet = _prodMinutesCtrl.text.trim().isNotEmpty;
+    if (prodSet && (int.tryParse(_prodMinutesCtrl.text.trim()) ?? 0) <= 0) {
+      return false;
+    }
     final latSet = _gpsLatCtrl.text.trim().isNotEmpty;
     final lngSet = _gpsLngCtrl.text.trim().isNotEmpty;
     if (latSet != lngSet) return false;
+    if (latSet &&
+        (double.tryParse(_gpsLatCtrl.text.trim()) == null ||
+            double.tryParse(_gpsLngCtrl.text.trim()) == null)) {
+      return false;
+    }
+    if (_attachmentReqCtrl.text.trim().isNotEmpty) {
+      final cnt = int.tryParse(_attachmentReqCountCtrl.text.trim());
+      if (cnt == null || cnt < 1 || cnt > 50) return false;
+    }
+    if (_attachmentDocIds.length > 10) return false;
     return true;
   }
 
@@ -326,6 +353,10 @@ class _MachineryBookingFormScreenState
     _workQtyUnitCtrl.removeListener(_onFormFieldChanged);
     _gpsLatCtrl.removeListener(_onFormFieldChanged);
     _gpsLngCtrl.removeListener(_onFormFieldChanged);
+    _capValueCtrl.removeListener(_onFormFieldChanged);
+    _prodMinutesCtrl.removeListener(_onFormFieldChanged);
+    _attachmentReqCtrl.removeListener(_onFormFieldChanged);
+    _attachmentReqCountCtrl.removeListener(_onFormFieldChanged);
     _workTitleCtrl.dispose();
     _workDescCtrl.dispose();
     _purposeDetailsCtrl.dispose();
@@ -474,8 +505,9 @@ class _MachineryBookingFormScreenState
       return;
     }
 
-    final action = await showModalBottomSheet<String>(
+    final action = await showSpringModalBottomSheet<String>(
       context: context,
+      isScrollControlled: false,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -567,12 +599,8 @@ class _MachineryBookingFormScreenState
     }
 
     var docSearch = '';
-    final selected = await showModalBottomSheet<SafetyDocument>(
+    final selected = await showSpringModalBottomSheet<SafetyDocument>(
       context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
           final theme = Theme.of(ctx);
@@ -960,9 +988,7 @@ class _MachineryBookingFormScreenState
         'machineId': _machineId,
       if (_selectionMode == 'CATEGORY' && _categoryId != null)
         'categoryId': _categoryId,
-      if (_selectionMode == 'CATEGORY' &&
-          _machineryDepartmentId != null &&
-          _machineryDepartmentId!.isNotEmpty)
+      if (_machineryDepartmentId != null && _machineryDepartmentId!.isNotEmpty)
         'machineryDepartmentId': _machineryDepartmentId,
       'workTitle': _workTitleCtrl.text.trim(),
       if (_workDescCtrl.text.trim().isNotEmpty)
@@ -990,7 +1016,7 @@ class _MachineryBookingFormScreenState
         'workQuantity': workQty,
         'workQuantityUnit': _workQtyUnitCtrl.text.trim(),
       },
-      if (capVal != null)
+      if (capVal != null && capVal > 0)
         'capacityRequirement': {
           'capacityValue': capVal,
           'capacityUnit': _capUnit,
@@ -1031,8 +1057,10 @@ class _MachineryBookingFormScreenState
       'selectionMode': _selectionMode,
       if (_selectionMode == 'MACHINE') 'machineId': _machineId,
       if (_selectionMode == 'CATEGORY') 'categoryId': _categoryId,
-      if (_selectionMode == 'CATEGORY')
-        'machineryDepartmentId': _machineryDepartmentId,
+      'machineryDepartmentId':
+          (_machineryDepartmentId != null && _machineryDepartmentId!.isNotEmpty)
+          ? _machineryDepartmentId
+          : null,
       'workTitle': _workTitleCtrl.text.trim(),
       'workDescription': optStr(_workDescCtrl),
       'purpose': _purpose,
@@ -1058,7 +1086,7 @@ class _MachineryBookingFormScreenState
           (workQty != null && _workQtyUnitCtrl.text.trim().isNotEmpty)
           ? _workQtyUnitCtrl.text.trim()
           : null,
-      'capacityRequirement': capVal != null
+      'capacityRequirement': (capVal != null && capVal > 0)
           ? {'capacityValue': capVal, 'capacityUnit': _capUnit}
           : null,
       'attachmentRequirement': attItems.isNotEmpty ? {'items': attItems} : null,
@@ -1217,44 +1245,6 @@ class _MachineryBookingFormScreenState
     );
   }
 
-  Widget _buildBannerMachinePhoto(ColorScheme cs, String? photoDocId) {
-    final fallback = Container(
-      width: 60,
-      height: 60,
-      decoration: BoxDecoration(
-        color: cs.primary.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(
-        Icons.precision_manufacturing_rounded,
-        size: 30,
-        color: cs.primary,
-      ),
-    );
-    if (photoDocId == null || photoDocId.isEmpty || _siteId.isEmpty) {
-      return fallback;
-    }
-    return FutureBuilder<Uint8List?>(
-      future: _getThumbFuture(photoDocId),
-      builder: (_, snap) {
-        final bytes = snap.data;
-        if (bytes != null && bytes.isNotEmpty) {
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.memory(
-              bytes,
-              width: 60,
-              height: 60,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => fallback,
-            ),
-          );
-        }
-        return fallback;
-      },
-    );
-  }
-
   Widget _buildSectionCard({
     required ThemeData theme,
     required IconData icon,
@@ -1262,25 +1252,26 @@ class _MachineryBookingFormScreenState
     required List<Widget> children,
   }) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, size: 18, color: theme.colorScheme.primary),
+                Icon(icon, size: 16, color: theme.colorScheme.primary),
                 const SizedBox(width: 8),
                 Text(
                   title,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
+                    fontSize: 13,
                   ),
                 ),
               ],
             ),
-            const Divider(height: 18),
+            const Divider(height: 14),
             ...children,
           ],
         ),
@@ -1426,891 +1417,970 @@ class _MachineryBookingFormScreenState
           if (_loadingLookups || _uploadingDoc)
             const LinearProgressIndicator(minHeight: 3),
           Expanded(
-            child: Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (_selectionMode == 'MACHINE' && bannerMachine != null)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 14),
-                      decoration: BoxDecoration(
-                        color: cs.surfaceContainerHighest.withValues(
-                          alpha: 0.55,
+            child: Theme(
+              data: theme.copyWith(
+                cardTheme: CardThemeData(
+                  color: theme.brightness == Brightness.dark
+                      ? Colors.black
+                      : Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: cs.outlineVariant),
+                  ),
+                ),
+                inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+                  isDense: true,
+                  filled: true,
+                  fillColor: theme.brightness == Brightness.dark
+                      ? Colors.black
+                      : Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 9,
+                  ),
+                  labelStyle: const TextStyle(fontSize: 12),
+                  hintStyle: const TextStyle(fontSize: 12),
+                ),
+              ),
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  padding: const EdgeInsets.all(14),
+                  children: [
+                    if (_selectionMode == 'MACHINE' && bannerMachine != null)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        decoration: BoxDecoration(
+                          color: theme.brightness == Brightness.dark
+                              ? Colors.black
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: cs.outlineVariant),
                         ),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: cs.outlineVariant),
-                      ),
-                      child: Column(
-                        children: [
-                          InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: widget.initialMachine == null
-                                ? () => setState(
-                                    () => _machineExpanded = !_machineExpanded,
-                                  )
-                                : null,
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Row(
-                                children: [
-                                  _buildBannerMachinePhoto(
-                                    cs,
-                                    bannerMachine.photoDocumentId,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          bannerMachine.name,
-                                          style: theme.textTheme.titleMedium
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          [
-                                            if (bannerMachine.code.isNotEmpty)
-                                              bannerMachine.code,
-                                            if (bannerMachine.capacityValue !=
-                                                null)
-                                              '${bannerMachine.capacityValue} ${bannerMachine.capacityUnit ?? ''}'
-                                                  .trim(),
-                                            if (bannerMachine.categoryName !=
-                                                    null &&
-                                                bannerMachine
-                                                    .categoryName!
-                                                    .isNotEmpty)
-                                              bannerMachine.categoryName!,
-                                          ].join(' • '),
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                                color: cs.onSurfaceVariant,
-                                              ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        if (selectedMachineItem?.site != null)
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              top: 3,
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  Icons.location_on_outlined,
-                                                  size: 13,
+                        child: Column(
+                          children: [
+                            InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: widget.initialMachine == null
+                                  ? () => setState(
+                                      () =>
+                                          _machineExpanded = !_machineExpanded,
+                                    )
+                                  : null,
+                              child: Padding(
+                                padding: const EdgeInsets.all(10),
+                                child: Row(
+                                  children: [
+                                    MachinePhotoThumb(
+                                      photoDocumentId:
+                                          bannerMachine.photoDocumentId,
+                                      siteId: _siteId,
+                                      size: 72,
+                                      borderRadius: 10,
+                                      enablePreview: true,
+                                      previewTitle: bannerMachine.name,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            bannerMachine.name,
+                                            style: theme.textTheme.titleMedium
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            [
+                                              if (bannerMachine.code.isNotEmpty)
+                                                bannerMachine.code,
+                                              if (bannerMachine.capacityValue !=
+                                                  null)
+                                                '${bannerMachine.capacityValue} ${bannerMachine.capacityUnit ?? ''}'
+                                                    .trim(),
+                                              if (bannerMachine.categoryName !=
+                                                      null &&
+                                                  bannerMachine
+                                                      .categoryName!
+                                                      .isNotEmpty)
+                                                bannerMachine.categoryName!,
+                                            ].join(' • '),
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
                                                   color: cs.onSurfaceVariant,
                                                 ),
-                                                const SizedBox(width: 4),
-                                                Expanded(
-                                                  child: Text(
-                                                    selectedMachineItem!
-                                                        .site!
-                                                        .name,
-                                                    style: theme
-                                                        .textTheme
-                                                        .labelSmall
-                                                        ?.copyWith(
-                                                          color: cs
-                                                              .onSurfaceVariant,
-                                                        ),
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
-                                      ],
+                                          if (selectedMachineItem?.site != null)
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                top: 3,
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  Icon(
+                                                    Icons.location_on_outlined,
+                                                    size: 13,
+                                                    color: cs.onSurfaceVariant,
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Expanded(
+                                                    child: Text(
+                                                      selectedMachineItem!
+                                                          .site!
+                                                          .name,
+                                                      style: theme
+                                                          .textTheme
+                                                          .labelSmall
+                                                          ?.copyWith(
+                                                            color: cs
+                                                                .onSurfaceVariant,
+                                                          ),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  if (widget.initialMachine == null)
-                                    Icon(
-                                      _machineExpanded
-                                          ? Icons.keyboard_arrow_up_rounded
-                                          : Icons.keyboard_arrow_down_rounded,
-                                      color: cs.onSurfaceVariant,
-                                    ),
-                                ],
+                                    if (widget.initialMachine == null)
+                                      Icon(
+                                        _machineExpanded
+                                            ? Icons.keyboard_arrow_up_rounded
+                                            : Icons.keyboard_arrow_down_rounded,
+                                        color: cs.onSurfaceVariant,
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          if (_machineExpanded &&
-                              widget.initialMachine == null) ...[
-                            const Divider(height: 1),
-                            Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: DropdownButtonFormField<String>(
-                                initialValue:
-                                    _machines.any(
-                                      (m) => m.machine.id == _machineId,
-                                    )
-                                    ? _machineId
-                                    : null,
-                                isExpanded: true,
-                                decoration: const InputDecoration(
-                                  labelText: 'Change Machine *',
-                                  border: OutlineInputBorder(),
-                                  isDense: true,
-                                ),
-                                items: _machines
-                                    .map(
-                                      (m) => DropdownMenuItem(
-                                        value: m.machine.id,
-                                        child: Text(
-                                          '${m.machine.name} (${m.machine.code}) • ${formatApiLabel(m.availabilityNow)}',
-                                          overflow: TextOverflow.ellipsis,
+                            if (_machineExpanded &&
+                                widget.initialMachine == null) ...[
+                              const Divider(height: 1),
+                              Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: DropdownButtonFormField<String>(
+                                  initialValue:
+                                      _machines.any(
+                                        (m) => m.machine.id == _machineId,
+                                      )
+                                      ? _machineId
+                                      : null,
+                                  isExpanded: true,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Change Machine *',
+                                    border: OutlineInputBorder(),
+                                    isDense: true,
+                                  ),
+                                  items: _machines
+                                      .map(
+                                        (m) => DropdownMenuItem(
+                                          value: m.machine.id,
+                                          child: Text(
+                                            '${m.machine.name} (${m.machine.code}) • ${formatApiLabel(m.availabilityNow)}',
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (v) => setState(() {
-                                  _machineId = v;
-                                  _machineExpanded = false;
-                                }),
+                                      )
+                                      .toList(),
+                                  onChanged: (v) => setState(() {
+                                    _machineId = v;
+                                    _machineExpanded = false;
+                                  }),
+                                ),
                               ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    )
-                  else
-                    _buildSectionCard(
-                      theme: theme,
-                      icon: Icons.precision_manufacturing_outlined,
-                      title: _selectionMode == 'CATEGORY'
-                          ? 'Machine Category'
-                          : 'Select Machine',
-                      children: [
-                        if (_selectionMode == 'MACHINE')
-                          DropdownButtonFormField<String>(
-                            initialValue:
-                                _machines.any((m) => m.machine.id == _machineId)
-                                ? _machineId
-                                : null,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Machine *',
-                              border: OutlineInputBorder(),
-                              isDense: true,
-                            ),
-                            items: _machines
-                                .map(
-                                  (m) => DropdownMenuItem(
-                                    value: m.machine.id,
-                                    child: Text(
-                                      '${m.machine.name} (${m.machine.code}) • ${formatApiLabel(m.availabilityNow)}',
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (v) => setState(() => _machineId = v),
-                          )
-                        else
-                          DropdownButtonFormField<String>(
-                            initialValue:
-                                _categories.any((c) => c.id == _categoryId)
-                                ? _categoryId
-                                : null,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Category *',
-                              border: OutlineInputBorder(),
-                              isDense: true,
-                            ),
-                            items: _categories
-                                .map(
-                                  (c) => DropdownMenuItem(
-                                    value: c.id,
-                                    child: Text(
-                                      c.name,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (v) => setState(() => _categoryId = v),
-                          ),
-                      ],
-                    ),
-                  if (_requestedStartAt != null && _requestedEndAt != null)
-                    Card(
-                      margin: const EdgeInsets.only(bottom: 14),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.event_note_outlined,
-                                  size: 18,
-                                  color: theme.colorScheme.primary,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Booking details',
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const Spacer(),
-                                TextButton.icon(
-                                  onPressed: () => _pickDateTime(isStart: true),
-                                  icon: const Icon(
-                                    Icons.edit_outlined,
-                                    size: 16,
-                                  ),
-                                  label: const Text('Edit'),
-                                ),
-                              ],
-                            ),
-                            const Divider(height: 12),
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 16,
-                                ),
-                                const SizedBox(width: 8),
-                                const Text('Date'),
-                                const Spacer(),
-                                Text(
-                                  DateFormat(
-                                    'E, dd MMM yyyy',
-                                  ).format(_requestedStartAt!),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                const Icon(Icons.access_time_rounded, size: 16),
-                                const SizedBox(width: 8),
-                                const Text('Time slot'),
-                                const Spacer(),
-                                Text(
-                                  '${DateFormat('h:mm a').format(_requestedStartAt!)} – ${DateFormat('h:mm a').format(_requestedEndAt!)}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                const Icon(Icons.timer_outlined, size: 16),
-                                const SizedBox(width: 8),
-                                const Text('Duration'),
-                                const Spacer(),
-                                Builder(
-                                  builder: (_) {
-                                    final mins = _requestedEndAt!
-                                        .difference(_requestedStartAt!)
-                                        .inMinutes;
-                                    final hrs = mins ~/ 60;
-                                    final rem = mins % 60;
-                                    final label = hrs > 0 && rem > 0
-                                        ? '$hrs hr $rem min'
-                                        : hrs > 0
-                                        ? '$hrs hour${hrs > 1 ? 's' : ''}'
-                                        : '$mins min';
-                                    return Text(
-                                      label,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
+                            ],
                           ],
                         ),
-                      ),
-                    ),
-                  _buildSectionCard(
-                    theme: theme,
-                    icon: Icons.work_outline_rounded,
-                    title: 'Work & Purpose',
-                    children: [
-                      TextFormField(
-                        controller: _workTitleCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Work Title *',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                        validator: (v) => v == null || v.trim().isEmpty
-                            ? 'Work title is required'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _workDescCtrl,
-                        maxLines: 2,
-                        decoration: const InputDecoration(
-                          labelText: 'Work Description',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
+                      )
+                    else
+                      _buildSectionCard(
+                        theme: theme,
+                        icon: Icons.precision_manufacturing_outlined,
+                        title: _selectionMode == 'CATEGORY'
+                            ? 'Machine Category'
+                            : 'Select Machine',
                         children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _purpose,
+                          if (_selectionMode == 'MACHINE')
+                            DropdownButtonFormField<String>(
+                              initialValue:
+                                  _machines.any(
+                                    (m) => m.machine.id == _machineId,
+                                  )
+                                  ? _machineId
+                                  : null,
                               isExpanded: true,
                               decoration: const InputDecoration(
-                                labelText: 'Purpose *',
+                                labelText: 'Machine *',
                                 border: OutlineInputBorder(),
                                 isDense: true,
                               ),
-                              items: _purposes
+                              items: _machines
                                   .map(
-                                    (p) => DropdownMenuItem(
-                                      value: p,
+                                    (m) => DropdownMenuItem(
+                                      value: m.machine.id,
                                       child: Text(
-                                        formatApiLabel(p),
+                                        '${m.machine.name} (${m.machine.code}) • ${formatApiLabel(m.availabilityNow)}',
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                   )
                                   .toList(),
-                              onChanged: (v) {
-                                if (v != null) setState(() => _purpose = v);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _priority,
+                              onChanged: (v) => setState(() => _machineId = v),
+                            )
+                          else
+                            DropdownButtonFormField<String>(
+                              initialValue:
+                                  _categories.any((c) => c.id == _categoryId)
+                                  ? _categoryId
+                                  : null,
                               isExpanded: true,
                               decoration: const InputDecoration(
-                                labelText: 'Priority *',
+                                labelText: 'Category *',
                                 border: OutlineInputBorder(),
                                 isDense: true,
                               ),
-                              items: _priorities
+                              items: _categories
                                   .map(
-                                    (p) => DropdownMenuItem(
-                                      value: p,
-                                      child: Text(p),
+                                    (c) => DropdownMenuItem(
+                                      value: c.id,
+                                      child: Text(
+                                        c.name,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
                                   )
                                   .toList(),
-                              onChanged: (v) {
-                                if (v != null) setState(() => _priority = v);
-                              },
+                              onChanged: (v) => setState(() => _categoryId = v),
                             ),
-                          ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _purposeDetailsCtrl,
-                        decoration: InputDecoration(
-                          labelText: _purpose == 'OTHER'
-                              ? 'Purpose Details *'
-                              : 'Purpose Details',
-                          border: const OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                        validator: (v) =>
-                            _purpose == 'OTHER' &&
-                                (v == null || v.trim().isEmpty)
-                            ? 'Required when Purpose is OTHER'
-                            : null,
-                      ),
-                    ],
-                  ),
-                  _buildSectionCard(
-                    theme: theme,
-                    icon: Icons.schedule_rounded,
-                    title: 'Schedule, Location & Quantity',
-                    children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: theme.colorScheme.outlineVariant,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Column(
-                          children: [
-                            ListTile(
-                              dense: true,
-                              leading: const Icon(Icons.play_circle_outline),
-                              title: const Text('Requested Start *'),
-                              subtitle: Text(
-                                _requestedStartAt != null
-                                    ? _dtFmt.format(_requestedStartAt!)
-                                    : 'Select date & time',
-                              ),
-                              trailing: const Icon(
-                                Icons.edit_calendar_outlined,
-                              ),
-                              onTap: () => _pickDateTime(isStart: true),
-                            ),
-                            const Divider(height: 1),
-                            ListTile(
-                              dense: true,
-                              leading: const Icon(Icons.stop_circle_outlined),
-                              title: const Text('Requested End *'),
-                              subtitle: Text(
-                                _requestedEndAt != null
-                                    ? _dtFmt.format(_requestedEndAt!)
-                                    : 'Select date & time',
-                              ),
-                              trailing: const Icon(
-                                Icons.edit_calendar_outlined,
-                              ),
-                              onTap: () => _pickDateTime(isStart: false),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _prodMinutesCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Estimated Productive Minutes',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _workZoneCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Work Zone',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _workBlockCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Work Block',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _workFloorCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Work Floor',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _workLandmarkCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Work Landmark',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _gpsLatCtrl,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                    signed: true,
-                                  ),
-                              decoration: const InputDecoration(
-                                labelText: 'GPS Lat',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _gpsLngCtrl,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                    signed: true,
-                                  ),
-                              decoration: const InputDecoration(
-                                labelText: 'GPS Lng',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _gpsAccuracyCtrl,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              decoration: const InputDecoration(
-                                labelText: 'Acc (m)',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Use Current GPS',
-                            onPressed: _capturingGps ? null : _captureGps,
-                            icon: _capturingGps
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(Icons.my_location_rounded),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _workQtyCtrl,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              decoration: const InputDecoration(
-                                labelText: 'Work Quantity',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _workQtyUnitCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Work Quantity Unit',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  _buildSectionCard(
-                    theme: theme,
-                    icon: Icons.engineering_outlined,
-                    title: 'Requirements & Personnel',
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: TextFormField(
-                              controller: _capValueCtrl,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              decoration: const InputDecoration(
-                                labelText: 'Capacity Requirement',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _capUnit,
-                              decoration: const InputDecoration(
-                                labelText: 'Unit',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                              items: _capacityUnits
-                                  .map(
-                                    (u) => DropdownMenuItem(
-                                      value: u,
-                                      child: Text(u),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) setState(() => _capUnit = v);
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: TextFormField(
-                              controller: _attachmentReqCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Attachment Requirement',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _attachmentReqCountCtrl,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Count (1-50)',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Operator Required'),
-                        value: _operatorRequired,
-                        onChanged: (v) => setState(() => _operatorRequired = v),
-                      ),
-                      const SizedBox(height: 6),
-                      DropdownButtonFormField<String?>(
-                        initialValue:
-                            _team.any((e) => e.id == _responsibleEmployeeId)
-                            ? _responsibleEmployeeId
-                            : null,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Responsible Employee',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                        items: [
-                          const DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text('None'),
-                          ),
-                          ..._team.map(
-                            (e) => DropdownMenuItem<String?>(
-                              value: e.id,
-                              child: Text(
-                                e.code != null && e.code!.isNotEmpty
-                                    ? '${e.name} (${e.code})'
-                                    : e.name,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        ],
-                        onChanged: (v) =>
-                            setState(() => _responsibleEmployeeId = v),
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String?>(
-                        initialValue:
-                            _team.any((e) => e.id == _supervisorEmployeeId)
-                            ? _supervisorEmployeeId
-                            : null,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Supervisor Employee',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                        items: [
-                          const DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text('None'),
-                          ),
-                          ..._team.map(
-                            (e) => DropdownMenuItem<String?>(
-                              value: e.id,
-                              child: Text(
-                                e.code != null && e.code!.isNotEmpty
-                                    ? '${e.name} (${e.code})'
-                                    : e.name,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        ],
-                        onChanged: (v) =>
-                            setState(() => _supervisorEmployeeId = v),
-                      ),
-                    ],
-                  ),
-                  _buildSectionCard(
-                    theme: theme,
-                    icon: Icons.attach_file_rounded,
-                    title: 'Justification, Remarks & Documents',
-                    children: [
-                      TextFormField(
-                        controller: _justificationCtrl,
-                        maxLines: 2,
-                        decoration: const InputDecoration(
-                          labelText: 'Justification',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _remarksCtrl,
-                        maxLines: 2,
-                        decoration: const InputDecoration(
-                          labelText: 'Remarks',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Attachment Documents (${_attachmentDocIds.length}/10)',
-                              style: theme.textTheme.titleSmall,
-                            ),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _uploadingDoc
-                                ? null
-                                : _pickOrUploadAttachment,
-                            icon: const Icon(
-                              Icons.attach_file_rounded,
-                              size: 16,
-                            ),
-                            label: const Text('Attach'),
-                          ),
-                        ],
-                      ),
-                      if (_attachmentDocIds.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        ..._attachmentDocIds.map((id) {
-                          final meta = _attachmentMeta[id];
-                          final title =
-                              meta?.title ??
-                              (id.length > 8
-                                  ? 'Document (${id.substring(0, 8)})'
-                                  : id);
-                          final fileName = meta?.fileName ?? '';
-                          final isPdf = meta?.isPdf ?? false;
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 6),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: theme.colorScheme.outlineVariant,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: ListTile(
-                              dense: true,
-                              leading: _buildThumbLeading(
-                                docId: id,
-                                isPdf: isPdf,
-                                linkId: meta?.linkId,
-                              ),
-                              title: Text(
-                                title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              subtitle: fileName.isNotEmpty
-                                  ? Text(
-                                      fileName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    )
-                                  : null,
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
+                    if (_requestedStartAt != null && _requestedEndAt != null)
+                      Card(
+                        margin: const EdgeInsets.only(bottom: 14),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
                                 children: [
-                                  IconButton(
-                                    tooltip: 'Preview Document',
-                                    icon: const Icon(
-                                      Icons.visibility_outlined,
-                                      size: 20,
-                                    ),
-                                    onPressed: () => _previewAttachment(id),
+                                  Icon(
+                                    Icons.event_note_outlined,
+                                    size: 18,
+                                    color: theme.colorScheme.primary,
                                   ),
-                                  IconButton(
-                                    tooltip: 'Remove',
-                                    icon: const Icon(
-                                      Icons.close_rounded,
-                                      size: 18,
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Booking details',
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
                                     ),
-                                    onPressed: () => setState(() {
-                                      _attachmentDocIds.remove(id);
-                                      _attachmentReqCountCtrl.text =
-                                          (_attachmentDocIds.isNotEmpty
-                                                  ? _attachmentDocIds.length
-                                                  : 1)
-                                              .clamp(1, 50)
-                                              .toString();
-                                    }),
+                                  ),
+                                  const Spacer(),
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        _pickDateTime(isStart: true),
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 16,
+                                    ),
+                                    label: const Text('Edit'),
                                   ),
                                 ],
                               ),
+                              const Divider(height: 12),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.calendar_today_outlined,
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Text('Date'),
+                                  const Spacer(),
+                                  Text(
+                                    DateFormat(
+                                      'E, dd MMM yyyy',
+                                    ).format(_requestedStartAt!),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.access_time_rounded,
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Text('Time slot'),
+                                  const Spacer(),
+                                  Text(
+                                    '${DateFormat('h:mm a').format(_requestedStartAt!)} – ${DateFormat('h:mm a').format(_requestedEndAt!)}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  const Icon(Icons.timer_outlined, size: 16),
+                                  const SizedBox(width: 8),
+                                  const Text('Duration'),
+                                  const Spacer(),
+                                  Builder(
+                                    builder: (_) {
+                                      final mins = _requestedEndAt!
+                                          .difference(_requestedStartAt!)
+                                          .inMinutes;
+                                      final hrs = mins ~/ 60;
+                                      final rem = mins % 60;
+                                      final label = hrs > 0 && rem > 0
+                                          ? '$hrs hr $rem min'
+                                          : hrs > 0
+                                          ? '$hrs hour${hrs > 1 ? 's' : ''}'
+                                          : '$mins min';
+                                      return Text(
+                                        label,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    _buildSectionCard(
+                      theme: theme,
+                      icon: Icons.work_outline_rounded,
+                      title: 'Work & Purpose',
+                      children: [
+                        TextFormField(
+                          controller: _workTitleCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Work Title *',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                          validator: (v) => v == null || v.trim().isEmpty
+                              ? 'Work title is required'
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _workDescCtrl,
+                          maxLines: 2,
+                          decoration: const InputDecoration(
+                            labelText: 'Work Description',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: DropdownButtonFormField<String>(
+                                initialValue: _purpose,
+                                isExpanded: true,
+                                decoration: const InputDecoration(
+                                  labelText: 'Purpose *',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                                items: _purposes
+                                    .map(
+                                      (p) => DropdownMenuItem(
+                                        value: p,
+                                        child: Text(
+                                          formatApiLabel(p),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (v) {
+                                  if (v != null) setState(() => _purpose = v);
+                                },
+                              ),
                             ),
-                          );
-                        }),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: DropdownButtonFormField<String>(
+                                initialValue: _priority,
+                                isExpanded: true,
+                                decoration: const InputDecoration(
+                                  labelText: 'Priority *',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                                items: _priorities
+                                    .map(
+                                      (p) => DropdownMenuItem(
+                                        value: p,
+                                        child: Text(p),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (v) {
+                                  if (v != null) setState(() => _priority = v);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _purposeDetailsCtrl,
+                          decoration: InputDecoration(
+                            labelText: _purpose == 'OTHER'
+                                ? 'Purpose Details *'
+                                : 'Purpose Details',
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                          validator: (v) =>
+                              _purpose == 'OTHER' &&
+                                  (v == null || v.trim().isEmpty)
+                              ? 'Required when Purpose is OTHER'
+                              : null,
+                        ),
                       ],
-                    ],
-                  ),
-                ],
+                    ),
+                    _buildSectionCard(
+                      theme: theme,
+                      icon: Icons.schedule_rounded,
+                      title: 'Schedule, Location & Quantity',
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: theme.colorScheme.outlineVariant,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Column(
+                            children: [
+                              ListTile(
+                                dense: true,
+                                leading: const Icon(Icons.play_circle_outline),
+                                title: const Text('Requested Start *'),
+                                subtitle: Text(
+                                  _requestedStartAt != null
+                                      ? _dtFmt.format(_requestedStartAt!)
+                                      : 'Select date & time',
+                                ),
+                                trailing: const Icon(
+                                  Icons.edit_calendar_outlined,
+                                ),
+                                onTap: () => _pickDateTime(isStart: true),
+                              ),
+                              const Divider(height: 1),
+                              ListTile(
+                                dense: true,
+                                leading: const Icon(Icons.stop_circle_outlined),
+                                title: const Text('Requested End *'),
+                                subtitle: Text(
+                                  _requestedEndAt != null
+                                      ? _dtFmt.format(_requestedEndAt!)
+                                      : 'Select date & time',
+                                ),
+                                trailing: const Icon(
+                                  Icons.edit_calendar_outlined,
+                                ),
+                                onTap: () => _pickDateTime(isStart: false),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _prodMinutesCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Estimated Productive Minutes',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                controller: _workZoneCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: 'Work Zone',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextFormField(
+                                controller: _workBlockCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: 'Work Block',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                controller: _workFloorCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: 'Work Floor',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextFormField(
+                                controller: _workLandmarkCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: 'Work Landmark',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                controller: _gpsLatCtrl,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                      signed: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  labelText: 'GPS Lat',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextFormField(
+                                controller: _gpsLngCtrl,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                      signed: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  labelText: 'GPS Lng',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextFormField(
+                                controller: _gpsAccuracyCtrl,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  labelText: 'Acc (m)',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Use Current GPS',
+                              onPressed: _capturingGps ? null : _captureGps,
+                              icon: _capturingGps
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.my_location_rounded),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                controller: _workQtyCtrl,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  labelText: 'Work Quantity',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                                validator: (v) {
+                                  final t = v?.trim() ?? '';
+                                  if (t.isEmpty &&
+                                      _workQtyUnitCtrl.text.trim().isNotEmpty) {
+                                    return 'Enter quantity';
+                                  }
+                                  if (t.isNotEmpty) {
+                                    final n = double.tryParse(t);
+                                    if (n == null || n < 0) {
+                                      return 'Must be >= 0';
+                                    }
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextFormField(
+                                controller: _workQtyUnitCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: 'Work Quantity Unit',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                                validator: (v) {
+                                  final t = v?.trim() ?? '';
+                                  if (t.isEmpty &&
+                                      _workQtyCtrl.text.trim().isNotEmpty) {
+                                    return 'Enter unit';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    _buildSectionCard(
+                      theme: theme,
+                      icon: Icons.engineering_outlined,
+                      title: 'Requirements & Personnel',
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: TextFormField(
+                                controller: _capValueCtrl,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  labelText: 'Capacity Requirement',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                                validator: (v) {
+                                  final t = v?.trim() ?? '';
+                                  if (t.isEmpty) return null;
+                                  final n = double.tryParse(t);
+                                  if (n == null || n <= 0) return 'Must be > 0';
+                                  return null;
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: DropdownButtonFormField<String>(
+                                initialValue: _capUnit,
+                                decoration: const InputDecoration(
+                                  labelText: 'Unit',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                                items: _capacityUnits
+                                    .map(
+                                      (u) => DropdownMenuItem(
+                                        value: u,
+                                        child: Text(u),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (v) {
+                                  if (v != null) setState(() => _capUnit = v);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: TextFormField(
+                                controller: _attachmentReqCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: 'Attachment Requirement',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextFormField(
+                                controller: _attachmentReqCountCtrl,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                  labelText: 'Count (1-50)',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                                validator: (v) {
+                                  if (_attachmentReqCtrl.text.trim().isEmpty) {
+                                    return null;
+                                  }
+                                  final n = int.tryParse(v?.trim() ?? '');
+                                  if (n == null || n < 1 || n > 50) {
+                                    return '1–50';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Operator Required'),
+                          value: _operatorRequired,
+                          onChanged: (v) =>
+                              setState(() => _operatorRequired = v),
+                        ),
+                        const SizedBox(height: 6),
+                        DropdownButtonFormField<String?>(
+                          initialValue:
+                              _team.any((e) => e.id == _responsibleEmployeeId)
+                              ? _responsibleEmployeeId
+                              : null,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Responsible Employee',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                          items: [
+                            const DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text('None'),
+                            ),
+                            ..._team.map(
+                              (e) => DropdownMenuItem<String?>(
+                                value: e.id,
+                                child: Text(
+                                  e.code != null && e.code!.isNotEmpty
+                                      ? '${e.name} (${e.code})'
+                                      : e.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: (v) =>
+                              setState(() => _responsibleEmployeeId = v),
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String?>(
+                          initialValue:
+                              _team.any((e) => e.id == _supervisorEmployeeId)
+                              ? _supervisorEmployeeId
+                              : null,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Supervisor Employee',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                          items: [
+                            const DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text('None'),
+                            ),
+                            ..._team.map(
+                              (e) => DropdownMenuItem<String?>(
+                                value: e.id,
+                                child: Text(
+                                  e.code != null && e.code!.isNotEmpty
+                                      ? '${e.name} (${e.code})'
+                                      : e.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: (v) =>
+                              setState(() => _supervisorEmployeeId = v),
+                        ),
+                      ],
+                    ),
+                    _buildSectionCard(
+                      theme: theme,
+                      icon: Icons.attach_file_rounded,
+                      title: 'Justification, Remarks & Documents',
+                      children: [
+                        TextFormField(
+                          controller: _justificationCtrl,
+                          maxLines: 2,
+                          decoration: const InputDecoration(
+                            labelText: 'Justification',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _remarksCtrl,
+                          maxLines: 2,
+                          decoration: const InputDecoration(
+                            labelText: 'Remarks',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Attachment Documents (${_attachmentDocIds.length}/10)',
+                                style: theme.textTheme.titleSmall,
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _uploadingDoc
+                                  ? null
+                                  : _pickOrUploadAttachment,
+                              icon: const Icon(
+                                Icons.attach_file_rounded,
+                                size: 16,
+                              ),
+                              label: const Text('Attach'),
+                            ),
+                          ],
+                        ),
+                        if (_attachmentDocIds.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          ..._attachmentDocIds.map((id) {
+                            final meta = _attachmentMeta[id];
+                            final title =
+                                meta?.title ??
+                                (id.length > 8
+                                    ? 'Document (${id.substring(0, 8)})'
+                                    : id);
+                            final fileName = meta?.fileName ?? '';
+                            final isPdf = meta?.isPdf ?? false;
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 6),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: theme.colorScheme.outlineVariant,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: ListTile(
+                                dense: true,
+                                leading: _buildThumbLeading(
+                                  docId: id,
+                                  isPdf: isPdf,
+                                  linkId: meta?.linkId,
+                                ),
+                                title: Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                subtitle: fileName.isNotEmpty
+                                    ? Text(
+                                        fileName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      )
+                                    : null,
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'Preview Document',
+                                      icon: const Icon(
+                                        Icons.visibility_outlined,
+                                        size: 20,
+                                      ),
+                                      onPressed: () => _previewAttachment(id),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Remove',
+                                      icon: const Icon(
+                                        Icons.close_rounded,
+                                        size: 18,
+                                      ),
+                                      onPressed: () => setState(() {
+                                        _attachmentDocIds.remove(id);
+                                        _attachmentReqCountCtrl.text =
+                                            (_attachmentDocIds.isNotEmpty
+                                                    ? _attachmentDocIds.length
+                                                    : 1)
+                                                .clamp(1, 50)
+                                                .toString();
+                                      }),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

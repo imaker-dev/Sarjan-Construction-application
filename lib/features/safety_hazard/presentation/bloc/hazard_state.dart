@@ -61,31 +61,38 @@ class HazardState extends Equatable {
   bool get hasMoreLifecycle =>
       lifecycleNextCursor != null && lifecycleNextCursor!.isNotEmpty;
   bool get hasMoreDetailLifecycle =>
-      detailLifecycleNextCursor != null && detailLifecycleNextCursor!.isNotEmpty;
+      detailLifecycleNextCursor != null &&
+      detailLifecycleNextCursor!.isNotEmpty;
 
   int get totalCount => allHazards.where((h) => !h.isDraft).length;
 
   int get openCount => allHazards
-      .where((h) =>
-          !h.isDraft &&
-          (h.workflowStatus == HazardWorkflowStatus.reported ||
-              h.workflowStatus == HazardWorkflowStatus.assigned ||
-              h.workflowStatus == HazardWorkflowStatus.correctionRequired ||
-              h.workflowStatus == HazardWorkflowStatus.escalated))
+      .where(
+        (h) =>
+            !h.isDraft &&
+            (h.workflowStatus == HazardWorkflowStatus.reported ||
+                h.workflowStatus == HazardWorkflowStatus.assigned ||
+                h.workflowStatus == HazardWorkflowStatus.correctionRequired ||
+                h.workflowStatus == HazardWorkflowStatus.escalated),
+      )
       .length;
 
   int get pendingResolutionCount => allHazards
-      .where((h) =>
-          !h.isDraft &&
-          (h.workflowStatus == HazardWorkflowStatus.assigned ||
-              h.workflowStatus == HazardWorkflowStatus.correctionRequired))
+      .where(
+        (h) =>
+            !h.isDraft &&
+            (h.workflowStatus == HazardWorkflowStatus.assigned ||
+                h.workflowStatus == HazardWorkflowStatus.correctionRequired),
+      )
       .length;
 
   int get verificationPendingCount => allHazards
-      .where((h) =>
-          !h.isDraft &&
-          (h.workflowStatus == HazardWorkflowStatus.resolutionSubmitted ||
-              h.workflowStatus == HazardWorkflowStatus.underVerification))
+      .where(
+        (h) =>
+            !h.isDraft &&
+            (h.workflowStatus == HazardWorkflowStatus.resolutionSubmitted ||
+                h.workflowStatus == HazardWorkflowStatus.underVerification),
+      )
       .length;
 
   int get closedCount => allHazards
@@ -96,10 +103,10 @@ class HazardState extends Equatable {
       allHazards.where((h) => !h.isDraft && h.isOverdue).length;
 
   int get criticalCount => allHazards
-      .where((h) =>
-          !h.isDraft &&
-          h.severity == HazardSeverity.critical &&
-          !h.isClosed)
+      .where(
+        (h) =>
+            !h.isDraft && h.severity == HazardSeverity.critical && !h.isClosed,
+      )
       .length;
 
   HazardState copyWith({
@@ -160,10 +167,12 @@ class HazardState extends Equatable {
       lifecycleEventType: clearLifecycleEventType
           ? null
           : (lifecycleEventType ?? this.lifecycleEventType),
-      lifecycleFrom:
-          clearLifecycleDates ? null : (lifecycleFrom ?? this.lifecycleFrom),
-      lifecycleTo:
-          clearLifecycleDates ? null : (lifecycleTo ?? this.lifecycleTo),
+      lifecycleFrom: clearLifecycleDates
+          ? null
+          : (lifecycleFrom ?? this.lifecycleFrom),
+      lifecycleTo: clearLifecycleDates
+          ? null
+          : (lifecycleTo ?? this.lifecycleTo),
       detailLifecycleItems: detailLifecycleItems ?? this.detailLifecycleItems,
       detailLifecycleNextCursor: clearDetailLifecycleNextCursor
           ? null
@@ -180,29 +189,29 @@ class HazardState extends Equatable {
 
   @override
   List<Object?> get props => [
-        status,
-        allHazards,
-        filteredHazards,
-        selectedHazard,
-        filter,
-        nextCursor,
-        isLoadingMore,
-        activeSiteId,
-        activeProjectId,
-        successMessage,
-        errorMessage,
-        isSubmitting,
-        lifecycleItems,
-        lifecycleNextCursor,
-        isLoadingLifecycle,
-        isLoadingMoreLifecycle,
-        lifecycleEventType,
-        lifecycleFrom,
-        lifecycleTo,
-        detailLifecycleItems,
-        detailLifecycleNextCursor,
-        isLoadingDetailLifecycle,
-        isLoadingMoreDetailLifecycle,
-        detailEventTypeFilter,
-      ];
+    status,
+    allHazards,
+    filteredHazards,
+    selectedHazard,
+    filter,
+    nextCursor,
+    isLoadingMore,
+    activeSiteId,
+    activeProjectId,
+    successMessage,
+    errorMessage,
+    isSubmitting,
+    lifecycleItems,
+    lifecycleNextCursor,
+    isLoadingLifecycle,
+    isLoadingMoreLifecycle,
+    lifecycleEventType,
+    lifecycleFrom,
+    lifecycleTo,
+    detailLifecycleItems,
+    detailLifecycleNextCursor,
+    isLoadingDetailLifecycle,
+    isLoadingMoreDetailLifecycle,
+    detailEventTypeFilter,
+  ];
 }

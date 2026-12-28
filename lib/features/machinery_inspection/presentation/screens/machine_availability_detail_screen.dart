@@ -500,9 +500,13 @@ class _MachineAvailabilityDetailScreenState
     final status = avail?.availabilityNow ?? 'UNKNOWN';
     final statusColor = _availabilityColor(status);
 
+    final cardBg = theme.brightness == Brightness.dark
+        ? Colors.black
+        : Colors.white;
+
     return Container(
       decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest.withValues(alpha: 0.55),
+        color: cardBg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: cs.outlineVariant),
       ),
@@ -622,12 +626,17 @@ class _MachineAvailabilityDetailScreenState
   }
 
   Widget _buildMachinePhoto(ColorScheme cs, Color statusColor) {
+    final cardBg = Theme.of(context).brightness == Brightness.dark
+        ? Colors.black
+        : Colors.white;
     final fallback = Container(
-      width: 64,
-      height: 64,
+      width: 76,
+      height: 76,
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: statusColor.withValues(alpha: 0.12),
+        color: cardBg,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: cs.outlineVariant),
       ),
       child: Icon(
         Icons.precision_manufacturing_rounded,
@@ -641,14 +650,22 @@ class _MachineAvailabilityDetailScreenState
       builder: (_, snap) {
         final bytes = snap.data;
         if (bytes != null && bytes.isNotEmpty) {
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.memory(
-              bytes,
-              width: 64,
-              height: 64,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => fallback,
+          return Container(
+            width: 76,
+            height: 76,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: cs.outlineVariant),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: Image.memory(
+                bytes,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => fallback,
+              ),
             ),
           );
         }
@@ -905,6 +922,9 @@ class _MachineAvailabilityDetailScreenState
                   final isSelected = idx == _selectedDayIndex;
                   final dayName = d != null ? DateFormat('E').format(d) : '';
                   final dayNum = d != null ? DateFormat('d').format(d) : '';
+                  final cardBg = theme.brightness == Brightness.dark
+                      ? Colors.black
+                      : Colors.white;
                   return GestureDetector(
                     onTap: () => setState(() {
                       _selectedDayIndex = idx;
@@ -914,14 +934,11 @@ class _MachineAvailabilityDetailScreenState
                       width: 54,
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       decoration: BoxDecoration(
-                        color: isSelected
-                            ? cs.primary
-                            : cs.surfaceContainerHighest.withValues(
-                                alpha: 0.35,
-                              ),
+                        color: cardBg,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isSelected ? cs.primary : cs.outlineVariant,
+                          width: isSelected ? 1.8 : 1,
                         ),
                       ),
                       child: Column(
@@ -931,7 +948,7 @@ class _MachineAvailabilityDetailScreenState
                             dayName,
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: isSelected
-                                  ? cs.onPrimary
+                                  ? cs.primary
                                   : cs.onSurfaceVariant,
                               fontWeight: isSelected
                                   ? FontWeight.w700
@@ -942,7 +959,7 @@ class _MachineAvailabilityDetailScreenState
                           Text(
                             dayNum,
                             style: theme.textTheme.titleMedium?.copyWith(
-                              color: isSelected ? cs.onPrimary : null,
+                              color: isSelected ? cs.primary : null,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -993,38 +1010,52 @@ class _MachineAvailabilityDetailScreenState
               itemCount: dayCells.length,
               itemBuilder: (context, idx) {
                 final cell = dayCells[idx];
-                final isSelected = _selectedHours.contains(cell.hour);
-                final isAvail = cell.isAvailable;
+                final baseDate = selectedDayDate ?? _from;
+                final slotStart = DateTime(
+                  baseDate.year,
+                  baseDate.month,
+                  baseDate.day,
+                  cell.hour,
+                );
+                final isTimeOver = !slotStart.isAfter(DateTime.now());
+                final isSelected =
+                    !isTimeOver && _selectedHours.contains(cell.hour);
+                final isAvail = !isTimeOver && cell.isAvailable;
                 final startStr = cell.hour.toString().padLeft(2, '0');
                 final endStr = ((cell.hour + 1) % 24).toString().padLeft(
                   2,
                   '0',
                 );
+                final cardBg = theme.brightness == Brightness.dark
+                    ? Colors.black
+                    : Colors.white;
 
-                final Color bg;
                 final Color border;
                 final Color fg;
                 final Color timeFg;
                 final IconData icon;
                 final String statusLabel;
 
-                if (isSelected) {
-                  bg = cs.primary;
+                if (isTimeOver) {
+                  border = cs.outlineVariant.withValues(alpha: 0.65);
+                  fg = cs.onSurfaceVariant.withValues(alpha: 0.65);
+                  timeFg = cs.onSurfaceVariant.withValues(alpha: 0.65);
+                  icon = Icons.history_toggle_off_rounded;
+                  statusLabel = 'Time Over';
+                } else if (isSelected) {
                   border = cs.primary;
-                  fg = cs.onPrimary;
-                  timeFg = cs.onPrimary;
+                  fg = cs.primary;
+                  timeFg = cs.primary;
                   icon = Icons.check_circle_rounded;
                   statusLabel = 'Selected';
                 } else if (isAvail) {
-                  bg = AppPalette.success.withValues(alpha: 0.12);
-                  border = AppPalette.success.withValues(alpha: 0.45);
+                  border = AppPalette.success;
                   fg = AppPalette.success;
                   timeFg = cs.onSurface;
                   icon = Icons.circle;
                   statusLabel = 'Available';
                 } else {
-                  bg = AppPalette.danger.withValues(alpha: 0.10);
-                  border = AppPalette.danger.withValues(alpha: 0.35);
+                  border = AppPalette.danger;
                   fg = AppPalette.danger;
                   timeFg = cs.onSurface;
                   icon = Icons.lock_outline_rounded;
@@ -1042,9 +1073,12 @@ class _MachineAvailabilityDetailScreenState
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: bg,
+                      color: cardBg,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: border),
+                      border: Border.all(
+                        color: border,
+                        width: isSelected ? 1.8 : 1,
+                      ),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,

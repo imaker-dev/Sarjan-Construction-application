@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
@@ -96,6 +97,7 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
   bool _fuelCapacityVerified = false;
 
   // General Condition
+  bool _summaryExpanded = false;
   GeneralConditionRating _conditionRating = GeneralConditionRating.good;
   final _summaryCtrl = TextEditingController();
   final _conditionNotesCtrl = TextEditingController();
@@ -108,6 +110,8 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
   // Initial Receipt (only when purpose == INITIAL_RECEIPT)
   final _handoverAtCtrl = TextEditingController();
   final _handoverByCtrl = TextEditingController();
+  List<NamedEntityRef>? _siteEmployees;
+  bool _loadingSiteEmployees = false;
   final _receivedByEmpCtrl = TextEditingController();
   final _existingDamageNotesCtrl = TextEditingController();
   final _startingHourMeterCtrl = TextEditingController();
@@ -714,9 +718,8 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
     final expiryDateCtrl = TextEditingController();
     final remarksCtrl = TextEditingController();
 
-    final choice = await showModalBottomSheet<String>(
+    final choice = await showSpringModalBottomSheet<String>(
       context: context,
-      isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
           final selectedType = (docTypes.isNotEmpty && selectedTypeId != null)
@@ -1092,28 +1095,96 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
         return false;
       }
     }
-    if (_fuelMethod == FuelObservationMethod.percentage &&
-        _fuelPctCtrl.text.trim().isNotEmpty) {
-      final pct = num.tryParse(_fuelPctCtrl.text.trim());
-      if (pct == null || pct < 0 || pct > 100) {
+    for (final entry in {
+      'Meter Hours': _meterHoursCtrl.text.trim(),
+      'Meter Km': _meterKmCtrl.text.trim(),
+    }.entries) {
+      if (entry.value.isNotEmpty) {
+        final v = num.tryParse(entry.value);
+        if (v == null || v < 0) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('${entry.key} must be a non-negative number.'),
+              backgroundColor: AppPalette.danger,
+            ),
+          );
+          return false;
+        }
+      }
+    }
+    if (_fuelMethod == FuelObservationMethod.litres) {
+      final litres = num.tryParse(_fuelLitresCtrl.text.trim());
+      if (litres == null || litres < 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Fuel percentage must be between 0 and 100.'),
+            content: Text('Fuel litres is required and must be >= 0.'),
             backgroundColor: AppPalette.danger,
           ),
         );
         return false;
       }
     }
-    if (_fuelMethod == FuelObservationMethod.gaugeObservation &&
-        _fuelGaugeCtrl.text.trim().length > 200) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Fuel gauge text must be 200 characters or fewer.'),
-          backgroundColor: AppPalette.danger,
-        ),
-      );
-      return false;
+    if (_fuelMethod == FuelObservationMethod.percentage) {
+      final pct = num.tryParse(_fuelPctCtrl.text.trim());
+      if (pct == null || pct < 0 || pct > 100) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Fuel percentage is required (0–100).'),
+            backgroundColor: AppPalette.danger,
+          ),
+        );
+        return false;
+      }
+    }
+    if (_fuelMethod == FuelObservationMethod.gaugeObservation) {
+      final gauge = _fuelGaugeCtrl.text.trim();
+      if (gauge.isEmpty || gauge.length > 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Fuel gauge text is required (1–200 characters).'),
+            backgroundColor: AppPalette.danger,
+          ),
+        );
+        return false;
+      }
+    }
+    if ((_fuelMethod == FuelObservationMethod.litres ||
+            _fuelMethod == FuelObservationMethod.percentage ||
+            _fuelMethod == FuelObservationMethod.gaugeObservation) &&
+        _fuelTankCapCtrl.text.trim().isNotEmpty) {
+      final cap = num.tryParse(_fuelTankCapCtrl.text.trim());
+      if (cap == null || cap < 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Tank capacity must be a non-negative number.'),
+            backgroundColor: AppPalette.danger,
+          ),
+        );
+        return false;
+      }
+      if (!_fuelCapacityVerified) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Please check "Tank Capacity Verified" when specifying tank capacity.',
+            ),
+            backgroundColor: AppPalette.danger,
+          ),
+        );
+        return false;
+      }
+      final noteLen = _fuelNoteCtrl.text.trim().length;
+      if (noteLen < 10 || noteLen > 500) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Fuel method note (10–500 chars) is required when tank capacity is set.',
+            ),
+            backgroundColor: AppPalette.danger,
+          ),
+        );
+        return false;
+      }
     }
     if (_report.purpose == 'INITIAL_RECEIPT') {
       final empId = _receivedByEmpCtrl.text.trim();
@@ -1163,7 +1234,7 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
     final declCtrl = TextEditingController(
       text: MachineryInspectionStrings.defaultDeclaration,
     );
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showPopoverDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text(MachineryInspectionStrings.submitReport),
@@ -1743,7 +1814,8 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
       if (item.failRequiresRemarks && (ans.remarks?.trim().isEmpty ?? true)) {
         return false;
       }
-      if (item.failRequiresPhotos && ans.photoDocumentIds.isEmpty) {
+      if (item.failRequiresPhotoCount > 0 &&
+          ans.photoDocumentIds.length < item.failRequiresPhotoCount) {
         return false;
       }
     }
@@ -1780,12 +1852,16 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
       final missingRemarks =
           item.failRequiresRemarks && (ans.remarks?.trim().isEmpty ?? true);
       final missingPhotos =
-          item.failRequiresPhotos && ans.photoDocumentIds.isEmpty;
+          item.failRequiresPhotoCount > 0 &&
+          ans.photoDocumentIds.length < item.failRequiresPhotoCount;
+      final photoWord = item.failRequiresPhotoCount == 1 ? 'photo' : 'photos';
       if (missingRemarks && missingPhotos) {
-        return 'Remarks and at least 1 photo are required for FAIL';
+        return 'Remarks and at least ${item.failRequiresPhotoCount} $photoWord are required for FAIL';
       }
       if (missingRemarks) return 'Remarks are required for FAIL';
-      if (missingPhotos) return 'At least 1 photo is required for FAIL';
+      if (missingPhotos) {
+        return 'At least ${item.failRequiresPhotoCount} $photoWord required for FAIL';
+      }
     }
     return null;
   }
@@ -1850,35 +1926,38 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
               const SizedBox(width: 10),
               Expanded(
                 flex: 2,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _canSubmitReport
-                        ? cs.primary
-                        : cs.surfaceContainerHighest,
-                    foregroundColor: _canSubmitReport
-                        ? cs.onPrimary
-                        : cs.onSurfaceVariant,
-                    disabledBackgroundColor: cs.surfaceContainerHighest,
-                    disabledForegroundColor: cs.onSurfaceVariant,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                child: PulseToConfirm(
+                  trigger: _canSubmitReport,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _canSubmitReport
+                          ? cs.primary
+                          : cs.surfaceContainerHighest,
+                      foregroundColor: _canSubmitReport
+                          ? cs.onPrimary
+                          : cs.onSurfaceVariant,
+                      disabledBackgroundColor: cs.surfaceContainerHighest,
+                      disabledForegroundColor: cs.onSurfaceVariant,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
-                  ),
-                  onPressed: canSubmit ? _submit : null,
-                  icon: _submitting
-                      ? SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: cs.onPrimary,
-                          ),
-                        )
-                      : const Icon(Icons.check_circle_outline, size: 18),
-                  label: const Text(
-                    MachineryInspectionStrings.submitReport,
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                    onPressed: canSubmit ? _submit : null,
+                    icon: _submitting
+                        ? SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: cs.onPrimary,
+                            ),
+                          )
+                        : const Icon(Icons.check_circle_outline, size: 18),
+                    label: const Text(
+                      MachineryInspectionStrings.submitReport,
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ),
               ),
@@ -1935,414 +2014,429 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
                     ];
                     final answerColor = _answerToneColor(ans.answer, cs);
                     final validationHint = _itemValidationHint(item, ans);
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(
-                        color: cardBg,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: ans.answer == ChecklistAnswerStatus.pending
-                              ? cs.outlineVariant
-                              : cs.primary,
-                          width: ans.answer == ChecklistAnswerStatus.pending
-                              ? 1
-                              : 1.5,
+                    return StaggerListRow(
+                      index: index,
+                      child: AnimatedContainer(
+                        duration: AppMotion.effective(context, AppMotion.quick),
+                        curve: AppMotion.easeMove,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: cardBg,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: ans.answer == ChecklistAnswerStatus.pending
+                                ? cs.outlineVariant
+                                : cs.primary,
+                            width: ans.answer == ChecklistAnswerStatus.pending
+                                ? 1
+                                : 1.5,
+                          ),
                         ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  width: 26,
-                                  height: 26,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color:
-                                        ans.answer ==
-                                            ChecklistAnswerStatus.pending
-                                        ? cs.surfaceContainerHighest
-                                        : answerColor.withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    '${index + 1}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 26,
+                                    height: 26,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
                                       color:
                                           ans.answer ==
                                               ChecklistAnswerStatus.pending
-                                          ? cs.onSurfaceVariant
-                                          : answerColor,
+                                          ? cs.surfaceContainerHighest
+                                          : answerColor.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    item.check,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.3,
-                                    ),
-                                  ),
-                                ),
-                                if (item.requiredField) ...[
-                                  const SizedBox(width: 6),
-                                  _metaBadge(
-                                    cs,
-                                    'Required',
-                                    color: AppPalette.danger,
-                                  ),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                _metaBadge(cs, formatApiLabel(item.section)),
-                                _metaBadge(
-                                  cs,
-                                  formatApiLabel(item.severity),
-                                  color: item.severity == 'CRITICAL'
-                                      ? AppPalette.danger
-                                      : item.severity == 'MAJOR' ||
-                                            item.severity == 'HIGH'
-                                      ? AppPalette.warning
-                                      : null,
-                                ),
-                                if (item.holdEffect.isNotEmpty &&
-                                    item.holdEffect != 'NONE')
-                                  _metaBadge(
-                                    cs,
-                                    formatApiLabel(item.holdEffect),
-                                    color: AppPalette.danger,
-                                    icon: Icons.pan_tool_alt_outlined,
-                                  ),
-                                if (item.competency != null &&
-                                    item.competency!.isNotEmpty)
-                                  _metaBadge(
-                                    cs,
-                                    formatApiLabel(item.competency!),
-                                    icon: Icons.verified_user_outlined,
-                                  ),
-                                if (item.originScopeLevel != null &&
-                                    item.originScopeLevel!.isNotEmpty)
-                                  _metaBadge(
-                                    cs,
-                                    [
-                                      formatApiLabel(item.originScopeLevel!),
-                                      if (item.originTemplateKey != null &&
-                                          item.originTemplateKey!.isNotEmpty)
-                                        formatApiLabel(item.originTemplateKey!),
-                                    ].join(' • '),
-                                  ),
-                                if (item.legalStanding != null &&
-                                    item.legalStanding!.isNotEmpty)
-                                  _metaBadge(
-                                    cs,
-                                    formatApiLabel(item.legalStanding!),
-                                  ),
-                                if (item.failRequiresRemarks ||
-                                    item.failRequiresPhotos)
-                                  _metaBadge(
-                                    cs,
-                                    [
-                                      'On Fail:',
-                                      if (item.failRequiresRemarks) 'Remarks',
-                                      if (item.failRequiresPhotos) 'Photos',
-                                    ].join(' '),
-                                    color: cs.secondary,
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            if (item.responseType == 'MEASUREMENT')
-                              Row(
-                                children: [
-                                  Expanded(
-                                    flex: 2,
-                                    child: TextFormField(
-                                      initialValue: ans.measurementValue,
-                                      keyboardType: TextInputType.number,
-                                      decoration: InputDecoration(
-                                        labelText:
-                                            'Value (${item.measurementUnit ?? 'unit'})',
-                                        isDense: true,
-                                        border: const OutlineInputBorder(),
+                                    child: Text(
+                                      '${index + 1}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color:
+                                            ans.answer ==
+                                                ChecklistAnswerStatus.pending
+                                            ? cs.onSurfaceVariant
+                                            : answerColor,
                                       ),
-                                      onChanged: (v) {
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      item.check,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            height: 1.3,
+                                          ),
+                                    ),
+                                  ),
+                                  if (item.requiredField) ...[
+                                    const SizedBox(width: 6),
+                                    _metaBadge(
+                                      cs,
+                                      'Required',
+                                      color: AppPalette.danger,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  _metaBadge(cs, formatApiLabel(item.section)),
+                                  _metaBadge(
+                                    cs,
+                                    formatApiLabel(item.severity),
+                                    color: item.severity == 'CRITICAL'
+                                        ? AppPalette.danger
+                                        : item.severity == 'MAJOR' ||
+                                              item.severity == 'HIGH'
+                                        ? AppPalette.warning
+                                        : null,
+                                  ),
+                                  if (item.holdEffect.isNotEmpty &&
+                                      item.holdEffect != 'NONE')
+                                    _metaBadge(
+                                      cs,
+                                      formatApiLabel(item.holdEffect),
+                                      color: AppPalette.danger,
+                                      icon: Icons.pan_tool_alt_outlined,
+                                    ),
+                                  if (item.competency != null &&
+                                      item.competency!.isNotEmpty)
+                                    _metaBadge(
+                                      cs,
+                                      formatApiLabel(item.competency!),
+                                      icon: Icons.verified_user_outlined,
+                                    ),
+                                  if (item.originScopeLevel != null &&
+                                      item.originScopeLevel!.isNotEmpty)
+                                    _metaBadge(
+                                      cs,
+                                      [
+                                        formatApiLabel(item.originScopeLevel!),
+                                        if (item.originTemplateKey != null &&
+                                            item.originTemplateKey!.isNotEmpty)
+                                          formatApiLabel(
+                                            item.originTemplateKey!,
+                                          ),
+                                      ].join(' • '),
+                                    ),
+                                  if (item.legalStanding != null &&
+                                      item.legalStanding!.isNotEmpty)
+                                    _metaBadge(
+                                      cs,
+                                      formatApiLabel(item.legalStanding!),
+                                    ),
+                                  if (item.failRequiresRemarks ||
+                                      item.failRequiresPhotoCount > 0)
+                                    _metaBadge(
+                                      cs,
+                                      [
+                                        'On Fail:',
+                                        if (item.failRequiresRemarks) 'Remarks',
+                                        if (item.failRequiresPhotoCount > 0)
+                                          '${item.failRequiresPhotoCount} Photo${item.failRequiresPhotoCount > 1 ? 's' : ''}',
+                                      ].join(' '),
+                                      color: cs.secondary,
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              if (item.responseType == 'MEASUREMENT')
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 2,
+                                      child: TextFormField(
+                                        initialValue: ans.measurementValue,
+                                        keyboardType: TextInputType.number,
+                                        decoration: InputDecoration(
+                                          labelText:
+                                              'Value (${item.measurementUnit ?? 'unit'})',
+                                          isDense: true,
+                                          border: const OutlineInputBorder(),
+                                        ),
+                                        onChanged: (v) {
+                                          setState(() {
+                                            ans.measurementValue = v;
+                                            ans.answer = v.trim().isNotEmpty
+                                                ? ChecklistAnswerStatus.pass
+                                                : ChecklistAnswerStatus.pending;
+                                          });
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: TextFormField(
+                                        initialValue:
+                                            ans.measurementUnit ??
+                                            item.measurementUnit ??
+                                            '',
+                                        decoration: const InputDecoration(
+                                          labelText: 'Unit',
+                                          isDense: true,
+                                          border: OutlineInputBorder(),
+                                        ),
+                                        onChanged: (v) =>
+                                            ans.measurementUnit = v,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else if (item.responseType == 'TEXT')
+                                TextFormField(
+                                  initialValue: ans.text,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Response',
+                                    isDense: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  onChanged: (v) {
+                                    setState(() {
+                                      ans.text = v;
+                                      ans.answer = v.trim().isNotEmpty
+                                          ? ChecklistAnswerStatus.pass
+                                          : ChecklistAnswerStatus.pending;
+                                    });
+                                  },
+                                )
+                              else if (item.responseType == 'CHOICE' &&
+                                  item.choices.isNotEmpty)
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: item.choices.map((c) {
+                                    final selected = ans.choice == c;
+                                    return ChoiceChip(
+                                      label: Text(formatApiLabel(c)),
+                                      selected: selected,
+                                      onSelected: (_) {
                                         setState(() {
-                                          ans.measurementValue = v;
-                                          ans.answer = v.trim().isNotEmpty
-                                              ? ChecklistAnswerStatus.pass
-                                              : ChecklistAnswerStatus.pending;
+                                          ans.choice = c;
+                                          ans.answer =
+                                              ChecklistAnswerStatus.pass;
                                         });
                                       },
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: TextFormField(
-                                      initialValue:
-                                          ans.measurementUnit ??
-                                          item.measurementUnit ??
-                                          '',
-                                      decoration: const InputDecoration(
-                                        labelText: 'Unit',
-                                        isDense: true,
-                                        border: OutlineInputBorder(),
-                                      ),
-                                      onChanged: (v) => ans.measurementUnit = v,
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else if (item.responseType == 'TEXT')
-                              TextFormField(
-                                initialValue: ans.text,
-                                decoration: const InputDecoration(
-                                  labelText: 'Response',
-                                  isDense: true,
-                                  border: OutlineInputBorder(),
-                                ),
-                                onChanged: (v) {
-                                  setState(() {
-                                    ans.text = v;
-                                    ans.answer = v.trim().isNotEmpty
-                                        ? ChecklistAnswerStatus.pass
-                                        : ChecklistAnswerStatus.pending;
-                                  });
-                                },
-                              )
-                            else if (item.responseType == 'CHOICE' &&
-                                item.choices.isNotEmpty)
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: item.choices.map((c) {
-                                  final selected = ans.choice == c;
-                                  return ChoiceChip(
-                                    label: Text(formatApiLabel(c)),
-                                    selected: selected,
-                                    onSelected: (_) {
-                                      setState(() {
-                                        ans.choice = c;
-                                        ans.answer = ChecklistAnswerStatus.pass;
-                                      });
-                                    },
-                                    visualDensity: VisualDensity.compact,
-                                  );
-                                }).toList(),
-                              )
-                            else
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: options.map((opt) {
-                                  final selected = ans.answer == opt;
-                                  final tone = _answerToneColor(opt, cs);
-                                  return InkWell(
-                                    borderRadius: BorderRadius.circular(10),
-                                    onTap: () =>
-                                        setState(() => ans.answer = opt),
-                                    child: AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 160,
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 8,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: cardBg,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: selected
-                                              ? cs.primary
-                                              : cs.outlineVariant,
-                                          width: selected ? 1.8 : 1,
+                                      visualDensity: VisualDensity.compact,
+                                    );
+                                  }).toList(),
+                                )
+                              else
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: options.map((opt) {
+                                    final selected = ans.answer == opt;
+                                    final tone = _answerToneColor(opt, cs);
+                                    return InkWell(
+                                      borderRadius: BorderRadius.circular(10),
+                                      onTap: () =>
+                                          setState(() => ans.answer = opt),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 160,
                                         ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            _answerIcon(opt),
-                                            size: 16,
-                                            color: selected
-                                                ? tone
-                                                : cs.onSurfaceVariant,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: cardBg,
+                                          borderRadius: BorderRadius.circular(
+                                            10,
                                           ),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            opt.apiValue.replaceAll('_', ' '),
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: selected
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w600,
+                                          border: Border.all(
+                                            color: selected
+                                                ? cs.primary
+                                                : cs.outlineVariant,
+                                            width: selected ? 1.8 : 1,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _answerIcon(opt),
+                                              size: 16,
                                               color: selected
                                                   ? tone
                                                   : cs.onSurfaceVariant,
                                             ),
-                                          ),
-                                        ],
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              opt.apiValue.replaceAll('_', ' '),
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: selected
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w600,
+                                                color: selected
+                                                    ? tone
+                                                    : cs.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            if (validationHint != null) ...[
-                              const SizedBox(height: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
+                                    );
+                                  }).toList(),
                                 ),
-                                decoration: BoxDecoration(
-                                  color: cardBg,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppPalette.danger),
-                                ),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.error_outline_rounded,
-                                      size: 15,
+                              if (validationHint != null) ...[
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: cardBg,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
                                       color: AppPalette.danger,
                                     ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        validationHint,
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppPalette.danger,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.error_outline_rounded,
+                                        size: 15,
+                                        color: AppPalette.danger,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          validationHint,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppPalette.danger,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                            if (item.naAllowed &&
-                                (item.responseType == 'MEASUREMENT' ||
-                                    item.responseType == 'TEXT' ||
-                                    item.responseType == 'CHOICE')) ...[
-                              const SizedBox(height: 6),
-                              FilterChip(
-                                label: const Text('NOT APPLICABLE'),
-                                selected:
-                                    ans.answer ==
-                                    ChecklistAnswerStatus.notApplicable,
-                                onSelected: (isNa) {
-                                  setState(() {
-                                    if (isNa) {
-                                      ans.answer =
-                                          ChecklistAnswerStatus.notApplicable;
-                                    } else {
-                                      ans.answer =
-                                          ChecklistAnswerStatus.pending;
-                                    }
-                                  });
-                                },
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ],
-                            const SizedBox(height: 8),
-                            TextFormField(
-                              key: ValueKey(
-                                '${item.key}_note_${ans.answer == ChecklistAnswerStatus.notApplicable}',
-                              ),
-                              initialValue:
-                                  ans.answer ==
-                                      ChecklistAnswerStatus.notApplicable
-                                  ? ans.naExplanation
-                                  : ans.remarks,
-                              decoration: InputDecoration(
-                                labelText:
-                                    ans.answer ==
-                                        ChecklistAnswerStatus.notApplicable
-                                    ? 'N/A Explanation (min 10 chars) *'
-                                    : (item.failRequiresRemarks &&
-                                              ans.answer ==
-                                                  ChecklistAnswerStatus.fail
-                                          ? 'Remarks (Required for FAIL) *'
-                                          : 'Remarks (Optional)'),
-                                isDense: true,
-                                border: const OutlineInputBorder(),
-                              ),
-                              onChanged: (v) {
-                                setState(() {
-                                  if (ans.answer ==
-                                      ChecklistAnswerStatus.notApplicable) {
-                                    ans.naExplanation = v;
-                                  } else {
-                                    ans.remarks = v;
-                                  }
-                                });
-                              },
-                            ),
-                            const SizedBox(height: 6),
-                            if (attachments.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: Column(
-                                  children: attachments
-                                      .asMap()
-                                      .entries
-                                      .map(
-                                        (entry) => _buildAttachmentCard(
-                                          entry.value,
-                                          onRemove: () {
-                                            setState(() {
-                                              ans.photoDocumentIds.remove(
-                                                entry.value.documentId,
-                                              );
-                                              attachments.removeAt(entry.key);
-                                            });
-                                          },
-                                        ),
-                                      )
-                                      .toList(),
-                                ),
-                              ),
-                            Row(
-                              children: [
-                                TextButton.icon(
-                                  onPressed: () async {
-                                    final res = await _pickAndUploadFile();
-                                    if (res != null && mounted) {
-                                      setState(() {
-                                        ans.photoDocumentIds.add(
-                                          res.documentId,
-                                        );
-                                        _answerAttachments
-                                            .putIfAbsent(item.key, () => [])
-                                            .add(res);
-                                      });
-                                    }
-                                  },
-                                  icon: const Icon(
-                                    Icons.attach_file_rounded,
-                                    size: 16,
-                                  ),
-                                  label: Text(
-                                    'Photos / Files (${ans.photoDocumentIds.length})',
+                                    ],
                                   ),
                                 ),
                               ],
-                            ),
-                          ],
+                              if (item.naAllowed &&
+                                  (item.responseType == 'MEASUREMENT' ||
+                                      item.responseType == 'TEXT' ||
+                                      item.responseType == 'CHOICE')) ...[
+                                const SizedBox(height: 6),
+                                FilterChip(
+                                  label: const Text('NOT APPLICABLE'),
+                                  selected:
+                                      ans.answer ==
+                                      ChecklistAnswerStatus.notApplicable,
+                                  onSelected: (isNa) {
+                                    setState(() {
+                                      if (isNa) {
+                                        ans.answer =
+                                            ChecklistAnswerStatus.notApplicable;
+                                      } else {
+                                        ans.answer =
+                                            ChecklistAnswerStatus.pending;
+                                      }
+                                    });
+                                  },
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              ],
+                              const SizedBox(height: 8),
+                              TextFormField(
+                                key: ValueKey(
+                                  '${item.key}_note_${ans.answer == ChecklistAnswerStatus.notApplicable}',
+                                ),
+                                initialValue:
+                                    ans.answer ==
+                                        ChecklistAnswerStatus.notApplicable
+                                    ? ans.naExplanation
+                                    : ans.remarks,
+                                decoration: InputDecoration(
+                                  labelText:
+                                      ans.answer ==
+                                          ChecklistAnswerStatus.notApplicable
+                                      ? 'N/A Explanation (min 10 chars) *'
+                                      : (item.failRequiresRemarks &&
+                                                ans.answer ==
+                                                    ChecklistAnswerStatus.fail
+                                            ? 'Remarks (Required for FAIL) *'
+                                            : 'Remarks (Optional)'),
+                                  isDense: true,
+                                  border: const OutlineInputBorder(),
+                                ),
+                                onChanged: (v) {
+                                  setState(() {
+                                    if (ans.answer ==
+                                        ChecklistAnswerStatus.notApplicable) {
+                                      ans.naExplanation = v;
+                                    } else {
+                                      ans.remarks = v;
+                                    }
+                                  });
+                                },
+                              ),
+                              const SizedBox(height: 6),
+                              if (attachments.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 6),
+                                  child: Column(
+                                    children: attachments
+                                        .asMap()
+                                        .entries
+                                        .map(
+                                          (entry) => _buildAttachmentCard(
+                                            entry.value,
+                                            onRemove: () {
+                                              setState(() {
+                                                ans.photoDocumentIds.remove(
+                                                  entry.value.documentId,
+                                                );
+                                                attachments.removeAt(entry.key);
+                                              });
+                                            },
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
+                                ),
+                              Row(
+                                children: [
+                                  TextButton.icon(
+                                    onPressed: () async {
+                                      final res = await _pickAndUploadFile();
+                                      if (res != null && mounted) {
+                                        setState(() {
+                                          ans.photoDocumentIds.add(
+                                            res.documentId,
+                                          );
+                                          _answerAttachments
+                                              .putIfAbsent(item.key, () => [])
+                                              .add(res);
+                                        });
+                                      }
+                                    },
+                                    icon: const Icon(
+                                      Icons.attach_file_rounded,
+                                      size: 16,
+                                    ),
+                                    label: Text(
+                                      'Photos / Files (${ans.photoDocumentIds.length})',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );
@@ -2455,7 +2549,8 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
                               controller: _fuelLitresCtrl,
                               keyboardType: TextInputType.number,
                               decoration: const InputDecoration(
-                                labelText: 'Litres',
+                                labelText: 'Litres *',
+                                hintText: 'e.g. 180.5',
                                 isDense: true,
                                 border: OutlineInputBorder(),
                               ),
@@ -2467,7 +2562,8 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
                               controller: _fuelPctCtrl,
                               keyboardType: TextInputType.number,
                               decoration: const InputDecoration(
-                                labelText: 'Percentage (%)',
+                                labelText: 'Percentage (0–100%) *',
+                                hintText: 'e.g. 75',
                                 isDense: true,
                                 border: OutlineInputBorder(),
                               ),
@@ -2478,7 +2574,8 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
                             TextField(
                               controller: _fuelGaugeCtrl,
                               decoration: const InputDecoration(
-                                labelText: 'Gauge Text',
+                                labelText: 'Gauge Text (1–200 chars) *',
+                                hintText: 'e.g. 3/4 full',
                                 isDense: true,
                                 border: OutlineInputBorder(),
                               ),
@@ -2493,7 +2590,8 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
                               controller: _fuelTankCapCtrl,
                               keyboardType: TextInputType.number,
                               decoration: const InputDecoration(
-                                labelText: 'Tank Capacity (L)',
+                                labelText: 'Tank Capacity (L, Optional)',
+                                hintText: 'e.g. 400',
                                 isDense: true,
                                 border: OutlineInputBorder(),
                               ),
@@ -2505,15 +2603,23 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
                               onChanged: (v) => setState(
                                 () => _fuelCapacityVerified = v ?? false,
                               ),
-                              title: const Text('Tank Capacity Verified'),
+                              title: Text(
+                                _fuelTankCapCtrl.text.trim().isNotEmpty
+                                    ? 'Tank Capacity Verified *'
+                                    : 'Tank Capacity Verified',
+                              ),
                             ),
                           ],
                           TextField(
                             controller: _fuelNoteCtrl,
-                            decoration: const InputDecoration(
-                              labelText: 'Fuel Method Note',
+                            decoration: InputDecoration(
+                              labelText: _fuelTankCapCtrl.text.trim().isNotEmpty
+                                  ? 'Method Note (min 10 chars) *'
+                                  : 'Fuel Method Note (Optional)',
+                              hintText:
+                                  'e.g. Verified from OEM spec plate on tank side',
                               isDense: true,
-                              border: OutlineInputBorder(),
+                              border: const OutlineInputBorder(),
                             ),
                           ),
                         ],
@@ -2860,21 +2966,35 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            TextField(
+                            TextFormField(
                               controller: _handoverByCtrl,
-                              decoration: const InputDecoration(
+                              readOnly: true,
+                              onTap: _openHandoverEmployeePicker,
+                              decoration: InputDecoration(
                                 labelText: 'Handover By Name',
+                                hintText: 'Select site employee',
                                 isDense: true,
-                                border: OutlineInputBorder(),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            TextField(
-                              controller: _receivedByEmpCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Received By Employee ID (UUID)',
-                                isDense: true,
-                                border: OutlineInputBorder(),
+                                border: const OutlineInputBorder(),
+                                suffixIcon: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (_handoverByCtrl.text.isNotEmpty)
+                                      IconButton(
+                                        tooltip: 'Clear',
+                                        icon: const Icon(Icons.clear, size: 18),
+                                        onPressed: () => setState(() {
+                                          _handoverByCtrl.clear();
+                                          _receivedByEmpCtrl.clear();
+                                        }),
+                                      ),
+                                    const Padding(
+                                      padding: EdgeInsets.only(right: 8),
+                                      child: Icon(
+                                        Icons.arrow_drop_down_rounded,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -3124,167 +3244,200 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
         : Colors.white;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: cs.outlineVariant),
+        border: Border.all(
+          color: _summaryExpanded ? cs.primary : cs.outlineVariant,
+          width: _summaryExpanded ? 1.4 : 1,
+        ),
       ),
-      child: Theme(
-        data: theme.copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          leading: MachinePhotoThumb(
-            imageUrl: task.machine.primaryPhotoUrl,
-            size: 52,
-            borderRadius: 10,
-            enablePreview: true,
-            previewTitle: task.machine.name,
-          ),
-          title: Text(
-            task.machine.name,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 2),
-              Text(
-                [
-                  task.machine.code,
-                  if (task.machine.categoryName != null)
-                    task.machine.categoryName!,
-                  formatApiLabel(_report.purpose),
-                ].join(' • '),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  if (_report.code.isNotEmpty)
-                    _metaBadge(cs, _report.code, color: cs.primary),
-                  _metaBadge(
-                    cs,
-                    formatApiLabel(_report.status),
-                    color: cs.secondary,
-                  ),
-                  if (task.origin.isNotEmpty)
-                    _metaBadge(cs, formatApiLabel(task.origin)),
-                  if (task.assignmentMode.isNotEmpty)
-                    _metaBadge(cs, formatApiLabel(task.assignmentMode)),
-                ],
-              ),
-            ],
-          ),
+      child: AccordionGlide(
+        expanded: _summaryExpanded,
+        onToggle: () => setState(() => _summaryExpanded = !_summaryExpanded),
+        header: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Divider(height: 12),
-            if (task.siteName != null && task.siteName!.isNotEmpty)
-              _summaryInfoRow(theme, 'Site', task.siteName!),
-            if (task.backingDepartmentName != null)
-              _summaryInfoRow(
-                theme,
-                'Backing Dept',
-                task.backingDepartmentName!,
-              ),
-            if (task.assignedDepartmentName != null)
-              _summaryInfoRow(
-                theme,
-                'Assigned Dept',
-                task.assignedDepartmentName!,
-              ),
-            if (task.leadName != null)
-              _summaryInfoRow(
-                theme,
-                'Lead',
-                '${task.leadName}${task.callerRole != null ? ' (${formatApiLabel(task.callerRole!)})' : ''}',
-              ),
-            if (_report.currentRevision != null)
-              _summaryInfoRow(
-                theme,
-                'Revision',
-                'Rev ${_report.currentRevision} • v${_report.version}',
-              ),
-            if (_report.resolvedAt != null)
-              _summaryInfoRow(
-                theme,
-                'Resolved At',
-                df.format(_report.resolvedAt!.toLocal()),
-              ),
-            if (task.dueAt != null)
-              _summaryInfoRow(
-                theme,
-                'Due At',
-                df.format(task.dueAt!.toLocal()),
-              ),
-            if (task.deadlineAt != null)
-              _summaryInfoRow(
-                theme,
-                'Deadline',
-                df.format(task.deadlineAt!.toLocal()),
-              ),
-            if (task.instructions != null &&
-                task.instructions!.trim().isNotEmpty)
-              _summaryInfoRow(theme, 'Instructions', task.instructions!),
-            if (_report.compositionExplanation.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Template Composition',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              ..._report.compositionExplanation.map(
-                (line) => Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            MachinePhotoThumb(
+              imageUrl: task.machine.primaryPhotoUrl,
+              size: 80,
+              borderRadius: 12,
+              enablePreview: true,
+              previewTitle: task.machine.name,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    task.machine.name,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      task.machine.code,
+                      if (task.machine.categoryName != null)
+                        task.machine.categoryName!,
+                      formatApiLabel(_report.purpose),
+                    ].join(' • '),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
                     children: [
-                      Text('• ', style: theme.textTheme.bodySmall),
-                      Expanded(
-                        child: Text(
-                          line,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
+                      if (_report.code.isNotEmpty)
+                        _metaBadge(cs, _report.code, color: cs.primary),
+                      _metaBadge(
+                        cs,
+                        formatApiLabel(_report.status),
+                        color: cs.secondary,
                       ),
+                      if (task.origin.isNotEmpty)
+                        _metaBadge(cs, formatApiLabel(task.origin)),
+                      if (task.assignmentMode.isNotEmpty)
+                        _metaBadge(cs, formatApiLabel(task.assignmentMode)),
                     ],
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ],
+        ),
+        body: Container(
+          margin: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: cs.outlineVariant),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (task.siteName != null && task.siteName!.isNotEmpty)
+                _summaryInfoRow(
+                  theme,
+                  'Site',
+                  task.siteName!,
+                  icon: Icons.location_on_outlined,
+                ),
+              if (task.backingDepartmentName != null)
+                _summaryInfoRow(
+                  theme,
+                  'Backing Dept',
+                  task.backingDepartmentName!,
+                  icon: Icons.apartment_outlined,
+                ),
+              if (task.assignedDepartmentName != null)
+                _summaryInfoRow(
+                  theme,
+                  'Assigned Dept',
+                  task.assignedDepartmentName!,
+                  icon: Icons.groups_outlined,
+                ),
+              if (task.leadName != null)
+                _summaryInfoRow(
+                  theme,
+                  'Lead',
+                  '${task.leadName}${task.callerRole != null ? ' (${formatApiLabel(task.callerRole!)})' : ''}',
+                  icon: Icons.person_outline_rounded,
+                ),
+              if (_report.currentRevision != null)
+                _summaryInfoRow(
+                  theme,
+                  'Revision',
+                  'Rev ${_report.currentRevision} • v${_report.version}',
+                  icon: Icons.history_rounded,
+                ),
+              if (_report.resolvedAt != null)
+                _summaryInfoRow(
+                  theme,
+                  'Resolved At',
+                  df.format(_report.resolvedAt!.toLocal()),
+                  icon: Icons.schedule_rounded,
+                ),
+              if (task.dueAt != null)
+                _summaryInfoRow(
+                  theme,
+                  'Due At',
+                  df.format(task.dueAt!.toLocal()),
+                  icon: Icons.event_outlined,
+                ),
+              if (task.deadlineAt != null)
+                _summaryInfoRow(
+                  theme,
+                  'Deadline',
+                  df.format(task.deadlineAt!.toLocal()),
+                  icon: Icons.flag_outlined,
+                ),
+              if (task.instructions != null &&
+                  task.instructions!.trim().isNotEmpty)
+                _summaryInfoRow(
+                  theme,
+                  'Instructions',
+                  task.instructions!,
+                  icon: Icons.notes_rounded,
+                  isLast: true,
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _summaryInfoRow(ThemeData theme, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 112,
-            child: Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
+  Widget _summaryInfoRow(
+    ThemeData theme,
+    String label,
+    String value, {
+    IconData? icon,
+    bool isLast = false,
+  }) {
+    final cs = theme.colorScheme;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 15, color: cs.primary),
+                const SizedBox(width: 8),
+              ],
+              SizedBox(
+                width: 96,
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: cs.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-            ),
+              Expanded(
+                child: Text(
+                  value,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
           ),
-          Expanded(child: Text(value, style: theme.textTheme.bodySmall)),
-        ],
-      ),
+        ),
+        if (!isLast)
+          Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.6)),
+      ],
     );
   }
 
@@ -3447,11 +3600,14 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
                   ),
                 ),
               ),
-              Text(
-                '$validCount / $total',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: tone,
+              BadgePop(
+                valueKey: validCount,
+                child: Text(
+                  '$validCount / $total',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: tone,
+                  ),
                 ),
               ),
             ],
@@ -3467,6 +3623,193 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _openHandoverEmployeePicker() async {
+    final siteId = widget.task.siteId ?? widget.task.machine.siteId ?? '';
+    var search = '';
+    String? loadError;
+
+    await showSpringModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          Future<void> loadEmployees() async {
+            if (_loadingSiteEmployees) return;
+            setSheetState(() {
+              _loadingSiteEmployees = true;
+              loadError = null;
+            });
+            try {
+              final list = await _repo.listSiteTeam(siteId);
+              if (!mounted) return;
+              setState(() => _siteEmployees = list);
+            } catch (e) {
+              loadError = e.toString();
+            } finally {
+              if (ctx.mounted) {
+                setSheetState(() => _loadingSiteEmployees = false);
+              }
+            }
+          }
+
+          if (_siteEmployees == null &&
+              !_loadingSiteEmployees &&
+              loadError == null) {
+            Future.microtask(loadEmployees);
+          }
+
+          final theme = Theme.of(ctx);
+          final cs = theme.colorScheme;
+          final employees = _siteEmployees ?? const <NamedEntityRef>[];
+          final q = search.trim().toLowerCase();
+          final filtered = q.isEmpty
+              ? employees
+              : employees.where((e) {
+                  final nameMatch = e.name.toLowerCase().contains(q);
+                  final codeMatch = (e.code ?? '').toLowerCase().contains(q);
+                  return nameMatch || codeMatch;
+                }).toList();
+
+          return SafeArea(
+            child: SizedBox(
+              height: MediaQuery.sizeOf(ctx).height * 0.68,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Select Handover Employee',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Refresh',
+                          icon: const Icon(Icons.refresh_rounded, size: 20),
+                          onPressed: _loadingSiteEmployees
+                              ? null
+                              : loadEmployees,
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      autofocus: false,
+                      decoration: InputDecoration(
+                        hintText: 'Search by name or employee code...',
+                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                        isDense: true,
+                        border: const OutlineInputBorder(),
+                        suffixIcon: search.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear, size: 18),
+                                onPressed: () =>
+                                    setSheetState(() => search = ''),
+                              )
+                            : null,
+                      ),
+                      onChanged: (v) => setSheetState(() => search = v),
+                    ),
+                    const SizedBox(height: 10),
+                    Expanded(
+                      child: _loadingSiteEmployees && employees.isEmpty
+                          ? const Center(child: CircularProgressIndicator())
+                          : loadError != null && employees.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Failed to load employees: $loadError',
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  OutlinedButton(
+                                    onPressed: loadEmployees,
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : filtered.isEmpty
+                          ? const Center(
+                              child: Text('No matching site employees found.'),
+                            )
+                          : ListView.separated(
+                              itemCount: filtered.length,
+                              separatorBuilder: (_, __) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (_, idx) {
+                                final emp = filtered[idx];
+                                final isSelected =
+                                    _handoverByCtrl.text.trim() == emp.name;
+                                return ListTile(
+                                  dense: true,
+                                  leading: CircleAvatar(
+                                    radius: 16,
+                                    backgroundColor: cs.primary.withValues(
+                                      alpha: 0.12,
+                                    ),
+                                    child: Text(
+                                      emp.name.isNotEmpty
+                                          ? emp.name[0].toUpperCase()
+                                          : 'E',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: cs.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  title: Text(
+                                    emp.name,
+                                    style: TextStyle(
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                    ),
+                                  ),
+                                  subtitle:
+                                      emp.code != null && emp.code!.isNotEmpty
+                                      ? Text(emp.code!)
+                                      : null,
+                                  trailing: isSelected
+                                      ? Icon(
+                                          Icons.check_circle_rounded,
+                                          color: cs.primary,
+                                          size: 20,
+                                        )
+                                      : null,
+                                  onTap: () {
+                                    setState(() {
+                                      _handoverByCtrl.text = emp.name;
+                                      _receivedByEmpCtrl.text = emp.id;
+                                    });
+                                    Navigator.pop(ctx);
+                                  },
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

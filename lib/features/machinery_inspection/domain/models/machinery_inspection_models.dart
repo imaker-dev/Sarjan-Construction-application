@@ -368,7 +368,8 @@ class ChecklistQuestionItem extends Equatable {
   final String severity;
   final String holdEffect;
   final bool failRequiresRemarks;
-  final bool failRequiresPhotos;
+  final int failRequiresPhotoCount;
+  bool get failRequiresPhotos => failRequiresPhotoCount > 0;
   final List<String> choices;
   final String? measurementUnit;
   final String? competency;
@@ -389,7 +390,7 @@ class ChecklistQuestionItem extends Equatable {
     this.severity = 'MAJOR',
     this.holdEffect = 'NONE',
     this.failRequiresRemarks = false,
-    this.failRequiresPhotos = false,
+    this.failRequiresPhotoCount = 0,
     this.choices = const [],
     this.measurementUnit,
     this.competency,
@@ -424,7 +425,9 @@ class ChecklistQuestionItem extends Equatable {
       severity: (raw['severity'] ?? 'MAJOR').toString(),
       holdEffect: (raw['holdEffect'] ?? 'NONE').toString(),
       failRequiresRemarks: failReq['remarks'] == true,
-      failRequiresPhotos: failReq['photos'] == true,
+      failRequiresPhotoCount: failReq['photos'] is num
+          ? (failReq['photos'] as num).toInt()
+          : (failReq['photos'] == true ? 1 : 0),
       choices: (raw['choices'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())
           .toList(),
@@ -450,7 +453,7 @@ class ChecklistQuestionItem extends Equatable {
     severity,
     holdEffect,
     failRequiresRemarks,
-    failRequiresPhotos,
+    failRequiresPhotoCount,
     choices,
     measurementUnit,
     competency,
@@ -660,12 +663,10 @@ class FuelObservationDraft {
             method == FuelObservationMethod.percentage ||
             method == FuelObservationMethod.gaugeObservation) &&
         tankCapacityLitres != null &&
-        tankCapacityLitres!.trim().isNotEmpty)
+        tankCapacityLitres!.trim().isNotEmpty) ...{
       'tankCapacityLitres': tankCapacityLitres!.trim(),
-    if (method == FuelObservationMethod.litres ||
-        method == FuelObservationMethod.percentage ||
-        method == FuelObservationMethod.gaugeObservation)
       'capacityVerified': capacityVerified,
+    },
     if (methodNote != null && methodNote!.trim().isNotEmpty)
       'methodNote': methodNote!.trim(),
   };

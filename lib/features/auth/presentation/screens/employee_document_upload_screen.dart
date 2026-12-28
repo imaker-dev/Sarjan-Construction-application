@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/errors/exceptions.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
@@ -258,33 +259,38 @@ class _EmployeeDocumentUploadScreenState
             color: cs.surface,
             border: Border(top: BorderSide(color: cs.outlineVariant)),
           ),
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: _canSubmit
-                  ? cs.primary
-                  : cs.surfaceContainerHighest,
-              foregroundColor: _canSubmit ? cs.onPrimary : cs.onSurfaceVariant,
-              disabledBackgroundColor: cs.surfaceContainerHighest,
-              disabledForegroundColor: cs.onSurfaceVariant,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+          child: PulseToConfirm(
+            trigger: _canSubmit,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: _canSubmit
+                    ? cs.primary
+                    : cs.surfaceContainerHighest,
+                foregroundColor: _canSubmit
+                    ? cs.onPrimary
+                    : cs.onSurfaceVariant,
+                disabledBackgroundColor: cs.surfaceContainerHighest,
+                disabledForegroundColor: cs.onSurfaceVariant,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
-            ),
-            onPressed: _canSubmit ? _submit : null,
-            icon: _submitting
-                ? SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: cs.onPrimary,
-                    ),
-                  )
-                : const Icon(Icons.cloud_upload_outlined, size: 20),
-            label: Text(
-              _submitting ? 'Uploading...' : AuthStrings.uploadDocument,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              onPressed: _canSubmit ? _submit : null,
+              icon: _submitting
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: cs.onPrimary,
+                      ),
+                    )
+                  : const Icon(Icons.cloud_upload_outlined, size: 20),
+              label: Text(
+                _submitting ? 'Uploading...' : AuthStrings.uploadDocument,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
           ),
         ),

@@ -2,6 +2,7 @@ import 'package:sarjan_construction/features/safety_hazard/presentation/constant
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
@@ -40,8 +41,11 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController =
-        TabController(length: 2, vsync: this, initialIndex: widget.initialTab);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTab,
+    );
     context.read<HazardBloc>()
       ..add(SelectHazard(widget.hazardId))
       ..add(LoadDetailHazardLifecycle(widget.hazardId));
@@ -60,20 +64,23 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
         hazard: hazard,
         onEscalate: (reason) {
           context.read<HazardBloc>().add(
-                EscalateHazardEvent(
-                  hazardId: hazard.id,
-                  reason: reason,
-                  escalatedBy: user.name,
-                  escalatedByRole: user.role,
-                ),
-              );
+            EscalateHazardEvent(
+              hazardId: hazard.id,
+              reason: reason,
+              escalatedBy: user.name,
+              escalatedByRole: user.role,
+            ),
+          );
         },
       ),
     );
   }
 
   void _showReturnToWorkDialog(
-      BuildContext context, Hazard hazard, AuthUser user) {
+    BuildContext context,
+    Hazard hazard,
+    AuthUser user,
+  ) {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -102,12 +109,12 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
             onPressed: () {
               Navigator.of(ctx).pop();
               context.read<HazardBloc>().add(
-                    ReturnToWorkEvent(
-                      hazardId: hazard.id,
-                      authorizedBy: user.name,
-                      authorizedByRole: user.role,
-                    ),
-                  );
+                ReturnToWorkEvent(
+                  hazardId: hazard.id,
+                  authorizedBy: user.name,
+                  authorizedByRole: user.role,
+                ),
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppPalette.success,
@@ -122,8 +129,9 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
 
   Future<void> _showReviewDialog(BuildContext context, Hazard hazard) async {
     final notesController = TextEditingController();
-    String selectedStatus =
-        hazard.apiStatus == 'OPEN' ? 'MITIGATED' : 'MITIGATED';
+    String selectedStatus = hazard.apiStatus == 'OPEN'
+        ? 'MITIGATED'
+        : 'MITIGATED';
 
     await showDialog<void>(
       context: context,
@@ -174,15 +182,15 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                 final notes = notesController.text.trim();
                 Navigator.of(ctx).pop();
                 context.read<HazardBloc>().add(
-                      ReviewHazardEvent(
-                        hazardId: hazard.id,
-                        status: selectedStatus,
-                        notes: notes.isNotEmpty
-                            ? notes
-                            : 'Reviewed on site ($selectedStatus)',
-                        expectedVersion: hazard.version,
-                      ),
-                    );
+                  ReviewHazardEvent(
+                    hazardId: hazard.id,
+                    status: selectedStatus,
+                    notes: notes.isNotEmpty
+                        ? notes
+                        : 'Reviewed on site ($selectedStatus)',
+                    expectedVersion: hazard.version,
+                  ),
+                );
               },
               child: const Text(SafetyHazardStrings.submitReview),
             ),
@@ -197,7 +205,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
   }
 
   Future<void> _showCloseDialog(BuildContext context, Hazard hazard) async {
-    final notes = await showDialog<String>(
+    final notes = await showPopoverDialog<String>(
       context: context,
       builder: (_) => const _HazardNoteDialog(
         title: SafetyHazardStrings.closeHazard,
@@ -209,17 +217,16 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     );
     if (notes == null || !context.mounted) return;
     context.read<HazardBloc>().add(
-          CloseHazardEvent(
-            hazardId: hazard.id,
-            closureNotes:
-                notes.isNotEmpty ? notes : 'Verified safe on site',
-            expectedVersion: hazard.version,
-          ),
-        );
+      CloseHazardEvent(
+        hazardId: hazard.id,
+        closureNotes: notes.isNotEmpty ? notes : 'Verified safe on site',
+        expectedVersion: hazard.version,
+      ),
+    );
   }
 
   Future<void> _showProgressDialog(BuildContext context, Hazard hazard) async {
-    final note = await showDialog<String>(
+    final note = await showPopoverDialog<String>(
       context: context,
       builder: (_) => const _HazardNoteDialog(
         title: 'Update Hazard Progress',
@@ -230,18 +237,16 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     );
     if (note == null || !context.mounted) return;
     context.read<HazardBloc>().add(
-          StartHazardProgressEvent(
-            hazardId: hazard.id,
-            note: note.isNotEmpty
-                ? note
-                : 'Work started on hazard mitigation',
-            expectedVersion: hazard.version,
-          ),
-        );
+      StartHazardProgressEvent(
+        hazardId: hazard.id,
+        note: note.isNotEmpty ? note : 'Work started on hazard mitigation',
+        expectedVersion: hazard.version,
+      ),
+    );
   }
 
   Future<void> _showReopenDialog(BuildContext context, Hazard hazard) async {
-    final reason = await showDialog<String>(
+    final reason = await showPopoverDialog<String>(
       context: context,
       builder: (_) => const _HazardNoteDialog(
         title: 'Reopen Hazard',
@@ -254,12 +259,12 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     );
     if (reason == null || reason.isEmpty || !context.mounted) return;
     context.read<HazardBloc>().add(
-          ReopenHazardEvent(
-            hazardId: hazard.id,
-            reason: reason,
-            expectedVersion: hazard.version,
-          ),
-        );
+      ReopenHazardEvent(
+        hazardId: hazard.id,
+        reason: reason,
+        expectedVersion: hazard.version,
+      ),
+    );
   }
 
   @override
@@ -293,789 +298,1050 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
 
           return BlocBuilder<HazardBloc, HazardState>(
             builder: (context, state) {
+              final hazard = state.allHazards.firstWhere(
+                (h) => h.id == widget.hazardId,
+                orElse: () =>
+                    state.selectedHazard ??
+                    Hazard(
+                      id: widget.hazardId,
+                      title: SafetyHazardStrings.loading,
+                      category: HazardCategory.workingAtHeight,
+                      site: '',
+                      workArea: '',
+                      exactLocation: '',
+                      description: '',
+                      severity: HazardSeverity.medium,
+                      priority: HazardPriority.p3Normal,
+                      reportedBy: '',
+                      reportedByRole: '',
+                      reportedAt: DateTime.now(),
+                      immediateControls: '',
+                      targetResolutionDate: DateTime.now(),
+                    ),
+              );
 
-            final hazard = state.allHazards.firstWhere(
-              (h) => h.id == widget.hazardId,
-              orElse: () =>
-                  state.selectedHazard ??
-                  Hazard(
-                    id: widget.hazardId,
-                    title: SafetyHazardStrings.loading,
-                    category: HazardCategory.workingAtHeight,
-                    site: '',
-                    workArea: '',
-                    exactLocation: '',
-                    description: '',
-                    severity: HazardSeverity.medium,
-                    priority: HazardPriority.p3Normal,
-                    reportedBy: '',
-                    reportedByRole: '',
-                    reportedAt: DateTime.now(),
-                    immediateControls: '',
-                    targetResolutionDate: DateTime.now(),
-                  ),
-            );
+              final severityColor = _severityColor(hazard.severity);
+              final statusColor = _statusColor(hazard.workflowStatus);
 
-            final severityColor = _severityColor(hazard.severity);
-            final statusColor = _statusColor(hazard.workflowStatus);
+              final canResolve =
+                  (currentUser.roleType == UserRole.siteEngineer ||
+                      currentUser.roleType == UserRole.admin) &&
+                  (hazard.workflowStatus == HazardWorkflowStatus.assigned ||
+                      hazard.workflowStatus ==
+                          HazardWorkflowStatus.correctionRequired);
 
-            final canResolve = (currentUser.roleType == UserRole.siteEngineer ||
-                    currentUser.roleType == UserRole.admin) &&
-                (hazard.workflowStatus == HazardWorkflowStatus.assigned ||
-                    hazard.workflowStatus ==
-                        HazardWorkflowStatus.correctionRequired);
+              final isCreator = hazard.isCreatedBy(
+                employeeId: currentUser.employeeId,
+                principalId: currentUser.id,
+              );
 
-            final isCreator = hazard.isCreatedBy(
-              employeeId: currentUser.employeeId,
-              principalId: currentUser.id,
-            );
+              final canVerify =
+                  isCreator &&
+                  (hazard.workflowStatus ==
+                          HazardWorkflowStatus.resolutionSubmitted ||
+                      hazard.workflowStatus ==
+                          HazardWorkflowStatus.underVerification);
 
-            final canVerify = isCreator &&
-                (hazard.workflowStatus ==
-                        HazardWorkflowStatus.resolutionSubmitted ||
-                    hazard.workflowStatus ==
-                        HazardWorkflowStatus.underVerification);
+              final canReviewOrClose =
+                  isCreator &&
+                  (authState.access.hasOperation('SAFETY_HAZARD_REVIEW') ||
+                      currentUser.roleType == UserRole.safetyOfficer ||
+                      currentUser.roleType == UserRole.safetyManager ||
+                      currentUser.roleType == UserRole.admin);
 
-            final canReviewOrClose = isCreator &&
-                (authState.access.hasOperation('SAFETY_HAZARD_REVIEW') ||
-                    currentUser.roleType == UserRole.safetyOfficer ||
-                    currentUser.roleType == UserRole.safetyManager ||
-                    currentUser.roleType == UserRole.admin);
-
-            return Scaffold(
-              appBar: AppCommonAppBar(
-                title: hazard.displayCode,
-                subtitle: hazard.category.label,
-                badgeText: AppStrings.screenIdSafety025,
-                isMonospaceTitle: true,
-                actions: [
-                  if (hazard.apiStatus.toUpperCase() == 'OPEN' && isCreator)
+              return Scaffold(
+                appBar: AppCommonAppBar(
+                  title: hazard.displayCode,
+                  subtitle: hazard.category.label,
+                  badgeText: AppStrings.screenIdSafety025,
+                  isMonospaceTitle: true,
+                  actions: [
+                    if (hazard.apiStatus.toUpperCase() == 'OPEN' && isCreator)
+                      IconButton(
+                        icon: const Icon(Icons.edit_outlined),
+                        tooltip: 'Edit Hazard',
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  ReportHazardScreen(editingHazard: hazard),
+                            ),
+                          );
+                        },
+                      ),
                     IconButton(
-                      icon: const Icon(Icons.edit_outlined),
-                      tooltip: 'Edit Hazard',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                ReportHazardScreen(editingHazard: hazard),
-                          ),
-                        );
-                      },
-                    ),
-                  IconButton(
-                    icon: const Icon(Icons.campaign_outlined,
-                        color: AppPalette.danger),
-                    tooltip: SafetyHazardStrings.escalateHazard,
-                    onPressed: () =>
-                        _showEscalateDialog(context, hazard, currentUser),
-                  ),
-                ],
-                bottom: TabBar(
-                  controller: _tabController,
-                  tabs: [
-                    const Tab(
-                      icon: Icon(Icons.info_outline_rounded, size: 18),
-                      text: SafetyHazardStrings.hazardDetails8Sections,
-                    ),
-                    Tab(
-                      icon: const Icon(Icons.timeline_rounded, size: 18),
-                      text:
-                          'Activity Timeline (${state.detailLifecycleItems.isNotEmpty ? state.detailLifecycleItems.length : hazard.timeline.length})',
+                      icon: const Icon(
+                        Icons.campaign_outlined,
+                        color: AppPalette.danger,
+                      ),
+                      tooltip: SafetyHazardStrings.escalateHazard,
+                      onPressed: () =>
+                          _showEscalateDialog(context, hazard, currentUser),
                     ),
                   ],
+                  bottom: TabBar(
+                    controller: _tabController,
+                    tabs: [
+                      const Tab(
+                        icon: Icon(Icons.info_outline_rounded, size: 18),
+                        text: SafetyHazardStrings.hazardDetails8Sections,
+                      ),
+                      Tab(
+                        icon: const Icon(Icons.timeline_rounded, size: 18),
+                        text:
+                            'Activity Timeline (${state.detailLifecycleItems.isNotEmpty ? state.detailLifecycleItems.length : hazard.timeline.length})',
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              bottomNavigationBar: _buildBottomActionBar(
-                context: context,
-                hazard: hazard,
-                user: currentUser,
-                canResolve: canResolve,
-                canVerify: canVerify,
-                canReviewOrClose: canReviewOrClose,
-                isSubmitting: state.isSubmitting,
-              ),
-              body: Column(
-                children: [
-                  if (state.status == HazardStatus.loading)
-                    const LinearProgressIndicator(minHeight: 2),
-                  Expanded(
-                    child: TabBarView(
-                      controller: _tabController,
-                      children: [
-                        RefreshIndicator(
-                          onRefresh: () async {
-                            final bloc = context.read<HazardBloc>();
-                            bloc.add(SelectHazard(widget.hazardId));
-                            await bloc.stream.firstWhere(
-                              (s) => s.status != HazardStatus.loading,
-                            );
-                          },
-                          child: ListView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.all(16),
-                            children: [
-
-                      _buildTopStatusBanner(
-                          hazard, severityColor, statusColor, isDark),
-
-                      const SizedBox(height: 16),
-
-                      _buildSectionCard(
-                        title: SafetyHazardStrings.txt1HazardInformation,
-                        icon: Icons.info_outline_rounded,
+                bottomNavigationBar: _buildBottomActionBar(
+                  context: context,
+                  hazard: hazard,
+                  user: currentUser,
+                  canResolve: canResolve,
+                  canVerify: canVerify,
+                  canReviewOrClose: canReviewOrClose,
+                  isSubmitting: state.isSubmitting,
+                ),
+                body: Column(
+                  children: [
+                    if (state.status == HazardStatus.loading)
+                      const LinearProgressIndicator(minHeight: 2),
+                    Expanded(
+                      child: TabBarView(
+                        controller: _tabController,
                         children: [
-                          _buildDetailRow(SafetyHazardStrings.hazardId, hazard.displayCode,
-                              isMonospace: true),
-                          _buildDetailRow(SafetyHazardStrings.title, hazard.title),
-                          _buildDetailRow(SafetyHazardStrings.category, hazard.category.label),
-                          _buildDetailRow(SafetyHazardStrings.severity, hazard.severity.label,
-                              badgeColor: severityColor),
-                          _buildDetailRow(SafetyHazardStrings.priority, hazard.priority.label),
-                          _buildDetailRow(
-                              'Status', hazard.displayStatusLabel,
-                              badgeColor: statusColor),
-                          _buildDetailRow(
-                            'Reported By',
-                            hazard.reportedBy,
-                          ),
-                          if (hazard.reportingDepartmentName != null &&
-                              hazard.reportingDepartmentName!.isNotEmpty)
-                            _buildDetailRow(
-                              'Reporting Department',
-                              hazard.reportingDepartmentName!,
-                            ),
-                          _buildDetailRow(
-                            'Reported Date',
-                            DateFormat('dd MMM yyyy, hh:mm a')
-                                .format(hazard.reportedAt),
-                          ),
-                          _buildDetailRow(
-                            'Target Resolution SLA',
-                            DateFormat('dd MMM yyyy, hh:mm a')
-                                .format(hazard.targetResolutionDate),
-                            textColor:
-                                hazard.isOverdue ? AppPalette.danger : null,
-                            suffixBadge: hazard.isOverdue ? 'OVERDUE' : null,
-                          ),
-                          if (hazard.projectName != null &&
-                              hazard.projectName!.isNotEmpty)
-                            _buildDetailRow('Project', hazard.projectName!),
-                          if (hazard.observedAt != null)
-                            _buildDetailRow(
-                              'Observed At',
-                              '${DateFormat('dd MMM yyyy, hh:mm a').format(hazard.observedAt!.toLocal())}${(hazard.observedTimezone ?? '').isNotEmpty ? ' (${hazard.observedTimezone})' : ''}',
-                            ),
-                          if (hazard.workActivity != null &&
-                              hazard.workActivity!.isNotEmpty)
-                            _buildDetailRow(
-                                'Work Activity', hazard.workActivity!),
-                          if (hazard.linkedEquipment != null &&
-                              hazard.linkedEquipment!.isNotEmpty)
-                            _buildDetailRow(
-                                'Linked Equipment', hazard.linkedEquipment!),
-                          if (hazard.additionalRemarks != null &&
-                              hazard.additionalRemarks!.isNotEmpty)
-                            _buildDetailRow(
-                                'Additional Remarks', hazard.additionalRemarks!),
-                        ],
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      _buildSectionCard(
-                        title: SafetyHazardStrings.txt2LocationEvidence,
-                        icon: Icons.location_on_outlined,
-                        children: [
-                          _buildDetailRow(SafetyHazardStrings.site, hazard.site),
-                          if (hazard.floor != null && hazard.floor!.isNotEmpty)
-                            _buildDetailRow('Floor', hazard.floor!),
-                          if (hazard.zone != null && hazard.zone!.isNotEmpty)
-                            _buildDetailRow('Zone', hazard.zone!),
-                          _buildDetailRow(SafetyHazardStrings.workArea, hazard.workArea),
-                          _buildDetailRow(
-                              'Exact Location', hazard.exactLocation),
-                          if (hazard.gpsLat != null && hazard.gpsLng != null)
-                            _buildDetailRow(
-                              'GPS Coordinates',
-                              '${hazard.gpsLat!.toStringAsFixed(6)}, ${hazard.gpsLng!.toStringAsFixed(6)}',
-                              isMonospace: true,
-                            ),
-                          _buildDetailRow(
-                              'Description', hazard.description),
-                          const SizedBox(height: 8),
-                          const Text(
-                            SafetyHazardStrings.initialEvidencePhotos,
-                            style: TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 6),
-                          if (hazard.documentIds.isEmpty &&
-                              hazard.attachments.isEmpty)
-                            const Text(
-                              SafetyHazardStrings.noPhotosAttachedAtInitialReporting,
-                              style:
-                                  TextStyle(fontSize: 12, color: Colors.grey),
-                            )
-                          else
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: (hazard.attachments.isNotEmpty
-                                        ? hazard.attachments
-                                        : hazard.documentIds)
-                                    .map((ref) {
-                                  return Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: HazardDocumentImage(
-                                      hazardId: hazard.id,
-                                      documentIdOrUrl: ref,
-                                      width: 100,
-                                      height: 85,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      _buildSectionCard(
-                        title: SafetyHazardStrings.txt3RiskAssessment,
-                        icon: Icons.shield_outlined,
-                        children: [
-                          _buildDetailRow(
-                              'Severity Rating', hazard.severity.label,
-                              badgeColor: severityColor),
-                          _buildDetailRow(
-                            'Work Stoppage Applied',
-                            hazard.workStoppageRequired
-                                ? SafetyHazardStrings.yesWorkHaltingEnforced
-                                : SafetyHazardStrings.no,
-                            textColor: hazard.workStoppageRequired
-                                ? AppPalette.danger
-                                : null,
-                          ),
-                          if (hazard.immediateRisks.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            const Text(
-                              SafetyHazardStrings.immediateRisksIdentified,
-                              style: TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 4),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              children: hazard.immediateRisks.map((risk) {
-                                return Chip(
-                                  label: Text(risk,
-                                      style: const TextStyle(fontSize: 11)),
-                                  visualDensity: VisualDensity.compact,
-                                  backgroundColor:
-                                      severityColor.withValues(alpha: 0.1),
-                                );
-                              }).toList(),
-                            ),
-                          ],
-                        ],
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      _buildSectionCard(
-                        title: SafetyHazardStrings.txt4ImmediateControls,
-                        icon: Icons.handyman_outlined,
-                        children: [
-                          Text(
-                            hazard.immediateControls.isNotEmpty
-                                ? hazard.immediateControls
-                                : 'No immediate control measures entered.',
-                            style: const TextStyle(fontSize: 13, height: 1.4),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      _buildSectionCard(
-                        title: SafetyHazardStrings.txt5Assignment,
-                        icon: Icons.engineering_outlined,
-                        children: [
-                          _buildDetailRow(
-                            'Assigned Site Engineer',
-                            (hazard.assignedSiteEngineer ?? '').trim().isNotEmpty
-                                ? hazard.assignedSiteEngineer!
-                                : hazard.reportedBy,
-                          ),
-                          _buildDetailRow(
-                            'Target Audience',
-                            switch (hazard.audienceMode.toUpperCase()) {
-                              'EMPLOYEES' => hazard.audienceEmployeeNames
-                                      .isNotEmpty
-                                  ? hazard.audienceEmployeeNames.join(', ')
-                                  : (hazard.audienceEmployeeIds.isNotEmpty
-                                      ? '${hazard.audienceEmployeeIds.length} Employee(s)'
-                                      : 'Selected Employees'),
-                              'DEPARTMENT' => hazard.audienceDepartmentName ??
-                                  hazard.audienceDepartmentId ??
-                                  'Department',
-                              _ => 'All at Site',
+                          RefreshIndicator(
+                            onRefresh: () async {
+                              final bloc = context.read<HazardBloc>();
+                              bloc.add(SelectHazard(widget.hazardId));
+                              await bloc.stream.firstWhere(
+                                (s) => s.status != HazardStatus.loading,
+                              );
                             },
-                          ),
-                          if (hazard.assignmentDate != null)
-                            _buildDetailRow(
-                              'Assignment Date',
-                              DateFormat('dd MMM yyyy, hh:mm a')
-                                  .format(hazard.assignmentDate!),
-                            ),
-                          _buildDetailRow(
-                            'Resolution Status',
-                            hazard.resolutionStatus.label,
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      _buildSectionCard(
-                        title: SafetyHazardStrings.txt6ResolutionEvidence,
-                        icon: Icons.build_circle_outlined,
-                        children: [
-                          if (hazard.resolution == null &&
-                              (hazard.resolutionNotes == null ||
-                                  hazard.resolutionNotes!.isEmpty) &&
-                              hazard.resolutionDocumentIds.isEmpty)
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.pending_actions_rounded,
-                                      color: Colors.grey),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      hazard.assignedSiteEngineer != null
-                                          ? 'Awaiting resolution submission by ${hazard.assignedSiteEngineer}.'
-                                          : 'Pending assignment to Site Engineer.',
-                                      style: const TextStyle(
-                                          fontSize: 12.5, color: Colors.grey),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          else if (hazard.resolution == null) ...[
-                            if (hazard.resolutionSubmittedAt != null)
-                              _buildDetailRow(
-                                'Submitted At',
-                                DateFormat('dd MMM yyyy, hh:mm a').format(
-                                    hazard.resolutionSubmittedAt!.toLocal()),
-                              ),
-                            if (hazard.resolutionNotes != null &&
-                                hazard.resolutionNotes!.isNotEmpty)
-                              _buildDetailRow(
-                                SafetyHazardStrings.resolutionNotes,
-                                hazard.resolutionNotes!,
-                              ),
-                            if (hazard.resolutionDocumentIds.isNotEmpty ||
-                                hazard.resolutionDocumentUrls.isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              const Text(
-                                SafetyHazardStrings.afterResolution,
-                                style: TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.bold),
-                              ),
-                              const SizedBox(height: 6),
-                              SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  children: (hazard
-                                              .resolutionDocumentUrls.isNotEmpty
-                                          ? hazard.resolutionDocumentUrls
-                                          : hazard.resolutionDocumentIds)
-                                      .map((docRef) {
-                                    return Padding(
-                                      padding: const EdgeInsets.only(right: 8),
-                                      child: HazardDocumentImage(
-                                        hazardId: hazard.id,
-                                        documentIdOrUrl: docRef,
-                                        width: 100,
-                                        height: 85,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    );
-                                  }).toList(),
-                                ),
-                              ),
-                            ],
-                          ] else ...[
-                            _buildDetailRow(SafetyHazardStrings.workCompleted1,
-                                hazard.resolution!.workCompleted),
-                            if (hazard.resolution!.rootCause != null)
-                              _buildDetailRow(
-                                  'Root Cause', hazard.resolution!.rootCause!),
-                            _buildDetailRow(SafetyHazardStrings.resolutionNotes,
-                                hazard.resolution!.resolutionNotes),
-                            _buildDetailRow(
-                              'Completion Date',
-                              DateFormat('dd MMM yyyy, hh:mm a').format(
-                                  hazard.resolution!.completionDate),
-                            ),
-                            _buildDetailRow(SafetyHazardStrings.submittedBy,
-                                '${hazard.resolution!.submittedBy} (${hazard.resolution!.submittedByRole})'),
-                            const SizedBox(height: 8),
-                            const Text(
-                              SafetyHazardStrings.beforeAfterPhotoEvidence,
-                              style: TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
+                            child: ListView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.all(16),
                               children: [
-                                Expanded(
-                                  child: Container(
-                                    height: 90,
-                                    decoration: BoxDecoration(
-                                      color: Colors.red.withValues(alpha: 0.08),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                          color: Colors.red
-                                              .withValues(alpha: 0.3)),
-                                    ),
-                                    child: const Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(Icons.broken_image_outlined,
-                                            color: Colors.red, size: 24),
-                                        SizedBox(height: 4),
-                                        Text(SafetyHazardStrings.before,
-                                            style: TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.bold,
-                                                color: Colors.red)),
-                                      ],
-                                    ),
-                                  ),
+                                _buildTopStatusBanner(
+                                  hazard,
+                                  severityColor,
+                                  statusColor,
+                                  isDark,
                                 ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Container(
-                                    height: 90,
-                                    decoration: BoxDecoration(
-                                      color:
-                                          Colors.green.withValues(alpha: 0.08),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                          color: Colors.green
-                                              .withValues(alpha: 0.3)),
-                                    ),
-                                    child: const Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(Icons.verified_rounded,
-                                            color: Colors.green, size: 24),
-                                        SizedBox(height: 4),
-                                        Text(SafetyHazardStrings.afterResolution,
-                                            style: TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.bold,
-                                                color: Colors.green)),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (hazard.resolution!.supportingDocuments
-                                .isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              const Text(SafetyHazardStrings.supportingDocuments,
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 4),
-                              ...hazard.resolution!.supportingDocuments
-                                  .map((doc) => Row(
-                                        children: [
-                                          const Icon(
-                                              Icons.insert_drive_file_outlined,
-                                              size: 14,
-                                              color: Colors.blue),
-                                          const SizedBox(width: 4),
-                                          Expanded(
-                                            child: Text(
-                                              doc,
-                                              style: const TextStyle(
-                                                  fontSize: 12,
-                                                  color: Colors.blue),
-                                              overflow: TextOverflow.ellipsis,
-                                              maxLines: 1,
-                                            ),
-                                          ),
-                                        ],
-                                      )),
-                            ],
-                          ],
-                        ],
-                      ),
 
-                      const SizedBox(height: 14),
+                                const SizedBox(height: 16),
 
-                      _buildSectionCard(
-                        title: SafetyHazardStrings.txt7SafetyVerification,
-                        icon: Icons.verified_outlined,
-                        children: [
-                          if (hazard.verification == null) ...[
-                            if ((hazard.returnReason ?? '').isNotEmpty ||
-                                (hazard.reviewNotes ?? '').isNotEmpty ||
-                                (hazard.closureNotes ?? '').isNotEmpty ||
-                                (hazard.reopenReason ?? '').isNotEmpty) ...[
-                              if ((hazard.returnReason ?? '').isNotEmpty) ...[
-                                _buildDetailRow(
-                                  'Verification Result',
-                                  SafetyHazardStrings
-                                      .rejectedReturnedForCorrection,
-                                  badgeColor: AppPalette.danger,
-                                ),
-                                _buildDetailRow(
-                                    'Return Reason', hazard.returnReason!),
-                                if (hazard.returnCount > 0)
-                                  _buildDetailRow(
-                                      'Return Count', '${hazard.returnCount}'),
-                              ],
-                              if ((hazard.reviewNotes ?? '').isNotEmpty) ...[
-                                _buildDetailRow(
-                                    'Review Notes', hazard.reviewNotes!),
-                                if (hazard.reviewedAt != null)
-                                  _buildDetailRow(
-                                    'Reviewed At',
-                                    DateFormat('dd MMM yyyy, hh:mm a').format(
-                                        hazard.reviewedAt!.toLocal()),
-                                  ),
-                              ],
-                              if ((hazard.closureNotes ?? '').isNotEmpty) ...[
-                                _buildDetailRow(
-                                    'Closure Notes', hazard.closureNotes!),
-                                if (hazard.closedAt != null)
-                                  _buildDetailRow(
-                                    'Closed At',
-                                    DateFormat('dd MMM yyyy, hh:mm a').format(
-                                        hazard.closedAt!.toLocal()),
-                                  ),
-                              ],
-                              if ((hazard.reopenReason ?? '').isNotEmpty)
-                                _buildDetailRow(
-                                    'Reopen Reason', hazard.reopenReason!),
-                            ] else
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
+                                _buildSectionCard(
+                                  title:
+                                      SafetyHazardStrings.txt1HazardInformation,
+                                  icon: Icons.info_outline_rounded,
                                   children: [
-                                    const Icon(Icons.shield_outlined,
-                                        color: Colors.grey),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        hazard.workflowStatus ==
-                                                HazardWorkflowStatus
-                                                    .resolutionSubmitted
-                                            ? SafetyHazardStrings
-                                                .resolutionSubmittedReady
-                                            : SafetyHazardStrings
-                                                .verificationWillCommence,
-                                        style: const TextStyle(
-                                            fontSize: 12.5, color: Colors.grey),
+                                    _buildDetailRow(
+                                      SafetyHazardStrings.hazardId,
+                                      hazard.displayCode,
+                                      isMonospace: true,
+                                    ),
+                                    _buildDetailRow(
+                                      SafetyHazardStrings.title,
+                                      hazard.title,
+                                    ),
+                                    _buildDetailRow(
+                                      SafetyHazardStrings.category,
+                                      hazard.category.label,
+                                    ),
+                                    _buildDetailRow(
+                                      SafetyHazardStrings.severity,
+                                      hazard.severity.label,
+                                      badgeColor: severityColor,
+                                    ),
+                                    _buildDetailRow(
+                                      SafetyHazardStrings.priority,
+                                      hazard.priority.label,
+                                    ),
+                                    _buildDetailRow(
+                                      'Status',
+                                      hazard.displayStatusLabel,
+                                      badgeColor: statusColor,
+                                    ),
+                                    _buildDetailRow(
+                                      'Reported By',
+                                      hazard.reportedBy,
+                                    ),
+                                    if (hazard.reportingDepartmentName !=
+                                            null &&
+                                        hazard
+                                            .reportingDepartmentName!
+                                            .isNotEmpty)
+                                      _buildDetailRow(
+                                        'Reporting Department',
+                                        hazard.reportingDepartmentName!,
+                                      ),
+                                    _buildDetailRow(
+                                      'Reported Date',
+                                      DateFormat(
+                                        'dd MMM yyyy, hh:mm a',
+                                      ).format(hazard.reportedAt),
+                                    ),
+                                    _buildDetailRow(
+                                      'Target Resolution SLA',
+                                      DateFormat(
+                                        'dd MMM yyyy, hh:mm a',
+                                      ).format(hazard.targetResolutionDate),
+                                      textColor: hazard.isOverdue
+                                          ? AppPalette.danger
+                                          : null,
+                                      suffixBadge: hazard.isOverdue
+                                          ? 'OVERDUE'
+                                          : null,
+                                    ),
+                                    if (hazard.projectName != null &&
+                                        hazard.projectName!.isNotEmpty)
+                                      _buildDetailRow(
+                                        'Project',
+                                        hazard.projectName!,
+                                      ),
+                                    if (hazard.observedAt != null)
+                                      _buildDetailRow(
+                                        'Observed At',
+                                        '${DateFormat('dd MMM yyyy, hh:mm a').format(hazard.observedAt!.toLocal())}${(hazard.observedTimezone ?? '').isNotEmpty ? ' (${hazard.observedTimezone})' : ''}',
+                                      ),
+                                    if (hazard.workActivity != null &&
+                                        hazard.workActivity!.isNotEmpty)
+                                      _buildDetailRow(
+                                        'Work Activity',
+                                        hazard.workActivity!,
+                                      ),
+                                    if (hazard.linkedEquipment != null &&
+                                        hazard.linkedEquipment!.isNotEmpty)
+                                      _buildDetailRow(
+                                        'Linked Equipment',
+                                        hazard.linkedEquipment!,
+                                      ),
+                                    if (hazard.additionalRemarks != null &&
+                                        hazard.additionalRemarks!.isNotEmpty)
+                                      _buildDetailRow(
+                                        'Additional Remarks',
+                                        hazard.additionalRemarks!,
+                                      ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 14),
+
+                                _buildSectionCard(
+                                  title:
+                                      SafetyHazardStrings.txt2LocationEvidence,
+                                  icon: Icons.location_on_outlined,
+                                  children: [
+                                    _buildDetailRow(
+                                      SafetyHazardStrings.site,
+                                      hazard.site,
+                                    ),
+                                    if (hazard.floor != null &&
+                                        hazard.floor!.isNotEmpty)
+                                      _buildDetailRow('Floor', hazard.floor!),
+                                    if (hazard.zone != null &&
+                                        hazard.zone!.isNotEmpty)
+                                      _buildDetailRow('Zone', hazard.zone!),
+                                    _buildDetailRow(
+                                      SafetyHazardStrings.workArea,
+                                      hazard.workArea,
+                                    ),
+                                    _buildDetailRow(
+                                      'Exact Location',
+                                      hazard.exactLocation,
+                                    ),
+                                    if (hazard.gpsLat != null &&
+                                        hazard.gpsLng != null)
+                                      _buildDetailRow(
+                                        'GPS Coordinates',
+                                        '${hazard.gpsLat!.toStringAsFixed(6)}, ${hazard.gpsLng!.toStringAsFixed(6)}',
+                                        isMonospace: true,
+                                      ),
+                                    _buildDetailRow(
+                                      'Description',
+                                      hazard.description,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const Text(
+                                      SafetyHazardStrings.initialEvidencePhotos,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    if (hazard.documentIds.isEmpty &&
+                                        hazard.attachments.isEmpty)
+                                      const Text(
+                                        SafetyHazardStrings
+                                            .noPhotosAttachedAtInitialReporting,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey,
+                                        ),
+                                      )
+                                    else
+                                      SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: Row(
+                                          children:
+                                              (hazard.attachments.isNotEmpty
+                                                      ? hazard.attachments
+                                                      : hazard.documentIds)
+                                                  .map((ref) {
+                                                    return Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                            right: 8,
+                                                          ),
+                                                      child: HazardDocumentImage(
+                                                        hazardId: hazard.id,
+                                                        documentIdOrUrl: ref,
+                                                        width: 100,
+                                                        height: 85,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              8,
+                                                            ),
+                                                      ),
+                                                    );
+                                                  })
+                                                  .toList(),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 14),
+
+                                _buildSectionCard(
+                                  title: SafetyHazardStrings.txt3RiskAssessment,
+                                  icon: Icons.shield_outlined,
+                                  children: [
+                                    _buildDetailRow(
+                                      'Severity Rating',
+                                      hazard.severity.label,
+                                      badgeColor: severityColor,
+                                    ),
+                                    _buildDetailRow(
+                                      'Work Stoppage Applied',
+                                      hazard.workStoppageRequired
+                                          ? SafetyHazardStrings
+                                                .yesWorkHaltingEnforced
+                                          : SafetyHazardStrings.no,
+                                      textColor: hazard.workStoppageRequired
+                                          ? AppPalette.danger
+                                          : null,
+                                    ),
+                                    if (hazard.immediateRisks.isNotEmpty) ...[
+                                      const SizedBox(height: 6),
+                                      const Text(
+                                        SafetyHazardStrings
+                                            .immediateRisksIdentified,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 4,
+                                        children: hazard.immediateRisks.map((
+                                          risk,
+                                        ) {
+                                          return Chip(
+                                            label: Text(
+                                              risk,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                              ),
+                                            ),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            backgroundColor: severityColor
+                                                .withValues(alpha: 0.1),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+
+                                const SizedBox(height: 14),
+
+                                _buildSectionCard(
+                                  title:
+                                      SafetyHazardStrings.txt4ImmediateControls,
+                                  icon: Icons.handyman_outlined,
+                                  children: [
+                                    Text(
+                                      hazard.immediateControls.isNotEmpty
+                                          ? hazard.immediateControls
+                                          : 'No immediate control measures entered.',
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        height: 1.4,
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                          ] else ...[
-                            _buildDetailRow(
-                              'Verification Result',
-                              hazard.verification!.isApproved
-                                  ? SafetyHazardStrings.approvedVerified
-                                  : SafetyHazardStrings.rejectedReturnedForCorrection,
-                              badgeColor: hazard.verification!.isApproved
-                                  ? AppPalette.success
-                                  : AppPalette.danger,
-                            ),
-                            _buildDetailRow(SafetyHazardStrings.verificationNotes,
-                                hazard.verification!.verificationNotes),
-                            _buildDetailRow(SafetyHazardStrings.verifiedBy,
-                                '${hazard.verification!.verifiedBy} (${hazard.verification!.verifiedByRole})'),
-                            _buildDetailRow(
-                              'Verification Timestamp',
-                              DateFormat('dd MMM yyyy, hh:mm a').format(
-                                  hazard.verification!.verificationTimestamp),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(SafetyHazardStrings.correctiveChecklistVerification,
-                                style: TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 4),
-                            ...hazard.verification!.checklistItems.entries
-                                .map((e) => Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 2),
-                                      child: Row(
-                                        children: [
-                                          Icon(
-                                            e.value
-                                                ? Icons.check_circle_rounded
-                                                : Icons.cancel_rounded,
-                                            size: 14,
-                                            color: e.value
-                                                ? AppPalette.success
-                                                : AppPalette.danger,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: Text(
-                                              e.key,
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: e.value
-                                                    ? null
-                                                    : AppPalette.danger,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    )),
-                          ],
-                        ],
-                      ),
 
-                      const SizedBox(height: 14),
+                                const SizedBox(height: 14),
 
-                      _buildSectionCard(
-                        title: '8. Progress & Activity Reports (${hazard.timeline.length})',
-                        icon: Icons.timeline_rounded,
-                        children: [
-                          if (hazard.timeline.isEmpty)
-                            const Text(
-                              'No progress or activity reports recorded yet.',
-                              style:
-                                  TextStyle(fontSize: 12.5, color: Colors.grey),
-                            )
-                          else
-                            ...hazard.timeline.map((evt) {
-                              final color = _timelineColor(evt.eventType);
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: color.withValues(alpha: 0.06),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: color.withValues(alpha: 0.25),
+                                _buildSectionCard(
+                                  title: SafetyHazardStrings.txt5Assignment,
+                                  icon: Icons.engineering_outlined,
+                                  children: [
+                                    _buildDetailRow(
+                                      'Assigned Site Engineer',
+                                      (hazard.assignedSiteEngineer ?? '')
+                                              .trim()
+                                              .isNotEmpty
+                                          ? hazard.assignedSiteEngineer!
+                                          : hazard.reportedBy,
                                     ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            _timelineIcon(evt.eventType),
-                                            size: 14,
-                                            color: color,
+                                    _buildDetailRow(
+                                      'Target Audience',
+                                      switch (hazard.audienceMode
+                                          .toUpperCase()) {
+                                        'EMPLOYEES' =>
+                                          hazard
+                                                  .audienceEmployeeNames
+                                                  .isNotEmpty
+                                              ? hazard.audienceEmployeeNames
+                                                    .join(', ')
+                                              : (hazard
+                                                        .audienceEmployeeIds
+                                                        .isNotEmpty
+                                                    ? '${hazard.audienceEmployeeIds.length} Employee(s)'
+                                                    : 'Selected Employees'),
+                                        'DEPARTMENT' =>
+                                          hazard.audienceDepartmentName ??
+                                              hazard.audienceDepartmentId ??
+                                              'Department',
+                                        _ => 'All at Site',
+                                      },
+                                    ),
+                                    if (hazard.assignmentDate != null)
+                                      _buildDetailRow(
+                                        'Assignment Date',
+                                        DateFormat(
+                                          'dd MMM yyyy, hh:mm a',
+                                        ).format(hazard.assignmentDate!),
+                                      ),
+                                    _buildDetailRow(
+                                      'Resolution Status',
+                                      hazard.resolutionStatus.label,
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 14),
+
+                                _buildSectionCard(
+                                  title: SafetyHazardStrings
+                                      .txt6ResolutionEvidence,
+                                  icon: Icons.build_circle_outlined,
+                                  children: [
+                                    if (hazard.resolution == null &&
+                                        (hazard.resolutionNotes == null ||
+                                            hazard.resolutionNotes!.isEmpty) &&
+                                        hazard.resolutionDocumentIds.isEmpty)
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey.withValues(
+                                            alpha: 0.08,
                                           ),
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: Text(
-                                              evt.title,
-                                              style: TextStyle(
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.bold,
-                                                color: color,
-                                              ),
-                                            ),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
                                           ),
-                                          Text(
-                                            DateFormat('dd MMM, hh:mm a').format(
-                                                evt.timestamp.toLocal()),
-                                            style: const TextStyle(
-                                              fontSize: 10.5,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.pending_actions_rounded,
                                               color: Colors.grey,
                                             ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                hazard.assignedSiteEngineer !=
+                                                        null
+                                                    ? 'Awaiting resolution submission by ${hazard.assignedSiteEngineer}.'
+                                                    : 'Pending assignment to Site Engineer.',
+                                                style: const TextStyle(
+                                                  fontSize: 12.5,
+                                                  color: Colors.grey,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      )
+                                    else if (hazard.resolution == null) ...[
+                                      if (hazard.resolutionSubmittedAt != null)
+                                        _buildDetailRow(
+                                          'Submitted At',
+                                          DateFormat(
+                                            'dd MMM yyyy, hh:mm a',
+                                          ).format(
+                                            hazard.resolutionSubmittedAt!
+                                                .toLocal(),
                                           ),
-                                        ],
-                                      ),
-                                      if (evt.description.trim().isNotEmpty) ...[
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          evt.description,
-                                          style: const TextStyle(
-                                            fontSize: 12.5,
-                                            height: 1.35,
+                                        ),
+                                      if (hazard.resolutionNotes != null &&
+                                          hazard.resolutionNotes!.isNotEmpty)
+                                        _buildDetailRow(
+                                          SafetyHazardStrings.resolutionNotes,
+                                          hazard.resolutionNotes!,
+                                        ),
+                                      if (hazard
+                                              .resolutionDocumentIds
+                                              .isNotEmpty ||
+                                          hazard
+                                              .resolutionDocumentUrls
+                                              .isNotEmpty) ...[
+                                        const SizedBox(height: 8),
+                                        const Text(
+                                          SafetyHazardStrings.afterResolution,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        SingleChildScrollView(
+                                          scrollDirection: Axis.horizontal,
+                                          child: Row(
+                                            children:
+                                                (hazard
+                                                            .resolutionDocumentUrls
+                                                            .isNotEmpty
+                                                        ? hazard
+                                                              .resolutionDocumentUrls
+                                                        : hazard
+                                                              .resolutionDocumentIds)
+                                                    .map((docRef) {
+                                                      return Padding(
+                                                        padding:
+                                                            const EdgeInsets.only(
+                                                              right: 8,
+                                                            ),
+                                                        child: HazardDocumentImage(
+                                                          hazardId: hazard.id,
+                                                          documentIdOrUrl:
+                                                              docRef,
+                                                          width: 100,
+                                                          height: 85,
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                8,
+                                                              ),
+                                                        ),
+                                                      );
+                                                    })
+                                                    .toList(),
                                           ),
                                         ),
                                       ],
+                                    ] else ...[
+                                      _buildDetailRow(
+                                        SafetyHazardStrings.workCompleted1,
+                                        hazard.resolution!.workCompleted,
+                                      ),
+                                      if (hazard.resolution!.rootCause != null)
+                                        _buildDetailRow(
+                                          'Root Cause',
+                                          hazard.resolution!.rootCause!,
+                                        ),
+                                      _buildDetailRow(
+                                        SafetyHazardStrings.resolutionNotes,
+                                        hazard.resolution!.resolutionNotes,
+                                      ),
+                                      _buildDetailRow(
+                                        'Completion Date',
+                                        DateFormat(
+                                          'dd MMM yyyy, hh:mm a',
+                                        ).format(
+                                          hazard.resolution!.completionDate,
+                                        ),
+                                      ),
+                                      _buildDetailRow(
+                                        SafetyHazardStrings.submittedBy,
+                                        '${hazard.resolution!.submittedBy} (${hazard.resolution!.submittedByRole})',
+                                      ),
+                                      const SizedBox(height: 8),
+                                      const Text(
+                                        SafetyHazardStrings
+                                            .beforeAfterPhotoEvidence,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Container(
+                                              height: 90,
+                                              decoration: BoxDecoration(
+                                                color: Colors.red.withValues(
+                                                  alpha: 0.08,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                border: Border.all(
+                                                  color: Colors.red.withValues(
+                                                    alpha: 0.3,
+                                                  ),
+                                                ),
+                                              ),
+                                              child: const Column(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Icon(
+                                                    Icons.broken_image_outlined,
+                                                    color: Colors.red,
+                                                    size: 24,
+                                                  ),
+                                                  SizedBox(height: 4),
+                                                  Text(
+                                                    SafetyHazardStrings.before,
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: Colors.red,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Container(
+                                              height: 90,
+                                              decoration: BoxDecoration(
+                                                color: Colors.green.withValues(
+                                                  alpha: 0.08,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                border: Border.all(
+                                                  color: Colors.green
+                                                      .withValues(alpha: 0.3),
+                                                ),
+                                              ),
+                                              child: const Column(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Icon(
+                                                    Icons.verified_rounded,
+                                                    color: Colors.green,
+                                                    size: 24,
+                                                  ),
+                                                  SizedBox(height: 4),
+                                                  Text(
+                                                    SafetyHazardStrings
+                                                        .afterResolution,
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: Colors.green,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      if (hazard
+                                          .resolution!
+                                          .supportingDocuments
+                                          .isNotEmpty) ...[
+                                        const SizedBox(height: 8),
+                                        const Text(
+                                          SafetyHazardStrings
+                                              .supportingDocuments,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        ...hazard
+                                            .resolution!
+                                            .supportingDocuments
+                                            .map(
+                                              (doc) => Row(
+                                                children: [
+                                                  const Icon(
+                                                    Icons
+                                                        .insert_drive_file_outlined,
+                                                    size: 14,
+                                                    color: Colors.blue,
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Expanded(
+                                                    child: Text(
+                                                      doc,
+                                                      style: const TextStyle(
+                                                        fontSize: 12,
+                                                        color: Colors.blue,
+                                                      ),
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      maxLines: 1,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                      ],
                                     ],
-                                  ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 14),
+
+                                _buildSectionCard(
+                                  title: SafetyHazardStrings
+                                      .txt7SafetyVerification,
+                                  icon: Icons.verified_outlined,
+                                  children: [
+                                    if (hazard.verification == null) ...[
+                                      if ((hazard.returnReason ?? '')
+                                              .isNotEmpty ||
+                                          (hazard.reviewNotes ?? '')
+                                              .isNotEmpty ||
+                                          (hazard.closureNotes ?? '')
+                                              .isNotEmpty ||
+                                          (hazard.reopenReason ?? '')
+                                              .isNotEmpty) ...[
+                                        if ((hazard.returnReason ?? '')
+                                            .isNotEmpty) ...[
+                                          _buildDetailRow(
+                                            'Verification Result',
+                                            SafetyHazardStrings
+                                                .rejectedReturnedForCorrection,
+                                            badgeColor: AppPalette.danger,
+                                          ),
+                                          _buildDetailRow(
+                                            'Return Reason',
+                                            hazard.returnReason!,
+                                          ),
+                                          if (hazard.returnCount > 0)
+                                            _buildDetailRow(
+                                              'Return Count',
+                                              '${hazard.returnCount}',
+                                            ),
+                                        ],
+                                        if ((hazard.reviewNotes ?? '')
+                                            .isNotEmpty) ...[
+                                          _buildDetailRow(
+                                            'Review Notes',
+                                            hazard.reviewNotes!,
+                                          ),
+                                          if (hazard.reviewedAt != null)
+                                            _buildDetailRow(
+                                              'Reviewed At',
+                                              DateFormat(
+                                                'dd MMM yyyy, hh:mm a',
+                                              ).format(
+                                                hazard.reviewedAt!.toLocal(),
+                                              ),
+                                            ),
+                                        ],
+                                        if ((hazard.closureNotes ?? '')
+                                            .isNotEmpty) ...[
+                                          _buildDetailRow(
+                                            'Closure Notes',
+                                            hazard.closureNotes!,
+                                          ),
+                                          if (hazard.closedAt != null)
+                                            _buildDetailRow(
+                                              'Closed At',
+                                              DateFormat(
+                                                'dd MMM yyyy, hh:mm a',
+                                              ).format(
+                                                hazard.closedAt!.toLocal(),
+                                              ),
+                                            ),
+                                        ],
+                                        if ((hazard.reopenReason ?? '')
+                                            .isNotEmpty)
+                                          _buildDetailRow(
+                                            'Reopen Reason',
+                                            hazard.reopenReason!,
+                                          ),
+                                      ] else
+                                        Container(
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color: Colors.grey.withValues(
+                                              alpha: 0.08,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.shield_outlined,
+                                                color: Colors.grey,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Text(
+                                                  hazard.workflowStatus ==
+                                                          HazardWorkflowStatus
+                                                              .resolutionSubmitted
+                                                      ? SafetyHazardStrings
+                                                            .resolutionSubmittedReady
+                                                      : SafetyHazardStrings
+                                                            .verificationWillCommence,
+                                                  style: const TextStyle(
+                                                    fontSize: 12.5,
+                                                    color: Colors.grey,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                    ] else ...[
+                                      _buildDetailRow(
+                                        'Verification Result',
+                                        hazard.verification!.isApproved
+                                            ? SafetyHazardStrings
+                                                  .approvedVerified
+                                            : SafetyHazardStrings
+                                                  .rejectedReturnedForCorrection,
+                                        badgeColor:
+                                            hazard.verification!.isApproved
+                                            ? AppPalette.success
+                                            : AppPalette.danger,
+                                      ),
+                                      _buildDetailRow(
+                                        SafetyHazardStrings.verificationNotes,
+                                        hazard.verification!.verificationNotes,
+                                      ),
+                                      _buildDetailRow(
+                                        SafetyHazardStrings.verifiedBy,
+                                        '${hazard.verification!.verifiedBy} (${hazard.verification!.verifiedByRole})',
+                                      ),
+                                      _buildDetailRow(
+                                        'Verification Timestamp',
+                                        DateFormat(
+                                          'dd MMM yyyy, hh:mm a',
+                                        ).format(
+                                          hazard
+                                              .verification!
+                                              .verificationTimestamp,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      const Text(
+                                        SafetyHazardStrings
+                                            .correctiveChecklistVerification,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      ...hazard
+                                          .verification!
+                                          .checklistItems
+                                          .entries
+                                          .map(
+                                            (e) => Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    vertical: 2,
+                                                  ),
+                                              child: Row(
+                                                children: [
+                                                  Icon(
+                                                    e.value
+                                                        ? Icons
+                                                              .check_circle_rounded
+                                                        : Icons.cancel_rounded,
+                                                    size: 14,
+                                                    color: e.value
+                                                        ? AppPalette.success
+                                                        : AppPalette.danger,
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  Expanded(
+                                                    child: Text(
+                                                      e.key,
+                                                      style: TextStyle(
+                                                        fontSize: 12,
+                                                        color: e.value
+                                                            ? null
+                                                            : AppPalette.danger,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                    ],
+                                  ],
+                                ),
+
+                                const SizedBox(height: 14),
+
+                                _buildSectionCard(
+                                  title:
+                                      '8. Progress & Activity Reports (${hazard.timeline.length})',
+                                  icon: Icons.timeline_rounded,
+                                  children: [
+                                    if (hazard.timeline.isEmpty)
+                                      const Text(
+                                        'No progress or activity reports recorded yet.',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: Colors.grey,
+                                        ),
+                                      )
+                                    else
+                                      ...hazard.timeline.map((evt) {
+                                        final color = _timelineColor(
+                                          evt.eventType,
+                                        );
+                                        return Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 10,
+                                          ),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(10),
+                                            decoration: BoxDecoration(
+                                              color: color.withValues(
+                                                alpha: 0.06,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              border: Border.all(
+                                                color: color.withValues(
+                                                  alpha: 0.25,
+                                                ),
+                                              ),
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    Icon(
+                                                      _timelineIcon(
+                                                        evt.eventType,
+                                                      ),
+                                                      size: 14,
+                                                      color: color,
+                                                    ),
+                                                    const SizedBox(width: 6),
+                                                    Expanded(
+                                                      child: Text(
+                                                        evt.title,
+                                                        style: TextStyle(
+                                                          fontSize: 12.5,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          color: color,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      DateFormat(
+                                                        'dd MMM, hh:mm a',
+                                                      ).format(
+                                                        evt.timestamp.toLocal(),
+                                                      ),
+                                                      style: const TextStyle(
+                                                        fontSize: 10.5,
+                                                        color: Colors.grey,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                if (evt.description
+                                                    .trim()
+                                                    .isNotEmpty) ...[
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    evt.description,
+                                                    style: const TextStyle(
+                                                      fontSize: 12.5,
+                                                      height: 1.35,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 40),
+                              ],
+                            ),
+                          ),
+
+                          RefreshIndicator(
+                            onRefresh: () async {
+                              final bloc = context.read<HazardBloc>();
+                              bloc.add(
+                                LoadDetailHazardLifecycle(
+                                  widget.hazardId,
+                                  eventType: state.detailEventTypeFilter,
                                 ),
                               );
-                            }),
+                              await bloc.stream.firstWhere(
+                                (s) => !s.isLoadingDetailLifecycle,
+                              );
+                            },
+                            child: _buildActivityTimelineView(
+                              hazard,
+                              state,
+                              isDark,
+                            ),
+                          ),
                         ],
                       ),
-
-                      const SizedBox(height: 40),
-                    ],
-                  ),
-                        ),
-
-                        RefreshIndicator(
-                          onRefresh: () async {
-                            final bloc = context.read<HazardBloc>();
-                            bloc.add(
-                              LoadDetailHazardLifecycle(
-                                widget.hazardId,
-                                eventType: state.detailEventTypeFilter,
-                              ),
-                            );
-                            await bloc.stream.firstWhere(
-                              (s) => !s.isLoadingDetailLifecycle,
-                            );
-                          },
-                          child: _buildActivityTimelineView(
-                            hazard,
-                            state,
-                            isDark,
-                          ),
-                        ),
-                      ],
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
   Widget _buildTopStatusBanner(
-      Hazard hazard, Color severityColor, Color statusColor, bool isDark) {
+    Hazard hazard,
+    Color severityColor,
+    Color statusColor,
+    bool isDark,
+  ) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -1093,8 +1359,10 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
           Row(
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
@@ -1111,13 +1379,13 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: severityColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
-                  border:
-                      Border.all(color: severityColor.withValues(alpha: 0.5)),
+                  border: Border.all(
+                    color: severityColor.withValues(alpha: 0.5),
+                  ),
                 ),
                 child: Text(
                   hazard.severity.label.toUpperCase(),
@@ -1131,8 +1399,10 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
               const Spacer(),
               if (hazard.isOverdue)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppPalette.danger,
                     borderRadius: BorderRadius.circular(6),
@@ -1158,12 +1428,16 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.front_hand_rounded,
-                      color: AppPalette.danger, size: 16),
+                  Icon(
+                    Icons.front_hand_rounded,
+                    color: AppPalette.danger,
+                    size: 16,
+                  ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      SafetyHazardStrings.workStoppageActiveOperationsInThisZoneAr,
+                      SafetyHazardStrings
+                          .workStoppageActiveOperationsInThisZoneAr,
                       style: TextStyle(
                         fontSize: 11.5,
                         color: AppPalette.danger,
@@ -1247,8 +1521,10 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
           Expanded(
             child: badgeColor != null
                 ? Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: badgeColor.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(4),
@@ -1278,7 +1554,9 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                       if (suffixBadge != null)
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 5, vertical: 1.5),
+                            horizontal: 5,
+                            vertical: 1.5,
+                          ),
                           decoration: BoxDecoration(
                             color: AppPalette.danger,
                             borderRadius: BorderRadius.circular(4),
@@ -1305,7 +1583,8 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     HazardState state,
     bool isDark,
   ) {
-    final events = (state.detailLifecycleItems.isNotEmpty ||
+    final events =
+        (state.detailLifecycleItems.isNotEmpty ||
             state.detailEventTypeFilter != null ||
             state.isLoadingDetailLifecycle)
         ? state.detailLifecycleItems
@@ -1322,11 +1601,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
         padding: const EdgeInsets.all(32),
         children: const [
           SizedBox(height: 48),
-          Center(
-            child: Text(
-              SafetyHazardStrings.noTimelineEventsRecordedYet,
-            ),
-          ),
+          Center(child: Text(SafetyHazardStrings.noTimelineEventsRecordedYet)),
         ],
       );
     }
@@ -1334,177 +1609,149 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
-                      itemCount: events.length +
-                          (state.hasMoreDetailLifecycle ? 1 : 0),
-                      itemBuilder: (context, index) {
-                        if (index >= events.length) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: Center(
-                              child: state.isLoadingMoreDetailLifecycle
-                                  ? const CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    )
-                                  : OutlinedButton.icon(
-                                      onPressed: () {
-                                        context.read<HazardBloc>().add(
-                                              LoadMoreDetailHazardLifecycle(
-                                                widget.hazardId,
-                                              ),
-                                            );
-                                      },
-                                      icon: const Icon(
-                                        Icons.expand_more_rounded,
-                                      ),
-                                      label: const Text(
-                                        SafetyHazardStrings.loadMoreEvents,
-                                      ),
-                                    ),
-                            ),
-                          );
-                        }
-
-                        final evt = events[index];
-                        final isLast = index == events.length - 1;
-                        final iconData = _timelineIcon(evt.eventType);
-                        final color = _timelineColor(evt.eventType);
-
-                        return IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Column(
-                                children: [
-                                  Container(
-                                    width: 32,
-                                    height: 32,
-                                    decoration: BoxDecoration(
-                                      color: color.withValues(alpha: 0.15),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: color,
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      iconData,
-                                      size: 16,
-                                      color: color,
-                                    ),
-                                  ),
-                                  if (!isLast)
-                                    Expanded(
-                                      child: Container(
-                                        width: 2,
-                                        color:
-                                            Colors.grey.withValues(alpha: 0.3),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Container(
-                                  margin: const EdgeInsets.only(bottom: 16),
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: isDark
-                                        ? const Color(0xFF1E293B)
-                                        : Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: isDark
-                                          ? Colors.white10
-                                          : Colors.grey.withValues(alpha: 0.2),
-                                    ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              evt.title,
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 13.5,
-                                              ),
-                                            ),
-                                          ),
-                                          Text(
-                                            dateFormat.format(
-                                              evt.timestamp.toLocal(),
-                                            ),
-                                            style: const TextStyle(
-                                              fontSize: 10.5,
-                                              color: Colors.grey,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        evt.description,
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.person_pin_rounded,
-                                            size: 13,
-                                            color: Colors.grey,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Expanded(
-                                            child: Text(
-                                              '${evt.actorName} • ${evt.actorRole}',
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w600,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .primary,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                              maxLines: 1,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      if (evt.notes != null &&
-                                          evt.notes!.isNotEmpty) ...[
-                                        const SizedBox(height: 6),
-                                        Container(
-                                          padding: const EdgeInsets.all(8),
-                                          decoration: BoxDecoration(
-                                            color: Colors.grey
-                                                .withValues(alpha: 0.08),
-                                            borderRadius:
-                                                BorderRadius.circular(6),
-                                          ),
-                                          child: Text(
-                                            evt.notes!,
-                                            style: const TextStyle(
-                                              fontSize: 11.5,
-                                              fontStyle: FontStyle.italic,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+      itemCount: events.length + (state.hasMoreDetailLifecycle ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index >= events.length) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Center(
+              child: state.isLoadingMoreDetailLifecycle
+                  ? const CircularProgressIndicator(strokeWidth: 2)
+                  : OutlinedButton.icon(
+                      onPressed: () {
+                        context.read<HazardBloc>().add(
+                          LoadMoreDetailHazardLifecycle(widget.hazardId),
                         );
                       },
-                    );
+                      icon: const Icon(Icons.expand_more_rounded),
+                      label: const Text(SafetyHazardStrings.loadMoreEvents),
+                    ),
+            ),
+          );
+        }
+
+        final evt = events[index];
+        final isLast = index == events.length - 1;
+        final iconData = _timelineIcon(evt.eventType);
+        final color = _timelineColor(evt.eventType);
+
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Column(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: color, width: 1.5),
+                    ),
+                    child: Icon(iconData, size: 16, color: color),
+                  ),
+                  if (!isLast)
+                    Expanded(
+                      child: Container(
+                        width: 2,
+                        color: Colors.grey.withValues(alpha: 0.3),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.white10
+                          : Colors.grey.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              evt.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            dateFormat.format(evt.timestamp.toLocal()),
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              color: Colors.grey,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        evt.description,
+                        style: const TextStyle(fontSize: 12.5),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.person_pin_rounded,
+                            size: 13,
+                            color: Colors.grey,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              '${evt.actorName} • ${evt.actorRole}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (evt.notes != null && evt.notes!.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            evt.notes!,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget? _buildBottomActionBar({
@@ -1527,9 +1774,15 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
           onPressed: isSubmitting
               ? null
               : () => _showReturnToWorkDialog(context, hazard, user),
-          icon: const Icon(Icons.play_circle_outline_rounded,
-              size: 16, color: AppPalette.success),
-          label: const Text(SafetyHazardStrings.liftStoppage, style: TextStyle(fontSize: 12)),
+          icon: const Icon(
+            Icons.play_circle_outline_rounded,
+            size: 16,
+            color: AppPalette.success,
+          ),
+          label: const Text(
+            SafetyHazardStrings.liftStoppage,
+            style: TextStyle(fontSize: 12),
+          ),
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: AppPalette.success),
           ),
@@ -1541,21 +1794,23 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     final apiStatus = hazard.apiStatus.toUpperCase();
     final audienceMode = hazard.audienceMode.toUpperCase();
     final myEmpId = (user.employeeId ?? '').trim();
-    final isAssignedToMe = hazard.assignedEngineerId != null &&
+    final isAssignedToMe =
+        hazard.assignedEngineerId != null &&
         hazard.assignedEngineerId!.trim().isNotEmpty &&
         hazard.assignedEngineerId!.trim() == myEmpId;
-    final hasAssignedEngineer = hazard.assignedEngineerId != null &&
+    final hasAssignedEngineer =
+        hazard.assignedEngineerId != null &&
         hazard.assignedEngineerId!.trim().isNotEmpty;
 
     final hasRespondRoleOrPermission =
         user.permissions.contains('SAFETY_HAZARD_RESPOND') ||
-            user.operations.contains('SAFETY_HAZARD_RESPOND') ||
-            user.isSafetyUser ||
-            user.roleType == UserRole.admin ||
-            user.roleType == UserRole.projectInCharge ||
-            user.roleType == UserRole.safetyOfficer ||
-            user.roleType == UserRole.safetySupervisor ||
-            user.roleType == UserRole.safetyManager;
+        user.operations.contains('SAFETY_HAZARD_RESPOND') ||
+        user.isSafetyUser ||
+        user.roleType == UserRole.admin ||
+        user.roleType == UserRole.projectInCharge ||
+        user.roleType == UserRole.safetyOfficer ||
+        user.roleType == UserRole.safetySupervisor ||
+        user.roleType == UserRole.safetyManager;
 
     bool isAudienceEligible = false;
     if (audienceMode == 'EMPLOYEES') {
@@ -1563,21 +1818,25 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
           myEmpId.isNotEmpty && hazard.audienceEmployeeIds.contains(myEmpId);
     } else if (audienceMode == 'DEPARTMENT') {
       final deptId = (hazard.audienceDepartmentId ?? '').trim();
-      isAudienceEligible = deptId.isNotEmpty &&
+      isAudienceEligible =
+          deptId.isNotEmpty &&
           (user.primaryDepartment?.departmentId == deptId ||
               user.departments.any((d) => d.departmentId == deptId));
     } else {
       isAudienceEligible = true;
     }
 
-    final canAccept = hasRespondRoleOrPermission &&
+    final canAccept =
+        hasRespondRoleOrPermission &&
         (!hasAssignedEngineer ? isAudienceEligible : isAssignedToMe);
 
     if (apiStatus == 'CLOSED' || hazard.isClosed) {
       actions.add(
         Expanded(
           child: OutlinedButton.icon(
-            onPressed: isSubmitting ? null : () => _showReopenDialog(context, hazard),
+            onPressed: isSubmitting
+                ? null
+                : () => _showReopenDialog(context, hazard),
             icon: isSubmitting
                 ? const SizedBox(
                     width: 16,
@@ -1603,9 +1862,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => SafetyVerificationScreen(
-                    hazardId: hazard.id,
-                  ),
+                  builder: (_) => SafetyVerificationScreen(hazardId: hazard.id),
                 ),
               );
             },
@@ -1623,11 +1880,11 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
               isLoading: isSubmitting,
               onPressed: () {
                 context.read<HazardBloc>().add(
-                      AcceptHazardEvent(
-                        hazardId: hazard.id,
-                        expectedVersion: hazard.version,
-                      ),
-                    );
+                  AcceptHazardEvent(
+                    hazardId: hazard.id,
+                    expectedVersion: hazard.version,
+                  ),
+                );
               },
             ),
           ),
@@ -1676,9 +1933,8 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => EngineerResolutionScreen(
-                      hazardId: hazard.id,
-                    ),
+                    builder: (_) =>
+                        EngineerResolutionScreen(hazardId: hazard.id),
                   ),
                 );
               },
@@ -1691,8 +1947,9 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
         actions.add(
           Expanded(
             child: OutlinedButton.icon(
-              onPressed:
-                  isSubmitting ? null : () => _showReviewDialog(context, hazard),
+              onPressed: isSubmitting
+                  ? null
+                  : () => _showReviewDialog(context, hazard),
               icon: const Icon(Icons.rate_review_outlined, size: 17),
               label: const Text(SafetyHazardStrings.reviewMitigate),
             ),

@@ -33,23 +33,27 @@ class HazardCardItem extends StatelessWidget {
     final severityColor = _severityColor(hazard.severity);
     final statusColor = _statusColor(hazard.workflowStatus);
 
-    final isCreator = currentUser == null ||
+    final isCreator =
+        currentUser == null ||
         hazard.isCreatedBy(
           employeeId: currentUser!.employeeId,
           principalId: currentUser!.id,
         );
 
-    final canVerify = isCreator &&
+    final canVerify =
+        isCreator &&
         (hazard.workflowStatus == HazardWorkflowStatus.resolutionSubmitted ||
             hazard.workflowStatus == HazardWorkflowStatus.underVerification);
 
-    final isAssignedToMe = currentUser == null ||
+    final isAssignedToMe =
+        currentUser == null ||
         hazard.assignedEngineerId == null ||
         hazard.assignedEngineerId!.trim().isEmpty ||
         hazard.assignedEngineerId!.trim() ==
             (currentUser!.employeeId ?? '').trim();
 
-    final canResolve = isAssignedToMe &&
+    final canResolve =
+        isAssignedToMe &&
         (currentUser == null ||
             currentUser!.roleType == UserRole.siteEngineer ||
             currentUser!.roleType == UserRole.admin) &&
@@ -89,14 +93,17 @@ class HazardCardItem extends StatelessWidget {
             children: [
               // Compact header row
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   color: isDark
                       ? Colors.white.withValues(alpha: 0.03)
                       : Colors.grey.withValues(alpha: 0.04),
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(14)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(14),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -109,15 +116,18 @@ class HazardCardItem extends StatelessWidget {
                           fontFamily: 'monospace',
                           fontWeight: FontWeight.w700,
                           fontSize: 11.5,
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.8),
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.8,
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: severityColor.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(5),
@@ -134,7 +144,9 @@ class HazardCardItem extends StatelessWidget {
                     const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2.5),
+                        horizontal: 8,
+                        vertical: 2.5,
+                      ),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(12),
@@ -206,9 +218,13 @@ class HazardCardItem extends StatelessWidget {
                                 ),
                               ),
                               if (hazard.exactLocation.isNotEmpty) ...[
-                                const Text(' • ',
-                                    style: TextStyle(
-                                        fontSize: 11, color: Colors.grey)),
+                                const Text(
+                                  ' • ',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey,
+                                  ),
+                                ),
                                 Expanded(
                                   child: Text(
                                     hazard.exactLocation,
@@ -227,18 +243,27 @@ class HazardCardItem extends StatelessWidget {
                           const SizedBox(height: 4),
                           Row(
                             children: [
-                              const Icon(Icons.schedule_rounded,
-                                  size: 12, color: Colors.grey),
+                              const Icon(
+                                Icons.schedule_rounded,
+                                size: 12,
+                                color: Colors.grey,
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 dateFormat.format(hazard.reportedAt),
                                 style: const TextStyle(
-                                    fontSize: 11, color: Colors.grey),
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                ),
                               ),
                               if (hazard.assignedSiteEngineer != null) ...[
-                                const Text(' • ',
-                                    style: TextStyle(
-                                        fontSize: 11, color: Colors.grey)),
+                                const Text(
+                                  ' • ',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey,
+                                  ),
+                                ),
                                 Expanded(
                                   child: Text(
                                     hazard.assignedSiteEngineer!,
@@ -263,8 +288,7 @@ class HazardCardItem extends StatelessWidget {
 
               // Compact action footer
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   border: Border(
                     top: BorderSide(
@@ -283,8 +307,10 @@ class HazardCardItem extends StatelessWidget {
                       TextButton.icon(
                         onPressed: onTap,
                         icon: const Icon(Icons.visibility_outlined, size: 14),
-                        label: const Text(SafetyStrings.viewDetails,
-                            style: TextStyle(fontSize: 11.5)),
+                        label: const Text(
+                          SafetyStrings.viewDetails,
+                          style: TextStyle(fontSize: 11.5),
+                        ),
                         style: TextButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -294,17 +320,24 @@ class HazardCardItem extends StatelessWidget {
                         ElevatedButton.icon(
                           onPressed: onResolveTap,
                           icon: const Icon(Icons.engineering_rounded, size: 13),
-                          label: const Text(SafetyStrings.resolve,
-                              style: TextStyle(
-                                  fontSize: 11.5, fontWeight: FontWeight.bold)),
+                          label: const Text(
+                            SafetyStrings.resolve,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF3B82F6),
                             foregroundColor: Colors.white,
                             visualDensity: VisualDensity.compact,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8)),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                             elevation: 0,
                           ),
                         ),
@@ -312,17 +345,24 @@ class HazardCardItem extends StatelessWidget {
                         ElevatedButton.icon(
                           onPressed: onVerifyTap,
                           icon: const Icon(Icons.fact_check_rounded, size: 13),
-                          label: const Text(SafetyStrings.verify,
-                              style: TextStyle(
-                                  fontSize: 11.5, fontWeight: FontWeight.bold)),
+                          label: const Text(
+                            SafetyStrings.verify,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppPalette.success,
                             foregroundColor: Colors.white,
                             visualDensity: VisualDensity.compact,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8)),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                             elevation: 0,
                           ),
                         ),
@@ -332,8 +372,10 @@ class HazardCardItem extends StatelessWidget {
                         TextButton.icon(
                           onPressed: onTrackResolutionTap,
                           icon: const Icon(Icons.timeline_rounded, size: 14),
-                          label: const Text(SafetyStrings.track,
-                              style: TextStyle(fontSize: 11.5)),
+                          label: const Text(
+                            SafetyStrings.track,
+                            style: TextStyle(fontSize: 11.5),
+                          ),
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
                             padding: const EdgeInsets.symmetric(horizontal: 8),

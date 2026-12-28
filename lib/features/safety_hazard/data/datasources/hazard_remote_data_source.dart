@@ -19,7 +19,7 @@ abstract class HazardRemoteDataSource {
   Future<List<HazardTimelineEvent>> getHazardEvents(String id);
 
   Future<({List<HazardTimelineEvent> items, String? nextCursor})>
-      getHazardsLifecycle({
+  getHazardsLifecycle({
     String? siteId,
     String? projectId,
     String? hazardId,
@@ -31,7 +31,7 @@ abstract class HazardRemoteDataSource {
   });
 
   Future<({List<HazardTimelineEvent> items, String? nextCursor})>
-      getHazardLifecycle(
+  getHazardLifecycle(
     String id, {
     String? siteId,
     String? projectId,
@@ -129,7 +129,7 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
   final ApiClient _apiClient;
 
   HazardRemoteDataSourceImpl({required ApiClient apiClient})
-      : _apiClient = apiClient;
+    : _apiClient = apiClient;
 
   @override
   Future<({List<Hazard> items, String? nextCursor})> listHazards({
@@ -166,7 +166,8 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
     }
 
     final map = decoded as Map<String, dynamic>;
-    final rawItems = map['items'] as List<dynamic>? ??
+    final rawItems =
+        map['items'] as List<dynamic>? ??
         map['data'] as List<dynamic>? ??
         const <dynamic>[];
     return (
@@ -180,7 +181,8 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
 
   Hazard _parseHazard(String body) {
     final decoded = jsonDecode(body);
-    final map = decoded is Map<String, dynamic> &&
+    final map =
+        decoded is Map<String, dynamic> &&
             decoded['hazard'] is Map<String, dynamic>
         ? decoded['hazard'] as Map<String, dynamic>
         : decoded as Map<String, dynamic>;
@@ -195,18 +197,19 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
 
   @override
   Future<List<HazardTimelineEvent>> getHazardEvents(String id) async {
-    final response =
-        await _apiClient.get('${AppUrls.safetyHazards}/$id/events');
+    final response = await _apiClient.get(
+      '${AppUrls.safetyHazards}/$id/events',
+    );
     final decoded = jsonDecode(response.body);
     final raw = decoded is List<dynamic>
         ? decoded
         : (decoded is Map<String, dynamic>
-            ? (decoded['items'] ??
-                    decoded['events'] ??
-                    decoded['data'] ??
-                    const <dynamic>[])
-                as List<dynamic>
-            : const <dynamic>[]);
+              ? (decoded['items'] ??
+                        decoded['events'] ??
+                        decoded['data'] ??
+                        const <dynamic>[])
+                    as List<dynamic>
+              : const <dynamic>[]);
     return raw
         .whereType<Map<String, dynamic>>()
         .map(HazardTimelineEvent.fromJson)
@@ -214,7 +217,7 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
   }
 
   Future<({List<HazardTimelineEvent> items, String? nextCursor})>
-      _fetchLifecycle(
+  _fetchLifecycle(
     String path, {
     String? siteId,
     String? projectId,
@@ -252,11 +255,13 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
     }
 
     final map = decoded as Map<String, dynamic>;
-    final raw = (map['items'] ??
-            map['events'] ??
-            map['lifecycle'] ??
-            map['data'] ??
-            const <dynamic>[]) as List<dynamic>;
+    final raw =
+        (map['items'] ??
+                map['events'] ??
+                map['lifecycle'] ??
+                map['data'] ??
+                const <dynamic>[])
+            as List<dynamic>;
     return (
       items: raw
           .whereType<Map<String, dynamic>>()
@@ -268,7 +273,7 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
 
   @override
   Future<({List<HazardTimelineEvent> items, String? nextCursor})>
-      getHazardsLifecycle({
+  getHazardsLifecycle({
     String? siteId,
     String? projectId,
     String? hazardId,
@@ -277,22 +282,21 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
     String? to,
     String? cursor,
     int limit = 50,
-  }) =>
-          _fetchLifecycle(
-            '${AppUrls.safetyHazards}/lifecycle',
-            siteId: siteId,
-            projectId: projectId,
-            hazardId: hazardId,
-            eventType: eventType,
-            from: from,
-            to: to,
-            cursor: cursor,
-            limit: limit,
-          );
+  }) => _fetchLifecycle(
+    '${AppUrls.safetyHazards}/lifecycle',
+    siteId: siteId,
+    projectId: projectId,
+    hazardId: hazardId,
+    eventType: eventType,
+    from: from,
+    to: to,
+    cursor: cursor,
+    limit: limit,
+  );
 
   @override
   Future<({List<HazardTimelineEvent> items, String? nextCursor})>
-      getHazardLifecycle(
+  getHazardLifecycle(
     String id, {
     String? siteId,
     String? projectId,
@@ -302,18 +306,17 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
     String? to,
     String? cursor,
     int limit = 50,
-  }) =>
-          _fetchLifecycle(
-            '${AppUrls.safetyHazards}/$id/lifecycle',
-            siteId: siteId,
-            projectId: projectId,
-            hazardId: hazardId,
-            eventType: eventType,
-            from: from,
-            to: to,
-            cursor: cursor,
-            limit: limit,
-          );
+  }) => _fetchLifecycle(
+    '${AppUrls.safetyHazards}/$id/lifecycle',
+    siteId: siteId,
+    projectId: projectId,
+    hazardId: hazardId,
+    eventType: eventType,
+    from: from,
+    to: to,
+    cursor: cursor,
+    limit: limit,
+  );
 
   @override
   Future<Hazard> reportHazard({
@@ -379,10 +382,7 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
       'idempotencyKey': idempotencyKey,
     };
 
-    final response = await _apiClient.post(
-      AppUrls.safetyHazards,
-      body: body,
-    );
+    final response = await _apiClient.post(AppUrls.safetyHazards, body: body);
     return _parseHazard(response.body);
   }
 
@@ -423,10 +423,7 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
   }) async {
     final response = await _apiClient.post(
       '${AppUrls.safetyHazards}/$id/progress',
-      body: {
-        'note': note,
-        'expectedVersion': expectedVersion,
-      },
+      body: {'note': note, 'expectedVersion': expectedVersion},
     );
     return _parseHazard(response.body);
   }
@@ -477,10 +474,7 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
   }) async {
     final response = await _apiClient.post(
       '${AppUrls.safetyHazards}/$id/reopen',
-      body: {
-        'reason': reason,
-        'expectedVersion': expectedVersion,
-      },
+      body: {'reason': reason, 'expectedVersion': expectedVersion},
     );
     return _parseHazard(response.body);
   }
@@ -501,7 +495,8 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
       },
     );
     final decoded = jsonDecode(response.body);
-    final map = decoded is Map<String, dynamic> &&
+    final map =
+        decoded is Map<String, dynamic> &&
             decoded['hazard'] is Map<String, dynamic>
         ? decoded['hazard'] as Map<String, dynamic>
         : decoded as Map<String, dynamic>;
@@ -516,13 +511,11 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
   }) async {
     final response = await _apiClient.post(
       '${AppUrls.safetyHazards}/$id/close',
-      body: {
-        'closureNotes': closureNotes,
-        'expectedVersion': expectedVersion,
-      },
+      body: {'closureNotes': closureNotes, 'expectedVersion': expectedVersion},
     );
     final decoded = jsonDecode(response.body);
-    final map = decoded is Map<String, dynamic> &&
+    final map =
+        decoded is Map<String, dynamic> &&
             decoded['hazard'] is Map<String, dynamic>
         ? decoded['hazard'] as Map<String, dynamic>
         : decoded as Map<String, dynamic>;
@@ -562,47 +555,50 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
         }
       }
     }
-    return raw.whereType<Map<String, dynamic>>().map((item) {
-      final nested = item['employee'] is Map<String, dynamic>
-          ? item['employee'] as Map<String, dynamic>
-          : (item['user'] is Map<String, dynamic>
-              ? item['user'] as Map<String, dynamic>
-              : (item['member'] is Map<String, dynamic>
-                  ? item['member'] as Map<String, dynamic>
-                  : (item['department'] is Map<String, dynamic>
-                      ? item['department'] as Map<String, dynamic>
-                      : null)));
-      final src = nested ?? item;
-      final id = (item['employeeId'] ??
-              src['employeeId'] ??
-              src['id'] ??
-              item['id'] ??
-              '')
-          .toString();
-      final name = (src['displayName'] ??
-              src['name'] ??
-              src['departmentName'] ??
-              item['displayName'] ??
-              item['name'] ??
-              src['employeeCode'] ??
-              src['code'] ??
-              id)
-          .toString();
-      final subtitle = (src['designation'] ??
-              src['roleName'] ??
-              src['role'] ??
-              item['roleName'] ??
-              item['role'] ??
-              src['code'] ??
-              src['departmentCode'] ??
-              '')
-          .toString();
-      return <String, String>{
-        'id': id,
-        'name': name,
-        'subtitle': subtitle,
-      };
-    }).where((e) => e['id']!.isNotEmpty).toList();
+    return raw
+        .whereType<Map<String, dynamic>>()
+        .map((item) {
+          final nested = item['employee'] is Map<String, dynamic>
+              ? item['employee'] as Map<String, dynamic>
+              : (item['user'] is Map<String, dynamic>
+                    ? item['user'] as Map<String, dynamic>
+                    : (item['member'] is Map<String, dynamic>
+                          ? item['member'] as Map<String, dynamic>
+                          : (item['department'] is Map<String, dynamic>
+                                ? item['department'] as Map<String, dynamic>
+                                : null)));
+          final src = nested ?? item;
+          final id =
+              (item['employeeId'] ??
+                      src['employeeId'] ??
+                      src['id'] ??
+                      item['id'] ??
+                      '')
+                  .toString();
+          final name =
+              (src['displayName'] ??
+                      src['name'] ??
+                      src['departmentName'] ??
+                      item['displayName'] ??
+                      item['name'] ??
+                      src['employeeCode'] ??
+                      src['code'] ??
+                      id)
+                  .toString();
+          final subtitle =
+              (src['designation'] ??
+                      src['roleName'] ??
+                      src['role'] ??
+                      item['roleName'] ??
+                      item['role'] ??
+                      src['code'] ??
+                      src['departmentCode'] ??
+                      '')
+                  .toString();
+          return <String, String>{'id': id, 'name': name, 'subtitle': subtitle};
+        })
+        .where((e) => e['id']!.isNotEmpty)
+        .toList();
   }
 
   @override
@@ -614,10 +610,11 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
         'status': 'ACTIVE',
       },
     );
-    return _extractDirectoryList(
-      response.body,
-      const ['departments', 'items', 'data'],
-    );
+    return _extractDirectoryList(response.body, const [
+      'departments',
+      'items',
+      'data',
+    ]);
   }
 
   @override
@@ -627,10 +624,13 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
         '${AppUrls.sites}/$siteId/team',
         queryParameters: const {'status': 'ACTIVE'},
       );
-      final team = _extractDirectoryList(
-        response.body,
-        const ['team', 'members', 'employees', 'items', 'data'],
-      );
+      final team = _extractDirectoryList(response.body, const [
+        'team',
+        'members',
+        'employees',
+        'items',
+        'data',
+      ]);
       if (team.isNotEmpty) return team;
     } catch (_) {
       // Fall back to department members if /org/sites/:id/team is unavailable.
@@ -664,9 +664,11 @@ class HazardRemoteDataSourceImpl implements HazardRemoteDataSource {
       '${AppUrls.departments}/$departmentId/members',
       queryParameters: const {'status': 'ACTIVE'},
     );
-    return _extractDirectoryList(
-      response.body,
-      const ['members', 'employees', 'items', 'data'],
-    );
+    return _extractDirectoryList(response.body, const [
+      'members',
+      'employees',
+      'items',
+      'data',
+    ]);
   }
 }

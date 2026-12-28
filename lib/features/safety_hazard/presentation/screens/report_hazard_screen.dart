@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/config/app_urls.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
@@ -30,11 +31,7 @@ class ReportHazardScreen extends StatefulWidget {
   final Hazard? initialDraft;
   final Hazard? editingHazard;
 
-  const ReportHazardScreen({
-    super.key,
-    this.initialDraft,
-    this.editingHazard,
-  });
+  const ReportHazardScreen({super.key, this.initialDraft, this.editingHazard});
 
   @override
   State<ReportHazardScreen> createState() => _ReportHazardScreenState();
@@ -90,18 +87,24 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
     _floorController = TextEditingController(text: d?.floor ?? '');
     _zoneController = TextEditingController(text: d?.zone ?? '');
     _descriptionController = TextEditingController(text: d?.description ?? '');
-    _immediateActionController =
-        TextEditingController(text: d?.immediateControls ?? '');
-    _timezoneController =
-        TextEditingController(text: d?.observedTimezone ?? 'Asia/Kolkata');
-    _workActivityController =
-        TextEditingController(text: d?.workActivity ?? '');
-    _linkedEquipmentController =
-        TextEditingController(text: d?.linkedEquipment ?? '');
-    _departmentIdController =
-        TextEditingController(text: d?.audienceDepartmentId ?? '');
-    _employeeIdsController =
-        TextEditingController(text: d?.audienceEmployeeIds.join(', ') ?? '');
+    _immediateActionController = TextEditingController(
+      text: d?.immediateControls ?? '',
+    );
+    _timezoneController = TextEditingController(
+      text: d?.observedTimezone ?? 'Asia/Kolkata',
+    );
+    _workActivityController = TextEditingController(
+      text: d?.workActivity ?? '',
+    );
+    _linkedEquipmentController = TextEditingController(
+      text: d?.linkedEquipment ?? '',
+    );
+    _departmentIdController = TextEditingController(
+      text: d?.audienceDepartmentId ?? '',
+    );
+    _employeeIdsController = TextEditingController(
+      text: d?.audienceEmployeeIds.join(', ') ?? '',
+    );
     _employeeSearchController = TextEditingController();
 
     if (d != null) {
@@ -110,9 +113,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
       final normalizedAudience = d.audienceMode.toUpperCase();
       _audienceMode =
           (normalizedAudience == 'DEPARTMENT' ||
-                  normalizedAudience == 'EMPLOYEES')
-              ? normalizedAudience
-              : 'SITE';
+              normalizedAudience == 'EMPLOYEES')
+          ? normalizedAudience
+          : 'SITE';
       _reportingDepartmentId = d.reportingDepartmentId;
       _gpsLat = d.gpsLat;
       _gpsLng = d.gpsLng;
@@ -292,8 +295,8 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
       attachments: _uploadedMedia.map((m) => m.url).toList(),
       documentIds: _uploadedMedia.map((m) => m.documentId).toList(),
       immediateControls: _immediateActionController.text.trim(),
-      reportingDepartmentId: _reportingDepartmentId ??
-          user.primaryDepartment?.departmentId,
+      reportingDepartmentId:
+          _reportingDepartmentId ?? user.primaryDepartment?.departmentId,
       workActivity: _workActivityController.text.trim().isNotEmpty
           ? _workActivityController.text.trim()
           : null,
@@ -313,13 +316,16 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
           ? _timezoneController.text.trim()
           : 'Asia/Kolkata',
       audienceMode: _audienceMode,
-      audienceDepartmentId:
-          _audienceMode == 'DEPARTMENT' && deptId.isNotEmpty ? deptId : null,
-      audienceEmployeeIds:
-          _audienceMode == 'EMPLOYEES' ? _parseEmployeeIds() : const [],
+      audienceDepartmentId: _audienceMode == 'DEPARTMENT' && deptId.isNotEmpty
+          ? deptId
+          : null,
+      audienceEmployeeIds: _audienceMode == 'EMPLOYEES'
+          ? _parseEmployeeIds()
+          : const [],
       targetResolutionDate: now,
-      workflowStatus:
-          isDraft ? HazardWorkflowStatus.draft : HazardWorkflowStatus.reported,
+      workflowStatus: isDraft
+          ? HazardWorkflowStatus.draft
+          : HazardWorkflowStatus.reported,
       isDraft: isDraft,
     );
   }
@@ -332,8 +338,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
 
   Future<void> _pickAndUploadPhoto(AuthUser user) async {
     if (_isUploadingPhoto) return;
-    final source = await showModalBottomSheet<ImageSource>(
+    final source = await showSpringModalBottomSheet<ImageSource>(
       context: context,
+      isScrollControlled: false,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -388,8 +395,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content:
-              Text(SafetyHazardStrings.pleaseCorrectTheHighlightedFieldsBeforeS),
+          content: Text(
+            SafetyHazardStrings.pleaseCorrectTheHighlightedFieldsBeforeS,
+          ),
           backgroundColor: AppPalette.danger,
         ),
       );
@@ -442,8 +450,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
       ];
       final resolvedSiteId = _resolveSiteId(user) ?? existing.siteId ?? '';
       final hasGps = _gpsLat != null && _gpsLng != null;
-      final observedAtIso =
-          (existing.observedAt ?? existing.reportedAt).toUtc().toIso8601String();
+      final observedAtIso = (existing.observedAt ?? existing.reportedAt)
+          .toUtc()
+          .toIso8601String();
       final payload = <String, dynamic>{
         'expectedVersion': existing.version,
         if (resolvedSiteId.isNotEmpty) 'siteId': resolvedSiteId,
@@ -474,11 +483,8 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
       };
       setState(() => _awaitingSubmitResult = true);
       context.read<HazardBloc>().add(
-            UpdateHazardEvent(
-              hazardId: existing.id,
-              payload: payload,
-            ),
-          );
+        UpdateHazardEvent(hazardId: existing.id, payload: payload),
+      );
       return;
     }
 
@@ -486,16 +492,14 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
     _pendingIdempotencyKey ??= const Uuid().v4();
     setState(() => _awaitingSubmitResult = true);
     context.read<HazardBloc>().add(
-          ReportHazardEvent(
-            hazard,
-            idempotencyKey: _pendingIdempotencyKey,
-          ),
-        );
+      ReportHazardEvent(hazard, idempotencyKey: _pendingIdempotencyKey),
+    );
   }
 
   void _showSuccessDialog(BuildContext context) {
     final bloc = context.read<HazardBloc>();
-    final latestHazard = bloc.state.selectedHazard ??
+    final latestHazard =
+        bloc.state.selectedHazard ??
         (bloc.state.allHazards.isNotEmpty ? bloc.state.allHazards.first : null);
     showDialog<void>(
       context: context,
@@ -504,8 +508,11 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Row(
           children: [
-            Icon(Icons.check_circle_rounded,
-                color: AppPalette.success, size: 28),
+            Icon(
+              Icons.check_circle_rounded,
+              color: AppPalette.success,
+              size: 28,
+            ),
             SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -539,7 +546,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                   Text(
                     'Title: ${_titleController.text.trim()}',
                     style: const TextStyle(
-                        fontSize: 12.5, fontWeight: FontWeight.bold),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -581,8 +590,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final nowFormatted =
-        DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
+    final nowFormatted = DateFormat(
+      'dd MMM yyyy, hh:mm a',
+    ).format(DateTime.now());
 
     return BlocListener<HazardBloc, HazardState>(
       listenWhen: (prev, curr) =>
@@ -608,10 +618,7 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
           context.read<HazardBloc>().add(const ClearHazardMessages());
           if (_isEditing) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(msg),
-                backgroundColor: AppPalette.success,
-              ),
+              SnackBar(content: Text(msg), backgroundColor: AppPalette.success),
             );
             Navigator.of(context).pop();
           } else {
@@ -651,7 +658,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                               ? 'Edit Open Hazard'
                               : AppStrings.reportHazardTitle,
                           style: const TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.bold),
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                          ),
                           overflow: TextOverflow.ellipsis,
                           maxLines: 1,
                         ),
@@ -659,10 +668,13 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
-                          color:
-                              theme.colorScheme.primary.withValues(alpha: 0.15),
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.15,
+                          ),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
@@ -690,8 +702,10 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                   TextButton.icon(
                     onPressed: () => _saveDraft(currentUser),
                     icon: const Icon(Icons.bookmark_border_rounded, size: 16),
-                    label: const Text(SafetyHazardStrings.draft,
-                        style: TextStyle(fontSize: 12)),
+                    label: const Text(
+                      SafetyHazardStrings.draft,
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
               ],
             ),
@@ -715,8 +729,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                       children: [
                         CircleAvatar(
                           radius: 18,
-                          backgroundColor:
-                              theme.colorScheme.primary.withValues(alpha: 0.15),
+                          backgroundColor: theme.colorScheme.primary.withValues(
+                            alpha: 0.15,
+                          ),
                           child: Icon(
                             Icons.person_rounded,
                             color: theme.colorScheme.primary,
@@ -744,7 +759,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                                   const SizedBox(width: 6),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 6, vertical: 1.5),
+                                      horizontal: 6,
+                                      vertical: 1.5,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: theme.colorScheme.primary
                                           .withValues(alpha: 0.15),
@@ -765,7 +782,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                               Text(
                                 'Observed: $nowFormatted',
                                 style: const TextStyle(
-                                    fontSize: 11, color: Colors.grey),
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                ),
                               ),
                             ],
                           ),
@@ -782,8 +801,8 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                   AppTextField(
                     controller: _titleController,
                     labelText: SafetyHazardStrings.hazardTitle,
-                    hintText:
-                        SafetyHazardStrings.eGMissingSafetyNetUnderCantileverScaffold,
+                    hintText: SafetyHazardStrings
+                        .eGMissingSafetyNetUnderCantileverScaffold,
                     prefixIcon: Icons.title_rounded,
                     validator: (val) {
                       if (val == null || val.trim().isEmpty) {
@@ -798,8 +817,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
-                      border:
-                          Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: Colors.grey.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<HazardCategory>(
@@ -808,8 +828,10 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                         items: HazardCategory.values.map((cat) {
                           return DropdownMenuItem<HazardCategory>(
                             value: cat,
-                            child: Text(cat.label,
-                                style: const TextStyle(fontSize: 13.5)),
+                            child: Text(
+                              cat.label,
+                              style: const TextStyle(fontSize: 13.5),
+                            ),
                           );
                         }).toList(),
                         onChanged: (val) {
@@ -824,8 +846,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
-                      border:
-                          Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: Colors.grey.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<HazardSeverity>(
@@ -867,8 +890,8 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                   AppTextField(
                     controller: _descriptionController,
                     labelText: SafetyHazardStrings.detailedHazardDescription,
-                    hintText:
-                        SafetyHazardStrings.describeTheUnsafeConditionEquipmentDefectO,
+                    hintText: SafetyHazardStrings
+                        .describeTheUnsafeConditionEquipmentDefectO,
                     maxLines: 3,
                     prefixIcon: Icons.description_outlined,
                     validator: (val) {
@@ -966,8 +989,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
-                      border:
-                          Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: Colors.grey.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
@@ -976,18 +1000,24 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                         items: const [
                           DropdownMenuItem(
                             value: 'SITE',
-                            child: Text('SITE — All authorized at site',
-                                style: TextStyle(fontSize: 13.5)),
+                            child: Text(
+                              'SITE — All authorized at site',
+                              style: TextStyle(fontSize: 13.5),
+                            ),
                           ),
                           DropdownMenuItem(
                             value: 'DEPARTMENT',
-                            child: Text('DEPARTMENT — Specific department',
-                                style: TextStyle(fontSize: 13.5)),
+                            child: Text(
+                              'DEPARTMENT — Specific department',
+                              style: TextStyle(fontSize: 13.5),
+                            ),
                           ),
                           DropdownMenuItem(
                             value: 'EMPLOYEES',
-                            child: Text('EMPLOYEES — Specific employees',
-                                style: TextStyle(fontSize: 13.5)),
+                            child: Text(
+                              'EMPLOYEES — Specific employees',
+                              style: TextStyle(fontSize: 13.5),
+                            ),
                           ),
                         ],
                         onChanged: (val) {
@@ -995,17 +1025,22 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                           setState(() => _audienceMode = val);
                           if (val == 'DEPARTMENT') {
                             if (_siteDepartments.isEmpty) {
-                              _ensureSiteDirectoriesLoaded(resolvedSiteId,
-                                  force: true);
+                              _ensureSiteDirectoriesLoaded(
+                                resolvedSiteId,
+                                force: true,
+                              );
                             } else if (_departmentIdController.text
                                 .trim()
                                 .isNotEmpty) {
                               _loadDepartmentMembers(
-                                  _departmentIdController.text.trim());
+                                _departmentIdController.text.trim(),
+                              );
                             }
                           } else if (val == 'EMPLOYEES' && _siteTeam.isEmpty) {
-                            _ensureSiteDirectoriesLoaded(resolvedSiteId,
-                                force: true);
+                            _ensureSiteDirectoriesLoaded(
+                              resolvedSiteId,
+                              force: true,
+                            );
                           }
                         },
                       ),
@@ -1021,8 +1056,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                           icon: const Icon(Icons.refresh_rounded, size: 18),
                           tooltip: 'Reload departments',
                           onPressed: () => _ensureSiteDirectoriesLoaded(
-                              resolvedSiteId,
-                              force: true),
+                            resolvedSiteId,
+                            force: true,
+                          ),
                         ),
                       ],
                     ),
@@ -1037,17 +1073,23 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                              color: Colors.grey.withValues(alpha: 0.3)),
+                            color: Colors.grey.withValues(alpha: 0.3),
+                          ),
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
-                            value: _siteDepartments.any((d) =>
-                                    d['id'] ==
-                                    _departmentIdController.text.trim())
+                            value:
+                                _siteDepartments.any(
+                                  (d) =>
+                                      d['id'] ==
+                                      _departmentIdController.text.trim(),
+                                )
                                 ? _departmentIdController.text.trim()
                                 : null,
-                            hint: const Text('Select Department',
-                                style: TextStyle(fontSize: 13.5)),
+                            hint: const Text(
+                              'Select Department',
+                              style: TextStyle(fontSize: 13.5),
+                            ),
                             isExpanded: true,
                             items: _siteDepartments.map((dept) {
                               final sub = dept['subtitle'] ?? '';
@@ -1081,7 +1123,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                         Text(
                           'Department Members (${_departmentMembers.length})',
                           style: const TextStyle(
-                              fontSize: 11.5, color: Colors.grey),
+                            fontSize: 11.5,
+                            color: Colors.grey,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Wrap(
@@ -1089,8 +1133,10 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                           runSpacing: 4,
                           children: _departmentMembers.map((m) {
                             return Chip(
-                              label: Text(m['name']!,
-                                  style: const TextStyle(fontSize: 11)),
+                              label: Text(
+                                m['name']!,
+                                style: const TextStyle(fontSize: 11),
+                              ),
                               visualDensity: VisualDensity.compact,
                             );
                           }).toList(),
@@ -1118,8 +1164,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                           icon: const Icon(Icons.refresh_rounded, size: 18),
                           tooltip: 'Reload site team',
                           onPressed: () => _ensureSiteDirectoriesLoaded(
-                              resolvedSiteId,
-                              force: true),
+                            resolvedSiteId,
+                            force: true,
+                          ),
                         ),
                       ],
                     ),
@@ -1133,7 +1180,8 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                              color: Colors.grey.withValues(alpha: 0.3)),
+                            color: Colors.grey.withValues(alpha: 0.3),
+                          ),
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -1143,26 +1191,35 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                               child: TextField(
                                 controller: _employeeSearchController,
                                 onChanged: (val) => setState(
-                                    () => _employeeSearchQuery = val.trim()),
+                                  () => _employeeSearchQuery = val.trim(),
+                                ),
                                 decoration: InputDecoration(
-                                  hintText: 'Search employees by name or role...',
+                                  hintText:
+                                      'Search employees by name or role...',
                                   hintStyle: const TextStyle(fontSize: 12.5),
-                                  prefixIcon:
-                                      const Icon(Icons.search, size: 18),
+                                  prefixIcon: const Icon(
+                                    Icons.search,
+                                    size: 18,
+                                  ),
                                   suffixIcon: _employeeSearchQuery.isNotEmpty
                                       ? IconButton(
-                                          icon: const Icon(Icons.clear,
-                                              size: 16),
+                                          icon: const Icon(
+                                            Icons.clear,
+                                            size: 16,
+                                          ),
                                           onPressed: () {
                                             _employeeSearchController.clear();
-                                            setState(() =>
-                                                _employeeSearchQuery = '');
+                                            setState(
+                                              () => _employeeSearchQuery = '',
+                                            );
                                           },
                                         )
                                       : null,
                                   isDense: true,
                                   contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 8),
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(8),
                                   ),
@@ -1177,7 +1234,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                                     const Text(
                                       'No site team members loaded.',
                                       style: TextStyle(
-                                          fontSize: 12, color: Colors.grey),
+                                        fontSize: 12,
+                                        color: Colors.grey,
+                                      ),
                                     ),
                                     const SizedBox(height: 8),
                                     AppTextField(
@@ -1192,12 +1251,13 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                               )
                             else
                               ConstrainedBox(
-                                constraints:
-                                    const BoxConstraints(maxHeight: 220),
+                                constraints: const BoxConstraints(
+                                  maxHeight: 220,
+                                ),
                                 child: Builder(
                                   builder: (context) {
-                                    final q =
-                                        _employeeSearchQuery.toLowerCase();
+                                    final q = _employeeSearchQuery
+                                        .toLowerCase();
                                     final filtered = q.isEmpty
                                         ? _siteTeam
                                         : _siteTeam.where((e) {
@@ -1214,7 +1274,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                                         child: Text(
                                           'No matching employees found.',
                                           style: TextStyle(
-                                              fontSize: 12, color: Colors.grey),
+                                            fontSize: 12,
+                                            color: Colors.grey,
+                                          ),
                                         ),
                                       );
                                     }
@@ -1226,8 +1288,8 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                                       itemBuilder: (context, idx) {
                                         final emp = filtered[idx];
                                         final id = emp['id']!;
-                                        final selected =
-                                            _selectedEmployeeIds.contains(id);
+                                        final selected = _selectedEmployeeIds
+                                            .contains(id);
                                         final sub = emp['subtitle'] ?? '';
                                         return ListTile(
                                           dense: true,
@@ -1251,9 +1313,12 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                                             ),
                                           ),
                                           subtitle: sub.isNotEmpty
-                                              ? Text(sub,
+                                              ? Text(
+                                                  sub,
                                                   style: const TextStyle(
-                                                      fontSize: 11))
+                                                    fontSize: 11,
+                                                  ),
+                                                )
                                               : null,
                                           onTap: () {
                                             setState(() {
@@ -1287,7 +1352,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 14),
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
@@ -1295,7 +1362,9 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                               ? theme.colorScheme.primary.withValues(alpha: 0.5)
                               : AppPalette.success.withValues(alpha: 0.5),
                         ),
-                        color: theme.colorScheme.primary.withValues(alpha: 0.04),
+                        color: theme.colorScheme.primary.withValues(
+                          alpha: 0.04,
+                        ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -1307,8 +1376,11 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           else
-                            Icon(Icons.add_a_photo_rounded,
-                                color: theme.colorScheme.primary, size: 20),
+                            Icon(
+                              Icons.add_a_photo_rounded,
+                              color: theme.colorScheme.primary,
+                              size: 20,
+                            ),
                           const SizedBox(width: 8),
                           Text(
                             _isUploadingPhoto
@@ -1330,8 +1402,8 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                       height: 82,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
-                        itemCount: _existingDocumentIds.length +
-                            _uploadedMedia.length,
+                        itemCount:
+                            _existingDocumentIds.length + _uploadedMedia.length,
                         separatorBuilder: (_, __) => const SizedBox(width: 8),
                         itemBuilder: (context, index) {
                           if (index < _existingDocumentIds.length) {
@@ -1349,29 +1421,36 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                                   top: 2,
                                   right: 2,
                                   child: GestureDetector(
-                                    onTap: () => setState(() =>
-                                        _existingDocumentIds.removeAt(index)),
+                                    onTap: () => setState(
+                                      () =>
+                                          _existingDocumentIds.removeAt(index),
+                                    ),
                                     child: Container(
                                       decoration: const BoxDecoration(
                                         color: Colors.black54,
                                         shape: BoxShape.circle,
                                       ),
                                       padding: const EdgeInsets.all(2),
-                                      child: const Icon(Icons.close,
-                                          size: 14, color: Colors.white),
+                                      child: const Icon(
+                                        Icons.close,
+                                        size: 14,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ],
                             );
                           }
-                          final media = _uploadedMedia[
-                              index - _existingDocumentIds.length];
+                          final media =
+                              _uploadedMedia[index -
+                                  _existingDocumentIds.length];
                           return Stack(
                             children: [
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(10),
-                                child: media.localPath != null &&
+                                child:
+                                    media.localPath != null &&
                                         File(media.localPath!).existsSync()
                                     ? Image.file(
                                         File(media.localPath!),
@@ -1387,10 +1466,12 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                                         errorBuilder: (_, __, ___) => Container(
                                           width: 82,
                                           height: 82,
-                                          color: Colors.grey
-                                              .withValues(alpha: 0.2),
-                                          child:
-                                              const Icon(Icons.image_outlined),
+                                          color: Colors.grey.withValues(
+                                            alpha: 0.2,
+                                          ),
+                                          child: const Icon(
+                                            Icons.image_outlined,
+                                          ),
                                         ),
                                       ),
                               ),
@@ -1398,17 +1479,22 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                                 top: 2,
                                 right: 2,
                                 child: GestureDetector(
-                                  onTap: () => setState(() =>
-                                      _uploadedMedia.removeAt(
-                                          index - _existingDocumentIds.length)),
+                                  onTap: () => setState(
+                                    () => _uploadedMedia.removeAt(
+                                      index - _existingDocumentIds.length,
+                                    ),
+                                  ),
                                   child: Container(
                                     decoration: const BoxDecoration(
                                       color: Colors.black54,
                                       shape: BoxShape.circle,
                                     ),
                                     padding: const EdgeInsets.all(2),
-                                    child: const Icon(Icons.close,
-                                        size: 14, color: Colors.white),
+                                    child: const Icon(
+                                      Icons.close,
+                                      size: 14,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                               ),

@@ -1,4 +1,4 @@
-  import 'package:sarjan_construction/features/safety_hazard/domain/models/hazard.dart';
+import 'package:sarjan_construction/features/safety_hazard/domain/models/hazard.dart';
 import 'package:sarjan_construction/features/safety_hazard/domain/models/hazard_filter.dart';
 
 abstract class HazardRepository {
@@ -43,13 +43,9 @@ abstract class HazardRepository {
     required String assignedByRole,
   });
 
-  Future<Hazard> submitResolution({
-    required HazardResolution resolution,
-  });
+  Future<Hazard> submitResolution({required HazardResolution resolution});
 
-  Future<Hazard> verifyResolution({
-    required HazardVerification verification,
-  });
+  Future<Hazard> verifyResolution({required HazardVerification verification});
 
   Future<Hazard> escalateHazard({
     required String hazardId,
@@ -109,7 +105,7 @@ abstract class HazardRepository {
   });
 
   Future<({List<HazardTimelineEvent> items, String? nextCursor})>
-      fetchHazardsLifecycle({
+  fetchHazardsLifecycle({
     String? siteId,
     String? projectId,
     String? hazardId,
@@ -121,7 +117,7 @@ abstract class HazardRepository {
   });
 
   Future<({List<HazardTimelineEvent> items, String? nextCursor})>
-      fetchHazardLifecycleById(
+  fetchHazardLifecycleById(
     String hazardId, {
     String? siteId,
     String? projectId,

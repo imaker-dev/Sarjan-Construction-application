@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/auth/operation_keys.dart';
 import 'package:sarjan_construction/core/config/app_flavor.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
@@ -101,7 +102,8 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
           )
         : null;
     _localNotificationService?.init(onNotificationTap: _handleNotificationTap);
-    _locationService = widget.locationService ??
+    _locationService =
+        widget.locationService ??
         sl.maybeGet<LocationService>() ??
         GeolocatorLocationService();
 
@@ -156,13 +158,10 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
       repository: sl.maybeGet<SafetyRepository>() ?? SafetyRepositoryImpl(),
     );
 
-    _tasksBloc = TasksBloc(
-      repository: TasksRepositoryImpl(),
-    )..add(const LoadTasksEvent());
+    _tasksBloc = TasksBloc(repository: TasksRepositoryImpl())
+      ..add(const LoadTasksEvent());
 
-    _router = AppRouter.createRouter(
-      authBloc: _authBloc,
-    );
+    _router = AppRouter.createRouter(authBloc: _authBloc);
   }
 
   void _handleNotificationTap(Map<String, dynamic> payload) {
@@ -185,9 +184,7 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
 
     if (eventType.isEmpty && (resourceType == null || resourceType.isEmpty)) {
       navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const NotificationsScreen(),
-        ),
+        MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
       );
       return;
     }
@@ -257,8 +254,9 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
       if (!_workforceBloc.isClosed) {
         _workforceBloc.add(
           LoadWorkforceEvent(
-            includeDirectory: _authBloc.state.access
-                .hasOperation(OperationKeys.employeeDirectoryView),
+            includeDirectory: _authBloc.state.access.hasOperation(
+              OperationKeys.employeeDirectoryView,
+            ),
           ),
         );
         _workforceBloc.add(const LoadContractorsApiEvent());
@@ -309,8 +307,9 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
       if (!_workforceBloc.isClosed) {
         _workforceBloc.add(
           LoadWorkforceEvent(
-            includeDirectory: _authBloc.state.access
-                .hasOperation(OperationKeys.employeeDirectoryView),
+            includeDirectory: _authBloc.state.access.hasOperation(
+              OperationKeys.employeeDirectoryView,
+            ),
           ),
         );
       }
@@ -322,7 +321,9 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_authBloc.state.isUnauthenticated && !_authBloc.isClosed) {
+    if (state == AppLifecycleState.resumed &&
+        !_authBloc.state.isUnauthenticated &&
+        !_authBloc.isClosed) {
       _authBloc.add(const AccessContextRefreshRequested());
       if (_authBloc.state.isAuthenticated) {
         if (_notificationsBloc != null && !_notificationsBloc.isClosed) {
@@ -358,9 +359,7 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
             value: _attendanceRepository,
           ),
         if (_leaveRepository != null)
-          RepositoryProvider<LeaveRepository>.value(
-            value: _leaveRepository,
-          ),
+          RepositoryProvider<LeaveRepository>.value(value: _leaveRepository),
         if (_notificationsRepository != null)
           RepositoryProvider<NotificationsRepository>.value(
             value: _notificationsRepository,
@@ -397,8 +396,9 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
                       _safetyDashboardBloc.add(const LoadSafetyDashboard());
                     }
                     if (!_safetyOperationsBloc.isClosed) {
-                      _safetyOperationsBloc
-                          .add(const LoadSafetyOperationsEvent());
+                      _safetyOperationsBloc.add(
+                        const LoadSafetyOperationsEvent(),
+                      );
                     }
                     if (!_workforceBloc.isClosed) {
                       _workforceBloc.add(
@@ -437,12 +437,13 @@ class _SarjanAppState extends State<SarjanApp> with WidgetsBindingObserver {
               return MaterialApp.router(
                 scaffoldMessengerKey: _scaffoldMessengerKey,
                 title: AppConfig.instance.appTitle,
-                debugShowCheckedModeBanner: /*!AppConfig.instance.isProd*/false,
+                debugShowCheckedModeBanner: /*!AppConfig.instance.isProd*/
+                    false,
+                scrollBehavior: const AppScrollBehavior(),
                 theme: themeState.lightTheme,
                 darkTheme: themeState.darkTheme,
                 themeMode: themeState.themeMode,
                 routerConfig: _router,
-
               );
             },
           ),

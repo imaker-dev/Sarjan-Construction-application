@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
@@ -14,6 +15,7 @@ import 'package:sarjan_construction/features/machinery_inspection/presentation/b
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machine_availability_detail_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_booking_form_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_request_detail_screen.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/widgets/machine_photo_thumb.dart';
 
 class MachineryAvailabilityHomeScreen extends StatefulWidget {
   final int initialTab;
@@ -182,12 +184,8 @@ class _MachineryAvailabilityHomeScreenState
     bool allSelected = false,
   }) {
     var query = '';
-    return showModalBottomSheet<T>(
+    return showSpringModalBottomSheet<T>(
       context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
           final theme = Theme.of(ctx);
@@ -669,193 +667,221 @@ class _MachineryAvailabilityHomeScreenState
                       final statusColor = _availabilityStatusColor(
                         item.availabilityNow,
                       );
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => MachineAvailabilityDetailScreen(
-                                  machineId: m.id,
-                                  initialName: m.name,
-                                  initialCode: m.code,
-                                  siteId: m.siteId ?? siteId,
-                                  initialDepartmentId: _selectedDepartmentId,
-                                  initialFrom: _availFrom,
-                                  initialTo: _availTo,
+                      final theme = Theme.of(context);
+                      final cardBg = theme.brightness == Brightness.dark
+                          ? Colors.black
+                          : Colors.white;
+                      return StaggerListRow(
+                        index: index,
+                        child: Card(
+                          elevation: 0,
+                          color: cardBg,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(
+                              color: theme.colorScheme.outlineVariant,
+                            ),
+                          ),
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      MachineAvailabilityDetailScreen(
+                                        machineId: m.id,
+                                        initialName: m.name,
+                                        initialCode: m.code,
+                                        siteId: m.siteId ?? siteId,
+                                        initialDepartmentId:
+                                            _selectedDepartmentId,
+                                        initialFrom: _availFrom,
+                                        initialTo: _availTo,
+                                      ),
                                 ),
-                              ),
-                            );
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 18,
-                                      backgroundColor: statusColor.withValues(
-                                        alpha: 0.14,
+                              );
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      MachinePhotoThumb(
+                                        photoDocumentId: m.photoDocumentId,
+                                        siteId: m.siteId ?? siteId,
+                                        size: 72,
+                                        borderRadius: 10,
                                       ),
-                                      child: Icon(
-                                        Icons.precision_manufacturing_rounded,
-                                        size: 18,
-                                        color: statusColor,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            '${m.name} (${m.code})',
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    '${m.name} (${m.code})',
+                                                    style: theme
+                                                        .textTheme
+                                                        .titleSmall
+                                                        ?.copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 7,
+                                                        vertical: 3,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: cardBg,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          6,
+                                                        ),
+                                                    border: Border.all(
+                                                      color: statusColor,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    formatApiLabel(
+                                                      item.availabilityNow,
+                                                    ),
+                                                    style: TextStyle(
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: statusColor,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
                                             ),
-                                          ),
-                                          if (m.categoryName != null &&
-                                              m.categoryName!.isNotEmpty)
-                                            Text(
-                                              [
-                                                m.categoryName!,
-                                                if (m.subcategory != null &&
-                                                    m.subcategory!.isNotEmpty)
-                                                  m.subcategory!,
-                                              ].join(' • '),
-                                              style: Theme.of(
-                                                context,
-                                              ).textTheme.bodySmall,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: statusColor.withValues(
-                                          alpha: 0.14,
+                                            if (m.categoryName != null &&
+                                                m.categoryName!.isNotEmpty) ...[
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                [
+                                                  m.categoryName!,
+                                                  if (m.subcategory != null &&
+                                                      m.subcategory!.isNotEmpty)
+                                                    m.subcategory!,
+                                                ].join(' • '),
+                                                style: theme.textTheme.bodySmall
+                                                    ?.copyWith(
+                                                      color: theme
+                                                          .colorScheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ],
+                                            if (item.site != null &&
+                                                item.site!.name.isNotEmpty) ...[
+                                              const SizedBox(height: 3),
+                                              Text(
+                                                item.site!.name,
+                                                style: theme
+                                                    .textTheme
+                                                    .labelSmall
+                                                    ?.copyWith(
+                                                      color: theme
+                                                          .colorScheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ],
+                                          ],
                                         ),
-                                        borderRadius: BorderRadius.circular(6),
                                       ),
-                                      child: Text(
-                                        formatApiLabel(item.availabilityNow),
-                                        style: TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: statusColor,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 4,
-                                  children: [
-                                    if (m.ownershipType != null)
-                                      Chip(
-                                        label: Text(
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: [
+                                      if (m.ownershipType != null)
+                                        _availBadge(
+                                          theme,
+                                          cardBg,
                                           formatApiLabel(m.ownershipType),
-                                          style: const TextStyle(
-                                            fontSize: 10.5,
-                                          ),
                                         ),
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                    if (m.condition != null)
-                                      Chip(
-                                        label: Text(
+                                      if (m.condition != null)
+                                        _availBadge(
+                                          theme,
+                                          cardBg,
                                           'Cond: ${formatApiLabel(m.condition)}',
-                                          style: const TextStyle(
-                                            fontSize: 10.5,
-                                          ),
                                         ),
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                    if (m.registrationStatus != null)
-                                      Chip(
-                                        label: Text(
+                                      if (m.registrationStatus != null)
+                                        _availBadge(
+                                          theme,
+                                          cardBg,
                                           formatApiLabel(m.registrationStatus),
-                                          style: const TextStyle(
-                                            fontSize: 10.5,
-                                          ),
                                         ),
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                    if (item.readiness != null)
-                                      Chip(
-                                        label: Text(
+                                      if (item.readiness != null)
+                                        _availBadge(
+                                          theme,
+                                          cardBg,
                                           'Readiness: ${formatApiLabel(item.readiness!.state)}',
-                                          style: const TextStyle(
-                                            fontSize: 10.5,
-                                          ),
+                                          borderColor:
+                                              item.readiness!.state == 'READY'
+                                              ? AppPalette.success
+                                              : AppPalette.warning,
                                         ),
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                    ...item.flags.map(
-                                      (f) => Chip(
-                                        label: Text(
+                                      if (item.openMaintenanceEpisodes > 0)
+                                        _availBadge(
+                                          theme,
+                                          cardBg,
+                                          '${item.openMaintenanceEpisodes} Maintenance',
+                                          borderColor: AppPalette.warning,
+                                        ),
+                                      ...item.flags.map(
+                                        (f) => _availBadge(
+                                          theme,
+                                          cardBg,
                                           formatApiLabel(f),
-                                          style: const TextStyle(
-                                            fontSize: 10.5,
-                                          ),
                                         ),
-                                        visualDensity: VisualDensity.compact,
                                       ),
+                                    ],
+                                  ),
+                                  if (item.readiness != null &&
+                                      item
+                                          .readiness!
+                                          .blockerCodes
+                                          .isNotEmpty) ...[
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Blockers: ${item.readiness!.blockerCodes.map(formatApiLabel).join(', ')}',
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(color: AppPalette.danger),
                                     ),
                                   ],
-                                ),
-                                if (item.readiness != null &&
-                                    item
-                                        .readiness!
-                                        .blockerCodes
-                                        .isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Blockers: ${item.readiness!.blockerCodes.map(formatApiLabel).join(', ')}',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(color: AppPalette.danger),
-                                  ),
+                                  if (item.expectedReleaseAt != null) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Est. next available: ${df.format(item.expectedReleaseAt!.toLocal())}',
+                                      style: theme.textTheme.labelSmall,
+                                    ),
+                                  ],
                                 ],
-                                if (item.site != null &&
-                                    item.site!.name.isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    item.site!.name,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                ],
-                                if (item.expectedReleaseAt != null) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Est. next available: ${df.format(item.expectedReleaseAt!.toLocal())}',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.labelSmall,
-                                  ),
-                                ],
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -1292,6 +1318,33 @@ class _MachineryAvailabilityHomeScreenState
           ),
         );
       },
+    );
+  }
+
+  Widget _availBadge(
+    ThemeData theme,
+    Color cardBg,
+    String text, {
+    Color? borderColor,
+  }) {
+    final tone = borderColor ?? theme.colorScheme.onSurfaceVariant;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(
+          color: borderColor ?? theme.colorScheme.outlineVariant,
+        ),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: tone,
+        ),
+      ),
     );
   }
 }

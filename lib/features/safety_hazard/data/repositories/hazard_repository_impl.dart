@@ -10,7 +10,7 @@ class HazardRepositoryImpl implements HazardRepository {
   final Uuid _uuid = const Uuid();
 
   HazardRepositoryImpl({HazardRemoteDataSource? remoteDataSource})
-      : _remoteDataSource = remoteDataSource {
+    : _remoteDataSource = remoteDataSource {
     if (_remoteDataSource == null) {
       _initializeSeedData();
     }
@@ -20,7 +20,6 @@ class HazardRepositoryImpl implements HazardRepository {
     final now = DateTime.now();
 
     _hazards.addAll([
-
       Hazard(
         id: 'HZD-2026-0041',
         title: 'Missing edge protection on cantilever slab Level 14',
@@ -32,10 +31,7 @@ class HazardRepositoryImpl implements HazardRepository {
             'Guardrails removed during formwork stripping have not been reinstated. Workers exposed to 45m unprotected fall hazard.',
         severity: HazardSeverity.critical,
         priority: HazardPriority.p1Immediate,
-        immediateRisks: const [
-          'Fall from Height',
-          'Falling Objects / Debris',
-        ],
+        immediateRisks: const ['Fall from Height', 'Falling Objects / Debris'],
         workActivity: 'Concrete Pouring & Stripping',
         reportedBy: 'Rajesh Patel',
         reportedByRole: 'Safety Officer',
@@ -51,7 +47,8 @@ class HazardRepositoryImpl implements HazardRepository {
         assignedEngineerId: 'eng_001',
         assignmentDate: now.subtract(const Duration(days: 2, hours: 2)),
         targetResolutionDate: now.add(const Duration(hours: 12)),
-        additionalRemarks: 'High wind advisory in effect. Urgent resolution required.',
+        additionalRemarks:
+            'High wind advisory in effect. Urgent resolution required.',
         workflowStatus: HazardWorkflowStatus.resolutionSubmitted,
         resolutionStatus: ResolutionStatus.submitted,
         verificationStatus: VerificationStatus.underVerification,
@@ -65,9 +62,7 @@ class HazardRepositoryImpl implements HazardRepository {
               'Subcontractor dismantling crew removed rails without informing safety marshals.',
           resolutionNotes:
               'Edge protection re-established. Netting attached to prevent small tool drop.',
-          beforePhotos: const [
-            'assets/images/hazards/edge_missing_1.jpg',
-          ],
+          beforePhotos: const ['assets/images/hazards/edge_missing_1.jpg'],
           afterPhotos: const [
             'assets/images/hazards/edge_resolved_1.jpg',
             'assets/images/hazards/edge_resolved_2.jpg',
@@ -106,7 +101,8 @@ class HazardRepositoryImpl implements HazardRepository {
             id: 'evt_003',
             eventType: 'engineerAccepted',
             title: 'Engineer Accepted Assignment',
-            description: 'Kunal Dave confirmed site inspection and material requisition.',
+            description:
+                'Kunal Dave confirmed site inspection and material requisition.',
             actorName: 'Kunal Dave',
             actorRole: 'Site Engineer',
             timestamp: now.subtract(const Duration(days: 1, hours: 18)),
@@ -120,7 +116,8 @@ class HazardRepositoryImpl implements HazardRepository {
             actorName: 'Kunal Dave',
             actorRole: 'Site Engineer',
             timestamp: now.subtract(const Duration(hours: 3)),
-            notes: 'Submitting resolution for Safety Officer final verification. Hazard remains open.',
+            notes:
+                'Submitting resolution for Safety Officer final verification. Hazard remains open.',
           ),
         ],
       ),
@@ -136,17 +133,12 @@ class HazardRepositoryImpl implements HazardRepository {
             'Temporary distribution board door missing. Gland box unsealed and water seepage dripping 40cm away from live busbars.',
         severity: HazardSeverity.critical,
         priority: HazardPriority.p1Immediate,
-        immediateRisks: const [
-          'Electrocution',
-          'Fire / Explosion Risk',
-        ],
+        immediateRisks: const ['Electrocution', 'Fire / Explosion Risk'],
         workActivity: 'Underground Dewatering',
         reportedBy: 'Rajesh Patel',
         reportedByRole: 'Safety Officer',
         reportedAt: now.subtract(const Duration(days: 1, hours: 6)),
-        attachments: const [
-          'assets/images/hazards/electrical_db_1.jpg',
-        ],
+        attachments: const ['assets/images/hazards/electrical_db_1.jpg'],
         immediateControls:
             'Main isolator upstream switched off and locked out (LOTO applied). Danger sign posted.',
         workStoppageRequired: true,
@@ -172,7 +164,8 @@ class HazardRepositoryImpl implements HazardRepository {
             id: 'evt_102',
             eventType: 'assignmentCreated',
             title: 'Assigned to Site Engineer',
-            description: 'Assigned to Kunal Dave for prompt isolation and waterproofing box enclosure.',
+            description:
+                'Assigned to Kunal Dave for prompt isolation and waterproofing box enclosure.',
             actorName: 'Rajesh Patel',
             actorRole: 'Safety Officer',
             timestamp: now.subtract(const Duration(days: 1, hours: 5)),
@@ -181,7 +174,8 @@ class HazardRepositoryImpl implements HazardRepository {
             id: 'evt_103',
             eventType: 'engineerAccepted',
             title: 'Engineer Accepted Assignment',
-            description: 'Electrician dispatched with IP66 weather-proof enclosure box.',
+            description:
+                'Electrician dispatched with IP66 weather-proof enclosure box.',
             actorName: 'Kunal Dave',
             actorRole: 'Site Engineer',
             timestamp: now.subtract(const Duration(hours: 14)),
@@ -200,24 +194,20 @@ class HazardRepositoryImpl implements HazardRepository {
             'Diagonal bracing removed on two levels to allow material movement. Scaffold shows noticeable sway.',
         severity: HazardSeverity.high,
         priority: HazardPriority.p2High,
-        immediateRisks: const [
-          'Structural Collapse',
-          'Fall from Height',
-        ],
+        immediateRisks: const ['Structural Collapse', 'Fall from Height'],
         workActivity: 'Scaffolding & Cladding',
         reportedBy: 'Manoj Sharma',
         reportedByRole: 'Safety Supervisor',
         reportedAt: now.subtract(const Duration(hours: 8)),
-        attachments: const [
-          'assets/images/hazards/scaffold_defect_1.jpg',
-        ],
+        attachments: const ['assets/images/hazards/scaffold_defect_1.jpg'],
         immediateControls:
             'Red "DO NOT USE" Scafftag fitted. Ladder access blocked.',
         workStoppageRequired: false,
         assignedSiteEngineer: null,
         assignedEngineerId: null,
         targetResolutionDate: now.add(const Duration(days: 2)),
-        additionalRemarks: 'Third party scaffolding inspector visit scheduled tomorrow.',
+        additionalRemarks:
+            'Third party scaffolding inspector visit scheduled tomorrow.',
         workflowStatus: HazardWorkflowStatus.reported,
         resolutionStatus: ResolutionStatus.pendingAssignment,
         verificationStatus: VerificationStatus.notStarted,
@@ -245,17 +235,12 @@ class HazardRepositoryImpl implements HazardRepository {
             'Trench depth exceeds 2.2 meters in loose saturated soil without trench box or proper 1:1 benching.',
         severity: HazardSeverity.critical,
         priority: HazardPriority.p1Immediate,
-        immediateRisks: const [
-          'Trench / Cave-in',
-          'Structural Collapse',
-        ],
+        immediateRisks: const ['Trench / Cave-in', 'Structural Collapse'],
         workActivity: 'Excavation & Pipe Laying',
         reportedBy: 'Rajesh Patel',
         reportedByRole: 'Safety Officer',
         reportedAt: now.subtract(const Duration(days: 3)),
-        attachments: const [
-          'assets/images/hazards/trench_1.jpg',
-        ],
+        attachments: const ['assets/images/hazards/trench_1.jpg'],
         immediateControls:
             'Immediate evacuation of pipe laying crew. Excavator powered down.',
         workStoppageRequired: true,
@@ -347,7 +332,8 @@ class HazardRepositoryImpl implements HazardRepository {
             actorName: 'Rajesh Patel',
             actorRole: 'Safety Officer',
             timestamp: now.subtract(const Duration(hours: 10)),
-            notes: 'Original report and all previous records retained in audit history.',
+            notes:
+                'Original report and all previous records retained in audit history.',
           ),
         ],
       ),
@@ -363,17 +349,12 @@ class HazardRepositoryImpl implements HazardRepository {
             'Upper travel limit switch jammed with concrete slurry, preventing automatic cutoff.',
         severity: HazardSeverity.high,
         priority: HazardPriority.p2High,
-        immediateRisks: const [
-          'Machinery Entrapment',
-          'Structural Collapse',
-        ],
+        immediateRisks: const ['Machinery Entrapment', 'Structural Collapse'],
         workActivity: 'Vertical Material Transport',
         reportedBy: 'Rajesh Patel',
         reportedByRole: 'Safety Officer',
         reportedAt: now.subtract(const Duration(days: 5)),
-        attachments: const [
-          'assets/images/hazards/hoist_switch_1.jpg',
-        ],
+        attachments: const ['assets/images/hazards/hoist_switch_1.jpg'],
         immediateControls:
             'Lift isolated and power key kept in site safety locker.',
         workStoppageRequired: true,
@@ -418,7 +399,9 @@ class HazardRepositoryImpl implements HazardRepository {
               'Physical inspection and dynamic cutoff test witnessed on site. Limit switch functioning within 50mm tolerance. Approved and authorized for closure.',
           verifiedBy: 'Rajesh Patel',
           verifiedByRole: 'Safety Officer',
-          verificationTimestamp: now.subtract(const Duration(days: 3, hours: 2)),
+          verificationTimestamp: now.subtract(
+            const Duration(days: 3, hours: 2),
+          ),
         ),
         timeline: [
           HazardTimelineEvent(
@@ -461,7 +444,8 @@ class HazardRepositoryImpl implements HazardRepository {
             id: 'evt_405',
             eventType: 'hazardClosed',
             title: 'Hazard Closed',
-            description: 'Ticket closed in system. Lift cleared for active operation.',
+            description:
+                'Ticket closed in system. Lift cleared for active operation.',
             actorName: 'Rajesh Patel',
             actorRole: 'Safety Officer',
             timestamp: now.subtract(const Duration(days: 3, hours: 2)),
@@ -480,9 +464,7 @@ class HazardRepositoryImpl implements HazardRepository {
             'Three subcontracted labourers observed wearing loose unclipped helmets and sport shoes in active drilling zone.',
         severity: HazardSeverity.low,
         priority: HazardPriority.p4Low,
-        immediateRisks: const [
-          'Falling Objects / Debris',
-        ],
+        immediateRisks: const ['Falling Objects / Debris'],
         workActivity: 'Basement Waterproofing',
         reportedBy: 'Manoj Sharma',
         reportedByRole: 'Safety Supervisor',
@@ -495,7 +477,8 @@ class HazardRepositoryImpl implements HazardRepository {
         assignedEngineerId: 'eng_001',
         assignmentDate: now.subtract(const Duration(days: 1, hours: 8)),
         targetResolutionDate: now.add(const Duration(days: 3)),
-        additionalRemarks: 'Labour contractor warned regarding PPE compliance repeat violations.',
+        additionalRemarks:
+            'Labour contractor warned regarding PPE compliance repeat violations.',
         workflowStatus: HazardWorkflowStatus.assigned,
         resolutionStatus: ResolutionStatus.assigned,
         verificationStatus: VerificationStatus.notStarted,
@@ -513,7 +496,8 @@ class HazardRepositoryImpl implements HazardRepository {
             id: 'evt_502',
             eventType: 'assignmentCreated',
             title: 'Assignment Created',
-            description: 'Assigned to Kunal Dave for subcontractor tool-box-talk.',
+            description:
+                'Assigned to Kunal Dave for subcontractor tool-box-talk.',
             actorName: 'Manoj Sharma',
             actorRole: 'Safety Supervisor',
             timestamp: now.subtract(const Duration(days: 1, hours: 8)),
@@ -724,7 +708,8 @@ class HazardRepositoryImpl implements HazardRepository {
         ? hazard.id
         : 'HZD-${DateTime.now().year}-${(_hazards.length + 47).toString().padLeft(4, '0')}';
 
-    final hasEngineer = hazard.assignedSiteEngineer != null &&
+    final hasEngineer =
+        hazard.assignedSiteEngineer != null &&
         hazard.assignedSiteEngineer!.isNotEmpty &&
         hazard.assignedSiteEngineer != 'Unassigned';
 
@@ -847,7 +832,8 @@ class HazardRepositoryImpl implements HazardRepository {
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     final index = _hazards.indexWhere((h) => h.id == resolution.hazardId);
-    if (index == -1) throw Exception('Hazard not found: ${resolution.hazardId}');
+    if (index == -1)
+      throw Exception('Hazard not found: ${resolution.hazardId}');
 
     final current = _hazards[index];
     final timeline = List<HazardTimelineEvent>.from(current.timeline);
@@ -968,13 +954,13 @@ class HazardRepositoryImpl implements HazardRepository {
 
     await Future<void>.delayed(const Duration(milliseconds: 300));
     final index = _hazards.indexWhere((h) => h.id == verification.hazardId);
-    if (index == -1) throw Exception('Hazard not found: ${verification.hazardId}');
+    if (index == -1)
+      throw Exception('Hazard not found: ${verification.hazardId}');
 
     final current = _hazards[index];
     final timeline = List<HazardTimelineEvent>.from(current.timeline);
 
     if (verification.isApproved) {
-
       timeline.add(
         HazardTimelineEvent(
           id: 'evt_${DateTime.now().millisecondsSinceEpoch}',
@@ -1014,7 +1000,6 @@ class HazardRepositoryImpl implements HazardRepository {
       _hazards[index] = updated;
       return updated;
     } else {
-
       timeline.add(
         HazardTimelineEvent(
           id: 'evt_${DateTime.now().millisecondsSinceEpoch}',
@@ -1059,7 +1044,8 @@ class HazardRepositoryImpl implements HazardRepository {
         id: 'evt_${DateTime.now().millisecondsSinceEpoch}',
         eventType: 'escalated',
         title: 'Hazard Escalated',
-        description: 'Escalated to Project In-Charge / Senior Safety Management by $escalatedBy.',
+        description:
+            'Escalated to Project In-Charge / Senior Safety Management by $escalatedBy.',
         actorName: escalatedBy,
         actorRole: escalatedByRole,
         timestamp: DateTime.now(),
@@ -1248,7 +1234,7 @@ class HazardRepositoryImpl implements HazardRepository {
 
   @override
   Future<({List<HazardTimelineEvent> items, String? nextCursor})>
-      fetchHazardsLifecycle({
+  fetchHazardsLifecycle({
     String? siteId,
     String? projectId,
     String? hazardId,
@@ -1288,7 +1274,7 @@ class HazardRepositoryImpl implements HazardRepository {
 
   @override
   Future<({List<HazardTimelineEvent> items, String? nextCursor})>
-      fetchHazardLifecycleById(
+  fetchHazardLifecycleById(
     String hazardId, {
     String? siteId,
     String? projectId,
@@ -1313,10 +1299,12 @@ class HazardRepositoryImpl implements HazardRepository {
     }
     final match = _hazards.where((h) => h.id == hazardId).firstOrNull;
     final items = (match?.timeline ?? const <HazardTimelineEvent>[])
-        .where((e) =>
-            eventType == null ||
-            eventType.isEmpty ||
-            e.eventType.toUpperCase() == eventType.toUpperCase())
+        .where(
+          (e) =>
+              eventType == null ||
+              eventType.isEmpty ||
+              e.eventType.toUpperCase() == eventType.toUpperCase(),
+        )
         .toList();
     return (items: items, nextCursor: null);
   }
