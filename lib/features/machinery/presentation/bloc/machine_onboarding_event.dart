@@ -91,13 +91,13 @@ final class UploadAndAttachPhotoRequested extends MachineOnboardingEvent {
 
   @override
   List<Object?> get props => [
-        machineId,
-        filePath,
-        siteId,
-        caption,
-        sortOrder,
-        markPrimary,
-      ];
+    machineId,
+    filePath,
+    siteId,
+    caption,
+    sortOrder,
+    markPrimary,
+  ];
 }
 
 final class SetPrimaryPhotoRequested extends MachineOnboardingEvent {
@@ -136,15 +136,15 @@ final class UploadAndAttachDocumentRequested extends MachineOnboardingEvent {
 
   @override
   List<Object?> get props => [
-        machineId,
-        filePath,
-        siteId,
-        documentTypeId,
-        documentNumber,
-        issueDate,
-        expiryDate,
-        remarks,
-      ];
+    machineId,
+    filePath,
+    siteId,
+    documentTypeId,
+    documentNumber,
+    issueDate,
+    expiryDate,
+    remarks,
+  ];
 }
 
 final class SubmitMachineRequested extends MachineOnboardingEvent {
@@ -174,7 +174,12 @@ final class UpdateMachineRegisterStateRequested extends MachineOnboardingEvent {
   });
 
   @override
-  List<Object?> get props => [machineId, expectedVersion, registerState, reason];
+  List<Object?> get props => [
+    machineId,
+    expectedVersion,
+    registerState,
+    reason,
+  ];
 }
 
 final class LoadMachineQrCardRequested extends MachineOnboardingEvent {

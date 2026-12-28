@@ -40,7 +40,9 @@ class _ProfileAccessListScreenState extends State<ProfileAccessListScreen> {
 
   String _moduleName(String raw) {
     final parts = raw.split('_');
-    return parts.isNotEmpty && parts.first.isNotEmpty ? parts.first : widget.title;
+    return parts.isNotEmpty && parts.first.isNotEmpty
+        ? parts.first
+        : widget.title;
   }
 
   void _showItemDetails(BuildContext context, String raw) {
@@ -64,8 +66,9 @@ class _ProfileAccessListScreenState extends State<ProfileAccessListScreen> {
                 children: [
                   CircleAvatar(
                     radius: 20,
-                    backgroundColor:
-                        theme.colorScheme.primary.withValues(alpha: 0.12),
+                    backgroundColor: theme.colorScheme.primary.withValues(
+                      alpha: 0.12,
+                    ),
                     child: Icon(
                       widget.icon,
                       size: 20,
@@ -137,9 +140,7 @@ class _ProfileAccessListScreenState extends State<ProfileAccessListScreen> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('${widget.title} (${widget.items.length})'),
-      ),
+      appBar: AppBar(title: Text('${widget.title} (${widget.items.length})')),
       body: Column(
         children: [
           Padding(
@@ -190,8 +191,8 @@ class _ProfileAccessListScreenState extends State<ProfileAccessListScreen> {
                           onTap: () => _showItemDetails(context, raw),
                           leading: CircleAvatar(
                             radius: 18,
-                            backgroundColor:
-                                theme.colorScheme.primary.withValues(alpha: 0.1),
+                            backgroundColor: theme.colorScheme.primary
+                                .withValues(alpha: 0.1),
                             child: Icon(
                               widget.icon,
                               size: 18,

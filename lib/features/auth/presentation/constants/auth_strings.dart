@@ -97,4 +97,13 @@ class AuthStrings {
   static const String accessKeyLabel = 'Access Key';
   static const String moduleLabel = 'Module';
   static const String statusLabel = 'Status';
+
+  static const String documentsSection = 'Documents';
+  static const String uploadDocument = 'Upload Document';
+  static const String uploadDocumentSubtitle =
+      'Upload certificates, licences, or ID documents';
+  static const String employeeIdUnavailable =
+      'Employee profile ID is not available for this account.';
+  static const String documentUploadedSuccess =
+      'Document uploaded successfully.';
 }

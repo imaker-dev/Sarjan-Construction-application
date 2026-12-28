@@ -38,29 +38,29 @@ class DelegationFlags extends Equatable {
   }
 
   Map<String, dynamic> toJson() => {
-        'siteCreate': siteCreate,
-        'siteUpdate': siteUpdate,
-        'deptManage': deptManage,
-        'placement': placement,
-        'employeeOnboard': employeeOnboard,
-        'memberSuspend': memberSuspend,
-        'memberExit': memberExit,
-        'scheduleManage': scheduleManage,
-        'version': version,
-      };
+    'siteCreate': siteCreate,
+    'siteUpdate': siteUpdate,
+    'deptManage': deptManage,
+    'placement': placement,
+    'employeeOnboard': employeeOnboard,
+    'memberSuspend': memberSuspend,
+    'memberExit': memberExit,
+    'scheduleManage': scheduleManage,
+    'version': version,
+  };
 
   @override
   List<Object?> get props => [
-        siteCreate,
-        siteUpdate,
-        deptManage,
-        placement,
-        employeeOnboard,
-        memberSuspend,
-        memberExit,
-        scheduleManage,
-        version,
-      ];
+    siteCreate,
+    siteUpdate,
+    deptManage,
+    placement,
+    employeeOnboard,
+    memberSuspend,
+    memberExit,
+    scheduleManage,
+    version,
+  ];
 }
 
 class RoleAssignment extends Equatable {
@@ -102,10 +102,9 @@ class RoleAssignment extends Equatable {
       roleKey: json['roleKey']?.toString() ?? '',
       roleName: json['roleName']?.toString() ?? '',
       scopeType: json['scopeType']?.toString() ?? 'COMPANY',
-      headOfficeId:
-          (json['headOfficeId'] ?? headOfficeMap?['id'])?.toString(),
-      headOfficeName:
-          (json['headOfficeName'] ?? headOfficeMap?['name'])?.toString(),
+      headOfficeId: (json['headOfficeId'] ?? headOfficeMap?['id'])?.toString(),
+      headOfficeName: (json['headOfficeName'] ?? headOfficeMap?['name'])
+          ?.toString(),
       projectId: (json['projectId'] ?? projectMap?['id'])?.toString(),
       projectName: (json['projectName'] ?? projectMap?['name'])?.toString(),
       siteId: (json['siteId'] ?? siteMap?['id'])?.toString(),
@@ -120,30 +119,30 @@ class RoleAssignment extends Equatable {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'roleKey': roleKey,
-        'roleName': roleName,
-        'scopeType': scopeType,
-        'headOfficeId': headOfficeId,
-        'headOfficeName': headOfficeName,
-        'projectId': projectId,
-        'projectName': projectName,
-        'siteId': siteId,
-        'siteName': siteName,
-        'effectiveFrom': effectiveFrom?.toIso8601String(),
-        'effectiveTo': effectiveTo?.toIso8601String(),
-      };
+    'id': id,
+    'roleKey': roleKey,
+    'roleName': roleName,
+    'scopeType': scopeType,
+    'headOfficeId': headOfficeId,
+    'headOfficeName': headOfficeName,
+    'projectId': projectId,
+    'projectName': projectName,
+    'siteId': siteId,
+    'siteName': siteName,
+    'effectiveFrom': effectiveFrom?.toIso8601String(),
+    'effectiveTo': effectiveTo?.toIso8601String(),
+  };
 
   @override
   List<Object?> get props => [
-        id,
-        roleKey,
-        roleName,
-        scopeType,
-        headOfficeId,
-        projectId,
-        siteId,
-      ];
+    id,
+    roleKey,
+    roleName,
+    scopeType,
+    headOfficeId,
+    projectId,
+    siteId,
+  ];
 }
 
 class DepartmentMembership extends Equatable {
@@ -180,20 +179,17 @@ class DepartmentMembership extends Equatable {
     final projectMap = json['project'] as Map<String, dynamic>?;
     final siteMap = json['site'] as Map<String, dynamic>?;
     return DepartmentMembership(
-      departmentId:
-          (json['departmentId'] ?? json['id'])?.toString() ?? '',
-      departmentCode:
-          (json['departmentCode'] ?? json['code'])?.toString(),
+      departmentId: (json['departmentId'] ?? json['id'])?.toString() ?? '',
+      departmentCode: (json['departmentCode'] ?? json['code'])?.toString(),
       departmentName:
           (json['departmentName'] ?? json['name'])?.toString() ?? '',
       category: json['category']?.toString(),
       categoryLabel: json['categoryLabel']?.toString(),
       scopeType: json['scopeType']?.toString(),
       isPrimary: json['isPrimary'] as bool? ?? false,
-      headOfficeId:
-          (json['headOfficeId'] ?? headOfficeMap?['id'])?.toString(),
-      headOfficeName:
-          (json['headOfficeName'] ?? headOfficeMap?['name'])?.toString(),
+      headOfficeId: (json['headOfficeId'] ?? headOfficeMap?['id'])?.toString(),
+      headOfficeName: (json['headOfficeName'] ?? headOfficeMap?['name'])
+          ?.toString(),
       projectId: (json['projectId'] ?? projectMap?['id'])?.toString(),
       siteId: (json['siteId'] ?? siteMap?['id'])?.toString(),
       siteName: (json['siteName'] ?? siteMap?['name'])?.toString(),
@@ -201,35 +197,35 @@ class DepartmentMembership extends Equatable {
   }
 
   Map<String, dynamic> toJson() => {
-        'departmentId': departmentId,
-        'departmentCode': departmentCode,
-        'departmentName': departmentName,
-        'category': category,
-        'categoryLabel': categoryLabel,
-        'scopeType': scopeType,
-        'isPrimary': isPrimary,
-        'headOfficeId': headOfficeId,
-        'headOfficeName': headOfficeName,
-        'projectId': projectId,
-        'siteId': siteId,
-        'siteName': siteName,
-      };
+    'departmentId': departmentId,
+    'departmentCode': departmentCode,
+    'departmentName': departmentName,
+    'category': category,
+    'categoryLabel': categoryLabel,
+    'scopeType': scopeType,
+    'isPrimary': isPrimary,
+    'headOfficeId': headOfficeId,
+    'headOfficeName': headOfficeName,
+    'projectId': projectId,
+    'siteId': siteId,
+    'siteName': siteName,
+  };
 
   @override
   List<Object?> get props => [
-        departmentId,
-        departmentCode,
-        departmentName,
-        category,
-        categoryLabel,
-        scopeType,
-        isPrimary,
-        headOfficeId,
-        headOfficeName,
-        projectId,
-        siteId,
-        siteName,
-      ];
+    departmentId,
+    departmentCode,
+    departmentName,
+    category,
+    categoryLabel,
+    scopeType,
+    isPrimary,
+    headOfficeId,
+    headOfficeName,
+    projectId,
+    siteId,
+    siteName,
+  ];
 }
 
 class AttendanceAnchorResolution extends Equatable {
@@ -257,14 +253,14 @@ class AttendanceAnchorResolution extends Equatable {
 
   @override
   List<Object?> get props => [
-        siteId,
-        siteName,
-        headOfficeId,
-        headOfficeName,
-        requiresSite,
-        availableSites,
-        projectIds,
-      ];
+    siteId,
+    siteName,
+    headOfficeId,
+    headOfficeName,
+    requiresSite,
+    availableSites,
+    projectIds,
+  ];
 }
 
 AttendanceAnchorResolution resolveAttendanceAnchor({
@@ -313,7 +309,8 @@ AttendanceAnchorResolution resolveAttendanceAnchor({
         norm.contains('STORE_KEEPER');
   }
 
-  final requiresSite = roles.any(isSiteRequiringRoleKey) ||
+  final requiresSite =
+      roles.any(isSiteRequiringRoleKey) ||
       assignments.any(
         (a) =>
             a.scopeType == 'SITE' ||
@@ -417,25 +414,27 @@ class UserAccessContext extends Equatable {
   });
 
   AttendanceAnchorResolution resolveAnchor() => resolveAttendanceAnchor(
-        roles: roles,
-        assignments: assignments,
-        departments: departments,
-        fallbackHeadOfficeId: headOfficeId,
-        fallbackHeadOfficeName: headOfficeName,
-        fallbackSiteId: siteId,
-        fallbackSiteName: siteName,
-        fallbackSites: sites,
-      );
+    roles: roles,
+    assignments: assignments,
+    departments: departments,
+    fallbackHeadOfficeId: headOfficeId,
+    fallbackHeadOfficeName: headOfficeName,
+    fallbackSiteId: siteId,
+    fallbackSiteName: siteName,
+    fallbackSites: sites,
+  );
 
   factory UserAccessContext.fromMeJson(Map<String, dynamic> json) {
     final company = json['company'] as Map<String, dynamic>?;
     final employee = json['employee'] as Map<String, dynamic>?;
-    final headOffice = (json['headOffice'] ??
-        employee?['headOffice'] ??
-        company?['headOffice']) as Map<String, dynamic>?;
-    final site = (json['site'] ??
-        employee?['site'] ??
-        company?['site']) as Map<String, dynamic>?;
+    final headOffice =
+        (json['headOffice'] ??
+                employee?['headOffice'] ??
+                company?['headOffice'])
+            as Map<String, dynamic>?;
+    final site =
+        (json['site'] ?? employee?['site'] ?? company?['site'])
+            as Map<String, dynamic>?;
     final delegationsJson = json['delegations'] as Map<String, dynamic>?;
     final assignmentsJson = json['assignments'] as List<dynamic>? ?? const [];
     final departmentsJson = json['departments'] as List<dynamic>? ?? const [];
@@ -488,50 +487,62 @@ class UserAccessContext extends Equatable {
       }
     }
 
-    final resolvedSiteId = (json['siteId'] ??
-            json['primarySiteId'] ??
-            primaryDepartment?.siteId ??
-            employee?['siteId'] ??
-            employee?['primarySiteId'] ??
-            site?['id'])
-        ?.toString();
-    final resolvedSiteName = (json['siteName'] ??
-            primaryDepartment?.siteName ??
-            primaryDepartment?.departmentName ??
-            employee?['siteName'] ??
-            site?['name'])
-        ?.toString();
+    final resolvedSiteId =
+        (json['siteId'] ??
+                json['primarySiteId'] ??
+                primaryDepartment?.siteId ??
+                employee?['siteId'] ??
+                employee?['primarySiteId'] ??
+                site?['id'])
+            ?.toString();
+    final resolvedSiteName =
+        (json['siteName'] ??
+                primaryDepartment?.siteName ??
+                primaryDepartment?.departmentName ??
+                employee?['siteName'] ??
+                site?['name'])
+            ?.toString();
 
-    final resolvedHoId = (json['headOfficeId'] ??
-            employee?['headOfficeId'] ??
-            company?['headOfficeId'] ??
-            headOffice?['id'] ??
-            parsedDepartments
-                .where(
-                    (d) => d.headOfficeId != null && d.headOfficeId!.isNotEmpty)
-                .map((d) => d.headOfficeId)
-                .firstOrNull ??
-            parsedAssignments
-                .where(
-                    (a) => a.headOfficeId != null && a.headOfficeId!.isNotEmpty)
-                .map((a) => a.headOfficeId)
-                .firstOrNull)
-        ?.toString();
-    final resolvedHoName = (json['headOfficeName'] ??
-            employee?['headOfficeName'] ??
-            company?['headOfficeName'] ??
-            headOffice?['name'] ??
-            parsedDepartments
-                .where(
-                    (d) => d.headOfficeId != null && d.headOfficeId!.isNotEmpty)
-                .map((d) => d.headOfficeName)
-                .firstOrNull ??
-            parsedAssignments
-                .where(
-                    (a) => a.headOfficeId != null && a.headOfficeId!.isNotEmpty)
-                .map((a) => a.headOfficeName)
-                .firstOrNull)
-        ?.toString();
+    final resolvedHoId =
+        (json['headOfficeId'] ??
+                employee?['headOfficeId'] ??
+                company?['headOfficeId'] ??
+                headOffice?['id'] ??
+                parsedDepartments
+                    .where(
+                      (d) =>
+                          d.headOfficeId != null && d.headOfficeId!.isNotEmpty,
+                    )
+                    .map((d) => d.headOfficeId)
+                    .firstOrNull ??
+                parsedAssignments
+                    .where(
+                      (a) =>
+                          a.headOfficeId != null && a.headOfficeId!.isNotEmpty,
+                    )
+                    .map((a) => a.headOfficeId)
+                    .firstOrNull)
+            ?.toString();
+    final resolvedHoName =
+        (json['headOfficeName'] ??
+                employee?['headOfficeName'] ??
+                company?['headOfficeName'] ??
+                headOffice?['name'] ??
+                parsedDepartments
+                    .where(
+                      (d) =>
+                          d.headOfficeId != null && d.headOfficeId!.isNotEmpty,
+                    )
+                    .map((d) => d.headOfficeName)
+                    .firstOrNull ??
+                parsedAssignments
+                    .where(
+                      (a) =>
+                          a.headOfficeId != null && a.headOfficeId!.isNotEmpty,
+                    )
+                    .map((a) => a.headOfficeName)
+                    .firstOrNull)
+            ?.toString();
 
     return UserAccessContext(
       employeeId: (json['employeeId'] ?? employee?['id'])?.toString(),
@@ -546,12 +557,14 @@ class UserAccessContext extends Equatable {
         (json['roles'] as List<dynamic>? ?? const []).map((e) => e.toString()),
       ),
       permissions: Set<String>.from(
-        (json['permissions'] as List<dynamic>? ?? const [])
-            .map((e) => e.toString()),
+        (json['permissions'] as List<dynamic>? ?? const []).map(
+          (e) => e.toString(),
+        ),
       ),
       operations: Set<String>.from(
-        (json['operations'] as List<dynamic>? ?? const [])
-            .map((e) => e.toString()),
+        (json['operations'] as List<dynamic>? ?? const []).map(
+          (e) => e.toString(),
+        ),
       ),
       delegations: delegationsJson != null
           ? DelegationFlags.fromJson(delegationsJson)
@@ -563,16 +576,16 @@ class UserAccessContext extends Equatable {
 
   @override
   List<Object?> get props => [
-        employeeId,
-        companyId,
-        headOfficeId,
-        headOfficeName,
-        isCompanyScoped,
-        roles,
-        permissions,
-        operations,
-        delegations,
-        assignments,
-        departments,
-      ];
+    employeeId,
+    companyId,
+    headOfficeId,
+    headOfficeName,
+    isCompanyScoped,
+    roles,
+    permissions,
+    operations,
+    delegations,
+    assignments,
+    departments,
+  ];
 }

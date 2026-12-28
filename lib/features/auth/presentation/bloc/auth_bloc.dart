@@ -12,9 +12,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc({
     required AuthRepository authRepository,
     Duration refreshThrottle = const Duration(seconds: 30),
-  })  : _authRepository = authRepository,
-        _refreshThrottle = refreshThrottle,
-        super(const AuthState()) {
+  }) : _authRepository = authRepository,
+       _refreshThrottle = refreshThrottle,
+       super(const AuthState()) {
     on<CheckAuthStatus>(_onCheckAuthStatus);
     on<LoginSubmitted>(_onLoginSubmitted);
     on<MfaOtpSubmitted>(_onMfaOtpSubmitted);
@@ -44,27 +44,29 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (isAuth) {
       final cachedUser = await _authRepository.getCurrentUser();
       if (cachedUser != null) {
-        emit(state.copyWith(
-          status: AuthStatus.authenticated,
-          user: cachedUser,
-          clearMfa: true,
-        ));
+        emit(
+          state.copyWith(
+            status: AuthStatus.authenticated,
+            user: cachedUser,
+            clearMfa: true,
+          ),
+        );
         try {
           final freshUser = await _authRepository.refreshCurrentUser();
-          emit(state.copyWith(
-            status: AuthStatus.authenticated,
-            user: freshUser,
-          ));
-        } catch (_) {
-        }
+          emit(
+            state.copyWith(status: AuthStatus.authenticated, user: freshUser),
+          );
+        } catch (_) {}
         return;
       }
     }
-    emit(state.copyWith(
-      status: AuthStatus.unauthenticated,
-      clearUser: true,
-      clearMfa: true,
-    ));
+    emit(
+      state.copyWith(
+        status: AuthStatus.unauthenticated,
+        clearUser: true,
+        clearMfa: true,
+      ),
+    );
   }
 
   Future<void> _onLoginSubmitted(
@@ -79,22 +81,28 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
       switch (result) {
         case AuthAttemptAuthenticated(:final user):
-          emit(state.copyWith(
-            status: AuthStatus.authenticated,
-            user: user,
-            clearMfa: true,
-          ));
+          emit(
+            state.copyWith(
+              status: AuthStatus.authenticated,
+              user: user,
+              clearMfa: true,
+            ),
+          );
         case AuthAttemptMfaRequired(:final challenge):
-          emit(state.copyWith(
-            status: AuthStatus.mfaRequired,
-            mfaChallenge: challenge,
-          ));
+          emit(
+            state.copyWith(
+              status: AuthStatus.mfaRequired,
+              mfaChallenge: challenge,
+            ),
+          );
       }
     } catch (e) {
-      emit(state.copyWith(
-        status: AuthStatus.failure,
-        errorMessage: _formatError(e),
-      ));
+      emit(
+        state.copyWith(
+          status: AuthStatus.failure,
+          errorMessage: _formatError(e),
+        ),
+      );
     }
   }
 
@@ -104,10 +112,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     final challenge = state.mfaChallenge;
     if (challenge == null) {
-      emit(state.copyWith(
-        status: AuthStatus.unauthenticated,
-        clearMfa: true,
-      ));
+      emit(state.copyWith(status: AuthStatus.unauthenticated, clearMfa: true));
       return;
     }
 
@@ -117,16 +122,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         mfaToken: challenge.mfaToken,
         code: event.code,
       );
-      emit(state.copyWith(
-        status: AuthStatus.authenticated,
-        user: user,
-      ));
+      emit(state.copyWith(status: AuthStatus.authenticated, user: user));
     } catch (e) {
-      emit(state.copyWith(
-        status: AuthStatus.mfaRequired,
-        mfaChallenge: challenge,
-        errorMessage: _formatError(e),
-      ));
+      emit(
+        state.copyWith(
+          status: AuthStatus.mfaRequired,
+          mfaChallenge: challenge,
+          errorMessage: _formatError(e),
+        ),
+      );
     }
   }
 
@@ -141,29 +145,27 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final updatedChallenge = await _authRepository.resendMfaOtp(
         mfaToken: challenge.mfaToken,
       );
-      emit(state.copyWith(
-        status: AuthStatus.mfaRequired,
-        mfaChallenge: updatedChallenge,
-        infoMessage:
-            'A new verification code was sent to ${updatedChallenge.maskedEmail}.',
-      ));
+      emit(
+        state.copyWith(
+          status: AuthStatus.mfaRequired,
+          mfaChallenge: updatedChallenge,
+          infoMessage:
+              'A new verification code was sent to ${updatedChallenge.maskedEmail}.',
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: AuthStatus.mfaRequired,
-        mfaChallenge: challenge,
-        errorMessage: _formatError(e),
-      ));
+      emit(
+        state.copyWith(
+          status: AuthStatus.mfaRequired,
+          mfaChallenge: challenge,
+          errorMessage: _formatError(e),
+        ),
+      );
     }
   }
 
-  void _onMfaCancelled(
-    MfaCancelled event,
-    Emitter<AuthState> emit,
-  ) {
-    emit(state.copyWith(
-      status: AuthStatus.unauthenticated,
-      clearMfa: true,
-    ));
+  void _onMfaCancelled(MfaCancelled event, Emitter<AuthState> emit) {
+    emit(state.copyWith(status: AuthStatus.unauthenticated, clearMfa: true));
   }
 
   void _onAuthSessionCompleted(
@@ -171,11 +173,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) {
     _lastAccessRefreshAt = DateTime.now();
-    emit(state.copyWith(
-      status: AuthStatus.authenticated,
-      user: event.user,
-      clearMfa: true,
-    ));
+    emit(
+      state.copyWith(
+        status: AuthStatus.authenticated,
+        user: event.user,
+        clearMfa: true,
+      ),
+    );
   }
 
   Future<void> _onAccessContextRefreshRequested(
@@ -194,12 +198,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       final freshUser = await _authRepository.refreshCurrentUser();
       _lastAccessRefreshAt = DateTime.now();
-      emit(state.copyWith(
-        status: AuthStatus.authenticated,
-        user: freshUser,
-      ));
-    } catch (_) {
-    }
+      emit(state.copyWith(status: AuthStatus.authenticated, user: freshUser));
+    } catch (_) {}
   }
 
   Future<void> _onForbiddenAccessDetected(
@@ -211,11 +211,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       final freshUser = await _authRepository.refreshCurrentUser();
       _lastAccessRefreshAt = DateTime.now();
-      emit(state.copyWith(
-        status: AuthStatus.authenticated,
-        user: freshUser,
-        errorMessage: event.message,
-      ));
+      emit(
+        state.copyWith(
+          status: AuthStatus.authenticated,
+          user: freshUser,
+          errorMessage: event.message,
+        ),
+      );
     } catch (_) {
       emit(state.copyWith(errorMessage: event.message));
     }
@@ -226,12 +228,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     await _authRepository.clearLocalSession();
-    emit(state.copyWith(
-      status: AuthStatus.unauthenticated,
-      clearUser: true,
-      clearMfa: true,
-      errorMessage: 'Your session expired. Please sign in again.',
-    ));
+    emit(
+      state.copyWith(
+        status: AuthStatus.unauthenticated,
+        clearUser: true,
+        clearMfa: true,
+        errorMessage: 'Your session expired. Please sign in again.',
+      ),
+    );
   }
 
   Future<void> _onLogoutSubmitted(
@@ -240,10 +244,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(state.copyWith(status: AuthStatus.loading));
     await _authRepository.logout();
-    emit(state.copyWith(
-      status: AuthStatus.unauthenticated,
-      clearUser: true,
-      clearMfa: true,
-    ));
+    emit(
+      state.copyWith(
+        status: AuthStatus.unauthenticated,
+        clearUser: true,
+        clearMfa: true,
+      ),
+    );
   }
 }

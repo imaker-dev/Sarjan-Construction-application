@@ -2,6 +2,7 @@ import 'package:sarjan_construction/core/auth/access_controller.dart';
 import 'package:sarjan_construction/core/auth/operation_keys.dart';
 import 'package:sarjan_construction/features/attendance/presentation/screens/attendance_screen.dart';
 import 'package:sarjan_construction/features/leave/presentation/screens/leave_screen.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_inspection_home_screen.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
@@ -141,6 +142,18 @@ class QuickActionsSection extends StatelessWidget {
             );
           },
         ),
+      _ActionItem(
+        title: SafetyDashboardStrings.machineryInspection,
+        icon: Icons.precision_manufacturing_rounded,
+        color: const Color(0xFF4F46E5),
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const MachineryInspectionHomeScreen(),
+            ),
+          );
+        },
+      ),
     ];
 
     return Column(

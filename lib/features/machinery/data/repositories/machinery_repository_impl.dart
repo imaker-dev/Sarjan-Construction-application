@@ -25,25 +25,23 @@ class MachineryRepository {
   List<MachineBookingRequest> get bookingRequests =>
       List.unmodifiable(_bookingRequests);
   List<MachineAllocation> get allocations => List.unmodifiable(_allocations);
-  List<MachineOperationRecord> get operations =>
-      List.unmodifiable(_operations);
+  List<MachineOperationRecord> get operations => List.unmodifiable(_operations);
   List<DieselRequest> get dieselRequests => List.unmodifiable(_dieselRequests);
   List<DieselIssueVoucher> get dieselVouchers =>
       List.unmodifiable(_dieselVouchers);
   List<MachineInspectionRecord> get inspections =>
       List.unmodifiable(_inspections);
-  List<MachineBreakdownTicket> get breakdowns =>
-      List.unmodifiable(_breakdowns);
+  List<MachineBreakdownTicket> get breakdowns => List.unmodifiable(_breakdowns);
   List<MaintenanceJob> get maintenanceJobs =>
       List.unmodifiable(_maintenanceJobs);
   List<OperatorProfile> get operators => List.unmodifiable(_operators);
   List<MachineryTransfer> get transfers => List.unmodifiable(_transfers);
-  List<MachineryComplianceDocument> get documents => List.unmodifiable(_documents);
+  List<MachineryComplianceDocument> get documents =>
+      List.unmodifiable(_documents);
 
   int get totalMachines => _machinery.length;
-  int get companyOwnedCount => _machinery
-      .where((m) => m.ownership == MachineryOwnership.company)
-      .length;
+  int get companyOwnedCount =>
+      _machinery.where((m) => m.ownership == MachineryOwnership.company).length;
   int get rentedCount =>
       _machinery.where((m) => m.ownership == MachineryOwnership.rented).length;
   int get availableCount =>
@@ -676,11 +674,16 @@ class MachineryRepository {
   }
 
   void updateRequestStatus(
-      String requestId, BookingRequestStatus newStatus, {String reason = ''}) {
+    String requestId,
+    BookingRequestStatus newStatus, {
+    String reason = '',
+  }) {
     final idx = _bookingRequests.indexWhere((r) => r.id == requestId);
     if (idx != -1) {
-      _bookingRequests[idx] = _bookingRequests[idx]
-          .copyWith(status: newStatus, rejectionReason: reason);
+      _bookingRequests[idx] = _bookingRequests[idx].copyWith(
+        status: newStatus,
+        rejectionReason: reason,
+      );
     }
   }
 
@@ -725,7 +728,9 @@ class MachineryRepository {
     final aIdx = _allocations.indexWhere((a) => a.id == op.allocationId);
     if (aIdx != -1) {
       updateRequestStatus(
-          _allocations[aIdx].requestId, BookingRequestStatus.inProgress);
+        _allocations[aIdx].requestId,
+        BookingRequestStatus.inProgress,
+      );
     }
   }
 
@@ -767,7 +772,9 @@ class MachineryRepository {
       final aIdx = _allocations.indexWhere((a) => a.id == old.allocationId);
       if (aIdx != -1) {
         updateRequestStatus(
-            _allocations[aIdx].requestId, BookingRequestStatus.completed);
+          _allocations[aIdx].requestId,
+          BookingRequestStatus.completed,
+        );
       }
     }
   }
@@ -777,7 +784,10 @@ class MachineryRepository {
   }
 
   void approveDieselRequest(
-      String reqId, double approvedQty, String approverName) {
+    String reqId,
+    double approvedQty,
+    String approverName,
+  ) {
     final idx = _dieselRequests.indexWhere((d) => d.id == reqId);
     if (idx != -1) {
       _dieselRequests[idx] = _dieselRequests[idx].copyWith(
@@ -801,11 +811,11 @@ class MachineryRepository {
   void issueDiesel(DieselIssueVoucher voucher) {
     _dieselVouchers.insert(0, voucher);
 
-    final reqIdx =
-        _dieselRequests.indexWhere((d) => d.id == voucher.requestId);
+    final reqIdx = _dieselRequests.indexWhere((d) => d.id == voucher.requestId);
     if (reqIdx != -1) {
-      _dieselRequests[reqIdx] =
-          _dieselRequests[reqIdx].copyWith(status: FuelRequestStatus.issued);
+      _dieselRequests[reqIdx] = _dieselRequests[reqIdx].copyWith(
+        status: FuelRequestStatus.issued,
+      );
     }
 
     final mIdx = _machinery.indexWhere((m) => m.id == voucher.machineId);
@@ -813,7 +823,10 @@ class MachineryRepository {
       final machine = _machinery[mIdx];
       final addedPercent =
           (voucher.issuedQuantityLiters / machine.fuelTankCapacityLiters) * 100;
-      final newLevel = min(100.0, machine.currentFuelLevelPercent + addedPercent);
+      final newLevel = min(
+        100.0,
+        machine.currentFuelLevelPercent + addedPercent,
+      );
       _machinery[mIdx] = machine.copyWith(currentFuelLevelPercent: newLevel);
     }
   }
@@ -825,7 +838,8 @@ class MachineryRepository {
       if (inspection.requiresSafetyLockout) {
         _machinery[mIdx] = _machinery[mIdx].copyWith(
           isBlockedForInspection: true,
-          blockReason: 'Failed daily inspection: ${inspection.failedItems.join(", ")}',
+          blockReason:
+              'Failed daily inspection: ${inspection.failedItems.join(", ")}',
           status: MachineryStatus.underMaintenance,
         );
       } else {
@@ -970,9 +984,7 @@ class MachineryRepository {
       final machine = _machinery[mIdx];
       if (machine.rentedDetails != null) {
         _machinery[mIdx] = machine.copyWith(
-          rentedDetails: machine.rentedDetails!.copyWith(
-            endDate: newEndDate,
-          ),
+          rentedDetails: machine.rentedDetails!.copyWith(endDate: newEndDate),
         );
       }
     }

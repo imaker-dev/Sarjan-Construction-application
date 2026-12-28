@@ -34,19 +34,22 @@ class _MachineCalendarScheduleScreenState
           final isDark = theme.brightness == Brightness.dark;
 
           final candidateMachines = _repo.machinery
-              .where((m) =>
-                  m.category == selectedCategory &&
-                  (m.status == MachineryStatus.available ||
-                      m.status == MachineryStatus.running ||
-                      m.status == MachineryStatus.reserved))
+              .where(
+                (m) =>
+                    m.category == selectedCategory &&
+                    (m.status == MachineryStatus.available ||
+                        m.status == MachineryStatus.running ||
+                        m.status == MachineryStatus.reserved),
+              )
               .toList();
 
           return Container(
             height: MediaQuery.of(ctx).size.height * 0.75,
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF0F172A) : Colors.white,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
+              ),
             ),
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -73,15 +76,20 @@ class _MachineCalendarScheduleScreenState
                   initialValue: selectedCategory,
                   decoration: InputDecoration(
                     labelText: MachineryStrings.machineryCategory,
-                    prefixIcon:
-                        const Icon(Icons.precision_manufacturing_outlined),
+                    prefixIcon: const Icon(
+                      Icons.precision_manufacturing_outlined,
+                    ),
                     border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                   items: MachineryCategory.values.map((c) {
                     return DropdownMenuItem(
                       value: c,
-                      child: Text(c.label, style: const TextStyle(fontSize: 12)),
+                      child: Text(
+                        c.label,
+                        style: const TextStyle(fontSize: 12),
+                      ),
                     );
                   }).toList(),
                   onChanged: (val) {
@@ -105,14 +113,15 @@ class _MachineCalendarScheduleScreenState
                       ? const CommonEmptyState(
                           icon: Icons.search_off_rounded,
                           title: MachineryStrings.noMatchingMachines,
-                          message:
-                              MachineryStrings.allUnitsInThisCategoryAreEitherDownOrNotRe,
+                          message: MachineryStrings
+                              .allUnitsInThisCategoryAreEitherDownOrNotRe,
                         )
                       : ListView.builder(
                           itemCount: candidateMachines.length,
                           itemBuilder: (ctx, idx) {
                             final m = candidateMachines[idx];
-                            final isAvail = m.status == MachineryStatus.available;
+                            final isAvail =
+                                m.status == MachineryStatus.available;
                             return Container(
                               margin: const EdgeInsets.only(bottom: 8),
                               padding: const EdgeInsets.all(10),
@@ -122,10 +131,12 @@ class _MachineCalendarScheduleScreenState
                                     : Colors.grey.shade50,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                    color: isAvail
-                                        ? AppPalette.success
-                                            .withValues(alpha: 0.4)
-                                        : Colors.grey.shade300),
+                                  color: isAvail
+                                      ? AppPalette.success.withValues(
+                                          alpha: 0.4,
+                                        )
+                                      : Colors.grey.shade300,
+                                ),
                               ),
                               child: Row(
                                 children: [
@@ -147,16 +158,18 @@ class _MachineCalendarScheduleScreenState
                                         Text(
                                           '${m.machineCode} - ${m.machineName}',
                                           style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 12),
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12,
+                                          ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                         Text(
                                           '${m.currentProject} • ${m.currentSite}',
                                           style: TextStyle(
-                                              fontSize: 10,
-                                              color: Colors.grey.shade600),
+                                            fontSize: 10,
+                                            color: Colors.grey.shade600,
+                                          ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -165,12 +178,15 @@ class _MachineCalendarScheduleScreenState
                                   ),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 6, vertical: 2),
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: (isAvail
-                                              ? AppPalette.success
-                                              : Colors.blue)
-                                          .withValues(alpha: 0.15),
+                                      color:
+                                          (isAvail
+                                                  ? AppPalette.success
+                                                  : Colors.blue)
+                                              .withValues(alpha: 0.15),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
@@ -204,24 +220,32 @@ class _MachineCalendarScheduleScreenState
     final isDark = theme.brightness == Brightness.dark;
 
     final allocations = _repo.allocations;
-    final availableUnits =
-        _repo.machinery.where((m) => m.status == MachineryStatus.available).toList();
-    final runningUnits =
-        _repo.machinery.where((m) => m.status == MachineryStatus.running).toList();
+    final availableUnits = _repo.machinery
+        .where((m) => m.status == MachineryStatus.available)
+        .toList();
+    final runningUnits = _repo.machinery
+        .where((m) => m.status == MachineryStatus.running)
+        .toList();
     final maintenanceUnits = _repo.machinery
-        .where((m) =>
-            m.status == MachineryStatus.underMaintenance ||
-            m.status == MachineryStatus.breakdown)
+        .where(
+          (m) =>
+              m.status == MachineryStatus.underMaintenance ||
+              m.status == MachineryStatus.breakdown,
+        )
         .toList();
 
     return Scaffold(
       appBar: AppBar(
         title: const Column(
           children: [
-            Text(MachineryStrings.calendarTitle,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(MachineryStrings.calendarSubtitle,
-                style: TextStyle(fontSize: 10, color: Colors.grey)),
+            Text(
+              MachineryStrings.calendarTitle,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            Text(
+              MachineryStrings.calendarSubtitle,
+              style: TextStyle(fontSize: 10, color: Colors.grey),
+            ),
           ],
         ),
         centerTitle: true,
@@ -235,7 +259,6 @@ class _MachineCalendarScheduleScreenState
       ),
       body: Column(
         children: [
-
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
@@ -265,8 +288,8 @@ class _MachineCalendarScheduleScreenState
                           color: isSelected
                               ? theme.colorScheme.primary
                               : (isDark
-                                  ? Colors.white12
-                                  : Colors.grey.shade300),
+                                    ? Colors.white12
+                                    : Colors.grey.shade300),
                         ),
                       ),
                       child: Column(
@@ -303,7 +326,10 @@ class _MachineCalendarScheduleScreenState
           ),
 
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: context.w(4), vertical: 8),
+            padding: EdgeInsets.symmetric(
+              horizontal: context.w(4),
+              vertical: 8,
+            ),
             child: Row(
               children: [
                 _buildSmallKpi(
@@ -337,10 +363,16 @@ class _MachineCalendarScheduleScreenState
                 _buildTabButton('All', MachineryStrings.allItems, isDark),
                 const SizedBox(width: 8),
                 _buildTabButton(
-                    'Schedule', 'Allocations (${allocations.length})', isDark),
+                  'Schedule',
+                  'Allocations (${allocations.length})',
+                  isDark,
+                ),
                 const SizedBox(width: 8),
                 _buildTabButton(
-                    'Available', 'Available (${availableUnits.length})', isDark),
+                  'Available',
+                  'Available (${availableUnits.length})',
+                  isDark,
+                ),
               ],
             ),
           ),
@@ -348,7 +380,11 @@ class _MachineCalendarScheduleScreenState
 
           Expanded(
             child: _buildListContent(
-                context, allocations, availableUnits, isDark),
+              context,
+              allocations,
+              availableUnits,
+              isDark,
+            ),
           ),
         ],
       ),
@@ -374,7 +410,10 @@ class _MachineCalendarScheduleScreenState
             Text(
               count,
               style: TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.bold, color: color),
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
             Text(
               label,
@@ -454,12 +493,16 @@ class _MachineCalendarScheduleScreenState
               color: isDark ? const Color(0xFF1E293B) : Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                  color: isDark ? Colors.white12 : Colors.grey.shade200),
+                color: isDark ? Colors.white12 : Colors.grey.shade200,
+              ),
             ),
             child: Row(
               children: [
-                const Icon(Icons.check_circle_outline,
-                    color: AppPalette.success, size: 20),
+                const Icon(
+                  Icons.check_circle_outline,
+                  color: AppPalette.success,
+                  size: 20,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -468,14 +511,18 @@ class _MachineCalendarScheduleScreenState
                       Text(
                         '${m.machineCode} • ${m.machineName}',
                         style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 13),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         'Yard: ${m.currentSite} • ${m.currentWorkLocation}',
                         style: TextStyle(
-                            fontSize: 11, color: Colors.grey.shade600),
+                          fontSize: 11,
+                          color: Colors.grey.shade600,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -483,17 +530,21 @@ class _MachineCalendarScheduleScreenState
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppPalette.success.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(MachineryStrings.kpiAvailable,
+                  child: const Text(
+                    MachineryStrings.kpiAvailable,
                     style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: AppPalette.success),
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: AppPalette.success,
+                    ),
                   ),
                 ),
               ],
@@ -537,7 +588,6 @@ class _MachineCalendarScheduleScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -557,7 +607,9 @@ class _MachineCalendarScheduleScreenState
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.blue.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
@@ -565,8 +617,11 @@ class _MachineCalendarScheduleScreenState
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.schedule,
-                              size: 11, color: Colors.blue),
+                          const Icon(
+                            Icons.schedule,
+                            size: 11,
+                            color: Colors.blue,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             '${a.startTime} - ${a.endTime}',
@@ -586,7 +641,9 @@ class _MachineCalendarScheduleScreenState
                 Text(
                   a.machineName,
                   style: const TextStyle(
-                      fontSize: 13.5, fontWeight: FontWeight.bold),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -594,14 +651,19 @@ class _MachineCalendarScheduleScreenState
 
                 Row(
                   children: [
-                    Icon(Icons.location_on_outlined,
-                        size: 13, color: Colors.grey.shade600),
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 13,
+                      color: Colors.grey.shade600,
+                    ),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         '${a.site} • ${a.workLocation}',
                         style: TextStyle(
-                            fontSize: 11, color: Colors.grey.shade600),
+                          fontSize: 11,
+                          color: Colors.grey.shade600,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -612,21 +674,28 @@ class _MachineCalendarScheduleScreenState
 
                 Row(
                   children: [
-                    Icon(Icons.person_outline,
-                        size: 13, color: Colors.grey.shade600),
+                    Icon(
+                      Icons.person_outline,
+                      size: 13,
+                      color: Colors.grey.shade600,
+                    ),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         'Operator: ${a.operatorName}',
                         style: TextStyle(
-                            fontSize: 11, color: Colors.grey.shade600),
+                          fontSize: 11,
+                          color: Colors.grey.shade600,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: a.arrivalConfirmed
                             ? AppPalette.success.withValues(alpha: 0.1)
@@ -634,7 +703,9 @@ class _MachineCalendarScheduleScreenState
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        a.arrivalConfirmed ? MachineryStrings.txtOnSite : MachineryStrings.txtInTransit,
+                        a.arrivalConfirmed
+                            ? MachineryStrings.txtOnSite
+                            : MachineryStrings.txtInTransit,
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,

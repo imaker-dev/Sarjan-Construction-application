@@ -37,9 +37,7 @@ class _MfaSetupDialogState extends State<MfaSetupDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  AuthStrings.verifyEmailOtpPrompt(widget.maskedEmail),
-                ),
+                Text(AuthStrings.verifyEmailOtpPrompt(widget.maskedEmail)),
                 const SizedBox(height: AppSpacing.md),
                 AppTextField(
                   controller: _codeController,

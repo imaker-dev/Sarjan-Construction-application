@@ -30,7 +30,8 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
       }
       if (_searchQuery.isNotEmpty) {
         final query = _searchQuery.toLowerCase();
-        final match = t.transferNo.toLowerCase().contains(query) ||
+        final match =
+            t.transferNo.toLowerCase().contains(query) ||
             t.machineName.toLowerCase().contains(query) ||
             t.sourceSite.toLowerCase().contains(query) ||
             t.destinationSite.toLowerCase().contains(query) ||
@@ -44,9 +45,12 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
   void _openArrivalConfirmationDialog(MachineryTransfer transfer) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final receivedByController =
-        TextEditingController(text: MachineryStrings.erSandeepJoshiSiteEngineer);
-    final meterReadingController = TextEditingController(text: MachineryStrings.txt12450);
+    final receivedByController = TextEditingController(
+      text: MachineryStrings.erSandeepJoshiSiteEngineer,
+    );
+    final meterReadingController = TextEditingController(
+      text: MachineryStrings.txt12450,
+    );
     final remarksController = TextEditingController();
     String selectedCondition = 'Good';
 
@@ -108,7 +112,9 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                    color: isDark
+                        ? const Color(0xFF0F172A)
+                        : const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: isDark ? Colors.white12 : Colors.grey.shade300,
@@ -155,15 +161,15 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  items: ['Good', 'Minor Transit Scratch', 'Requires Inspection']
-                      .map((val) => DropdownMenuItem(
-                            value: val,
-                            child: Text(
-                              val,
-                              overflow: TextOverflow.ellipsis,
+                  items:
+                      ['Good', 'Minor Transit Scratch', 'Requires Inspection']
+                          .map(
+                            (val) => DropdownMenuItem(
+                              value: val,
+                              child: Text(val, overflow: TextOverflow.ellipsis),
                             ),
-                          ))
-                      .toList(),
+                          )
+                          .toList(),
                   onChanged: (val) {
                     if (val != null) {
                       setDialogState(() => selectedCondition = val);
@@ -174,8 +180,9 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
                 AppTextField(
                   labelText: MachineryStrings.hourMeterOnArrivalHrs,
                   controller: meterReadingController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   hintText: MachineryStrings.eG12450,
                   prefixIcon: Icons.speed_rounded,
                 ),
@@ -239,14 +246,18 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
     if (availableMachines.isEmpty) return;
 
     MachineryAsset selectedMachine = availableMachines.first;
-    final destProjectController =
-        TextEditingController(text: MachineryStrings.sarjanHeightsHighriseTower);
-    final destSiteController =
-        TextEditingController(text: MachineryStrings.southBasementPilingZone);
+    final destProjectController = TextEditingController(
+      text: MachineryStrings.sarjanHeightsHighriseTower,
+    );
+    final destSiteController = TextEditingController(
+      text: MachineryStrings.southBasementPilingZone,
+    );
     final reasonController = TextEditingController(
-        text: MachineryStrings.txtRequiredForDeepReinforcementCagePositio);
-    final requestedByController =
-        TextEditingController(text: MachineryStrings.erRajeshSharmaLeadEngineer);
+      text: MachineryStrings.txtRequiredForDeepReinforcementCagePositio,
+    );
+    final requestedByController = TextEditingController(
+      text: MachineryStrings.erRajeshSharmaLeadEngineer,
+    );
 
     showModalBottomSheet<void>(
       context: context,
@@ -310,7 +321,9 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
                             Text(
                               MachineryStrings.mach051Mach052MovementTicket,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.6,
+                                ),
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -361,7 +374,9 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                      color: isDark
+                          ? const Color(0xFF0F172A)
+                          : const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: isDark ? Colors.white12 : Colors.grey.shade300,
@@ -476,10 +491,12 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final inTransitCount =
-        _repo.transfers.where((t) => t.status == 'In-Transit').length;
-    final completedCount =
-        _repo.transfers.where((t) => t.status == 'Completed').length;
+    final inTransitCount = _repo.transfers
+        .where((t) => t.status == 'In-Transit')
+        .length;
+    final completedCount = _repo.transfers
+        .where((t) => t.status == 'Completed')
+        .length;
 
     return Scaffold(
       appBar: AppBar(
@@ -514,7 +531,6 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-
             Row(
               children: [
                 Expanded(
@@ -568,12 +584,12 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
                       label: Text(filter),
                       onSelected: (_) =>
                           setState(() => _selectedFilter = filter),
-                      selectedColor:
-                          AppPalette.primary.withValues(alpha: 0.18),
+                      selectedColor: AppPalette.primary.withValues(alpha: 0.18),
                       checkmarkColor: AppPalette.primary,
                       labelStyle: TextStyle(
-                        fontWeight:
-                            isSelected ? FontWeight.bold : FontWeight.normal,
+                        fontWeight: isSelected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
                         color: isSelected
                             ? AppPalette.primary
                             : theme.colorScheme.onSurface,
@@ -588,7 +604,8 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
 
             AppSectionHeader(
               title: 'Movement Records (${_filteredTransfers.length})',
-              trailing: Text(MachineryStrings.liveFleetTracker,
+              trailing: Text(
+                MachineryStrings.liveFleetTracker,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 ),
@@ -681,8 +698,9 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final isInTransit = transfer.status == 'In-Transit';
-    final statusColor =
-        isInTransit ? Colors.amber.shade800 : AppPalette.success;
+    final statusColor = isInTransit
+        ? Colors.amber.shade800
+        : AppPalette.success;
     final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
 
     return Card(
@@ -703,7 +721,6 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             Row(
               children: [
                 Expanded(
@@ -765,7 +782,9 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                color: isDark
+                    ? const Color(0xFF0F172A)
+                    : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: isDark ? Colors.white12 : Colors.grey.shade200,
@@ -785,7 +804,9 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
                         child: Text(
                           '${transfer.sourceProject} (${transfer.sourceSite})',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.6,
+                            ),
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -881,8 +902,10 @@ class _MachineryTransferScreenState extends State<MachineryTransferScreen> {
                     ),
                   ),
                   onPressed: () => _openArrivalConfirmationDialog(transfer),
-                  icon: const Icon(Icons.check_circle_outline_rounded,
-                      size: 18),
+                  icon: const Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 18,
+                  ),
                   label: const Text(MachineryStrings.btnConfirmArrival),
                 ),
               ),

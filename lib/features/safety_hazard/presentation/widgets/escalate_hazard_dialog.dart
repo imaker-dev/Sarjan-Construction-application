@@ -51,8 +51,11 @@ class _EscalateHazardDialogState extends State<EscalateHazardDialog> {
               color: AppPalette.danger.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.campaign_rounded,
-                color: AppPalette.danger, size: 24),
+            child: const Icon(
+              Icons.campaign_rounded,
+              color: AppPalette.danger,
+              size: 24,
+            ),
           ),
           const SizedBox(width: 10),
           const Expanded(
@@ -117,8 +120,8 @@ class _EscalateHazardDialogState extends State<EscalateHazardDialog> {
               maxLines: 3,
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
-                hintText:
-                    SafetyHazardStrings.provideContextForProjectInChargeAndSeniorS,
+                hintText: SafetyHazardStrings
+                    .provideContextForProjectInChargeAndSeniorS,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -144,8 +147,9 @@ class _EscalateHazardDialogState extends State<EscalateHazardDialog> {
           style: ElevatedButton.styleFrom(
             backgroundColor: AppPalette.danger,
             foregroundColor: Colors.white,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
           child: const Text(SafetyStrings.escalateTicket),
         ),

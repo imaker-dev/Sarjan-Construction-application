@@ -10,8 +10,8 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
   final HazardRepository _repository;
 
   HazardBloc({required HazardRepository repository})
-      : _repository = repository,
-        super(const HazardState()) {
+    : _repository = repository,
+      super(const HazardState()) {
     on<LoadHazards>(_onLoadHazards);
     on<LoadMoreHazards>(_onLoadMoreHazards);
     on<RefreshHazards>(_onRefreshHazards);
@@ -58,12 +58,14 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     final siteId = event.siteId ?? state.activeSiteId;
     final projectId = event.projectId ?? state.activeProjectId;
 
-    emit(state.copyWith(
-      status: HazardStatus.loading,
-      activeSiteId: siteId,
-      activeProjectId: projectId,
-      clearNextCursor: true,
-    ));
+    emit(
+      state.copyWith(
+        status: HazardStatus.loading,
+        activeSiteId: siteId,
+        activeProjectId: projectId,
+        clearNextCursor: true,
+      ),
+    );
     try {
       final res = await _repository.fetchHazards(
         filter: state.filter,
@@ -71,23 +73,24 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         projectId: projectId,
       );
       final all = state.filter.hasActiveFilters
-          ? await _repository.getHazards(
-              siteId: siteId,
-              projectId: projectId,
-            )
+          ? await _repository.getHazards(siteId: siteId, projectId: projectId)
           : res.items;
-      emit(state.copyWith(
-        status: HazardStatus.success,
-        allHazards: all,
-        filteredHazards: res.items,
-        nextCursor: res.nextCursor,
-        clearNextCursor: res.nextCursor == null,
-      ));
+      emit(
+        state.copyWith(
+          status: HazardStatus.success,
+          allHazards: all,
+          filteredHazards: res.items,
+          nextCursor: res.nextCursor,
+          clearNextCursor: res.nextCursor == null,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: HazardStatus.failure,
-        errorMessage: 'Failed to load hazards: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          status: HazardStatus.failure,
+          errorMessage: 'Failed to load hazards: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -114,18 +117,22 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         ...state.allHazards,
         ...res.items.where((h) => !existingAllIds.contains(h.id)),
       ];
-      emit(state.copyWith(
-        isLoadingMore: false,
-        allHazards: appendedAll,
-        filteredHazards: appended,
-        nextCursor: res.nextCursor,
-        clearNextCursor: res.nextCursor == null,
-      ));
+      emit(
+        state.copyWith(
+          isLoadingMore: false,
+          allHazards: appendedAll,
+          filteredHazards: appended,
+          nextCursor: res.nextCursor,
+          clearNextCursor: res.nextCursor == null,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isLoadingMore: false,
-        errorMessage: 'Failed to load more hazards: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isLoadingMore: false,
+          errorMessage: 'Failed to load more hazards: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -143,28 +150,26 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         projectId: projectId,
       );
       final all = state.filter.hasActiveFilters
-          ? await _repository.getHazards(
-              siteId: siteId,
-              projectId: projectId,
-            )
+          ? await _repository.getHazards(siteId: siteId, projectId: projectId)
           : res.items;
       Hazard? updatedSelected = state.selectedHazard;
       if (updatedSelected != null) {
-        updatedSelected = await _repository.getHazardById(updatedSelected.id) ??
+        updatedSelected =
+            await _repository.getHazardById(updatedSelected.id) ??
             updatedSelected;
       }
-      emit(state.copyWith(
-        status: HazardStatus.success,
-        allHazards: all,
-        filteredHazards: res.items,
-        nextCursor: res.nextCursor,
-        clearNextCursor: res.nextCursor == null,
-        selectedHazard: updatedSelected,
-      ));
+      emit(
+        state.copyWith(
+          status: HazardStatus.success,
+          allHazards: all,
+          filteredHazards: res.items,
+          nextCursor: res.nextCursor,
+          clearNextCursor: res.nextCursor == null,
+          selectedHazard: updatedSelected,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        errorMessage: 'Refresh failed: ${_formatError(e)}',
-      ));
+      emit(state.copyWith(errorMessage: 'Refresh failed: ${_formatError(e)}'));
     }
   }
 
@@ -179,15 +184,14 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         siteId: state.activeSiteId,
         projectId: state.activeProjectId,
       );
-      emit(state.copyWith(
-        filter: newFilter,
-        filteredHazards: filtered,
-      ));
+      emit(state.copyWith(filter: newFilter, filteredHazards: filtered));
     } catch (e) {
-      emit(state.copyWith(
-        filter: newFilter,
-        errorMessage: 'Search failed: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          filter: newFilter,
+          errorMessage: 'Search failed: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -202,18 +206,22 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         siteId: state.activeSiteId,
         projectId: state.activeProjectId,
       );
-      emit(state.copyWith(
-        status: HazardStatus.success,
-        filter: event.filter,
-        filteredHazards: res.items,
-        nextCursor: res.nextCursor,
-        clearNextCursor: res.nextCursor == null,
-      ));
+      emit(
+        state.copyWith(
+          status: HazardStatus.success,
+          filter: event.filter,
+          filteredHazards: res.items,
+          nextCursor: res.nextCursor,
+          clearNextCursor: res.nextCursor == null,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: HazardStatus.failure,
-        errorMessage: 'Failed to apply filter: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          status: HazardStatus.failure,
+          errorMessage: 'Failed to apply filter: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -229,19 +237,23 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         siteId: state.activeSiteId,
         projectId: state.activeProjectId,
       );
-      emit(state.copyWith(
-        status: HazardStatus.success,
-        filter: resetFilter,
-        allHazards: res.items,
-        filteredHazards: res.items,
-        nextCursor: res.nextCursor,
-        clearNextCursor: res.nextCursor == null,
-      ));
+      emit(
+        state.copyWith(
+          status: HazardStatus.success,
+          filter: resetFilter,
+          allHazards: res.items,
+          filteredHazards: res.items,
+          nextCursor: res.nextCursor,
+          clearNextCursor: res.nextCursor == null,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: HazardStatus.failure,
-        errorMessage: 'Failed to reset filter: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          status: HazardStatus.failure,
+          errorMessage: 'Failed to reset filter: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -255,9 +267,11 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         emit(state.copyWith(selectedHazard: hazard));
       }
     } catch (e) {
-      emit(state.copyWith(
-        errorMessage: 'Failed to load hazard detail: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          errorMessage: 'Failed to load hazard detail: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -282,20 +296,24 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
               projectId: state.activeProjectId,
             )
           : res.items;
-      emit(state.copyWith(
-        isSubmitting: false,
-        allHazards: all,
-        filteredHazards: res.items,
-        nextCursor: res.nextCursor,
-        clearNextCursor: res.nextCursor == null,
-        selectedHazard: created,
-        successMessage: 'Hazard ${created.id} reported successfully!',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          allHazards: all,
+          filteredHazards: res.items,
+          nextCursor: res.nextCursor,
+          clearNextCursor: res.nextCursor == null,
+          selectedHazard: created,
+          successMessage: 'Hazard ${created.id} reported successfully!',
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: 'Failed to report hazard: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          errorMessage: 'Failed to report hazard: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -322,22 +340,26 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
               projectId: state.activeProjectId,
             )
           : res.items;
-      emit(state.copyWith(
-        isSubmitting: false,
-        allHazards: all,
-        filteredHazards: res.items,
-        nextCursor: res.nextCursor,
-        clearNextCursor: res.nextCursor == null,
-        selectedHazard: updated,
-        successMessage: event.status == 'MITIGATED'
-            ? 'Hazard marked as MITIGATED.'
-            : 'Hazard moved to UNDER REVIEW.',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          allHazards: all,
+          filteredHazards: res.items,
+          nextCursor: res.nextCursor,
+          clearNextCursor: res.nextCursor == null,
+          selectedHazard: updated,
+          successMessage: event.status == 'MITIGATED'
+              ? 'Hazard marked as MITIGATED.'
+              : 'Hazard moved to UNDER REVIEW.',
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: 'Review failed: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          errorMessage: 'Review failed: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -363,20 +385,24 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
               projectId: state.activeProjectId,
             )
           : res.items;
-      emit(state.copyWith(
-        isSubmitting: false,
-        allHazards: all,
-        filteredHazards: res.items,
-        nextCursor: res.nextCursor,
-        clearNextCursor: res.nextCursor == null,
-        selectedHazard: updated,
-        successMessage: 'Hazard closed successfully.',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          allHazards: all,
+          filteredHazards: res.items,
+          nextCursor: res.nextCursor,
+          clearNextCursor: res.nextCursor == null,
+          selectedHazard: updated,
+          successMessage: 'Hazard closed successfully.',
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: 'Close failed: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          errorMessage: 'Close failed: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -396,18 +422,22 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         siteId: state.activeSiteId,
         projectId: state.activeProjectId,
       );
-      emit(state.copyWith(
-        isSubmitting: false,
-        allHazards: all,
-        filteredHazards: filtered,
-        selectedHazard: draft,
-        successMessage: 'Draft ${draft.id} saved successfully.',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          allHazards: all,
+          filteredHazards: filtered,
+          selectedHazard: draft,
+          successMessage: 'Draft ${draft.id} saved successfully.',
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: 'Failed to save draft: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          errorMessage: 'Failed to save draft: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -433,19 +463,23 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         siteId: state.activeSiteId,
         projectId: state.activeProjectId,
       );
-      emit(state.copyWith(
-        isSubmitting: false,
-        allHazards: all,
-        filteredHazards: filtered,
-        selectedHazard: updated,
-        successMessage:
-            'Hazard ${updated.id} assigned to ${event.engineerName}.',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          allHazards: all,
+          filteredHazards: filtered,
+          selectedHazard: updated,
+          successMessage:
+              'Hazard ${updated.id} assigned to ${event.engineerName}.',
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: 'Failed to assign engineer: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          errorMessage: 'Failed to assign engineer: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -467,19 +501,23 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         siteId: state.activeSiteId,
         projectId: state.activeProjectId,
       );
-      emit(state.copyWith(
-        isSubmitting: false,
-        allHazards: all,
-        filteredHazards: filtered,
-        selectedHazard: updated,
-        successMessage:
-            'Resolution submitted! Forwarded to Safety for Final Verification.',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          allHazards: all,
+          filteredHazards: filtered,
+          selectedHazard: updated,
+          successMessage:
+              'Resolution submitted! Forwarded to Safety for Final Verification.',
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: 'Failed to submit resolution: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          errorMessage: 'Failed to submit resolution: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -506,18 +544,22 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
           ? 'Hazard ${updated.id} verified and CLOSED successfully!'
           : 'Verification rejected. Hazard returned to Site Engineer for correction.';
 
-      emit(state.copyWith(
-        isSubmitting: false,
-        allHazards: all,
-        filteredHazards: filtered,
-        selectedHazard: updated,
-        successMessage: msg,
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          allHazards: all,
+          filteredHazards: filtered,
+          selectedHazard: updated,
+          successMessage: msg,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: 'Failed to verify resolution: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          errorMessage: 'Failed to verify resolution: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -542,18 +584,23 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         siteId: state.activeSiteId,
         projectId: state.activeProjectId,
       );
-      emit(state.copyWith(
-        isSubmitting: false,
-        allHazards: all,
-        filteredHazards: filtered,
-        selectedHazard: updated,
-        successMessage: 'Hazard ${updated.id} escalated to Project In-charge.',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          allHazards: all,
+          filteredHazards: filtered,
+          selectedHazard: updated,
+          successMessage:
+              'Hazard ${updated.id} escalated to Project In-charge.',
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: 'Failed to escalate hazard: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          errorMessage: 'Failed to escalate hazard: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -578,18 +625,22 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         siteId: state.activeSiteId,
         projectId: state.activeProjectId,
       );
-      emit(state.copyWith(
-        isSubmitting: false,
-        allHazards: all,
-        filteredHazards: filtered,
-        selectedHazard: updated,
-        successMessage: 'Information request sent to reporter.',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          allHazards: all,
+          filteredHazards: filtered,
+          selectedHazard: updated,
+          successMessage: 'Information request sent to reporter.',
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: 'Failed to request info: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          errorMessage: 'Failed to request info: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -613,19 +664,24 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         siteId: state.activeSiteId,
         projectId: state.activeProjectId,
       );
-      emit(state.copyWith(
-        isSubmitting: false,
-        allHazards: all,
-        filteredHazards: filtered,
-        selectedHazard: updated,
-        successMessage:
-            'Work stoppage lifted. Return to work authorized on site.',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          allHazards: all,
+          filteredHazards: filtered,
+          selectedHazard: updated,
+          successMessage:
+              'Work stoppage lifted. Return to work authorized on site.',
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: 'Failed to authorize return to work: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          errorMessage:
+              'Failed to authorize return to work: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -651,13 +707,15 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
       siteId: state.activeSiteId,
       projectId: state.activeProjectId,
     );
-    emit(state.copyWith(
-      isSubmitting: false,
-      allHazards: all,
-      filteredHazards: filtered,
-      selectedHazard: refreshed,
-      successMessage: successMessage,
-    ));
+    emit(
+      state.copyWith(
+        isSubmitting: false,
+        allHazards: all,
+        filteredHazards: filtered,
+        selectedHazard: refreshed,
+        successMessage: successMessage,
+      ),
+    );
   }
 
   bool _isSafetyConflict(Object e) {
@@ -697,10 +755,7 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
       );
       await _refreshAfterMutation(emit, event.hazardId, 'Hazard claimed.');
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: _formatError(e),
-      ));
+      emit(state.copyWith(isSubmitting: false, errorMessage: _formatError(e)));
     }
   }
 
@@ -721,10 +776,7 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
       );
       await _refreshAfterMutation(emit, event.hazardId, 'Work started.');
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: _formatError(e),
-      ));
+      emit(state.copyWith(isSubmitting: false, errorMessage: _formatError(e)));
     }
   }
 
@@ -750,10 +802,7 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         'Resolution submitted for verification.',
       );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: _formatError(e),
-      ));
+      emit(state.copyWith(isSubmitting: false, errorMessage: _formatError(e)));
     }
   }
 
@@ -782,10 +831,7 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
             : 'Hazard returned for correction.',
       );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: _formatError(e),
-      ));
+      emit(state.copyWith(isSubmitting: false, errorMessage: _formatError(e)));
     }
   }
 
@@ -806,10 +852,7 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
       );
       await _refreshAfterMutation(emit, event.hazardId, 'Hazard reopened.');
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: _formatError(e),
-      ));
+      emit(state.copyWith(isSubmitting: false, errorMessage: _formatError(e)));
     }
   }
 
@@ -826,31 +869,38 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         initialVersion,
         (v) => _repository.updateHazard(
           hazardId: event.hazardId,
-          payload: {
-            ...event.payload,
-            'expectedVersion': v,
-          },
+          payload: {...event.payload, 'expectedVersion': v},
         ),
       );
       await _refreshAfterMutation(emit, event.hazardId, 'Hazard updated.');
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: _formatError(e),
-      ));
+      emit(state.copyWith(isSubmitting: false, errorMessage: _formatError(e)));
     }
   }
 
   String? _formatFromIso(DateTime? dt) {
     if (dt == null) return null;
-    return DateTime(dt.year, dt.month, dt.day, 0, 0, 0).toUtc().toIso8601String();
+    return DateTime(
+      dt.year,
+      dt.month,
+      dt.day,
+      0,
+      0,
+      0,
+    ).toUtc().toIso8601String();
   }
 
   String? _formatToIso(DateTime? dt) {
     if (dt == null) return null;
-    return DateTime(dt.year, dt.month, dt.day, 23, 59, 59, 999)
-        .toUtc()
-        .toIso8601String();
+    return DateTime(
+      dt.year,
+      dt.month,
+      dt.day,
+      23,
+      59,
+      59,
+      999,
+    ).toUtc().toIso8601String();
   }
 
   Future<void> _onLoadHazardsLifecycle(
@@ -859,20 +909,25 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
   ) async {
     final siteId = event.siteId ?? state.activeSiteId;
     final projectId = event.projectId ?? state.activeProjectId;
-    final eventType =
-        event.clearEventType ? null : (event.eventType ?? state.lifecycleEventType);
-    final from = event.clearDateRange ? null : (event.from ?? state.lifecycleFrom);
+    final eventType = event.clearEventType
+        ? null
+        : (event.eventType ?? state.lifecycleEventType);
+    final from = event.clearDateRange
+        ? null
+        : (event.from ?? state.lifecycleFrom);
     final to = event.clearDateRange ? null : (event.to ?? state.lifecycleTo);
 
-    emit(state.copyWith(
-      isLoadingLifecycle: true,
-      clearLifecycleNextCursor: true,
-      lifecycleEventType: eventType,
-      clearLifecycleEventType: event.clearEventType,
-      lifecycleFrom: from,
-      lifecycleTo: to,
-      clearLifecycleDates: event.clearDateRange,
-    ));
+    emit(
+      state.copyWith(
+        isLoadingLifecycle: true,
+        clearLifecycleNextCursor: true,
+        lifecycleEventType: eventType,
+        clearLifecycleEventType: event.clearEventType,
+        lifecycleFrom: from,
+        lifecycleTo: to,
+        clearLifecycleDates: event.clearDateRange,
+      ),
+    );
 
     try {
       final res = await _repository.fetchHazardsLifecycle(
@@ -883,17 +938,21 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         from: _formatFromIso(from),
         to: _formatToIso(to),
       );
-      emit(state.copyWith(
-        isLoadingLifecycle: false,
-        lifecycleItems: res.items,
-        lifecycleNextCursor: res.nextCursor,
-        clearLifecycleNextCursor: res.nextCursor == null,
-      ));
+      emit(
+        state.copyWith(
+          isLoadingLifecycle: false,
+          lifecycleItems: res.items,
+          lifecycleNextCursor: res.nextCursor,
+          clearLifecycleNextCursor: res.nextCursor == null,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isLoadingLifecycle: false,
-        errorMessage: 'Failed to load lifecycle: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isLoadingLifecycle: false,
+          errorMessage: 'Failed to load lifecycle: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -917,17 +976,21 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         ...state.lifecycleItems,
         ...res.items.where((e) => !existingIds.contains(e.id)),
       ];
-      emit(state.copyWith(
-        isLoadingMoreLifecycle: false,
-        lifecycleItems: appended,
-        lifecycleNextCursor: res.nextCursor,
-        clearLifecycleNextCursor: res.nextCursor == null,
-      ));
+      emit(
+        state.copyWith(
+          isLoadingMoreLifecycle: false,
+          lifecycleItems: appended,
+          lifecycleNextCursor: res.nextCursor,
+          clearLifecycleNextCursor: res.nextCursor == null,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isLoadingMoreLifecycle: false,
-        errorMessage: 'Failed to load more lifecycle: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isLoadingMoreLifecycle: false,
+          errorMessage: 'Failed to load more lifecycle: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -938,12 +1001,14 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
     final eventType = event.clearEventType
         ? null
         : (event.eventType ?? state.detailEventTypeFilter);
-    emit(state.copyWith(
-      isLoadingDetailLifecycle: true,
-      clearDetailLifecycleNextCursor: true,
-      detailEventTypeFilter: eventType,
-      clearDetailEventTypeFilter: event.clearEventType,
-    ));
+    emit(
+      state.copyWith(
+        isLoadingDetailLifecycle: true,
+        clearDetailLifecycleNextCursor: true,
+        detailEventTypeFilter: eventType,
+        clearDetailEventTypeFilter: event.clearEventType,
+      ),
+    );
     try {
       final res = await _repository.fetchHazardLifecycleById(
         event.hazardId,
@@ -953,17 +1018,21 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         from: _formatFromIso(event.from),
         to: _formatToIso(event.to),
       );
-      emit(state.copyWith(
-        isLoadingDetailLifecycle: false,
-        detailLifecycleItems: res.items,
-        detailLifecycleNextCursor: res.nextCursor,
-        clearDetailLifecycleNextCursor: res.nextCursor == null,
-      ));
+      emit(
+        state.copyWith(
+          isLoadingDetailLifecycle: false,
+          detailLifecycleItems: res.items,
+          detailLifecycleNextCursor: res.nextCursor,
+          clearDetailLifecycleNextCursor: res.nextCursor == null,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isLoadingDetailLifecycle: false,
-        errorMessage: 'Failed to load hazard lifecycle: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isLoadingDetailLifecycle: false,
+          errorMessage: 'Failed to load hazard lifecycle: ${_formatError(e)}',
+        ),
+      );
     }
   }
 
@@ -988,17 +1057,21 @@ class HazardBloc extends Bloc<HazardEvent, HazardState> {
         ...state.detailLifecycleItems,
         ...res.items.where((e) => !existingIds.contains(e.id)),
       ];
-      emit(state.copyWith(
-        isLoadingMoreDetailLifecycle: false,
-        detailLifecycleItems: appended,
-        detailLifecycleNextCursor: res.nextCursor,
-        clearDetailLifecycleNextCursor: res.nextCursor == null,
-      ));
+      emit(
+        state.copyWith(
+          isLoadingMoreDetailLifecycle: false,
+          detailLifecycleItems: appended,
+          detailLifecycleNextCursor: res.nextCursor,
+          clearDetailLifecycleNextCursor: res.nextCursor == null,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isLoadingMoreDetailLifecycle: false,
-        errorMessage: 'Failed to load more lifecycle: ${_formatError(e)}',
-      ));
+      emit(
+        state.copyWith(
+          isLoadingMoreDetailLifecycle: false,
+          errorMessage: 'Failed to load more lifecycle: ${_formatError(e)}',
+        ),
+      );
     }
   }
 }

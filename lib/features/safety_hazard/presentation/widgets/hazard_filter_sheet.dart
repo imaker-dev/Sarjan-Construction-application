@@ -71,7 +71,6 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
       ),
       child: Column(
         children: [
-
           const SizedBox(height: 12),
           Container(
             width: 40,
@@ -118,7 +117,6 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               children: [
-
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -148,7 +146,8 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
                               ),
                             ),
                             Text(
-                              SafetyHazardStrings.showTicketsPastTargetResolutionSla,
+                              SafetyHazardStrings
+                                  .showTicketsPastTargetResolutionSla,
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: Colors.grey,
@@ -195,7 +194,9 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
 
                 const SizedBox(height: 18),
 
-                _buildSectionTitle(SafetyHazardStrings.workflowVerificationStatus),
+                _buildSectionTitle(
+                  SafetyHazardStrings.workflowVerificationStatus,
+                ),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -248,14 +249,13 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
               color: isDark ? const Color(0xFF1E293B) : Colors.white,
               border: Border(
                 top: BorderSide(
-                  color: isDark ? Colors.white10 : Colors.grey.withValues(alpha: 0.2),
+                  color: isDark
+                      ? Colors.white10
+                      : Colors.grey.withValues(alpha: 0.2),
                 ),
               ),
             ),
-            child: AppButton(
-              text: AppStrings.applyFilters,
-              onPressed: _apply,
-            ),
+            child: AppButton(text: AppStrings.applyFilters, onPressed: _apply),
           ),
         ],
       ),
@@ -298,9 +298,7 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
       selectedColor: activeColor,
       backgroundColor: Colors.transparent,
       side: BorderSide(
-        color: isSelected
-            ? activeColor
-            : Colors.grey.withValues(alpha: 0.3),
+        color: isSelected ? activeColor : Colors.grey.withValues(alpha: 0.3),
       ),
       onSelected: (_) => onTap(),
     );

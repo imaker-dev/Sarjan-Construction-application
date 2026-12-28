@@ -18,9 +18,9 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
   NotificationsBloc({
     required NotificationsRepository repository,
     LocalNotificationService? localNotificationService,
-  })  : _repository = repository,
-        _localNotificationService = localNotificationService,
-        super(const NotificationsState()) {
+  }) : _repository = repository,
+       _localNotificationService = localNotificationService,
+       super(const NotificationsState()) {
     on<StartNotificationsRealtime>(_onStartRealtime);
     on<StopNotificationsRealtime>(_onStopRealtime);
     on<LoadNotificationsRequested>(_onLoadRequested);
@@ -52,7 +52,11 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     _reconnectAttempt = 0;
     unawaited(_localNotificationService?.requestPermission());
 
-    await _fetchInboxAndCount(emit, unreadOnly: state.unreadOnly, silent: false);
+    await _fetchInboxAndCount(
+      emit,
+      unreadOnly: state.unreadOnly,
+      silent: false,
+    );
     await _ensureSocketConnected(emit);
   }
 
@@ -121,10 +125,7 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
       );
     } catch (error) {
       emit(
-        state.copyWith(
-          isLoadingMore: false,
-          errorMessage: error.toString(),
-        ),
+        state.copyWith(isLoadingMore: false, errorMessage: error.toString()),
       );
     }
   }
@@ -136,8 +137,7 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     final targetIndex = state.items.indexWhere(
       (item) => item.id == event.notificationId,
     );
-    final wasUnread =
-        targetIndex != -1 && state.items[targetIndex].isUnread;
+    final wasUnread = targetIndex != -1 && state.items[targetIndex].isUnread;
 
     final now = DateTime.now().toUtc();
     final updatedItems = state.items
@@ -151,7 +151,9 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     emit(
       state.copyWith(
         items: updatedItems,
-        unreadCount: wasUnread ? max(0, state.unreadCount - 1) : state.unreadCount,
+        unreadCount: wasUnread
+            ? max(0, state.unreadCount - 1)
+            : state.unreadCount,
       ),
     );
 
@@ -186,14 +188,14 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     Emitter<NotificationsState> emit,
   ) {
     final incoming = AppNotification.fromSocketJson(event.payload);
+    debugPrint(
+      '[Notifications][WS] id=${incoming.id}, eventType=${incoming.eventType}, '
+      'resourceType=${incoming.resourceType}, resourceId=${incoming.resourceId}, '
+      'title=${incoming.title}',
+    );
     if (incoming.id.isEmpty) {
       if (incoming.eventType.isNotEmpty) {
-        emit(
-          state.copyWith(
-            latestIncoming: incoming,
-            isSocketConnected: true,
-          ),
-        );
+        emit(state.copyWith(latestIncoming: incoming, isSocketConnected: true));
       }
       return;
     }
@@ -254,6 +256,10 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
       final page =
           results[0] as ({List<AppNotification> items, String? nextCursor});
       final unreadCount = results[1] as int;
+      debugPrint(
+        '[Notifications][Inbox] count=${page.items.length}, unread=$unreadCount: '
+        '${page.items.map((n) => '{id:${n.id}, eventType:${n.eventType}, resourceType:${n.resourceType}, resourceId:${n.resourceId}, title:${n.title}, readAt:${n.readAt}}').toList()}',
+      );
 
       AppNotification? newlyDiscoveredUnread;
       if (!_hasSeededKnownIds) {
@@ -327,10 +333,16 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
 
       _socketSubscription = socket.listen(
         (raw) {
-          if (raw is! String) return;
-          debugPrint('WS Frame received: $raw');
+          final text = raw is String
+              ? raw
+              : (raw is List<int> ? utf8.decode(raw) : null);
+          if (text == null) {
+            debugPrint('WS Non-text frame (${raw.runtimeType}): $raw');
+            return;
+          }
+          debugPrint('WS Frame received: $text');
           try {
-            final decoded = jsonDecode(raw);
+            final decoded = jsonDecode(text);
             if (decoded is Map<String, dynamic>) {
               add(_NotificationSocketFrameReceived(decoded));
             }

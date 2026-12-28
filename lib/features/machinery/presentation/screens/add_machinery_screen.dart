@@ -79,8 +79,6 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
   final _provenanceExplanationController = TextEditingController();
   String? _receivedByEmployeeId;
   final Map<String, TextEditingController> _specControllers = {};
-  final _bucketCapacityM3Controller = TextEditingController();
-  final _operatingWeightKgController = TextEditingController();
   DateTime _readingAt = DateTime.now();
 
   // COMPANY_OWNED
@@ -123,31 +121,35 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
   MachineResponsibility _operatorResponsibility = MachineResponsibility.owner;
   MachineResponsibility _maintenanceResponsibility =
       MachineResponsibility.vendor;
-  MachineResponsibility _transportResponsibility =
-      MachineResponsibility.vendor;
+  MachineResponsibility _transportResponsibility = MachineResponsibility.vendor;
 
   @override
   void initState() {
     super.initState();
     _idempotencyKey = const Uuid().v4();
-    _bloc = MachineOnboardingBloc(
-      repository: ServiceLocator.instance.get<MachineryOnboardingRepository>(),
-    )..add(
-        LoadMachineFormLookupsRequested(
-          siteId: widget.existingMachine?.siteId,
-          ownershipType: widget.existingMachine?.ownershipType ?? _ownershipType,
-        ),
-      );
+    _bloc =
+        MachineOnboardingBloc(
+          repository: ServiceLocator.instance
+              .get<MachineryOnboardingRepository>(),
+        )..add(
+          LoadMachineFormLookupsRequested(
+            siteId: widget.existingMachine?.siteId,
+            ownershipType:
+                widget.existingMachine?.ownershipType ?? _ownershipType,
+          ),
+        );
 
     final m = widget.existingMachine;
     if (m != null) {
       _applyMachineToForm(m);
       _bloc.add(LoadMachineDetailRequested(m.id));
     } else {
-      _receivedAtController.text =
-          DateFormat('yyyy-MM-dd').format(DateTime.now());
-      _readingAtController.text =
-          DateFormat('yyyy-MM-dd HH:mm').format(_readingAt.toLocal());
+      _receivedAtController.text = DateFormat(
+        'yyyy-MM-dd',
+      ).format(DateTime.now());
+      _readingAtController.text = DateFormat(
+        'yyyy-MM-dd HH:mm',
+      ).format(_readingAt.toLocal());
     }
   }
 
@@ -198,14 +200,11 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
     _provenanceExplanationController.text = m.provenanceExplanation ?? '';
     _receivedByEmployeeId = m.receivedByEmployeeId;
     if (m.specifications != null) {
-      _bucketCapacityM3Controller.text =
-          '${m.specifications!['bucketCapacityM3'] ?? ''}';
-      _operatingWeightKgController.text =
-          '${m.specifications!['operatingWeightKg'] ?? ''}';
       for (final entry in m.specifications!.entries) {
         _specControllers
-            .putIfAbsent(entry.key, () => TextEditingController())
-            .text = '${entry.value ?? ''}';
+                .putIfAbsent(entry.key, () => TextEditingController())
+                .text =
+            '${entry.value ?? ''}';
       }
     }
     if (m.receiptSource != null) {
@@ -217,8 +216,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
     if (m.readingAt != null) {
       _readingAt = DateTime.tryParse(m.readingAt!) ?? DateTime.now();
     }
-    _readingAtController.text =
-        DateFormat('yyyy-MM-dd HH:mm').format(_readingAt.toLocal());
+    _readingAtController.text = DateFormat(
+      'yyyy-MM-dd HH:mm',
+    ).format(_readingAt.toLocal());
     if (m.owned != null) {
       _purchaseDateController.text = _toDateOnly(m.owned!.purchaseDate);
       _selectedSupplierId = m.owned!.supplierId;
@@ -246,8 +246,7 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
       _mobilizationChargeController.text = r.mobilizationCharge ?? '';
       _demobilizationChargeController.text = r.demobilizationCharge ?? '';
       _depositAmountController.text = r.depositAmount ?? '';
-      _includedOperatingLimitsController.text =
-          r.includedOperatingLimits ?? '';
+      _includedOperatingLimitsController.text = r.includedOperatingLimits ?? '';
       _fuelResponsibility = r.fuelResponsibility ?? _fuelResponsibility;
       _operatorResponsibility =
           r.operatorResponsibility ?? _operatorResponsibility;
@@ -304,8 +303,6 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
     _observedDamageController.dispose();
     _conditionRemarksController.dispose();
     _provenanceExplanationController.dispose();
-    _bucketCapacityM3Controller.dispose();
-    _operatingWeightKgController.dispose();
     for (final ctrl in _specControllers.values) {
       ctrl.dispose();
     }
@@ -376,8 +373,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
         pickedTime.hour,
         pickedTime.minute,
       );
-      _readingAtController.text =
-          DateFormat('yyyy-MM-dd HH:mm').format(_readingAt);
+      _readingAtController.text = DateFormat(
+        'yyyy-MM-dd HH:mm',
+      ).format(_readingAt);
     });
   }
 
@@ -422,7 +420,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
       rateAmount: _opt(_rateAmountController),
       rateCurrency: _opt(_rateCurrencyController) ?? 'INR',
       billingBasis: _billingBasis,
-      minimumBillingQuantity: (minQty != null && minUnit != null) ? minQty : null,
+      minimumBillingQuantity: (minQty != null && minUnit != null)
+          ? minQty
+          : null,
       minimumBillingUnit: (minQty != null && minUnit != null) ? minUnit : null,
       overtimeTerms: _opt(_overtimeTermsController),
       mobilizationCharge: _opt(_mobilizationChargeController),
@@ -497,6 +497,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
       if (app.hasOdometer != null) {
         _hasOdometer = app.hasOdometer!;
       }
+      if (app.hasFuelTank == false) {
+        _tankCapacityController.clear();
+      }
     }
     for (final field
         in category?.descriptorFields ?? const <CategoryDescriptorField>[]) {
@@ -512,28 +515,20 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
         .where((c) => c.id == categoryId)
         .cast<MachineOptionItem?>()
         .firstWhere((_) => true, orElse: () => null);
+    if (cat == null || cat.descriptorFields.isEmpty) {
+      return null;
+    }
     final out = <String, dynamic>{};
-    if (cat != null && cat.descriptorFields.isNotEmpty) {
-      for (final field in cat.descriptorFields) {
-        if (field.key == 'operating_weight') continue;
-        final raw = _specControllers[field.key]?.text.trim() ?? '';
-        if (raw.isEmpty) continue;
-        if (field.type == 'INTEGER' || field.type == 'INT') {
-          out[field.key] = int.tryParse(raw) ?? raw;
-        } else if (field.type == 'BOOLEAN' || field.type == 'BOOL') {
-          out[field.key] = raw.toLowerCase() == 'true';
-        } else {
-          out[field.key] = raw;
-        }
+    for (final field in cat.descriptorFields) {
+      final raw = _specControllers[field.key]?.text.trim() ?? '';
+      if (raw.isEmpty) continue;
+      if (field.type == 'INTEGER' || field.type == 'INT') {
+        out[field.key] = int.tryParse(raw) ?? raw;
+      } else if (field.type == 'BOOLEAN' || field.type == 'BOOL') {
+        out[field.key] = raw.toLowerCase() == 'true';
+      } else {
+        out[field.key] = raw;
       }
-    }
-    final bucket = _bucketCapacityM3Controller.text.trim();
-    if (bucket.isNotEmpty) {
-      out['bucketCapacityM3'] = bucket;
-    }
-    final weight = _operatingWeightKgController.text.trim();
-    if (weight.isNotEmpty) {
-      out['operatingWeightKg'] = weight;
     }
     return out.isEmpty ? null : out;
   }
@@ -576,10 +571,7 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
     return null;
   }
 
-  bool _validateForSubmit(
-    MachineRecord machine,
-    MachineOnboardingState state,
-  ) {
+  bool _validateForSubmit(MachineRecord machine, MachineOnboardingState state) {
     final missing = <String>[];
     if (_manufacturerController.text.trim().isEmpty) {
       missing.add('Manufacturer');
@@ -597,7 +589,8 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
           _registrationNumberController.text.trim().isEmpty) {
         missing.add('Registration Number');
       }
-      if (app.hasEngine == true && _engineNumberController.text.trim().isEmpty) {
+      if (app.hasEngine == true &&
+          _engineNumberController.text.trim().isEmpty) {
         missing.add('Engine Number');
       }
       if (app.hasChassis == true &&
@@ -612,7 +605,8 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
           (!_hasOdometer || _odometerController.text.trim().isEmpty)) {
         missing.add('Initial Odometer Reading');
       }
-      final usesFuel = _energyType == MachineEnergyType.diesel ||
+      final usesFuel =
+          _energyType == MachineEnergyType.diesel ||
           _energyType == MachineEnergyType.petrol ||
           _energyType == MachineEnergyType.cng ||
           _energyType == MachineEnergyType.hybrid;
@@ -687,16 +681,19 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
     final year = int.tryParse(_yearController.text.trim());
     final hasHourMeterForType =
         _ownershipType != MachineOwnershipType.subcontractorProvided &&
-            _hasHourMeter;
+        _hasHourMeter;
     final hasOdometerForType =
         _ownershipType != MachineOwnershipType.rented && _hasOdometer;
-    final hasTank = _energyType != MachineEnergyType.none &&
+    final hasTank =
+        _energyType != MachineEnergyType.none &&
         _energyType != MachineEnergyType.manual;
     final hasReading = hasHourMeterForType || hasOdometerForType;
-    final readingAtIso =
-        hasReading ? _readingAt.toUtc().toIso8601String() : null;
+    final readingAtIso = hasReading
+        ? _readingAt.toUtc().toIso8601String()
+        : null;
     final isCompanyOwned = _ownershipType == MachineOwnershipType.companyOwned;
-    final hasRegistration = isCompanyOwned ||
+    final hasRegistration =
+        isCompanyOwned ||
         _ownershipType == MachineOwnershipType.subcontractorProvided;
     final hasVendorEqRef =
         isCompanyOwned || _ownershipType == MachineOwnershipType.rented;
@@ -707,7 +704,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
     final capUnit = isCompanyOwned ? _opt(_capacityUnitController) : null;
     final powVal = isCompanyOwned ? _opt(_ratedPowerValueController) : null;
     final powUnit = isCompanyOwned ? _opt(_ratedPowerUnitController) : null;
-    final specs = isCompanyOwned ? _buildSpecifications(state, categoryId) : null;
+    final specs = isCompanyOwned
+        ? _buildSpecifications(state, categoryId)
+        : null;
     final receivedByEmployeeId = _resolvedReceivedByEmployeeId();
 
     if (existing == null) {
@@ -724,12 +723,14 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
         model: _modelController.text.trim(),
         manufacturingYear: year,
         serialNumber: _serialController.text.trim(),
-        registrationNumber:
-            hasRegistration ? _opt(_registrationNumberController) : null,
+        registrationNumber: hasRegistration
+            ? _opt(_registrationNumberController)
+            : null,
         engineNumber: isCompanyOwned ? _opt(_engineNumberController) : null,
         chassisNumber: isCompanyOwned ? _opt(_chassisNumberController) : null,
-        vendorEquipmentRef:
-            hasVendorEqRef ? _opt(_vendorEquipmentRefController) : null,
+        vendorEquipmentRef: hasVendorEqRef
+            ? _opt(_vendorEquipmentRefController)
+            : null,
         specifications: specs,
         capacityValue: (capVal != null && capUnit != null) ? capVal : null,
         capacityUnit: (capVal != null && capUnit != null) ? capUnit : null,
@@ -738,28 +739,34 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
         energyType: _energyType,
         hasHourMeter: hasHourMeterForType,
         hasOdometer: hasOdometerForType,
-        initialHourMeterReading:
-            hasHourMeterForType ? _hourMeterController.text.trim() : null,
-        initialOdometerReading:
-            hasOdometerForType ? _odometerController.text.trim() : null,
+        initialHourMeterReading: hasHourMeterForType
+            ? _hourMeterController.text.trim()
+            : null,
+        initialOdometerReading: hasOdometerForType
+            ? _odometerController.text.trim()
+            : null,
         readingAt: readingAtIso,
         tankCapacityLitres: hasTank ? _opt(_tankCapacityController) : null,
         workArea: isCompanyOwned ? _opt(_workAreaController) : null,
         zone: isCompanyOwned ? _opt(_zoneController) : null,
-        storageLocation:
-            isCompanyOwned ? _opt(_storageLocationController) : null,
-        plannedArrivalAt:
-            isCompanyOwned ? _opt(_plannedArrivalAtController) : null,
+        storageLocation: isCompanyOwned
+            ? _opt(_storageLocationController)
+            : null,
+        plannedArrivalAt: isCompanyOwned
+            ? _opt(_plannedArrivalAtController)
+            : null,
         receivedAt: _receivedAtController.text.trim(),
         receiptSource: _receiptSource,
-        receiptReference:
-            hasReceiptReference ? _opt(_receiptReferenceController) : null,
+        receiptReference: hasReceiptReference
+            ? _opt(_receiptReferenceController)
+            : null,
         initialCondition: _initialCondition,
         observedDamage: _initialCondition.requiresDamageNote
             ? _opt(_observedDamageController)
             : null,
-        conditionRemarks:
-            hasConditionRemarks ? _opt(_conditionRemarksController) : null,
+        conditionRemarks: hasConditionRemarks
+            ? _opt(_conditionRemarksController)
+            : null,
         receivedByEmployeeId: receivedByEmployeeId,
         provenanceExplanation: null,
         owned: _buildOwned(),
@@ -785,12 +792,14 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
         model: _modelController.text.trim(),
         manufacturingYear: year,
         serialNumber: _serialController.text.trim(),
-        registrationNumber:
-            hasRegistration ? _opt(_registrationNumberController) : null,
+        registrationNumber: hasRegistration
+            ? _opt(_registrationNumberController)
+            : null,
         engineNumber: isCompanyOwned ? _opt(_engineNumberController) : null,
         chassisNumber: isCompanyOwned ? _opt(_chassisNumberController) : null,
-        vendorEquipmentRef:
-            hasVendorEqRef ? _opt(_vendorEquipmentRefController) : null,
+        vendorEquipmentRef: hasVendorEqRef
+            ? _opt(_vendorEquipmentRefController)
+            : null,
         specifications: specs,
         capacityValue: (capVal != null && capUnit != null) ? capVal : null,
         capacityUnit: (capVal != null && capUnit != null) ? capUnit : null,
@@ -799,28 +808,34 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
         energyType: _energyType,
         hasHourMeter: hasHourMeterForType,
         hasOdometer: hasOdometerForType,
-        initialHourMeterReading:
-            hasHourMeterForType ? _hourMeterController.text.trim() : null,
-        initialOdometerReading:
-            hasOdometerForType ? _odometerController.text.trim() : null,
+        initialHourMeterReading: hasHourMeterForType
+            ? _hourMeterController.text.trim()
+            : null,
+        initialOdometerReading: hasOdometerForType
+            ? _odometerController.text.trim()
+            : null,
         readingAt: readingAtIso,
         tankCapacityLitres: hasTank ? _opt(_tankCapacityController) : null,
         workArea: isCompanyOwned ? _opt(_workAreaController) : null,
         zone: isCompanyOwned ? _opt(_zoneController) : null,
-        storageLocation:
-            isCompanyOwned ? _opt(_storageLocationController) : null,
-        plannedArrivalAt:
-            isCompanyOwned ? _opt(_plannedArrivalAtController) : null,
+        storageLocation: isCompanyOwned
+            ? _opt(_storageLocationController)
+            : null,
+        plannedArrivalAt: isCompanyOwned
+            ? _opt(_plannedArrivalAtController)
+            : null,
         receivedAt: _receivedAtController.text.trim(),
         receiptSource: _receiptSource,
-        receiptReference:
-            hasReceiptReference ? _opt(_receiptReferenceController) : null,
+        receiptReference: hasReceiptReference
+            ? _opt(_receiptReferenceController)
+            : null,
         initialCondition: _initialCondition,
         observedDamage: _initialCondition.requiresDamageNote
             ? _opt(_observedDamageController)
             : null,
-        conditionRemarks:
-            hasConditionRemarks ? _opt(_conditionRemarksController) : null,
+        conditionRemarks: hasConditionRemarks
+            ? _opt(_conditionRemarksController)
+            : null,
         receivedByEmployeeId: receivedByEmployeeId,
         provenanceExplanation: null,
         owned: _buildOwned(),
@@ -875,10 +890,7 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
 
     if (loadError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(loadError!),
-          backgroundColor: AppPalette.danger,
-        ),
+        SnackBar(content: Text(loadError!), backgroundColor: AppPalette.danger),
       );
       return;
     }
@@ -988,7 +1000,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                       expiryDateCtrl.text.trim().isEmpty) {
                     ScaffoldMessenger.of(ctx).showSnackBar(
                       const SnackBar(
-                        content: Text('Expiry Date is required for this document type.'),
+                        content: Text(
+                          'Expiry Date is required for this document type.',
+                        ),
                         backgroundColor: AppPalette.danger,
                       ),
                     );
@@ -1050,8 +1064,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
           }
           if (state.departments.isNotEmpty &&
               (_selectedDepartmentId == null ||
-                  !state.departments
-                      .any((d) => d.id == _selectedDepartmentId))) {
+                  !state.departments.any(
+                    (d) => d.id == _selectedDepartmentId,
+                  ))) {
             _selectedDepartmentId = state.departments.first.id;
           }
           if (_selectedCategoryId == null && state.categories.isNotEmpty) {
@@ -1102,7 +1117,10 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                   if (activeMachine != null)
                     Text(
                       '${activeMachine.status.label} • v${activeMachine.version}',
-                      style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: Colors.grey,
+                      ),
                     ),
                 ],
               ),
@@ -1131,8 +1149,8 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                           isExpanded: true,
                           initialValue:
                               state.sites.any((s) => s.id == _selectedSiteId)
-                                  ? _selectedSiteId
-                                  : null,
+                              ? _selectedSiteId
+                              : null,
                           decoration: const InputDecoration(
                             labelText: 'Site *',
                             border: OutlineInputBorder(),
@@ -1161,8 +1179,10 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                         if (state.categories.isNotEmpty)
                           DropdownButtonFormField<String>(
                             isExpanded: true,
-                            initialValue: state.categories.any(
-                                    (c) => c.id == _selectedCategoryId)
+                            initialValue:
+                                state.categories.any(
+                                  (c) => c.id == _selectedCategoryId,
+                                )
                                 ? _selectedCategoryId
                                 : null,
                             decoration: const InputDecoration(
@@ -1205,8 +1225,12 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                             border: OutlineInputBorder(),
                           ),
                           items: MachineOwnershipType.values
-                              .map((t) => DropdownMenuItem(
-                                  value: t, child: Text(t.label)))
+                              .map(
+                                (t) => DropdownMenuItem(
+                                  value: t,
+                                  child: Text(t.label),
+                                ),
+                              )
                               .toList(),
                           onChanged: (val) {
                             if (val != null) {
@@ -1233,7 +1257,7 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                                       _hasOdometer = true;
                                       break;
                                     case MachineOwnershipType
-                                          .subcontractorProvided:
+                                        .subcontractorProvided:
                                       _receiptSource =
                                           MachineReceiptSource.clientHandover;
                                       _hasHourMeter = false;
@@ -1242,7 +1266,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                                   }
                                 }
                               });
-                              _bloc.add(LoadProvidersForOwnershipRequested(val));
+                              _bloc.add(
+                                LoadProvidersForOwnershipRequested(val),
+                              );
                             }
                           },
                         ),
@@ -1411,7 +1437,8 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                                     final hasVal = _capacityValueController.text
                                         .trim()
                                         .isNotEmpty;
-                                    if (hasVal && (v == null || v.trim().isEmpty)) {
+                                    if (hasVal &&
+                                        (v == null || v.trim().isEmpty)) {
                                       return 'Unit required';
                                     }
                                     return null;
@@ -1452,7 +1479,8 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                                         .text
                                         .trim()
                                         .isNotEmpty;
-                                    if (hasVal && (v == null || v.trim().isEmpty)) {
+                                    if (hasVal &&
+                                        (v == null || v.trim().isEmpty)) {
                                       return 'Unit required';
                                     }
                                     return null;
@@ -1474,8 +1502,12 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                                   border: OutlineInputBorder(),
                                 ),
                                 items: MachineEnergyType.values
-                                    .map((e) => DropdownMenuItem(
-                                        value: e, child: Text(e.label)))
+                                    .map(
+                                      (e) => DropdownMenuItem(
+                                        value: e,
+                                        child: Text(e.label),
+                                      ),
+                                    )
                                     .toList(),
                                 onChanged: (v) {
                                   if (v != null) {
@@ -1491,7 +1523,11 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                               ),
                             ),
                             if (_energyType != MachineEnergyType.none &&
-                                _energyType != MachineEnergyType.manual) ...[
+                                _energyType != MachineEnergyType.manual &&
+                                (_selectedCategory(
+                                      state,
+                                    )?.applicability?.hasFuelTank !=
+                                    false)) ...[
                               const SizedBox(width: 10),
                               Expanded(
                                 child: AppTextField(
@@ -1537,7 +1573,8 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                             labelText: 'Initial Hour Meter Reading *',
                             hintText: '1250.5',
                             keyboardType: TextInputType.number,
-                            validator: (v) => _ownershipType !=
+                            validator: (v) =>
+                                _ownershipType !=
                                         MachineOwnershipType
                                             .subcontractorProvided &&
                                     _hasHourMeter &&
@@ -1554,8 +1591,8 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                             labelText: 'Initial Odometer Reading *',
                             hintText: '42000',
                             keyboardType: TextInputType.number,
-                            validator: (v) => _ownershipType !=
-                                        MachineOwnershipType.rented &&
+                            validator: (v) =>
+                                _ownershipType != MachineOwnershipType.rented &&
                                     _hasOdometer &&
                                     (v == null || v.trim().isEmpty)
                                 ? 'Required'
@@ -1576,7 +1613,8 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                                 controller: _readingAtController,
                                 labelText: 'Meter Reading At *',
                                 readOnly: true,
-                                validator: (v) => (_hasHourMeter || _hasOdometer) &&
+                                validator: (v) =>
+                                    (_hasHourMeter || _hasOdometer) &&
                                         (v == null || v.trim().isEmpty)
                                     ? 'Required'
                                     : null,
@@ -1601,23 +1639,28 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: DropdownButtonFormField<MachineReceiptSource>(
-                                isExpanded: true,
-                                initialValue: _receiptSource,
-                                decoration: const InputDecoration(
-                                  labelText: 'Receipt Source *',
-                                  border: OutlineInputBorder(),
-                                ),
-                                items: MachineReceiptSource.values
-                                    .map((e) => DropdownMenuItem(
-                                        value: e, child: Text(e.label)))
-                                    .toList(),
-                                onChanged: (v) {
-                                  if (v != null) {
-                                    setState(() => _receiptSource = v);
-                                  }
-                                },
-                              ),
+                              child:
+                                  DropdownButtonFormField<MachineReceiptSource>(
+                                    isExpanded: true,
+                                    initialValue: _receiptSource,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Receipt Source *',
+                                      border: OutlineInputBorder(),
+                                    ),
+                                    items: MachineReceiptSource.values
+                                        .map(
+                                          (e) => DropdownMenuItem(
+                                            value: e,
+                                            child: Text(e.label),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (v) {
+                                      if (v != null) {
+                                        setState(() => _receiptSource = v);
+                                      }
+                                    },
+                                  ),
                             ),
                           ],
                         ),
@@ -1630,8 +1673,12 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                             border: OutlineInputBorder(),
                           ),
                           items: MachineCondition.values
-                              .map((e) => DropdownMenuItem(
-                                  value: e, child: Text(e.label)))
+                              .map(
+                                (e) => DropdownMenuItem(
+                                  value: e,
+                                  child: Text(e.label),
+                                ),
+                              )
                               .toList(),
                           onChanged: (v) {
                             if (v != null) {
@@ -1647,9 +1694,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                             maxLines: 2,
                             validator: (v) =>
                                 _initialCondition.requiresDamageNote &&
-                                        (v == null || v.trim().isEmpty)
-                                    ? 'Required for Poor/Damaged condition'
-                                    : null,
+                                    (v == null || v.trim().isEmpty)
+                                ? 'Required for Poor/Damaged condition'
+                                : null,
                           ),
                         ],
                         if (_ownershipType == MachineOwnershipType.rented) ...[
@@ -1734,23 +1781,97 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                         ],
                         if (_ownershipType ==
                                 MachineOwnershipType.companyOwned &&
-                            (_selectedCategory(state)
-                                    ?.descriptorFields
-                                    .where((f) => f.key != 'operating_weight')
-                                    .isNotEmpty ??
+                            (_selectedCategory(
+                                  state,
+                                )?.descriptorFields.isNotEmpty ??
                                 false)) ...[
                           const SizedBox(height: 12),
-                          ..._selectedCategory(state)!
-                              .descriptorFields
-                              .where((f) => f.key != 'operating_weight')
-                              .map((
+                          ..._selectedCategory(state)!.descriptorFields.map((
                             field,
                           ) {
                             final ctrl = _specControllers.putIfAbsent(
                               field.key,
                               () => TextEditingController(),
                             );
-                            final isNumeric = field.type == 'DECIMAL' ||
+                            final label = field.required
+                                ? '${field.label} *'
+                                : field.label;
+                            if (field.options.isNotEmpty) {
+                              final current = ctrl.text.trim();
+                              final initial = field.options.contains(current)
+                                  ? current
+                                  : null;
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: DropdownButtonFormField<String>(
+                                  isExpanded: true,
+                                  initialValue: initial,
+                                  decoration: InputDecoration(
+                                    labelText: label,
+                                    border: const OutlineInputBorder(),
+                                  ),
+                                  items: field.options
+                                      .map(
+                                        (opt) => DropdownMenuItem(
+                                          value: opt,
+                                          child: Text(opt),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (v) {
+                                    if (v != null) {
+                                      setState(() => ctrl.text = v);
+                                    }
+                                  },
+                                  validator: field.required
+                                      ? (v) => (v == null || v.trim().isEmpty)
+                                            ? 'Required'
+                                            : null
+                                      : null,
+                                ),
+                              );
+                            }
+                            if (field.type == 'BOOLEAN' ||
+                                field.type == 'BOOL') {
+                              final current = ctrl.text.trim().toLowerCase();
+                              final initial =
+                                  current == 'true' || current == 'false'
+                                  ? current
+                                  : null;
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: DropdownButtonFormField<String>(
+                                  isExpanded: true,
+                                  initialValue: initial,
+                                  decoration: InputDecoration(
+                                    labelText: label,
+                                    border: const OutlineInputBorder(),
+                                  ),
+                                  items: const ['true', 'false']
+                                      .map(
+                                        (opt) => DropdownMenuItem(
+                                          value: opt,
+                                          child: Text(
+                                            opt == 'true' ? 'Yes' : 'No',
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (v) {
+                                    if (v != null) {
+                                      setState(() => ctrl.text = v);
+                                    }
+                                  },
+                                  validator: field.required
+                                      ? (v) => (v == null || v.trim().isEmpty)
+                                            ? 'Required'
+                                            : null
+                                      : null,
+                                ),
+                              );
+                            }
+                            final isNumeric =
+                                field.type == 'DECIMAL' ||
                                 field.type == 'NUMBER' ||
                                 field.type == 'INTEGER' ||
                                 field.type == 'INT';
@@ -1758,45 +1879,18 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                               padding: const EdgeInsets.only(bottom: 10),
                               child: AppTextField(
                                 controller: ctrl,
-                                labelText: field.required
-                                    ? '${field.label} *'
-                                    : field.label,
+                                labelText: label,
                                 keyboardType: isNumeric
                                     ? TextInputType.number
                                     : TextInputType.text,
                                 validator: field.required
                                     ? (v) => (v == null || v.trim().isEmpty)
-                                        ? 'Required'
-                                        : null
+                                          ? 'Required'
+                                          : null
                                     : null,
                               ),
                             );
                           }),
-                        ],
-                        if (_ownershipType ==
-                            MachineOwnershipType.companyOwned) ...[
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: AppTextField(
-                                  controller: _bucketCapacityM3Controller,
-                                  labelText: 'Bucket Capacity (m3)',
-                                  hintText: 'e.g. 1.19',
-                                  keyboardType: TextInputType.number,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: AppTextField(
-                                  controller: _operatingWeightKgController,
-                                  labelText: 'Operating Weight (kg)',
-                                  hintText: 'e.g. 20000',
-                                  keyboardType: TextInputType.number,
-                                ),
-                              ),
-                            ],
-                          ),
                         ],
                         const SizedBox(height: 18),
                         AppSectionHeader(
@@ -1836,8 +1930,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                                 icon: Icons.save_outlined,
                                 isOutlined: activeMachine != null,
                                 isLoading: state.isSaving,
-                                onPressed:
-                                    isBusy ? null : () => _saveDraft(state),
+                                onPressed: isBusy
+                                    ? null
+                                    : () => _saveDraft(state),
                               ),
                             ),
                             if (activeMachine != null) ...[
@@ -1860,8 +1955,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                                               '[Submit][${_ownershipType.apiValue}][VALIDATION_ERROR] '
                                               'Form validation failed.',
                                             );
-                                            ScaffoldMessenger.of(context)
-                                                .showSnackBar(
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
                                               const SnackBar(
                                                 content: Text(
                                                   'Please fix the highlighted validation errors.',
@@ -1873,7 +1969,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                                             return;
                                           }
                                           if (!_validateForSubmit(
-                                              activeMachine, state)) {
+                                            activeMachine,
+                                            state,
+                                          )) {
                                             return;
                                           }
                                           debugPrint(
@@ -1963,8 +2061,7 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
     required bool isRequired,
     required bool isLoading,
   }) {
-    final validValue =
-        items.any((p) => p.id == selectedId) ? selectedId : null;
+    final validValue = items.any((p) => p.id == selectedId) ? selectedId : null;
     return DropdownButtonFormField<String>(
       isExpanded: true,
       initialValue: validValue,
@@ -1998,8 +2095,10 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
 
   Widget _buildOwnershipFields(MachineOnboardingState state) {
     if (_ownershipType == MachineOwnershipType.companyOwned) {
-      final suppliers =
-          _providersForRole(state.providers, MachineryProviderRole.supplier);
+      final suppliers = _providersForRole(
+        state.providers,
+        MachineryProviderRole.supplier,
+      );
       return Column(
         children: [
           Row(
@@ -2014,9 +2113,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                       readOnly: true,
                       validator: (v) =>
                           _ownershipType == MachineOwnershipType.companyOwned &&
-                                  (v == null || v.trim().isEmpty)
-                              ? 'Required'
-                              : null,
+                              (v == null || v.trim().isEmpty)
+                          ? 'Required'
+                          : null,
                     ),
                   ),
                 ),
@@ -2044,9 +2143,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                   labelText: 'Invoice Number *',
                   validator: (v) =>
                       _ownershipType == MachineOwnershipType.companyOwned &&
-                              (v == null || v.trim().isEmpty)
-                          ? 'Required'
-                          : null,
+                          (v == null || v.trim().isEmpty)
+                      ? 'Required'
+                      : null,
                 ),
               ),
               const SizedBox(width: 10),
@@ -2058,8 +2157,8 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                   keyboardType: TextInputType.number,
                   validator: (v) =>
                       _ownershipType == MachineOwnershipType.companyOwned
-                          ? _decimalMoneyValidator(v, required: true)
-                          : null,
+                      ? _decimalMoneyValidator(v, required: true)
+                      : null,
                 ),
               ),
               const SizedBox(width: 10),
@@ -2118,8 +2217,7 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                       readOnly: true,
                       validator: (v) {
                         final endRaw = (v ?? '').trim();
-                        final startRaw =
-                            _warrantyStartController.text.trim();
+                        final startRaw = _warrantyStartController.text.trim();
                         if (endRaw.isNotEmpty && startRaw.isNotEmpty) {
                           final end = DateTime.tryParse(endRaw);
                           final start = DateTime.tryParse(startRaw);
@@ -2171,8 +2269,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                     border: OutlineInputBorder(),
                   ),
                   items: MachineBillingBasis.values
-                      .map((b) =>
-                          DropdownMenuItem(value: b, child: Text(b.label)))
+                      .map(
+                        (b) => DropdownMenuItem(value: b, child: Text(b.label)),
+                      )
                       .toList(),
                   onChanged: (v) {
                     if (v != null) setState(() => _billingBasis = v);
@@ -2239,8 +2338,7 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                       readOnly: true,
                       validator: (v) {
                         final endRaw = (v ?? '').trim();
-                        final startRaw =
-                            _agreementStartController.text.trim();
+                        final startRaw = _agreementStartController.text.trim();
                         if (endRaw.isNotEmpty && startRaw.isNotEmpty) {
                           final end = DateTime.tryParse(endRaw);
                           final start = DateTime.tryParse(startRaw);
@@ -2267,8 +2365,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                   labelText: 'Min Billing Qty',
                   keyboardType: TextInputType.number,
                   validator: (v) {
-                    final hasUnit =
-                        _minBillingUnitController.text.trim().isNotEmpty;
+                    final hasUnit = _minBillingUnitController.text
+                        .trim()
+                        .isNotEmpty;
                     if (hasUnit && (v == null || v.trim().isEmpty)) {
                       return 'Qty required';
                     }
@@ -2283,8 +2382,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                   labelText: 'Min Billing Unit',
                   hintText: 'e.g. HOURS, DAYS',
                   validator: (v) {
-                    final hasQty =
-                        _minBillingQtyController.text.trim().isNotEmpty;
+                    final hasQty = _minBillingQtyController.text
+                        .trim()
+                        .isNotEmpty;
                     if (hasQty && (v == null || v.trim().isEmpty)) {
                       return 'Unit required';
                     }
@@ -2355,13 +2455,15 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
               p.roles.contains(MachineryProviderRole.otherProvider),
         )
         .toList();
-    final providedVendors =
-        matchingProvided.isNotEmpty ? matchingProvided : state.providers;
+    final providedVendors = matchingProvided.isNotEmpty
+        ? matchingProvided
+        : state.providers;
     final withContractor = state.providers
         .where((p) => p.contractorId != null && p.contractorId!.isNotEmpty)
         .toList();
-    final subconProviders =
-        withContractor.isNotEmpty ? withContractor : state.providers;
+    final subconProviders = withContractor.isNotEmpty
+        ? withContractor
+        : state.providers;
     return Column(
       children: [
         if (isClient)
@@ -2376,8 +2478,11 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
         else
           DropdownButtonFormField<String>(
             isExpanded: true,
-            initialValue: subconProviders.any(
-                    (p) => (p.contractorId ?? p.id) == _selectedProvidedContractorId)
+            initialValue:
+                subconProviders.any(
+                  (p) =>
+                      (p.contractorId ?? p.id) == _selectedProvidedContractorId,
+                )
                 ? _selectedProvidedContractorId
                 : null,
             decoration: InputDecoration(
@@ -2386,8 +2491,8 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
               hintText: state.isLoadingLookups
                   ? 'Loading...'
                   : (subconProviders.isEmpty
-                      ? 'No eligible contractor provider'
-                      : 'Select subcontractor'),
+                        ? 'No eligible contractor provider'
+                        : 'Select subcontractor'),
             ),
             items: subconProviders
                 .map(
@@ -2439,8 +2544,7 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                     readOnly: true,
                     validator: (v) {
                       final endRaw = (v ?? '').trim();
-                      final startRaw =
-                          _availabilityStartController.text.trim();
+                      final startRaw = _availabilityStartController.text.trim();
                       if (endRaw.isNotEmpty && startRaw.isNotEmpty) {
                         final end = DateTime.tryParse(endRaw);
                         final start = DateTime.tryParse(startRaw);
@@ -2590,7 +2694,9 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                         bottom: 4,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: Theme.of(context).colorScheme.primary,
                             borderRadius: BorderRadius.circular(6),
@@ -2598,9 +2704,10 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                           child: const Text(
                             'PRIMARY',
                             style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold),
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       )
@@ -2617,15 +2724,19 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                           ),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 5, vertical: 2),
+                              horizontal: 5,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.black54,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: const Text(
                               'Primary',
-                              style:
-                                  TextStyle(color: Colors.white, fontSize: 9),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 9,
+                              ),
                             ),
                           ),
                         ),
@@ -2644,9 +2755,7 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                 ? null
                 : () => _pickAndAttachDocument(machine),
             icon: const Icon(Icons.attach_file_rounded, size: 18),
-            label: Text(
-              'Attach Typed Document (${machine.documents.length})',
-            ),
+            label: Text('Attach Typed Document (${machine.documents.length})'),
           ),
         ),
         if (machine.documents.isNotEmpty) ...[
@@ -2687,7 +2796,8 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                     doc.accessCleared == false
                         ? Icons.lock_outline_rounded
                         : Icons.visibility_outlined,
-                    color: (doc.accessCleared != false &&
+                    color:
+                        (doc.accessCleared != false &&
                             doc.url != null &&
                             doc.url!.isNotEmpty)
                         ? Theme.of(context).colorScheme.primary

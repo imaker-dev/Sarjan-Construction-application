@@ -9,8 +9,8 @@ class MachineryFleetBloc
   final MachineryOnboardingRepository _repository;
 
   MachineryFleetBloc({required MachineryOnboardingRepository repository})
-      : _repository = repository,
-        super(const MachineryFleetState()) {
+    : _repository = repository,
+      super(const MachineryFleetState()) {
     on<LoadMachineryFleetRequested>(_onLoadFleet);
     on<LoadMoreMachineryFleetRequested>(_onLoadMore);
     on<LookupMachineByCodeRequested>(_onLookupByCode);
@@ -189,9 +189,8 @@ class MachineryFleetBloc
       (failure) => emit(
         state.copyWith(isScanning: false, errorMessage: failure.message),
       ),
-      (machine) => emit(
-        state.copyWith(isScanning: false, scannedMachine: machine),
-      ),
+      (machine) =>
+          emit(state.copyWith(isScanning: false, scannedMachine: machine)),
     );
   }
 

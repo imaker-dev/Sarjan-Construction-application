@@ -1,0 +1,832 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/di/service_locator.dart';
+import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
+import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_booking_models.dart';
+import 'package:sarjan_construction/features/machinery_inspection/domain/repositories/machinery_inspection_repository.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_booking_form_screen.dart';
+import 'package:sarjan_construction/features/safety_documents/domain/enums/document_enums.dart';
+import 'package:sarjan_construction/features/safety_documents/domain/models/safety_document_models.dart';
+import 'package:sarjan_construction/features/safety_documents/domain/repositories/safety_documents_repository.dart';
+import 'package:sarjan_construction/features/workforce/presentation/screens/document_viewer_screen.dart';
+
+class MachineryRequestDetailScreen extends StatefulWidget {
+  final String requestId;
+  final MachineryRequestItem? initialRequest;
+
+  const MachineryRequestDetailScreen({
+    super.key,
+    required this.requestId,
+    this.initialRequest,
+  });
+
+  @override
+  State<MachineryRequestDetailScreen> createState() =>
+      _MachineryRequestDetailScreenState();
+}
+
+class _MachineryRequestDetailScreenState
+    extends State<MachineryRequestDetailScreen> {
+  final _repo = ServiceLocator.instance.get<MachineryInspectionRepository>();
+  final _docsRepo = ServiceLocator.instance.get<SafetyDocumentsRepository>();
+  final _df = DateFormat('dd MMM yyyy, hh:mm a');
+
+  bool _loading = true;
+  bool _submitting = false;
+  String? _error;
+  MachineryRequestItem? _request;
+  List<MachineryRequestHistoryEvent> _history = const [];
+  final Map<String, SafetyDocument> _resolvedDocs = {};
+  final Map<String, Future<Uint8List?>> _thumbFutures = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _request = widget.initialRequest;
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final results = await Future.wait([
+        _repo.getMachineryRequestDetail(widget.requestId),
+        _repo.getMachineryRequestHistory(widget.requestId),
+      ]);
+      final detail = results[0] as MachineryRequestItem;
+      final hist = results[1] as List<MachineryRequestHistoryEvent>;
+      if (detail.attachmentDocumentIds.isNotEmpty && detail.siteId.isNotEmpty) {
+        try {
+          final siteDocs = await _docsRepo.listRegisterDocuments(
+            scopeType: RegisterScopeType.site,
+            scopeId: detail.siteId,
+          );
+          for (final d in siteDocs) {
+            final docId = d.documentId.isNotEmpty ? d.documentId : d.id;
+            if (detail.attachmentDocumentIds.contains(docId)) {
+              _resolvedDocs[docId] = d;
+            }
+          }
+        } catch (_) {}
+      }
+      if (!mounted) return;
+      setState(() {
+        _request = detail;
+        _history = hist;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _editDraft() async {
+    final req = _request;
+    if (req == null || !req.isDraft) return;
+    final updated = await Navigator.of(context).push<MachineryRequestItem>(
+      MaterialPageRoute<MachineryRequestItem>(
+        builder: (_) => MachineryBookingFormScreen(existingRequest: req),
+      ),
+    );
+    if (updated != null && mounted) {
+      await _loadData();
+    }
+  }
+
+  Future<void> _submitRequest() async {
+    final req = _request;
+    if (req == null || !req.isDraft || _submitting) return;
+    setState(() => _submitting = true);
+    try {
+      final submitted = await _repo.submitMachineryRequest(
+        req.id,
+        expectedVersion: req.version,
+      );
+      if (!mounted) return;
+      setState(() {
+        _request = submitted;
+        _submitting = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Request ${submitted.code} submitted to Machinery queue.',
+          ),
+          backgroundColor: AppPalette.success,
+        ),
+      );
+      await _loadData();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Submit failed: $e'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+    }
+  }
+
+  Color _statusColor(String status) {
+    switch (status) {
+      case 'DRAFT':
+        return AppPalette.info;
+      case 'SUBMITTED':
+      case 'UNDER_REVIEW':
+        return AppPalette.warning;
+      case 'ACCEPTED':
+        return AppPalette.success;
+      case 'REJECTED':
+      case 'CANCELLED':
+        return AppPalette.danger;
+      default:
+        return AppPalette.info;
+    }
+  }
+
+  String _formatNamed(NamedEntityRef? ref) {
+    if (ref == null || ref.name.isEmpty) return '';
+    return ref.code != null && ref.code!.isNotEmpty
+        ? '${ref.name} (${ref.code})'
+        : ref.name;
+  }
+
+  String? _formatAttachmentReq(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is Map) {
+      final items = raw['items'];
+      if (items is List) {
+        final formatted = items
+            .map((e) {
+              if (e is Map) {
+                final key =
+                    (e['attachmentTypeKey'] ??
+                            e['name'] ??
+                            e['type'] ??
+                            e['label'] ??
+                            e.values.firstOrNull ??
+                            '')
+                        .toString();
+                final count = e['count'];
+                return count != null && key.isNotEmpty ? '$key (×$count)' : key;
+              }
+              return e.toString();
+            })
+            .where((s) => s.isNotEmpty)
+            .join(', ');
+        return formatted.isNotEmpty ? formatted : null;
+      }
+      final fallback =
+          (raw['notes'] ??
+                  raw['description'] ??
+                  raw['name'] ??
+                  raw.values.join(', '))
+              .toString();
+      return fallback.isNotEmpty ? fallback : null;
+    }
+    final s = raw.toString();
+    return s.isNotEmpty ? s : null;
+  }
+
+  Widget _buildSectionCard({
+    required ThemeData theme,
+    required IconData icon,
+    required String title,
+    required List<Widget> children,
+  }) {
+    final nonEmpty = children.where((w) => w is! SizedBox).toList();
+    if (nonEmpty.isEmpty) return const SizedBox.shrink();
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 18, color: theme.colorScheme.primary),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 18),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _infoRow(ThemeData theme, String label, String? value) {
+    if (value == null || value.trim().isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 140,
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final req = _request;
+
+    return Scaffold(
+      appBar: AppCommonAppBar(
+        title: req?.code.isNotEmpty == true ? req!.code : 'Booking Request',
+        subtitle: req?.workTitle ?? 'Request Details',
+        badgeText: req != null ? formatApiLabel(req.status) : null,
+      ),
+      bottomNavigationBar: req != null && req.isDraft
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _submitting ? null : _editDraft,
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: const Text('Edit Draft'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _submitting ? null : _submitRequest,
+                        icon: _submitting
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.send_rounded, size: 18),
+                        label: const Text('Submit'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : null,
+      body: RefreshIndicator(
+        onRefresh: _loadData,
+        child: _loading && req == null
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null && req == null
+            ? ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(24),
+                children: [
+                  const SizedBox(height: 48),
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    size: 48,
+                    color: AppPalette.danger,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(_error!, textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: FilledButton.tonal(
+                      onPressed: _loadData,
+                      child: const Text('Retry'),
+                    ),
+                  ),
+                ],
+              )
+            : req == null
+            ? const SizedBox.shrink()
+            : ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (_loading) ...[
+                    const LinearProgressIndicator(minHeight: 3),
+                    const SizedBox(height: 10),
+                  ],
+                  _buildSummaryCard(theme, req),
+                  const SizedBox(height: 12),
+                  _buildSectionCard(
+                    theme: theme,
+                    icon: Icons.schedule_rounded,
+                    title: 'Schedule & Work Location',
+                    children: [
+                      _infoRow(
+                        theme,
+                        'Requested Start',
+                        req.requestedStartAt != null
+                            ? _df.format(req.requestedStartAt!.toLocal())
+                            : null,
+                      ),
+                      _infoRow(
+                        theme,
+                        'Requested End',
+                        req.requestedEndAt != null
+                            ? _df.format(req.requestedEndAt!.toLocal())
+                            : null,
+                      ),
+                      _infoRow(
+                        theme,
+                        'Productive Minutes',
+                        req.estimatedProductiveMinutes != null
+                            ? '${req.estimatedProductiveMinutes} min'
+                            : null,
+                      ),
+                      _infoRow(theme, 'Work Zone', req.workZone),
+                      _infoRow(theme, 'Work Block', req.workBlock),
+                      _infoRow(theme, 'Work Floor', req.workFloor),
+                      _infoRow(theme, 'Work Landmark', req.workLandmark),
+                      _infoRow(
+                        theme,
+                        'GPS',
+                        req.gpsLat != null && req.gpsLng != null
+                            ? '${req.gpsLat}, ${req.gpsLng}${req.gpsAccuracyM != null ? ' (±${req.gpsAccuracyM} m)' : ''}'
+                            : null,
+                      ),
+                    ],
+                  ),
+                  _buildSectionCard(
+                    theme: theme,
+                    icon: Icons.engineering_outlined,
+                    title: 'Requirements & Quantity',
+                    children: [
+                      _infoRow(theme, 'Purpose', formatApiLabel(req.purpose)),
+                      _infoRow(theme, 'Purpose Details', req.purposeDetails),
+                      _infoRow(
+                        theme,
+                        'Work Quantity',
+                        req.workQuantity != null
+                            ? '${req.workQuantity} ${req.workQuantityUnit ?? ''}'
+                                  .trim()
+                            : null,
+                      ),
+                      _infoRow(
+                        theme,
+                        'Capacity Req.',
+                        req.capacityRequirement != null
+                            ? '${req.capacityRequirement!.capacityValue} ${req.capacityRequirement!.capacityUnit}'
+                            : null,
+                      ),
+                      _infoRow(
+                        theme,
+                        'Attachment Req.',
+                        _formatAttachmentReq(req.attachmentRequirement),
+                      ),
+                      _infoRow(
+                        theme,
+                        'Operator Required',
+                        req.operatorRequired ? 'Yes' : 'No',
+                      ),
+                    ],
+                  ),
+                  _buildSectionCard(
+                    theme: theme,
+                    icon: Icons.apartment_outlined,
+                    title: 'Site, Departments & Personnel',
+                    children: [
+                      _infoRow(theme, 'Site', _formatNamed(req.site)),
+                      _infoRow(
+                        theme,
+                        'Requesting Dept',
+                        _formatNamed(req.requestingDepartment),
+                      ),
+                      _infoRow(
+                        theme,
+                        'Machinery Dept',
+                        _formatNamed(req.machineryDepartment),
+                      ),
+                      _infoRow(theme, 'Requester', _formatNamed(req.requester)),
+                      _infoRow(
+                        theme,
+                        'Responsible',
+                        _formatNamed(req.responsibleEmployee),
+                      ),
+                      _infoRow(
+                        theme,
+                        'Supervisor',
+                        _formatNamed(req.supervisorEmployee),
+                      ),
+                      _infoRow(theme, 'Justification', req.justification),
+                      _infoRow(theme, 'Remarks', req.remarks),
+                      _infoRow(
+                        theme,
+                        'Submitted At',
+                        req.submittedAt != null
+                            ? _df.format(req.submittedAt!.toLocal())
+                            : null,
+                      ),
+                      _infoRow(
+                        theme,
+                        'Created At',
+                        req.createdAt != null
+                            ? _df.format(req.createdAt!.toLocal())
+                            : null,
+                      ),
+                      _infoRow(
+                        theme,
+                        'Updated At',
+                        req.updatedAt != null
+                            ? _df.format(req.updatedAt!.toLocal())
+                            : null,
+                      ),
+                    ],
+                  ),
+                  if (req.attachmentDocumentIds.isNotEmpty) ...[
+                    _buildAttachmentsCard(theme, req),
+                  ],
+                  const SizedBox(height: 4),
+                  Text(
+                    'Request History (${_history.length})',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (_history.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(14),
+                        child: Text('No history events yet.'),
+                      ),
+                    )
+                  else
+                    ..._history.map(
+                      (h) => Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            radius: 18,
+                            backgroundColor: theme.colorScheme.primary
+                                .withValues(alpha: 0.12),
+                            child: Icon(
+                              Icons.history_rounded,
+                              size: 18,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                          title: Text(
+                            [
+                              formatApiLabel(h.eventType),
+                              if (h.toStatus != null && h.toStatus!.isNotEmpty)
+                                h.fromStatus != null && h.fromStatus!.isNotEmpty
+                                    ? '${formatApiLabel(h.fromStatus)} → ${formatApiLabel(h.toStatus)}'
+                                    : formatApiLabel(h.toStatus),
+                            ].join(' • '),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (h.actorName != null)
+                                Text(
+                                  h.actorEmployeeCode != null &&
+                                          h.actorEmployeeCode!.isNotEmpty
+                                      ? 'By ${h.actorName} (${h.actorEmployeeCode})'
+                                      : 'By ${h.actorName}',
+                                ),
+                              if (h.note != null && h.note!.isNotEmpty)
+                                Text(h.note!),
+                              if (h.createdAt != null)
+                                Text(
+                                  _df.format(h.createdAt!.toLocal()),
+                                  style: theme.textTheme.labelSmall,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryCard(ThemeData theme, MachineryRequestItem req) {
+    final statusColor = _statusColor(req.status);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    formatApiLabel(req.status),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: statusColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Chip(
+                  label: Text(
+                    formatApiLabel(req.priority),
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                const Spacer(),
+                Text(
+                  '${req.code} • v${req.version}',
+                  style: theme.textTheme.labelSmall,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              req.workTitle,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            if (req.workDescription != null &&
+                req.workDescription!.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(req.workDescription!, style: theme.textTheme.bodyMedium),
+            ],
+            if (req.machine != null) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(
+                    Icons.precision_manufacturing_outlined,
+                    size: 16,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      _formatNamed(req.machine),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ] else if (req.category != null) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(
+                    Icons.category_outlined,
+                    size: 16,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      _formatNamed(req.category),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<Uint8List> _fetchAttachmentBytes(
+    MachineryRequestItem req,
+    String docId,
+  ) async {
+    var doc = _resolvedDocs[docId];
+    if (doc == null && req.siteId.isNotEmpty) {
+      final siteDocs = await _docsRepo.listRegisterDocuments(
+        scopeType: RegisterScopeType.site,
+        scopeId: req.siteId,
+      );
+      for (final d in siteDocs) {
+        final id = d.documentId.isNotEmpty ? d.documentId : d.id;
+        if (id == docId) {
+          doc = d;
+          _resolvedDocs[docId] = d;
+          break;
+        }
+      }
+    }
+    if (doc == null || req.siteId.isEmpty) {
+      throw Exception('Document preview is unavailable');
+    }
+    return _docsRepo.downloadRegisterDocumentBytes(
+      scopeType: RegisterScopeType.site,
+      scopeId: req.siteId,
+      linkId: doc.id,
+      disposition: 'inline',
+    );
+  }
+
+  Future<Uint8List?> _getThumbFuture(MachineryRequestItem req, String docId) {
+    return _thumbFutures.putIfAbsent(docId, () async {
+      try {
+        return await _fetchAttachmentBytes(req, docId);
+      } catch (_) {
+        return null;
+      }
+    });
+  }
+
+  Widget _buildThumbLeading(
+    ThemeData theme,
+    MachineryRequestItem req,
+    String docId,
+    bool isPdf,
+  ) {
+    if (isPdf) {
+      return CircleAvatar(
+        radius: 20,
+        backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.10),
+        child: Icon(
+          Icons.picture_as_pdf_outlined,
+          size: 20,
+          color: theme.colorScheme.primary,
+        ),
+      );
+    }
+    return FutureBuilder<Uint8List?>(
+      future: _getThumbFuture(req, docId),
+      builder: (_, snap) {
+        final bytes = snap.data;
+        if (bytes != null && bytes.isNotEmpty) {
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Image.memory(
+              bytes,
+              width: 40,
+              height: 40,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Icon(
+                Icons.image_outlined,
+                size: 22,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+          );
+        }
+        return CircleAvatar(
+          radius: 20,
+          backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.10),
+          child: Icon(
+            Icons.image_outlined,
+            size: 20,
+            color: theme.colorScheme.primary,
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _previewAttachment(
+    MachineryRequestItem req,
+    String docId,
+  ) async {
+    final doc = _resolvedDocs[docId];
+    final fileName = doc?.fileName ?? '$docId.jpg';
+    final title = (doc?.title.isNotEmpty == true) ? doc!.title : fileName;
+    final isPdf =
+        (doc?.contentType ?? '').toLowerCase().contains('pdf') ||
+        fileName.toLowerCase().endsWith('.pdf');
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DocumentViewerScreen(
+          title: title,
+          fileName: fileName,
+          isPdf: isPdf,
+          isImage: !isPdf,
+          fetchBytes: () => _fetchAttachmentBytes(req, docId),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAttachmentsCard(ThemeData theme, MachineryRequestItem req) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.attach_file_rounded,
+                  size: 18,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Attachments (${req.attachmentDocumentIds.length})',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 18),
+            ...req.attachmentDocumentIds.map((docId) {
+              final doc = _resolvedDocs[docId];
+              final fileName = doc?.fileName ?? '';
+              final title = (doc?.title.isNotEmpty == true)
+                  ? doc!.title
+                  : (docId.length > 8
+                        ? 'Document (${docId.substring(0, 8)})'
+                        : docId);
+              final isPdf =
+                  (doc?.contentType ?? '').toLowerCase().contains('pdf') ||
+                  fileName.toLowerCase().endsWith('.pdf');
+              return Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                decoration: BoxDecoration(
+                  border: Border.all(color: theme.colorScheme.outlineVariant),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: ListTile(
+                  dense: true,
+                  leading: _buildThumbLeading(theme, req, docId, isPdf),
+                  title: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: fileName.isNotEmpty
+                      ? Text(
+                          fileName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        )
+                      : null,
+                  trailing: IconButton(
+                    tooltip: 'Preview Document',
+                    icon: const Icon(Icons.visibility_outlined, size: 20),
+                    onPressed: () => _previewAttachment(req, docId),
+                  ),
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+}

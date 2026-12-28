@@ -4,18 +4,18 @@ class AppUrls {
   AppUrls._();
 
   static const String devBaseUrl =
-      'https://interviews-thank-consultants-acting.trycloudflare.com/api/v1';
+      'https://expenses-marketing-olympus-consumer.trycloudflare.com/api/v1';
 
   static const String stagingBaseUrl =
-      'https://interviews-thank-consultants-acting.trycloudflare.com/api/v1';
+      'https://expenses-marketing-olympus-consumer.trycloudflare.com/api/v1';
 
   static const String prodBaseUrl =
-      'https://interviews-thank-consultants-acting.trycloudflare.com/api/v1';
+      'https://expenses-marketing-olympus-consumer.trycloudflare.com/api/v1';
 
   static String get baseUrl => AppConfig.instance.apiBaseUrl;
 
   static const String login = '/auth/login';
-  static const String logout = '/auth/logout';
+  static const String logout = '/x/logout';
   static const String refreshToken = '/auth/refresh';
   static const String changePassword = '/auth/change-password';
   static const String userProfile = '/auth/me';
@@ -32,6 +32,7 @@ class AppUrls {
 
   static const String sites = '/org/sites';
   static const String projects = '/org/projects';
+  static const String employees = '/employees';
   static const String safetyRecords = '/safety/records';
   static const String departments = '/departments';
   static const String labours = '/labours';
@@ -66,13 +67,19 @@ class AppUrls {
   static const String mediaUpload = '/media/upload';
 
   static const String machines = '/machines';
+  static const String machinesAvailability = '/machines/availability';
   static const String machinesScan = '/machines/scan';
   static const String machinesLookup = '/machines/lookup';
   static const String machineCategories = '/machinery-categories';
   static const String machineryProviders = '/machinery-providers';
   static const String machineDocumentTypes = '/machinery-document-types';
+  static const String machineryInspection = '/machinery/inspection';
+  static const String machineryRequests = '/machinery-requests';
+  static const String machineryScheduleSearch = '/machinery/schedule/search';
+  static const String machineryScheduleWeek = '/machinery/schedule/week';
 
   static const String privacyPolicy = 'https://sarjanconstruction.com/privacy';
   static const String termsOfService = 'https://sarjanconstruction.com/terms';
-  static const String supportHelpdesk = 'https://sarjanconstruction.com/support';
+  static const String supportHelpdesk =
+      'https://sarjanconstruction.com/support';
 }

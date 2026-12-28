@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:sarjan_construction/core/animations/animations.dart';
 
 class AppTextField extends StatefulWidget {
   final TextEditingController? controller;
@@ -43,6 +44,28 @@ class AppTextField extends StatefulWidget {
 
 class _AppTextFieldState extends State<AppTextField> {
   bool _obscureText = true;
+  late final FocusNode _focusNode;
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode = FocusNode()..addListener(_handleFocus);
+  }
+
+  void _handleFocus() {
+    if (mounted && _focused != _focusNode.hasFocus) {
+      setState(() => _focused = _focusNode.hasFocus);
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode
+      ..removeListener(_handleFocus)
+      ..dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,8 +74,10 @@ class _AppTextFieldState extends State<AppTextField> {
     Widget? suffix;
     if (widget.isPassword) {
       suffix = IconButton(
-        icon: Icon(
-          _obscureText ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+        icon: CrossfadeIconWithBlur(
+          icon: _obscureText
+              ? Icons.visibility_outlined
+              : Icons.visibility_off_outlined,
           color: theme.colorScheme.primary,
           size: 20,
         ),
@@ -71,17 +96,22 @@ class _AppTextFieldState extends State<AppTextField> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (widget.labelText != null) ...[
-          Text(
-            widget.labelText!,
+          AnimatedDefaultTextStyle(
+            duration: AppMotion.effective(context, AppMotion.quick),
+            curve: AppMotion.easeMove,
             style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+              fontSize: _focused ? 13.5 : 13,
+              fontWeight: _focused ? FontWeight.w700 : FontWeight.w600,
+              color: _focused
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.8),
             ),
+            child: Text(widget.labelText!),
           ),
           const SizedBox(height: 6),
         ],
         TextFormField(
+          focusNode: _focusNode,
           controller: widget.controller,
           obscureText: widget.isPassword && _obscureText,
           validator: widget.validator,
@@ -93,10 +123,7 @@ class _AppTextFieldState extends State<AppTextField> {
           readOnly: widget.readOnly,
           maxLines: widget.isPassword ? 1 : widget.maxLines,
           inputFormatters: widget.inputFormatters,
-          style: TextStyle(
-            fontSize: 14,
-            color: theme.colorScheme.onSurface,
-          ),
+          style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface),
           decoration: InputDecoration(
             hintText: widget.hintText,
             prefixIcon: widget.prefixIcon != null
@@ -109,6 +136,8 @@ class _AppTextFieldState extends State<AppTextField> {
             suffixIcon: suffix,
           ),
         ),
+        const SizedBox(height: 2),
+        UnderlineSweep(active: _focused),
       ],
     );
   }

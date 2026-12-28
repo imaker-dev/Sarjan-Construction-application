@@ -49,22 +49,22 @@ class MfaSettingsState extends Equatable {
 
   @override
   List<Object?> get props => [
-        isLoading,
-        isSubmitting,
-        mfaEnabled,
-        mfaType,
-        pendingSetupChallenge,
-        errorMessage,
-        successMessage,
-      ];
+    isLoading,
+    isSubmitting,
+    mfaEnabled,
+    mfaType,
+    pendingSetupChallenge,
+    errorMessage,
+    successMessage,
+  ];
 }
 
 class MfaSettingsCubit extends Cubit<MfaSettingsState> {
   final AuthRepository _authRepository;
 
   MfaSettingsCubit({required AuthRepository authRepository})
-      : _authRepository = authRepository,
-        super(const MfaSettingsState());
+    : _authRepository = authRepository,
+      super(const MfaSettingsState());
 
   String _formatError(Object e) {
     if (e is UnauthorizedException) return e.message;
@@ -78,17 +78,16 @@ class MfaSettingsCubit extends Cubit<MfaSettingsState> {
     emit(state.copyWith(isLoading: true));
     try {
       final status = await _authRepository.getMfaStatus();
-      emit(state.copyWith(
-        isLoading: false,
-        mfaEnabled: status.mfaEnabled,
-        mfaType: status.mfaType,
-        clearMfaType: status.mfaType == null,
-      ));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          mfaEnabled: status.mfaEnabled,
+          mfaType: status.mfaType,
+          clearMfaType: status.mfaType == null,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isLoading: false,
-        errorMessage: _formatError(e),
-      ));
+      emit(state.copyWith(isLoading: false, errorMessage: _formatError(e)));
     }
   }
 
@@ -96,16 +95,12 @@ class MfaSettingsCubit extends Cubit<MfaSettingsState> {
     emit(state.copyWith(isSubmitting: true));
     try {
       final challenge = await _authRepository.setupMfa();
-      emit(state.copyWith(
-        isSubmitting: false,
-        pendingSetupChallenge: challenge,
-      ));
+      emit(
+        state.copyWith(isSubmitting: false, pendingSetupChallenge: challenge),
+      );
       return challenge;
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: _formatError(e),
-      ));
+      emit(state.copyWith(isSubmitting: false, errorMessage: _formatError(e)));
       return null;
     }
   }
@@ -120,19 +115,18 @@ class MfaSettingsCubit extends Cubit<MfaSettingsState> {
         mfaToken: challenge.mfaToken,
         code: code,
       );
-      emit(state.copyWith(
-        isSubmitting: false,
-        mfaEnabled: status.mfaEnabled,
-        mfaType: status.mfaType,
-        clearPendingChallenge: true,
-        successMessage: 'Two-factor authentication enabled successfully.',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          mfaEnabled: status.mfaEnabled,
+          mfaType: status.mfaType,
+          clearPendingChallenge: true,
+          successMessage: 'Two-factor authentication enabled successfully.',
+        ),
+      );
       return true;
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: _formatError(e),
-      ));
+      emit(state.copyWith(isSubmitting: false, errorMessage: _formatError(e)));
       return false;
     }
   }
@@ -141,18 +135,17 @@ class MfaSettingsCubit extends Cubit<MfaSettingsState> {
     emit(state.copyWith(isSubmitting: true));
     try {
       final status = await _authRepository.disableMfa();
-      emit(state.copyWith(
-        isSubmitting: false,
-        mfaEnabled: status.mfaEnabled,
-        clearMfaType: true,
-        clearPendingChallenge: true,
-        successMessage: 'Two-factor authentication disabled.',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          mfaEnabled: status.mfaEnabled,
+          clearMfaType: true,
+          clearPendingChallenge: true,
+          successMessage: 'Two-factor authentication disabled.',
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: _formatError(e),
-      ));
+      emit(state.copyWith(isSubmitting: false, errorMessage: _formatError(e)));
     }
   }
 
@@ -166,17 +159,11 @@ class MfaSettingsCubit extends Cubit<MfaSettingsState> {
         currentPassword: currentPassword,
         newPassword: newPassword,
       );
-      emit(state.copyWith(
-        isSubmitting: false,
-        successMessage: message,
-      ));
+      emit(state.copyWith(isSubmitting: false, successMessage: message));
       return null;
     } catch (e) {
       final err = _formatError(e);
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: err,
-      ));
+      emit(state.copyWith(isSubmitting: false, errorMessage: err));
       return err;
     }
   }

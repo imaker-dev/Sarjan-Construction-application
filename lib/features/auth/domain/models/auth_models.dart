@@ -65,10 +65,7 @@ class MfaStatus extends Equatable {
   final bool mfaEnabled;
   final String? mfaType;
 
-  const MfaStatus({
-    required this.mfaEnabled,
-    this.mfaType,
-  });
+  const MfaStatus({required this.mfaEnabled, this.mfaType});
 
   factory MfaStatus.fromJson(Map<String, dynamic> json) {
     return MfaStatus(
@@ -116,12 +113,12 @@ class ClaimVerification extends Equatable {
 
   @override
   List<Object?> get props => [
-        valid,
-        companyId,
-        companyCode,
-        companyName,
-        adminLoginId,
-        adminDisplayName,
-        expiresAt,
-      ];
+    valid,
+    companyId,
+    companyCode,
+    companyName,
+    adminLoginId,
+    adminDisplayName,
+    expiresAt,
+  ];
 }

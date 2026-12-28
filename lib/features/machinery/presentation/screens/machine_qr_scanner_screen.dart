@@ -153,9 +153,7 @@ class _MachineQrScannerScreenState extends State<MachineQrScannerScreen> {
                 IconButton(
                   tooltip: 'Toggle Flash',
                   icon: Icon(
-                    _torchOn
-                        ? Icons.flash_on_rounded
-                        : Icons.flash_off_rounded,
+                    _torchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
                   ),
                   onPressed: () async {
                     await _cameraController.toggleTorch();
@@ -175,10 +173,7 @@ class _MachineQrScannerScreenState extends State<MachineQrScannerScreen> {
                     width: 240,
                     height: 240,
                     decoration: BoxDecoration(
-                      border: Border.all(
-                        color: AppPalette.primary,
-                        width: 2.5,
-                      ),
+                      border: Border.all(color: AppPalette.primary, width: 2.5),
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),

@@ -7,6 +7,7 @@ class AppStrings {
   static const String navSafety = 'Safety';
   static const String navTasks = 'Tasks';
   static const String navDocuments = 'Documents';
+  static const String navAvailability = 'Availability';
   static const String navMore = 'More';
   static const String navSettings = 'Settings';
 
@@ -17,7 +18,8 @@ class AppStrings {
   static const String attendanceOverview = 'Attendance Overview';
   static const String safetyAndSiteOperations = 'Safety & Site Operations';
   static const String safetyAlertsAndIncidents = 'Safety Alerts & Incidents';
-  static const String todaysScheduleAndActivities = "Today's Schedule & Activities";
+  static const String todaysScheduleAndActivities =
+      "Today's Schedule & Activities";
   static const String viewAllAlerts = 'View All Alerts';
   static const String viewSchedule = 'View Schedule';
 
@@ -63,11 +65,14 @@ class AppStrings {
   static const String searchLabourHint = 'Search by Name, ID, Trade, Mobile...';
   static const String registrationSuccessTitle = 'Registration Successful';
   static const String reonboardingCompleteTitle = 'Re-onboarding Complete';
-  static const String noRecordsFound = 'No labour records match your search criteria';
+  static const String noRecordsFound =
+      'No labour records match your search criteria';
 
   static const String safetyModuleTitle = 'Safety';
-  static const String safetySubtitle = 'Hazards, incidents, inspections, PPE and permits';
-  static const String hazardIdentificationAndResolution = 'Hazard Identification & Resolution';
+  static const String safetySubtitle =
+      'Hazards, incidents, inspections, PPE and permits';
+  static const String hazardIdentificationAndResolution =
+      'Hazard Identification & Resolution';
   static const String hazardRegister = 'Hazard Register';
   static const String screenIdSafety023 = 'SAFETY-023';
   static const String screenIdSafety024 = 'SAFETY-024';
@@ -78,14 +83,17 @@ class AppStrings {
   static const String hazardDetailsTitle = 'Hazard Details & Timeline';
   static const String engineerResolutionTitle = 'Engineer Resolution';
   static const String safetyVerificationTitle = 'Safety Final Verification';
-  static const String searchHazardsHint = 'Search by ID, Title, Site, Area, Engineer...';
+  static const String searchHazardsHint =
+      'Search by ID, Title, Site, Area, Engineer...';
 
   static const String screenIdSafety006 = 'SAFETY-006';
   static const String attendanceDashboardTitle = 'Attendance & TVT Dashboard';
   static const String screenIdSafety010 = 'SAFETY-010';
-  static const String attendanceCorrectionTitle = 'Attendance Details & Correction';
+  static const String attendanceCorrectionTitle =
+      'Attendance Details & Correction';
   static const String screenIdSafety011 = 'SAFETY-011';
-  static const String autoCheckoutMonitoringTitle = 'Automatic Checkout Monitoring';
+  static const String autoCheckoutMonitoringTitle =
+      'Automatic Checkout Monitoring';
   static const String screenIdSafety013 = 'SAFETY-013';
   static const String geofenceExceptionTitle = 'Geofence Exceptions';
 
@@ -126,7 +134,8 @@ class AppStrings {
   static const String createPermitTitle = 'Create Permit to Work';
   static const String permitDetailsTitle = 'Permit Details & Verification';
 
-  static const String loginSubtitle = 'Sign in to access your site safety & management portal';
+  static const String loginSubtitle =
+      'Sign in to access your site safety & management portal';
   static const String loginIdLabel = 'Login ID / Email Address';
   static const String loginIdHint = 'e.g. owner@sarjaninfra.com';
   static const String loginIdValidation = 'Please enter your login ID or email';
@@ -135,7 +144,8 @@ class AppStrings {
   static const String passwordValidation = 'Please enter your password';
   static const String signIn = 'Sign In';
   static const String notSignedIn = 'Not Signed In';
-  static const String notSignedInSubtitle = 'Sign in with your backend credentials';
+  static const String notSignedInSubtitle =
+      'Sign in with your backend credentials';
   static const String appearanceAndTheme = 'Appearance & Theme';
   static const String colorTheme = 'Color Theme';
   static const String darkMode = 'Dark Mode';
@@ -179,43 +189,53 @@ class AppStrings {
 
   static const String safetyReportsAndAnalytics = 'Safety Reports & Analytics';
   static const String exportPdfExcel = 'Export PDF / Excel';
-  static const String safetyAnalyticsCode = 'SAFETY-064 • Site Safety Analytics & Reporting';
-  static const String safetyPerformanceHeading = 'Safety Performance & Compliance Analytics';
-  static const String safetyPerformanceDesc = 'Generate management safety packs, regulatory audit reports, contractor performance reviews & site trends.';
+  static const String safetyAnalyticsCode =
+      'SAFETY-064 • Site Safety Analytics & Reporting';
+  static const String safetyPerformanceHeading =
+      'Safety Performance & Compliance Analytics';
+  static const String safetyPerformanceDesc =
+      'Generate management safety packs, regulatory audit reports, contractor performance reviews & site trends.';
   static const String officialDepartmentReports = 'Official Department Reports';
   static const String generateSafetyReport = 'Generate Safety Report';
-  static const String reportFiltersCode = 'SAFETY-065 • Report Filters, Format & Export Parameters';
+  static const String reportFiltersCode =
+      'SAFETY-065 • Report Filters, Format & Export Parameters';
   static const String reportCategory = 'Report Category';
   static const String projectOrSite = 'Project / Site';
   static const String department = 'Department';
   static const String reportFormat = 'Report Format';
   static const String timePeriod = 'Time Period';
   static const String generateAndDownload = 'Generate & Download Report';
-  static const String reportGeneratedSuccess = 'Report generated and downloaded successfully';
+  static const String reportGeneratedSuccess =
+      'Report generated and downloaded successfully';
 
   static const String emergencyCommandTitle = 'Emergency & SOS Command';
   static const String raiseSosAction = 'Raise SOS (SAFETY-045)';
-  static const String emergencyCommandCode = 'SAFETY-044 • Emergency Response Command';
+  static const String emergencyCommandCode =
+      'SAFETY-044 • Emergency Response Command';
   static const String activeEmergencyIncidents = 'Active Emergency Incidents';
   static const String siteEmergencyContacts = 'Site Emergency Contacts';
   static const String emergencyProtocols = 'Emergency Response Protocols';
   static const String emergencyResponseLogs = 'Emergency Response Log';
 
   static const String contractorSafetyTitle = 'Contractor Safety';
-  static const String contractorPerformanceTitle = 'Contractor Performance Scorecards';
-  static const String contractorDocumentsTitle = 'Contractor Documents & Compliance';
+  static const String contractorPerformanceTitle =
+      'Contractor Performance Scorecards';
+  static const String contractorDocumentsTitle =
+      'Contractor Documents & Compliance';
   static const String subcontractorDirectory = 'Subcontractor Directory';
 
   static const String housekeepingTitle = 'Housekeeping & Zone Inspections';
   static const String dailyHousekeepingLog = 'Daily Housekeeping Checklists';
-  static const String zoneCleanlinessScore = 'Zone Cleanliness & Waste Management';
+  static const String zoneCleanlinessScore =
+      'Zone Cleanliness & Waste Management';
 
   static const String labourTransferTitle = 'Labour Transfer';
   static const String transferRegister = 'Transfer Register';
   static const String createLabourTransfer = 'Create Labour Transfer';
 
   static const String safetyDocumentsTitle = 'Safety Documents';
-  static const String documentRegisterTitle = 'Safety Policy & Document Register';
+  static const String documentRegisterTitle =
+      'Safety Policy & Document Register';
   static const String uploadDocument = 'Upload Document';
   static const String verifyDocument = 'Verify Document';
 
@@ -230,9 +250,11 @@ class AppStrings {
 
   static const String safetyEquipmentTitle = 'Safety Equipment & Machinery';
   static const String equipmentRegisterTitle = 'Equipment & Plant Register';
-  static const String equipmentInspection = 'Equipment Inspection & Certification';
+  static const String equipmentInspection =
+      'Equipment Inspection & Certification';
 
-  static const String safetyAuditsTitle = 'Safety Audits & External Inspections';
+  static const String safetyAuditsTitle =
+      'Safety Audits & External Inspections';
   static const String auditRegisterTitle = 'Safety Audit Register';
   static const String conductSafetyAudit = 'Conduct Site Audit';
 
