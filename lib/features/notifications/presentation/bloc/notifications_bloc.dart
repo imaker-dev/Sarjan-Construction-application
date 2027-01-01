@@ -55,7 +55,7 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     await _fetchInboxAndCount(
       emit,
       unreadOnly: state.unreadOnly,
-      silent: false,
+      silent: state.items.isNotEmpty,
     );
     await _ensureSocketConnected(emit);
   }

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/features/tasks/domain/models/safety_task.dart';
 import 'package:sarjan_construction/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:sarjan_construction/features/tasks/presentation/bloc/tasks_event.dart';
@@ -708,14 +709,10 @@ class _ActionDetailsScreenState extends State<ActionDetailsScreen> {
 
   void _showSubmitCompletionDialog(BuildContext context, SafetyTask task) {
     final notesController = TextEditingController();
-    final List<String> mockEvidence = ['photo_fix_01.jpg', 'inspection_signoff.pdf'];
+    final List<String> evidenceFiles = <String>[];
 
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+    AppBottomSheet.show<void>(
+      context,
       builder: (ctx) {
         return SafeArea(
           child: Container(
@@ -773,7 +770,7 @@ class _ActionDetailsScreenState extends State<ActionDetailsScreen> {
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
-                    children: mockEvidence.map((e) => Chip(label: Text(e, style: const TextStyle(fontSize: 11)))).toList(),
+                    children: evidenceFiles.map((e) => Chip(label: Text(e, style: const TextStyle(fontSize: 11)))).toList(),
                   ),
                   const SizedBox(height: 20),
                   SizedBox(
@@ -792,7 +789,7 @@ class _ActionDetailsScreenState extends State<ActionDetailsScreen> {
                               SubmitTaskCompletionEvent(
                                 taskId: task.id,
                                 notes: notesController.text.trim(),
-                                evidence: mockEvidence,
+                                evidence: evidenceFiles,
                               ),
                             );
                       },
@@ -812,12 +809,8 @@ class _ActionDetailsScreenState extends State<ActionDetailsScreen> {
     final reasonController = TextEditingController();
     DateTime newDate = DateTime.now().add(const Duration(days: 5));
 
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+    AppBottomSheet.show<void>(
+      context,
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {

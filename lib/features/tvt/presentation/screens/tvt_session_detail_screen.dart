@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/core/widgets/realtime_notification_listener.dart';
 import 'package:sarjan_construction/features/tvt/domain/models/tvt_models.dart';
 import 'package:sarjan_construction/features/tvt/domain/repositories/tvt_repository.dart';
@@ -77,12 +78,8 @@ class _TvtSessionDetailScreenState extends State<TvtSessionDetailScreen> {
   Future<void> _openQrScannerSheet(String sessionId) async {
     final controller = MobileScannerController();
     bool handled = false;
-    final qrValue = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
+    final qrValue = await AppBottomSheet.show<String>(
+      context,
       builder: (ctx) => SizedBox(
         height: 400,
         child: Column(
@@ -138,19 +135,32 @@ class _TvtSessionDetailScreenState extends State<TvtSessionDetailScreen> {
   }
 
   Future<void> _confirmCloseSession(ScheduledTvtSession session) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text(TvtStrings.finishAndCloseTitle),
-        content: const Text(TvtStrings.finishAndCloseMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(TvtStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(TvtStrings.closeSession),
+    final confirmed = await AppBottomSheet.showContent<bool>(
+      context,
+      title: TvtStrings.finishAndCloseTitle,
+      icon: Icons.task_alt_rounded,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(TvtStrings.finishAndCloseMessage),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => AppBottomSheet.pop<bool>(ctx, false),
+                  child: const Text(TvtStrings.cancel),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => AppBottomSheet.pop<bool>(ctx, true),
+                  child: const Text(TvtStrings.closeSession),
+                ),
+              ),
+            ],
           ),
         ],
       ),

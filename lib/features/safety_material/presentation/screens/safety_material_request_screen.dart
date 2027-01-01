@@ -74,6 +74,7 @@ class _SafetyMaterialRequestScreenState extends State<SafetyMaterialRequestScree
       ),
       body: Form(
         key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
         child: ListView(
           padding: context.pAll(4),
           children: [

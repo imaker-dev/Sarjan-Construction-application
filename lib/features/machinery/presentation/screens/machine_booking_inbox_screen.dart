@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/widgets/app_shimmer.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
-import 'package:sarjan_construction/features/machinery/data/repositories/machinery_repository_impl.dart';
-import 'package:sarjan_construction/features/machinery/domain/models/machinery_models.dart';
-import 'package:sarjan_construction/features/machinery/presentation/constants/machinery_strings.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/create_machine_request_screen.dart';
+import 'package:sarjan_construction/features/machinery/domain/models/machinery_booking_models.dart';
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_booking_repository.dart';
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
+import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_booking_bloc.dart';
+import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_booking_event.dart';
+import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_booking_state.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machine_booking_detail_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/widgets/machinery_image_widget.dart';
 
 class MachineBookingInboxScreen extends StatefulWidget {
   const MachineBookingInboxScreen({super.key});
@@ -17,610 +23,560 @@ class MachineBookingInboxScreen extends StatefulWidget {
 }
 
 class _MachineBookingInboxScreenState extends State<MachineBookingInboxScreen> {
-  final MachineryRepository _repo = MachineryRepository();
-  String _selectedFilter = 'Pending';
+  late final MachineryBookingBloc _bloc;
+  final ScrollController _scrollController = ScrollController();
 
-  void _refresh() {
-    setState(() {});
+  static const List<(String?, String)> _statusFilters = [
+    (null, 'All'),
+    ('SUBMITTED', 'Submitted'),
+    ('UNDER_REVIEW', 'Under Review'),
+    ('ON_HOLD', 'On Hold'),
+    ('CLARIFICATION_REQUIRED', 'Clarification'),
+    ('ALTERNATIVE_PROPOSED', 'Alt. Proposed'),
+    ('ACCEPTED', 'Accepted'),
+    ('REJECTED', 'Rejected'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _bloc = MachineryBookingBloc(
+      bookingRepository: ServiceLocator.instance.get<MachineryBookingRepository>(),
+      onboardingRepository:
+          ServiceLocator.instance.get<MachineryOnboardingRepository>(),
+    )..add(const LoadMachineryBookingInboxRequested());
+
+    _scrollController.addListener(_onScroll);
   }
 
-  void _openAllocationDialog(MachineBookingRequest req) {
-    final candidateMachines = _repo.machinery
-        .where(
-          (m) =>
-              m.category == req.machineCategory &&
-              (m.status == MachineryStatus.available ||
-                  m.status == MachineryStatus.reserved),
-        )
-        .toList();
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 200) {
+      final state = _bloc.state;
+      if (!state.isLoadingMore &&
+          !state.isLoadingInbox &&
+          state.nextCursor != null) {
+        _bloc.add(const LoadMoreMachineryBookingInboxRequested());
+      }
+    }
+  }
 
-    MachineryAsset? selectedMachine = candidateMachines.isNotEmpty
-        ? candidateMachines.first
-        : (_repo.machinery.isNotEmpty ? _repo.machinery.first : null);
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _bloc.close();
+    super.dispose();
+  }
 
-    OperatorProfile? selectedOperator = _repo.operators.isNotEmpty
-        ? _repo.operators.first
-        : null;
-
-    final supervisorController = TextEditingController(
-      text: MachineryStrings.pankajDesaiMachinerySupervisor,
+  void _reloadInbox({String? siteId, String? status}) {
+    final s = _bloc.state;
+    _bloc.add(
+      LoadMachineryBookingInboxRequested(
+        departmentId: s.selectedDepartmentId,
+        siteId: siteId,
+        status: status,
+        priority: s.selectedPriority,
+      ),
     );
-    final locationController = TextEditingController(text: req.workLocation);
+  }
 
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          return AlertDialog(
-            title: Text('Allocate Machine (${req.requestNo})'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Category: ${req.machineCategory.label} • Req Duration: ${req.expectedDurationHours} hrs',
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    MachineryStrings.selectMachineAssetRequired,
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  DropdownButtonFormField<MachineryAsset>(
-                    isExpanded: true,
-                    initialValue: selectedMachine,
-                    decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    items: _repo.machinery.map((m) {
-                      return DropdownMenuItem(
-                        value: m,
-                        child: Text(
-                          '${m.machineCode} - ${m.machineName} (${m.status.label})',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      setDialogState(() => selectedMachine = val);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    MachineryStrings.assignOperatorRequired,
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  DropdownButtonFormField<OperatorProfile>(
-                    isExpanded: true,
-                    initialValue: selectedOperator,
-                    decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    items: _repo.operators.map((o) {
-                      return DropdownMenuItem(
-                        value: o,
-                        child: Text(
-                          '${o.operatorCode} - ${o.name} (${o.experienceYears} yrs exp)',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      setDialogState(() => selectedOperator = val);
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: locationController,
-                    decoration: InputDecoration(
-                      labelText: MachineryStrings.confirmedWorkLocation,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 10,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                ],
+  String _formatWindow(String? startRaw, String? endRaw) {
+    String fmt(String? raw) {
+      if (raw == null || raw.trim().isEmpty) return '—';
+      final dt = DateTime.tryParse(raw)?.toLocal();
+      if (dt == null) return raw;
+      final y = dt.year.toString().padLeft(4, '0');
+      final m = dt.month.toString().padLeft(2, '0');
+      final d = dt.day.toString().padLeft(2, '0');
+      final hh = dt.hour.toString().padLeft(2, '0');
+      final mm = dt.minute.toString().padLeft(2, '0');
+      return '$d/$m/$y $hh:$mm';
+    }
+
+    return '${fmt(startRaw)} → ${fmt(endRaw)}';
+  }
+
+  Color _statusColor(MachineryRequestStatus status) {
+    switch (status) {
+      case MachineryRequestStatus.submitted:
+        return AppPalette.info;
+      case MachineryRequestStatus.underReview:
+        return AppPalette.primary;
+      case MachineryRequestStatus.onHold:
+        return AppPalette.warning;
+      case MachineryRequestStatus.clarificationRequired:
+        return Colors.deepOrange;
+      case MachineryRequestStatus.alternativeProposed:
+        return Colors.purple;
+      case MachineryRequestStatus.accepted:
+        return AppPalette.success;
+      case MachineryRequestStatus.rejected:
+      case MachineryRequestStatus.cancelled:
+        return AppPalette.danger;
+      case MachineryRequestStatus.draft:
+        return Colors.grey;
+    }
+  }
+
+  Color _priorityColor(MachineryRequestPriority priority) {
+    switch (priority) {
+      case MachineryRequestPriority.urgent:
+        return AppPalette.danger;
+      case MachineryRequestPriority.high:
+        return AppPalette.warning;
+      case MachineryRequestPriority.normal:
+        return AppPalette.info;
+      case MachineryRequestPriority.low:
+        return Colors.grey;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider.value(
+      value: _bloc,
+      child: BlocConsumer<MachineryBookingBloc, MachineryBookingState>(
+        listener: (context, state) {
+          if (state.errorMessage != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.errorMessage!),
+                backgroundColor: Colors.red,
               ),
+            );
+            _bloc.add(const ClearMachineryBookingMessages());
+          }
+        },
+        builder: (context, state) {
+          return Scaffold(
+            appBar: AppBar(
+              title: const Text(
+                'Machinery Requests Inbox',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              centerTitle: true,
+              actions: [
+                IconButton(
+                  tooltip: 'Refresh',
+                  onPressed: state.isLoadingInbox
+                      ? null
+                      : () => _reloadInbox(
+                            siteId: state.selectedSiteId,
+                            status: state.selectedStatus,
+                          ),
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text(MachineryStrings.cancel),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  if (selectedMachine == null || selectedOperator == null) {
-                    return;
-                  }
-                  final allocation = MachineAllocation(
-                    id: 'ALC-${DateTime.now().millisecondsSinceEpoch % 10000}',
-                    allocationNo:
-                        'ALC-MACH-${DateTime.now().millisecondsSinceEpoch % 1000}',
-                    requestId: req.id,
-                    machineId: selectedMachine!.id,
-                    machineName: selectedMachine!.machineName,
-                    operatorName: selectedOperator!.name,
-                    operatorPhone: selectedOperator!.mobileNumber,
-                    supervisorName: supervisorController.text.trim(),
-                    site: req.site,
-                    workLocation: locationController.text.trim().isEmpty
-                        ? req.workLocation
-                        : locationController.text.trim(),
-                    allocationDate: req.requiredDate,
-                    startTime: req.startTime,
-                    endTime: req.endTime,
-                  );
-
-                  _repo.allocateMachine(
-                    allocation: allocation,
-                    requestId: req.id,
-                  );
-
-                  Navigator.of(ctx).pop();
-                  _refresh();
-
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Allocated: ${selectedMachine!.machineCode} assigned to ${req.requestNo}!',
-                      ),
-                      backgroundColor: AppPalette.success,
-                    ),
-                  );
-                },
-                child: const Text(MachineryStrings.confirmAllocation),
-              ),
-            ],
+            body: Column(
+              children: [
+                _buildFiltersBar(state),
+                const Divider(height: 1),
+                Expanded(
+                  child: _buildListBody(state),
+                ),
+              ],
+            ),
           );
         },
       ),
     );
   }
 
-  void _openRejectDialog(MachineBookingRequest req) {
-    final reasonController = TextEditingController();
-
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Reject Request (${req.requestNo})'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              MachineryStrings.pleaseProvideAMandatoryReasonForRejectin,
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: reasonController,
+  Widget _buildFiltersBar(MachineryBookingState state) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (state.sites.isNotEmpty) ...[
+            DropdownButtonFormField<String?>(
+              isExpanded: true,
+              initialValue: state.selectedSiteId,
               decoration: InputDecoration(
-                labelText: MachineryStrings.rejectionReason,
-                hintText:
-                    MachineryStrings.eGNoAvailableExcavatorsScheduledForMainten,
+                labelText: 'Filter by Site',
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              maxLines: 2,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text(MachineryStrings.cancel),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppPalette.danger),
-            onPressed: () {
-              if (reasonController.text.trim().isEmpty) return;
-              _repo.updateRequestStatus(
-                req.id,
-                BookingRequestStatus.rejected,
-                reason: reasonController.text.trim(),
-              );
-              Navigator.of(ctx).pop();
-              _refresh();
-            },
-            child: const Text(MachineryStrings.confirmReject),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    final all = _repo.bookingRequests;
-    final filtered = all.where((r) {
-      if (_selectedFilter == 'Pending') {
-        return r.status == BookingRequestStatus.pendingReview ||
-            r.status == BookingRequestStatus.submitted;
-      } else if (_selectedFilter == 'Allocated') {
-        return r.status == BookingRequestStatus.allocated ||
-            r.status == BookingRequestStatus.inProgress ||
-            r.status == BookingRequestStatus.accepted;
-      }
-      return true;
-    }).toList();
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Column(
-          children: [
-            Text(
-              MachineryStrings.bookingInboxTitle,
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            Text(
-              MachineryStrings.bookingInboxSubtitle,
-              style: TextStyle(fontSize: 10, color: Colors.grey),
-            ),
-          ],
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            tooltip: MachineryStrings.refresh,
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: _refresh,
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.of(context)
-              .push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const CreateMachineRequestScreen(),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('All Sites'),
                 ),
-              )
-              .then((_) => _refresh());
-        },
-        icon: const Icon(Icons.add_rounded),
-        label: const Text(MachineryStrings.newRequest),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: context.w(4),
-              vertical: 8,
-            ),
-            child: Row(
-              children: [
-                _buildSegmentButton(
-                  MachineryStrings.pending,
-                  'Pending (${_repo.pendingRequestsCount})',
-                  isDark,
-                ),
-                const SizedBox(width: 8),
-                _buildSegmentButton(
-                  MachineryStrings.tabAllocated,
-                  MachineryStrings.allocatedRunning,
-                  isDark,
-                ),
-                const SizedBox(width: 8),
-                _buildSegmentButton(
-                  'All',
-                  'All Requests (${all.length})',
-                  isDark,
-                ),
-              ],
-            ),
-          ),
-
-          Expanded(
-            child: filtered.isEmpty
-                ? const CommonEmptyState(
-                    icon: Icons.inbox_outlined,
-                    title: MachineryStrings.noBookingRequests,
-                    message: MachineryStrings
-                        .thereAreCurrentlyNoMachineBookingRequestsI,
-                  )
-                : ListView.builder(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.w(4),
-                      vertical: 6,
-                    ),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final req = filtered[index];
-                      return _buildRequestCard(context, req);
-                    },
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSegmentButton(String key, String label, bool isDark) {
-    final theme = Theme.of(context);
-    final isSelected = _selectedFilter == key;
-
-    return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () => setState(() => _selectedFilter = key),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? theme.colorScheme.primary.withValues(alpha: 0.15)
-                : (isDark ? const Color(0xFF1E293B) : Colors.white),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isSelected
-                  ? theme.colorScheme.primary
-                  : (isDark
-                        ? Colors.white12
-                        : Colors.grey.withValues(alpha: 0.2)),
-            ),
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurface,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRequestCard(BuildContext context, MachineBookingRequest req) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final isPending =
-        req.status == BookingRequestStatus.pendingReview ||
-        req.status == BookingRequestStatus.submitted;
-
-    Color priorityColor;
-    switch (req.priority) {
-      case BookingPriority.normal:
-        priorityColor = Colors.teal;
-        break;
-      case BookingPriority.high:
-        priorityColor = Colors.orange;
-        break;
-      case BookingPriority.urgent:
-        priorityColor = AppPalette.danger;
-        break;
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          req.requestNo,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'monospace',
-                            color: theme.colorScheme.primary,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: priorityColor.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          req.priority.label,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: priorityColor,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isPending
-                        ? Colors.orange.withValues(alpha: 0.15)
-                        : AppPalette.success.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    req.status.label,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.bold,
-                      color: isPending ? Colors.orange : AppPalette.success,
+                ...state.sites.map(
+                  (site) => DropdownMenuItem<String?>(
+                    value: site.id,
+                    child: Text(
+                      site.name,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
               ],
+              onChanged: (siteId) {
+                _reloadInbox(
+                  siteId: siteId,
+                  status: state.selectedStatus,
+                );
+              },
             ),
             const SizedBox(height: 8),
-
-            Text(
-              'Required: ${req.machineCategory.label}',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+          ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: _statusFilters.map((entry) {
+                final (value, label) = entry;
+                final selected = state.selectedStatus == value;
+                final primary = Theme.of(context).colorScheme.primary;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    label: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight:
+                            selected ? FontWeight.bold : FontWeight.w500,
+                        color: selected ? primary : null,
+                      ),
+                    ),
+                    selected: selected,
+                    showCheckmark: false,
+                    selectedColor: primary.withValues(alpha: 0.12),
+                    side: BorderSide(
+                      color: selected
+                          ? primary
+                          : Theme.of(context)
+                              .colorScheme
+                              .outline
+                              .withValues(alpha: 0.25),
+                      width: selected ? 1.4 : 1,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    onSelected: (_) {
+                      _reloadInbox(
+                        siteId: state.selectedSiteId,
+                        status: value,
+                      );
+                    },
+                  ),
+                );
+              }).toList(),
             ),
-            const SizedBox(height: 4),
+          ),
+        ],
+      ),
+    );
+  }
 
-            Text(
-              req.workDescription,
-              style: TextStyle(
-                fontSize: 12,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+  Widget _buildListBody(MachineryBookingState state) {
+    if (state.isLoadingInbox && state.items.isEmpty) {
+      return const AppShimmerList(itemCount: 6, showAvatar: false, lines: 3);
+    }
+
+    if (state.items.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () async => _reloadInbox(
+          siteId: state.selectedSiteId,
+          status: state.selectedStatus,
+        ),
+        child: ListView(
+          children: [
+            SizedBox(
+              height: MediaQuery.of(context).size.height * 0.55,
+              child: const Center(
+                child: CommonEmptyState(
+                  icon: Icons.inbox_outlined,
+                  title: 'No Machinery Requests',
+                  message: 'Try changing the status or site filter.',
+                ),
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 6),
+          ],
+        ),
+      );
+    }
 
-            Row(
-              children: [
-                Icon(
-                  Icons.calendar_today_rounded,
-                  size: 13,
-                  color: Colors.grey.shade600,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  DateFormat('dd MMM yyyy').format(req.requiredDate),
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: Colors.grey.shade700,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Icon(
-                  Icons.access_time_rounded,
-                  size: 13,
-                  color: Colors.grey.shade600,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${req.startTime} - ${req.endTime} (${req.expectedDurationHours} hrs)',
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                ),
-              ],
+    return RefreshIndicator(
+      onRefresh: () async => _reloadInbox(
+        siteId: state.selectedSiteId,
+        status: state.selectedStatus,
+      ),
+      child: ListView.separated(
+        controller: _scrollController,
+        padding: EdgeInsets.symmetric(horizontal: context.w(4), vertical: 12),
+        itemCount: state.items.length + (state.nextCursor != null ? 1 : 0),
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, index) {
+          if (index >= state.items.length) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Center(
+                child: state.isLoadingMore
+                    ? const CircularProgressIndicator()
+                    : OutlinedButton(
+                        onPressed: () => _bloc.add(
+                          const LoadMoreMachineryBookingInboxRequested(),
+                        ),
+                        child: const Text('Load More'),
+                      ),
+              ),
+            );
+          }
+
+          final item = state.items[index];
+          return _buildRequestCard(item, state);
+        },
+      ),
+    );
+  }
+
+  Widget _buildRequestCard(
+    MachineryBookingRequestItem item,
+    MachineryBookingState state,
+  ) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final statusColor = _statusColor(item.status);
+    final priorityColor = _priorityColor(item.priority);
+    final primary = theme.colorScheme.primary;
+    final machineLabel = [
+      if (item.machineCode != null && item.machineCode!.isNotEmpty)
+        item.machineCode,
+      if (item.machineName != null && item.machineName!.isNotEmpty)
+        item.machineName,
+    ].join(' • ');
+    final machineOrCategory = machineLabel.isNotEmpty
+        ? machineLabel
+        : (item.categoryName ?? item.selectionMode);
+    final photoUrl = item.machine?.primaryPhotoUrl ?? '';
+
+    return Material(
+      color: Theme.of(context).cardColor,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () async {
+          await Navigator.push<void>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MachineBookingDetailScreen(
+                requestId: item.id,
+                initialItem: item,
+              ),
             ),
-            const SizedBox(height: 4),
-
-            Row(
-              children: [
-                Icon(
-                  Icons.place_outlined,
-                  size: 13,
-                  color: Colors.grey.shade600,
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    '${req.site} • ${req.workLocation}',
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+          );
+          if (mounted) {
+            _reloadInbox(
+              siteId: state.selectedSiteId,
+              status: state.selectedStatus,
+            );
+          }
+        },
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: primary.withValues(alpha: isDark ? 0.35 : 0.25),
+              width: 1.2,
             ),
-            const SizedBox(height: 4),
-
-            Row(
-              children: [
-                Icon(
-                  Icons.person_outline,
-                  size: 13,
-                  color: Colors.grey.shade600,
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    'Requested By: ${req.requestedBy}',
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-
-            if (isPending) ...[
-              const SizedBox(height: 12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Row(
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _openRejectDialog(req),
-                      child: const Text(
-                        MachineryStrings.btnRejectDiesel,
-                        style: TextStyle(color: AppPalette.danger),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: primary.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Text(
+                      item.code,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'monospace',
+                        color: primary,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const Spacer(),
+                  _chip(item.priority.label, priorityColor),
+                  const SizedBox(width: 6),
+                  _chip(item.status.label, statusColor),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MachineryImageThumbnail(
+                    imagePath: photoUrl,
+                    width: 56,
+                    height: 56,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: ElevatedButton.icon(
-                      icon: const Icon(
-                        Icons.assignment_turned_in_rounded,
-                        size: 16,
-                      ),
-                      label: const Text(MachineryStrings.btnAllocate),
-                      onPressed: () => _openAllocationDialog(req),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.workTitle,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          machineOrCategory,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: primary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (item.machine != null &&
+                            item.machine!.manufacturer.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            '${item.machine!.manufacturer} ${item.machine!.model}'
+                                .trim(),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              Divider(
+                height: 1,
+                color: isDark
+                    ? Colors.white10
+                    : Colors.grey.withValues(alpha: 0.15),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 12,
+                runSpacing: 6,
+                children: [
+                  if (item.requestingDepartmentName != null)
+                    _metaItem(
+                      Icons.apartment_outlined,
+                      item.requestingDepartmentName!,
+                    ),
+                  if (item.requesterName != null)
+                    _metaItem(
+                      Icons.person_outline,
+                      item.requesterEmployeeCode != null
+                          ? '${item.requesterName} (${item.requesterEmployeeCode})'
+                          : item.requesterName!,
+                    ),
+                  if (item.siteName != null)
+                    _metaItem(Icons.location_on_outlined, item.siteName!),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 14,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      _formatWindow(
+                        item.requestedStartAt,
+                        item.requestedEndAt,
+                      ),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (item.operatorRequired) ...[
+                    _chip('Operator', AppPalette.info),
+                    const SizedBox(width: 6),
+                  ],
+                  if (item.allocation != null)
+                    _chip(
+                      item.allocation!.status.label,
+                      AppPalette.success,
+                    ),
+                ],
+              ),
             ],
-          ],
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _chip(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  Widget _metaItem(IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: Colors.grey.shade600),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }

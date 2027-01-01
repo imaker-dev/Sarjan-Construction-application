@@ -28,19 +28,19 @@ Future<void> bootstrap({required Flavor flavor}) async {
   final appConfig = switch (flavor) {
     Flavor.dev => const AppConfig(
         flavor: Flavor.dev,
-        appTitle: 'Sarjan Construction (Dev)',
+        appTitle: 'iMaker CMS (Dev)',
         apiBaseUrl: AppUrls.devBaseUrl,
         enableLogging: true,
       ),
     Flavor.staging => const AppConfig(
         flavor: Flavor.staging,
-        appTitle: 'Sarjan Construction (Staging)',
+        appTitle: 'iMaker CMS (Staging)',
         apiBaseUrl: AppUrls.stagingBaseUrl,
         enableLogging: true,
       ),
     Flavor.prod => const AppConfig(
         flavor: Flavor.prod,
-        appTitle: 'Sarjan Construction',
+        appTitle: 'iMaker CMS',
         apiBaseUrl: AppUrls.prodBaseUrl,
         enableLogging: false,
       ),

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:sarjan_construction/core/widgets/app_cached_image.dart';
 
 class MachineryImageThumbnail extends StatelessWidget {
   final String imagePath;
@@ -50,7 +51,7 @@ class MachineryImageThumbnail extends StatelessWidget {
     if (kIsWeb ||
         imagePath.startsWith('http://') ||
         imagePath.startsWith('https://')) {
-      imageWidget = Image.network(
+      imageWidget = AppCachedImage(imageUrl: 
         imagePath,
         width: width,
         height: height,

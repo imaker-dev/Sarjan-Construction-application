@@ -262,6 +262,10 @@ class MachineryOnboardingRepositoryImpl
   }) => _guard(() => _remoteDataSource.revokeQr(machineId, reason: reason));
 
   @override
+  Future<Result<List<Map<String, dynamic>>>> listSiteDocuments(String siteId) =>
+      _guard(() => _remoteDataSource.listSiteDocuments(siteId));
+
+  @override
   Future<Result<Uint8List>> downloadSiteDocumentBytes({
     required String siteId,
     required String linkId,

@@ -26,6 +26,7 @@ import 'package:sarjan_construction/features/safety_hazard/presentation/constant
 import 'package:sarjan_construction/features/safety_hazard/presentation/screens/hazard_details_screen.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/widgets/hazard_document_image.dart';
 import 'package:uuid/uuid.dart';
+import 'package:sarjan_construction/core/widgets/app_cached_image.dart';
 
 class ReportHazardScreen extends StatefulWidget {
   final Hazard? initialDraft;
@@ -711,6 +712,7 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
             ),
             body: Form(
               key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
@@ -1458,7 +1460,7 @@ class _ReportHazardScreenState extends State<ReportHazardScreen> {
                                         height: 82,
                                         fit: BoxFit.cover,
                                       )
-                                    : Image.network(
+                                    : AppCachedImage(imageUrl: 
                                         media.url,
                                         width: 82,
                                         height: 82,

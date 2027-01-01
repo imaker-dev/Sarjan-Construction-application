@@ -66,7 +66,7 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
         maxHeight: MediaQuery.sizeOf(context).height * 0.88,
       ),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -246,12 +246,10 @@ class _HazardFilterSheetState extends State<HazardFilterSheet> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              color: Theme.of(context).cardColor,
               border: Border(
                 top: BorderSide(
-                  color: isDark
-                      ? Colors.white10
-                      : Colors.grey.withValues(alpha: 0.2),
+                  color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
                 ),
               ),
             ),

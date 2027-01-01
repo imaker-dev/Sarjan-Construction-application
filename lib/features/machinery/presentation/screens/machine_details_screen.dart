@@ -2,17 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/utils/app_date_formatter.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
+import 'package:sarjan_construction/features/machinery/domain/models/fuel_models.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machine_enums.dart';
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_fuel_repository.dart';
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_operator_repository.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machine_onboarding_bloc.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machine_onboarding_event.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machine_onboarding_state.dart';
+import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_fuel_bloc.dart';
+import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_fuel_event.dart';
+import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_fuel_state.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/add_machinery_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/digital_machine_card_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/fuel_fill_detail_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/widgets/fuel_issue_actions_sheet.dart';
 import 'package:sarjan_construction/features/machinery/presentation/widgets/machine_document_preview.dart';
 import 'package:sarjan_construction/features/machinery/presentation/widgets/machinery_image_widget.dart';
 
@@ -32,6 +41,7 @@ class MachineDetailsScreen extends StatefulWidget {
 
 class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
   late final MachineOnboardingBloc _bloc;
+  int _fuelRefreshSeed = 0;
 
   @override
   void initState() {
@@ -105,63 +115,97 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
         builder: (context, state) {
           final machine = state.machine ?? widget.initialRecord;
 
-          return Scaffold(
-            appBar: AppBar(
-              title: Column(
-                children: [
-                  Text(
-                    machine?.code.isNotEmpty == true
-                        ? machine!.code
-                        : 'Machine Details',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'monospace',
-                      fontSize: 16,
-                    ),
-                  ),
-                  if (machine != null)
+          return DefaultTabController(
+            length: 2,
+            child: Scaffold(
+              appBar: AppBar(
+                title: Column(
+                  children: [
                     Text(
-                      'v${machine.version} • ${machine.status.label}',
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.6,
-                        ),
-                        fontSize: 10.5,
+                      machine?.code.isNotEmpty == true
+                          ? machine!.code
+                          : 'Machine Details',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'monospace',
+                        fontSize: 16,
                       ),
                     ),
+                    if (machine != null)
+                      Text(
+                        'v${machine.version} • ${machine.status.label}',
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.6,
+                          ),
+                          fontSize: 10.5,
+                        ),
+                      ),
+                  ],
+                ),
+                centerTitle: true,
+                bottom: machine == null
+                    ? null
+                    : const TabBar(
+                        tabs: [
+                          Tab(text: 'Details'),
+                          Tab(text: 'Fuel History'),
+                        ],
+                      ),
+                actions: [
+                  if (machine != null &&
+                      machine.status == MachineStatus.registered)
+                    IconButton(
+                      tooltip: 'Digital Machine Card',
+                      icon: const Icon(Icons.badge_outlined),
+                      onPressed: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => DigitalMachineCardScreen(
+                              machine: machine,
+                              initialCard: state.qrCard,
+                            ),
+                          ),
+                        );
+                        if (mounted) {
+                          _bloc.add(LoadMachineDetailRequested(machine.id));
+                        }
+                      },
+                    ),
+                  IconButton(
+                    tooltip: 'Refresh',
+                    icon: const Icon(Icons.refresh_rounded),
+                    onPressed: () {
+                      _bloc.add(LoadMachineDetailRequested(widget.machineId));
+                      setState(() => _fuelRefreshSeed++);
+                    },
+                  ),
                 ],
               ),
-              centerTitle: true,
-              actions: [
-                IconButton(
-                  tooltip: 'Refresh',
-                  icon: const Icon(Icons.refresh_rounded),
-                  onPressed: () =>
-                      _bloc.add(LoadMachineDetailRequested(widget.machineId)),
-                ),
-              ],
-            ),
-            body: state.isLoadingDetail && machine == null
-                ? const Center(child: CircularProgressIndicator())
-                : machine == null
-                ? Center(
-                    child: CommonEmptyState(
-                      icon: Icons.precision_manufacturing_outlined,
-                      title: 'Machine Not Found',
-                      message:
-                          state.errorMessage ??
-                          'Unable to load machine details.',
-                    ),
-                  )
-                : RefreshIndicator(
-                    onRefresh: () async =>
-                        _bloc.add(LoadMachineDetailRequested(widget.machineId)),
-                    child: ListView(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: context.w(4),
-                        vertical: 12,
+              body: state.isLoadingDetail && machine == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : machine == null
+                  ? Center(
+                      child: CommonEmptyState(
+                        icon: Icons.precision_manufacturing_outlined,
+                        title: 'Machine Not Found',
+                        message:
+                            state.errorMessage ??
+                            'Unable to load machine details.',
                       ),
+                    )
+                  : TabBarView(
                       children: [
+                        RefreshIndicator(
+                          onRefresh: () async => _bloc.add(
+                            LoadMachineDetailRequested(widget.machineId),
+                          ),
+                          child: ListView(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: context.w(4),
+                              vertical: 12,
+                            ),
+                            children: [
                         _buildHeaderCard(context, machine, isDark),
                         if (machine.isReturned &&
                             (machine.returnReason?.isNotEmpty ?? false)) ...[
@@ -444,33 +488,6 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                           ...state.events.map(
                             (ev) => _buildEventTile(context, ev),
                           ),
-                        if (machine.status == MachineStatus.registered) ...[
-                          const SizedBox(height: 16),
-                          AppSectionHeader(
-                            title: 'Digital Card & Register',
-                            badge: machine.registerState?.label ?? 'Active',
-                          ),
-                          const SizedBox(height: 8),
-                          AppButton(
-                            text: 'Open Digital Machine Card',
-                            icon: Icons.badge_outlined,
-                            onPressed: () async {
-                              await Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => DigitalMachineCardScreen(
-                                    machine: machine,
-                                    initialCard: state.qrCard,
-                                  ),
-                                ),
-                              );
-                              if (mounted) {
-                                _bloc.add(
-                                  LoadMachineDetailRequested(machine.id),
-                                );
-                              }
-                            },
-                          ),
-                        ],
                         if (machine.isEditable) ...[
                           const SizedBox(height: 20),
                           Row(
@@ -539,6 +556,13 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                       ],
                     ),
                   ),
+                  _MachineFuelHistoryTab(
+                    machine: machine,
+                    refreshSeed: _fuelRefreshSeed,
+                  ),
+                ],
+              ),
+            ),
           );
         },
       ),
@@ -557,10 +581,10 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2),
+          color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
         ),
       ),
       child: Row(
@@ -880,7 +904,7 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.15),
@@ -953,7 +977,7 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.15),
@@ -1014,7 +1038,7 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.15),
@@ -1061,7 +1085,7 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.15),
@@ -1099,6 +1123,371 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MachineFuelHistoryTab extends StatefulWidget {
+  final MachineRecord machine;
+  final int refreshSeed;
+
+  const _MachineFuelHistoryTab({
+    required this.machine,
+    this.refreshSeed = 0,
+  });
+
+  @override
+  State<_MachineFuelHistoryTab> createState() => _MachineFuelHistoryTabState();
+}
+
+class _MachineFuelHistoryTabState extends State<_MachineFuelHistoryTab> {
+  late final MachineryFuelBloc _fuelBloc;
+  DateTime? _fromDate;
+  DateTime? _toDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _fuelBloc = MachineryFuelBloc(
+      fuelRepository: ServiceLocator.instance.get<MachineryFuelRepository>(),
+      onboardingRepository:
+          ServiceLocator.instance.get<MachineryOnboardingRepository>(),
+      operatorRepository:
+          ServiceLocator.instance.get<MachineryOperatorRepository>(),
+    )..add(LoadMachineFuelHistoryRequested(machineId: widget.machine.id));
+  }
+
+  @override
+  void didUpdateWidget(covariant _MachineFuelHistoryTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshSeed != widget.refreshSeed) {
+      _reload();
+    }
+  }
+
+  @override
+  void dispose() {
+    _fuelBloc.close();
+    super.dispose();
+  }
+
+  void _reload() {
+    _fuelBloc.add(
+      LoadMachineFuelHistoryRequested(
+        machineId: widget.machine.id,
+        from: _fromDate != null
+            ? AppDateFormatter.formatApiDate(_fromDate!)
+            : null,
+        to: _toDate != null ? AppDateFormatter.formatApiDate(_toDate!) : null,
+      ),
+    );
+  }
+
+  Future<void> _pickDate({required bool isFrom}) async {
+    final initial = isFrom
+        ? (_fromDate ?? DateTime.now().subtract(const Duration(days: 30)))
+        : (_toDate ?? DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2024),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      if (isFrom) {
+        _fromDate = picked;
+      } else {
+        _toDate = picked;
+      }
+    });
+    _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider.value(
+      value: _fuelBloc,
+      child: BlocConsumer<MachineryFuelBloc, MachineryFuelState>(
+        listener: (context, state) {
+          if (state.successMessage != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.successMessage!),
+                backgroundColor: AppPalette.success,
+              ),
+            );
+            _fuelBloc.add(const ClearMachineryFuelMessages());
+            _reload();
+          } else if (state.errorMessage != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.errorMessage!),
+                backgroundColor: AppPalette.danger,
+              ),
+            );
+            _fuelBloc.add(const ClearMachineryFuelMessages());
+          }
+        },
+        builder: (context, state) {
+          final totalLitres = state.machineFills.fold<num>(
+            0,
+            (sum, f) => sum + f.quantityLitres,
+          );
+          return RefreshIndicator(
+            onRefresh: () async => _reload(),
+            child: ListView(
+              padding: const EdgeInsets.all(14),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _pickDate(isFrom: true),
+                        icon: const Icon(Icons.date_range_outlined, size: 16),
+                        label: Text(
+                          _fromDate != null
+                              ? 'From: ${AppDateFormatter.formatDisplay(_fromDate!)}'
+                              : 'From Date',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _pickDate(isFrom: false),
+                        icon: const Icon(Icons.date_range_outlined, size: 16),
+                        label: Text(
+                          _toDate != null
+                              ? 'To: ${AppDateFormatter.formatDisplay(_toDate!)}'
+                              : 'To Date',
+                        ),
+                      ),
+                    ),
+                    if (_fromDate != null || _toDate != null)
+                      IconButton(
+                        tooltip: 'Clear Dates',
+                        icon: const Icon(Icons.clear_rounded),
+                        onPressed: () {
+                          setState(() {
+                            _fromDate = null;
+                            _toDate = null;
+                          });
+                          _reload();
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppPalette.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Total Fills: ${state.machineFills.length}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        'Total Dispensed: $totalLitres L',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppPalette.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (state.isLoadingFills)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 40),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (state.machineFills.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 40),
+                    child: CommonEmptyState(
+                      icon: Icons.local_gas_station_outlined,
+                      title: 'No Fuel Fills',
+                      message:
+                          'No direct issues or fuel fills recorded for this machine.',
+                    ),
+                  )
+                else
+                  ...state.machineFills.map(
+                    (FuelFillRecord record) => _FuelHistoryCard(
+                      record: record,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => FuelFillDetailScreen(
+                              record: record,
+                              machine: widget.machine,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _FuelHistoryCard extends StatelessWidget {
+  final FuelFillRecord record;
+  final VoidCallback onTap;
+
+  const _FuelHistoryCard({
+    required this.record,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final ackColor = FuelIssueActionsSheet.ackColor(record.acknowledgement);
+    final subtitleParts = <String>[
+      AppDateFormatter.formatDateTimeFromIso(record.dispensedAt),
+      if (record.workLocationText?.isNotEmpty ?? false)
+        record.workLocationText!,
+    ];
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppPalette.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(
+                  Icons.local_gas_station_rounded,
+                  color: AppPalette.primary,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          '${record.quantityLitres} L',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15.5,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (record.fuelType != null &&
+                            record.fuelType!.isNotEmpty)
+                          _FuelChip(
+                            label: record.fuelType!,
+                            color: AppPalette.primary,
+                          ),
+                        if (record.hasAcknowledgement) ...[
+                          const SizedBox(width: 6),
+                          _FuelChip(
+                            label: record.acknowledgement.label,
+                            color: ackColor,
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitleParts.join(' • '),
+                      style: TextStyle(fontSize: 12, color: muted),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (record.hourMeterReading != null ||
+                        record.odometerReading != null) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        [
+                          if (record.hourMeterReading != null)
+                            'Hr: ${record.hourMeterReading}',
+                          if (record.odometerReading != null)
+                            'Odo: ${record.odometerReading}',
+                        ].join(' • '),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: muted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(Icons.chevron_right_rounded, color: muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FuelChip extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _FuelChip({
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.13),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

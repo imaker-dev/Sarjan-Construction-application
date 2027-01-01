@@ -60,6 +60,8 @@ class AppPalette {
   static const Color neutralDark = Color(0xFF29262F);
 
   static const Color darkBackground = Color(0xFF1C2536);
+  static const Color darkCard = Color(0xFF1E293B);
+  static const Color darkSheet = Color(0xFF111827);
   static const Color darkDialog = Color(0xFF202B3E);
   static const Color darkForeground = Color(0xFFF8FAFC);
   static const Color darkMuted = Color(0xFF94A3B8);

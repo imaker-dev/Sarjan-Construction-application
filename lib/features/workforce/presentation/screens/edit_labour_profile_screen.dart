@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sarjan_construction/core/auth/operation_keys.dart';
+import 'package:sarjan_construction/core/enums/blood_group.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/utils/app_validators.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/labour_onboarding/domain/models/labour_onboarding_models.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_bloc.dart';
@@ -34,7 +36,7 @@ class _EditLabourProfileScreenState extends State<EditLabourProfileScreen> {
   late final TextEditingController _emergencyNameCtrl;
   late final TextEditingController _emergencyPhoneCtrl;
   late final TextEditingController _dobCtrl;
-  late final TextEditingController _bloodGroupCtrl;
+  BloodGroup? _bloodGroup;
   late final TextEditingController _currentAddressCtrl;
   late final TextEditingController _permanentAddressCtrl;
 
@@ -81,7 +83,7 @@ class _EditLabourProfileScreenState extends State<EditLabourProfileScreen> {
     _dobCtrl = TextEditingController(
       text: p?.dateOfBirth?.split('T').first ?? '',
     );
-    _bloodGroupCtrl = TextEditingController(text: p?.bloodGroup ?? '');
+    _bloodGroup = BloodGroup.tryFromApi(p?.bloodGroup);
     _currentAddressCtrl = TextEditingController(text: p?.currentAddress ?? '');
     _permanentAddressCtrl =
         TextEditingController(text: p?.permanentAddress ?? '');
@@ -99,7 +101,6 @@ class _EditLabourProfileScreenState extends State<EditLabourProfileScreen> {
     _emergencyNameCtrl.dispose();
     _emergencyPhoneCtrl.dispose();
     _dobCtrl.dispose();
-    _bloodGroupCtrl.dispose();
     _currentAddressCtrl.dispose();
     _permanentAddressCtrl.dispose();
     super.dispose();
@@ -160,8 +161,8 @@ class _EditLabourProfileScreenState extends State<EditLabourProfileScreen> {
       if (_gender != null && _gender!.isNotEmpty) {
         profile['gender'] = _gender;
       }
-      if (_bloodGroupCtrl.text.trim().isNotEmpty) {
-        profile['bloodGroup'] = _bloodGroupCtrl.text.trim();
+      if (_bloodGroup != null) {
+        profile['bloodGroup'] = _bloodGroup!.apiValue;
       }
       if (_currentAddressCtrl.text.trim().isNotEmpty) {
         profile['currentAddress'] = _currentAddressCtrl.text.trim();
@@ -214,6 +215,7 @@ class _EditLabourProfileScreenState extends State<EditLabourProfileScreen> {
           body: SafeArea(
             child: Form(
               key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
@@ -355,6 +357,10 @@ class _EditLabourProfileScreenState extends State<EditLabourProfileScreen> {
                     TextFormField(
                       controller: _phoneCtrl,
                       keyboardType: TextInputType.phone,
+                      validator: (v) => AppValidators.phone(
+                        v,
+                        label: WorkforceStrings.mobileNumber,
+                      ),
                       decoration: const InputDecoration(
                         labelText: WorkforceStrings.mobileNumber,
                         border: OutlineInputBorder(),
@@ -364,6 +370,7 @@ class _EditLabourProfileScreenState extends State<EditLabourProfileScreen> {
                     TextFormField(
                       controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,
+                      validator: AppValidators.email,
                       decoration: const InputDecoration(
                         labelText: 'Email',
                         border: OutlineInputBorder(),
@@ -381,6 +388,10 @@ class _EditLabourProfileScreenState extends State<EditLabourProfileScreen> {
                     TextFormField(
                       controller: _emergencyPhoneCtrl,
                       keyboardType: TextInputType.phone,
+                      validator: (v) => AppValidators.phone(
+                        v,
+                        label: WorkforceStrings.emergencyContactPhoneNumber,
+                      ),
                       decoration: const InputDecoration(
                         labelText: WorkforceStrings.emergencyContactPhoneNumber,
                         border: OutlineInputBorder(),
@@ -417,12 +428,22 @@ class _EditLabourProfileScreenState extends State<EditLabourProfileScreen> {
                       onChanged: (val) => setState(() => _gender = val),
                     ),
                     const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _bloodGroupCtrl,
+                    DropdownButtonFormField<BloodGroup>(
+                      initialValue: _bloodGroup,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: WorkforceStrings.bloodGroup,
                         border: OutlineInputBorder(),
                       ),
+                      items: BloodGroup.values
+                          .map(
+                            (bg) => DropdownMenuItem<BloodGroup>(
+                              value: bg,
+                              child: Text(bg.label),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (val) => setState(() => _bloodGroup = val),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(

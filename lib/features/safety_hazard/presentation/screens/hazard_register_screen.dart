@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sarjan_construction/core/widgets/app_shimmer.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
@@ -464,8 +465,14 @@ class _HazardRegisterScreenState extends State<HazardRegisterScreen>
                           ),
                         if (state.status == HazardStatus.loading &&
                             state.allHazards.isEmpty)
-                          const SliverFillRemaining(
-                            child: Center(child: CircularProgressIndicator()),
+                          const SliverToBoxAdapter(
+                            child: AppShimmerList(
+                              shrinkWrap: true,
+                              physics: NeverScrollableScrollPhysics(),
+                              itemCount: 5,
+                              showAvatar: false,
+                              lines: 3,
+                            ),
                           )
                         else if (state.filteredHazards.isEmpty)
                           SliverFillRemaining(

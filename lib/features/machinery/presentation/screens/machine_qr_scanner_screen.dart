@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_fleet_bloc.dart';
@@ -69,35 +70,36 @@ class _MachineQrScannerScreenState extends State<MachineQrScannerScreen> {
         listener: (context, state) {
           final machine = state.scannedMachine;
           if (machine != null) {
-            showModalBottomSheet<void>(
-              context: context,
+            AppBottomSheet.showContent<void>(
+              context,
+              title: machine.name,
+              subtitle: machine.code,
+              icon: Icons.qr_code_2_rounded,
               isDismissible: false,
               enableDrag: false,
-              isScrollControlled: true,
-              builder: (ctx) => Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    MachineQrCardWidget(
-                      card: MachineQrCard.fromMachine(machine),
-                      photoUrl: machine.primaryPhotoUrl,
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () {
-                              Navigator.of(ctx).pop();
-                              _resumeScanner();
-                            },
-                            child: const Text('Scan Another'),
-                          ),
+              showCloseButton: false,
+              builder: (ctx) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  MachineQrCardWidget(
+                    card: MachineQrCard.fromMachine(machine),
+                    photoUrl: machine.primaryPhotoUrl,
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            AppBottomSheet.pop<void>(ctx);
+                            _resumeScanner();
+                          },
+                          child: const Text('Scan Another'),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: FilledButton(
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
                             onPressed: () {
                               Navigator.of(ctx).pop();
                               Navigator.of(context).pushReplacement(
@@ -116,29 +118,44 @@ class _MachineQrScannerScreenState extends State<MachineQrScannerScreen> {
                     ),
                   ],
                 ),
-              ),
             );
           } else if (state.errorMessage != null && !state.isScanning) {
-            showDialog<void>(
-              context: context,
-              barrierDismissible: false,
-              builder: (ctx) => AlertDialog(
-                title: const Text('Scan Failed'),
-                content: Text(state.errorMessage!),
-                actions: [
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      Navigator.of(context).pop();
-                    },
-                    child: const Text('Close'),
-                  ),
-                  FilledButton(
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      _resumeScanner();
-                    },
-                    child: const Text('Scan Again'),
+            AppBottomSheet.showContent<void>(
+              context,
+              title: 'Scan Failed',
+              icon: Icons.error_outline_rounded,
+              iconColor: AppPalette.danger,
+              isDismissible: false,
+              enableDrag: false,
+              showCloseButton: false,
+              builder: (ctx) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(state.errorMessage!),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            AppBottomSheet.pop<void>(ctx);
+                            Navigator.of(context).pop();
+                          },
+                          child: const Text('Close'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () {
+                            AppBottomSheet.pop<void>(ctx);
+                            _resumeScanner();
+                          },
+                          child: const Text('Scan Again'),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

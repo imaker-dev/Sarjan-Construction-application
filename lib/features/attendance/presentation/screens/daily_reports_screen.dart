@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:sarjan_construction/core/widgets/app_shimmer.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/core/widgets/operation_gate.dart';
@@ -55,35 +57,53 @@ class _DailyReportsView extends StatelessWidget {
     final formKey = GlobalKey<FormState>();
     final cubit = context.read<DailyReportsCubit>();
 
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text(AttendanceStrings.rejectDailyReport),
-        content: Form(
-          key: formKey,
-          child: AppTextField(
-            controller: reasonController,
-            labelText: AttendanceStrings.rejectionReasonLabel,
-            hintText: AttendanceStrings.rejectionReasonHint,
-            validator: (v) => (v == null || v.trim().isEmpty)
-                ? AttendanceStrings.reasonRequiredError
-                : null,
-          ),
+    await AppBottomSheet.showContent<void>(
+      context,
+      title: AttendanceStrings.rejectDailyReport,
+      icon: Icons.cancel_outlined,
+      iconColor: Theme.of(context).colorScheme.error,
+      builder: (dialogContext) => Form(
+        key: formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppTextField(
+              controller: reasonController,
+              labelText: AttendanceStrings.rejectionReasonLabel,
+              hintText: AttendanceStrings.rejectionReasonHint,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? AttendanceStrings.reasonRequiredError
+                  : null,
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => AppBottomSheet.pop<void>(dialogContext),
+                    child: const Text(AttendanceStrings.cancel),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () {
+                      if (!(formKey.currentState?.validate() ?? false)) return;
+                      cubit.rejectReport(
+                        report.id,
+                        reasonController.text.trim(),
+                      );
+                      AppBottomSheet.pop<void>(dialogContext);
+                    },
+                    child: const Text(AttendanceStrings.reject),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(AttendanceStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (!(formKey.currentState?.validate() ?? false)) return;
-              cubit.rejectReport(report.id, reasonController.text.trim());
-              Navigator.of(dialogContext).pop();
-            },
-            child: const Text(AttendanceStrings.reject),
-          ),
-        ],
       ),
     );
     reasonController.dispose();
@@ -99,42 +119,50 @@ class _DailyReportsView extends StatelessWidget {
         TextEditingController(text: report.siteObstaclesRemarks ?? '');
     final cubit = context.read<DailyReportsCubit>();
 
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text(AttendanceStrings.editDraftDsr),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppTextField(
-              controller: notesController,
-              labelText: AttendanceStrings.workProgressNotesLabel,
-              maxLines: 3,
-            ),
-            const SizedBox(height: 12),
-            AppTextField(
-              controller: obstaclesController,
-              labelText: AttendanceStrings.siteObstaclesRemarksLabel,
-              maxLines: 2,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(AttendanceStrings.cancel),
+    await AppBottomSheet.showContent<void>(
+      context,
+      title: AttendanceStrings.editDraftDsr,
+      icon: Icons.edit_note_rounded,
+      builder: (dialogContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppTextField(
+            controller: notesController,
+            labelText: AttendanceStrings.workProgressNotesLabel,
+            maxLines: 3,
           ),
-          FilledButton(
-            onPressed: () {
-              cubit.updateDraft(
-                reportId: report.id,
-                workProgressNotes: notesController.text.trim(),
-                siteObstaclesRemarks: obstaclesController.text.trim(),
-                version: report.version,
-              );
-              Navigator.of(dialogContext).pop();
-            },
-            child: const Text(AttendanceStrings.save),
+          const SizedBox(height: 12),
+          AppTextField(
+            controller: obstaclesController,
+            labelText: AttendanceStrings.siteObstaclesRemarksLabel,
+            maxLines: 2,
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => AppBottomSheet.pop<void>(dialogContext),
+                  child: const Text(AttendanceStrings.cancel),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () {
+                    cubit.updateDraft(
+                      reportId: report.id,
+                      workProgressNotes: notesController.text.trim(),
+                      siteObstaclesRemarks: obstaclesController.text.trim(),
+                      version: report.version,
+                    );
+                    AppBottomSheet.pop<void>(dialogContext);
+                  },
+                  child: const Text(AttendanceStrings.save),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -192,12 +220,14 @@ class _DailyReportsView extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (state.isLoading)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: CircularProgressIndicator(),
-                  ),
+              if (state.isLoading && state.reports.isEmpty)
+                const AppShimmerList(
+                  shrinkWrap: true,
+                  physics: NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  itemCount: 5,
+                  showAvatar: false,
+                  lines: 2,
                 )
               else if (state.reports.isEmpty)
                 const Center(

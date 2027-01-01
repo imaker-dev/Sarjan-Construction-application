@@ -1345,12 +1345,12 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: hazard.isOverdue
               ? AppPalette.danger
-              : (isDark ? Colors.white10 : Colors.grey.withValues(alpha: 0.2)),
+              : (Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7)),
         ),
       ),
       child: Column(
@@ -1465,10 +1465,10 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isDark ? Colors.white10 : Colors.grey.withValues(alpha: 0.2),
+          color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
         ),
       ),
       child: Column(
@@ -1666,12 +1666,10 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                   margin: const EdgeInsets.only(bottom: 16),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    color: Theme.of(context).cardColor,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: isDark
-                          ? Colors.white10
-                          : Colors.grey.withValues(alpha: 0.2),
+                      color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
                     ),
                   ),
                   child: Column(
@@ -1876,7 +1874,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
             child: AppButton(
               text: 'Accept / Claim',
               icon: Icons.pan_tool_alt_outlined,
-              backgroundColor: const Color(0xFF3B82F6),
+              backgroundColor: AppPalette.info,
               isLoading: isSubmitting,
               onPressed: () {
                 context.read<HazardBloc>().add(
@@ -1897,7 +1895,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
             child: AppButton(
               text: apiStatus == 'ACCEPTED' ? 'Start Work' : 'Resume Work',
               icon: Icons.play_arrow_rounded,
-              backgroundColor: const Color(0xFF3B82F6),
+              backgroundColor: AppPalette.info,
               isLoading: isSubmitting,
               onPressed: () => _showProgressDialog(context, hazard),
             ),
@@ -1929,7 +1927,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
             child: AppButton(
               text: SafetyHazardStrings.submitResolution,
               icon: Icons.engineering_rounded,
-              backgroundColor: const Color(0xFF3B82F6),
+              backgroundColor: AppPalette.info,
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -1975,10 +1973,10 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         border: Border(
           top: BorderSide(
-            color: isDark ? Colors.white10 : Colors.grey.withValues(alpha: 0.2),
+            color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
           ),
         ),
       ),
@@ -2016,10 +2014,10 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
   Color _timelineColor(String eventType) {
     switch (eventType) {
       case 'reported':
-        return const Color(0xFFF59E0B);
+        return AppPalette.warning;
       case 'assignmentCreated':
       case 'engineerAccepted':
-        return const Color(0xFF3B82F6);
+        return AppPalette.info;
       case 'resolutionSubmitted':
       case 'verificationStarted':
         return const Color(0xFF8B5CF6);
@@ -2053,9 +2051,9 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
       case HazardWorkflowStatus.draft:
         return Colors.grey;
       case HazardWorkflowStatus.reported:
-        return const Color(0xFFF59E0B);
+        return AppPalette.warning;
       case HazardWorkflowStatus.assigned:
-        return const Color(0xFF3B82F6);
+        return AppPalette.info;
       case HazardWorkflowStatus.resolutionSubmitted:
       case HazardWorkflowStatus.underVerification:
         return const Color(0xFF8B5CF6);

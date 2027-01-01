@@ -3,10 +3,12 @@ import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.da
 import 'package:sarjan_construction/features/tvt/presentation/widgets/workforce_tvt_section.dart';
 import 'package:sarjan_construction/features/workforce/presentation/constants/workforce_strings.dart';
 import 'package:flutter/material.dart';
+import 'package:sarjan_construction/core/widgets/app_shimmer.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_bloc.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_event.dart';
@@ -61,10 +63,8 @@ class _WorkforceScreenState extends State<WorkforceScreen>
   }
 
   void _openFilterSheet(BuildContext context, WorkforceState state) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    AppBottomSheet.show<void>(
+      context,
       builder: (_) => WorkforceFilterSheet(
         contractors: state.contractors,
         selectedContractorIds: state.selectedContractorIds,
@@ -247,7 +247,7 @@ class _WorkforceScreenState extends State<WorkforceScreen>
           builder: (context, state) {
             if (state.status == WorkforceStatus.loading &&
                 state.allLabours.isEmpty) {
-              return const Center(child: CircularProgressIndicator());
+              return const AppShimmerList(itemCount: 6, showAvatar: true, lines: 2);
             }
 
             if (state.status == WorkforceStatus.failure &&
@@ -365,7 +365,7 @@ class _WorkforceScreenState extends State<WorkforceScreen>
 
           Container(
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: theme.colorScheme.outline.withValues(alpha: 0.15),

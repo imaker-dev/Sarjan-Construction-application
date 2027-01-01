@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/services/location_service.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/app_card.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
@@ -1188,45 +1189,60 @@ class _HistoryTab extends StatelessWidget {
     final formKey = GlobalKey<FormState>();
     final bloc = context.read<AttendanceBloc>();
 
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text(AttendanceStrings.regularizeSession),
-        content: Form(
-          key: formKey,
-          child: AppTextField(
-            controller: remarksController,
-            labelText: AttendanceStrings.remarksRequiredLabel,
-            hintText: AttendanceStrings.remarksCorrectionHint,
-            maxLines: 3,
-            validator: (v) {
-              if (v == null || v.trim().length < 3) {
-                return 'Enter at least 3 characters';
-              }
-              return null;
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(AttendanceStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (!(formKey.currentState?.validate() ?? false)) return;
-              bloc.add(
-                RegularizeSessionRequested(
-                  sessionId: session.id,
-                  punchOutAt: session.punchOutAt ?? DateTime.now().toUtc(),
-                  remarks: remarksController.text.trim(),
+    await AppBottomSheet.showContent<void>(
+      context,
+      title: AttendanceStrings.regularizeSession,
+      icon: Icons.edit_calendar_outlined,
+      builder: (dialogContext) => Form(
+        key: formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppTextField(
+              controller: remarksController,
+              labelText: AttendanceStrings.remarksRequiredLabel,
+              hintText: AttendanceStrings.remarksCorrectionHint,
+              maxLines: 3,
+              validator: (v) {
+                if (v == null || v.trim().length < 3) {
+                  return 'Enter at least 3 characters';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => AppBottomSheet.pop<void>(dialogContext),
+                    child: const Text(AttendanceStrings.cancel),
+                  ),
                 ),
-              );
-              Navigator.of(dialogContext).pop();
-            },
-            child: const Text(AttendanceStrings.submit),
-          ),
-        ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () {
+                      if (!(formKey.currentState?.validate() ?? false)) return;
+                      bloc.add(
+                        RegularizeSessionRequested(
+                          sessionId: session.id,
+                          punchOutAt:
+                              session.punchOutAt ?? DateTime.now().toUtc(),
+                          remarks: remarksController.text.trim(),
+                        ),
+                      );
+                      AppBottomSheet.pop<void>(dialogContext);
+                    },
+                    child: const Text(AttendanceStrings.submit),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
     remarksController.dispose();
@@ -1542,12 +1558,8 @@ class _MonthlyCalendarCardState extends State<_MonthlyCalendarCard> {
             businessDate: dateStr,
           ),
         );
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+    AppBottomSheet.show<void>(
+      context,
       builder: (_) => BlocProvider.value(
         value: context.read<AttendanceBloc>(),
         child: _SessionDetailModal(businessDate: dateStr),

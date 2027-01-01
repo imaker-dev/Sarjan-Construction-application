@@ -67,12 +67,12 @@ class HazardCardItem extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: hazard.isOverdue
               ? AppPalette.danger.withValues(alpha: 0.45)
-              : (isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.18)),
+              : (Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7)),
           width: hazard.isOverdue ? 1.4 : 1.0,
         ),
         boxShadow: [
@@ -270,7 +270,7 @@ class HazardCardItem extends StatelessWidget {
                                     style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w500,
-                                      color: Color(0xFF3B82F6),
+                                      color: AppPalette.info,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -328,7 +328,7 @@ class HazardCardItem extends StatelessWidget {
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF3B82F6),
+                            backgroundColor: AppPalette.info,
                             foregroundColor: Colors.white,
                             visualDensity: VisualDensity.compact,
                             padding: const EdgeInsets.symmetric(
@@ -410,9 +410,9 @@ class HazardCardItem extends StatelessWidget {
       case HazardWorkflowStatus.draft:
         return Colors.grey;
       case HazardWorkflowStatus.reported:
-        return const Color(0xFFF59E0B);
+        return AppPalette.warning;
       case HazardWorkflowStatus.assigned:
-        return const Color(0xFF3B82F6);
+        return AppPalette.info;
       case HazardWorkflowStatus.resolutionSubmitted:
         return const Color(0xFF8B5CF6);
       case HazardWorkflowStatus.underVerification:

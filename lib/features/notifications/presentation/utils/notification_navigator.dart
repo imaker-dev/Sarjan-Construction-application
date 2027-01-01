@@ -2,12 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
 import 'package:sarjan_construction/features/leave/presentation/screens/leave_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/completion_review_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machine_booking_detail_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machine_booking_inbox_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_details_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_register_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/inspection_report_detail_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/inspection_task_detail_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machine_health_detail_screen.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_availability_home_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_inspection_home_screen.dart';
+import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_request_detail_screen.dart';
 import 'package:sarjan_construction/features/labour_onboarding/domain/models/labour_onboarding_models.dart';
 import 'package:sarjan_construction/features/notifications/domain/models/app_notification.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_register_screen.dart';
@@ -248,6 +253,88 @@ class NotificationNavigator {
         navigator.push(
           MaterialPageRoute<void>(
             builder: (_) => const MachineryInspectionHomeScreen(initialTab: 2),
+          ),
+        );
+      }
+      return;
+    }
+
+    if (rType == 'MACHINE_REQUEST' ||
+        rType == 'MACHINERY_REQUEST' ||
+        eType.startsWith('MACHINE_REQUEST_') ||
+        eType.startsWith('MACHINERY_REQUEST_')) {
+      final isRequesterSide = eType.contains('CLARIFICATION_REQUIRED') ||
+          eType.contains('ALTERNATIVE_PROPOSED') ||
+          eType.contains('ACCEPTED') ||
+          eType.contains('REJECTED') ||
+          eType.contains('ON_HOLD') ||
+          eType.contains('RESUMED');
+      if (isRequesterSide) {
+        if (rId.isNotEmpty) {
+          navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) => MachineryRequestDetailScreen(requestId: rId),
+            ),
+          );
+        } else {
+          navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) => const MachineryAvailabilityHomeScreen(),
+            ),
+          );
+        }
+      } else {
+        if (rId.isNotEmpty) {
+          navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) => MachineBookingDetailScreen(requestId: rId),
+            ),
+          );
+        } else {
+          navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) => const MachineBookingInboxScreen(),
+            ),
+          );
+        }
+      }
+      return;
+    }
+
+    if (rType == 'MACHINE_ALLOCATION' ||
+        rType == 'MACHINERY_ALLOCATION' ||
+        rType == 'ALLOCATION' ||
+        eType.startsWith('MACHINE_ALLOCATION_') ||
+        eType.startsWith('MACHINERY_ALLOCATION_') ||
+        eType.startsWith('MACHINERY_COMPLETION_') ||
+        eType.startsWith('COMPLETION_REVIEW_') ||
+        eType.contains('WORK_REPORT') ||
+        eType.contains('COMPLETION_REPORT')) {
+      if (rId.isNotEmpty) {
+        final isReviewerSide =
+            eType.contains('COMPLETION_REPORT_SUBMITTED') ||
+            eType.contains('COMPLETION_REVIEW') ||
+            eType.contains('EXTENSION_APPROVED') ||
+            eType.contains('EXTENSION_REJECTED') ||
+            eType.contains('EXTENSION_DECIDED') ||
+            eType.contains('WORK_STARTED') ||
+            eType.contains('WORK_FINISHED');
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => CompletionReviewScreen(
+              allocationId: rId,
+              siteId: '',
+              isReviewer: isReviewerSide,
+              allowDisputeResolve: !isReviewerSide,
+            ),
+          ),
+        );
+      } else {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryAvailabilityHomeScreen(
+              initialTab: 2,
+            ),
           ),
         );
       }

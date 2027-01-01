@@ -99,7 +99,7 @@ class WorkforceStrings {
   static const String emergencyCompliance = 'EMERGENCY & COMPLIANCE';
   static const String rulesOfSiteEntry = 'RULES OF SITE ENTRY:';
   static const String txt1WearMandatoryPpeAtAllTimesN2MustAtte = '1. Wear mandatory PPE at all times.\n2. Must attend Daily TVT briefing at 8:00 AM.\n3. Report lost card immediately to Safety Officer.\n4. Non-transferable identity credential.';
-  static const String propertyOfSarjanConstructionErpReturnIfF = 'Property of Sarjan Construction ERP • Return if found';
+  static const String propertyOfSarjanConstructionErpReturnIfF = 'Property of iMaker CMS • Return if found';
   static const String noLabourRecordsMatchYourSearchCriteria = 'No labour records match your search criteria';
   static const String active = 'ACTIVE';
   static const String txt7DayConsecutiveTvtAbsenceWatch = '7-Day Consecutive TVT Absence Watch';

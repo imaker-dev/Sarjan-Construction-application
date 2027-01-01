@@ -23,6 +23,7 @@ import 'package:sarjan_construction/features/safety_documents/domain/models/safe
 import 'package:sarjan_construction/features/safety_documents/domain/repositories/safety_documents_repository.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/document_viewer_screen.dart';
 import 'package:uuid/uuid.dart';
+import 'package:sarjan_construction/core/widgets/app_cached_image.dart';
 
 class _UploadedAttachment {
   final String documentId;
@@ -609,7 +610,7 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
     if (att.isImage && att.url != null && att.url!.isNotEmpty) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(6),
-        child: Image.network(
+        child: AppCachedImage(imageUrl: 
           att.url!,
           width: 36,
           height: 36,

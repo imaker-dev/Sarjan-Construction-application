@@ -45,9 +45,9 @@ class DocumentRegisterCard extends StatelessWidget {
         ? AppPalette.danger
         : (document.isImage ? const Color(0xFF2563EB) : theme.colorScheme.primary);
     final issueStr = document.issueDate != null
-        ? DateFormat('dd MMM yyyy').format(document.issueDate!.toLocal())
+        ? DateFormat('dd/MM/yyyy').format(document.issueDate!.toLocal())
         : (document.createdAt != null
-            ? DateFormat('dd MMM yyyy').format(document.createdAt!.toLocal())
+            ? DateFormat('dd/MM/yyyy').format(document.createdAt!.toLocal())
             : null);
     final sizeStr = _formatSize(document.sizeBytes);
 

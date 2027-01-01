@@ -7,6 +7,10 @@ import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/core/widgets/realtime_notification_listener.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:sarjan_construction/features/machinery/domain/models/machinery_booking_models.dart'
+    as mach_booking;
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_booking_repository.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/completion_review_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_booking_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/repositories/machinery_inspection_repository.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/bloc/machinery_booking_bloc.dart';
@@ -37,6 +41,10 @@ class _MachineryAvailabilityHomeScreenState
 
   bool _availabilityLoaded = false;
   bool _bookingsLoaded = false;
+  bool _reviewsLoaded = false;
+  bool _loadingReviews = false;
+  String? _reviewsError;
+  List<mach_booking.CompletionReviewInboxItem> _pendingReviews = const [];
   bool _availableOnly = false;
   bool _slotSearchMode = false;
   bool _showDepartmentRequests = false;
@@ -58,9 +66,9 @@ class _MachineryAvailabilityHomeScreenState
         ?.primaryDepartment
         ?.departmentId;
     _tabController = TabController(
-      length: 2,
+      length: 3,
       vsync: this,
-      initialIndex: widget.initialTab.clamp(0, 1),
+      initialIndex: widget.initialTab.clamp(0, 2),
     )..addListener(_onTabChanged);
     _loadFilterOptions();
     _loadForTab(_tabController.index);
@@ -120,7 +128,30 @@ class _MachineryAvailabilityHomeScreenState
     } else if (index == 1 && !_bookingsLoaded) {
       _bookingsLoaded = true;
       _bookingBloc.add(LoadMachineryRequestsEvent(siteId: siteId));
+    } else if (index == 2 && !_reviewsLoaded) {
+      _reviewsLoaded = true;
+      _loadPendingReviews();
     }
+  }
+
+  Future<void> _loadPendingReviews() async {
+    setState(() {
+      _loadingReviews = true;
+      _reviewsError = null;
+    });
+    final repo = ServiceLocator.instance.get<MachineryBookingRepository>();
+    final res = await repo.listCompletionReviews(limit: 25);
+    if (!mounted) return;
+    res.fold(
+      (f) => setState(() {
+        _reviewsError = f.message;
+        _loadingReviews = false;
+      }),
+      (items) => setState(() {
+        _pendingReviews = items;
+        _loadingReviews = false;
+      }),
+    );
   }
 
   @override
@@ -477,6 +508,7 @@ class _MachineryAvailabilityHomeScreenState
                   tabs: const [
                     Tab(text: 'Availability'),
                     Tab(text: 'My Bookings'),
+                    Tab(text: 'Reviews'),
                   ],
                 ),
               ),
@@ -485,6 +517,7 @@ class _MachineryAvailabilityHomeScreenState
                 children: [
                   _buildAvailabilityTab(state, siteId),
                   _buildBookingsTab(state, siteId),
+                  _buildReviewsTab(),
                 ],
               ),
             );
@@ -1345,6 +1378,125 @@ class _MachineryAvailabilityHomeScreenState
           color: tone,
         ),
       ),
+    );
+  }
+
+  Widget _buildReviewsTab() {
+    final df = DateFormat('dd MMM yyyy, hh:mm a');
+    return RefreshIndicator(
+      onRefresh: _loadPendingReviews,
+      child: _loadingReviews && _pendingReviews.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : _reviewsError != null && _pendingReviews.isEmpty
+              ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(24),
+                  children: [
+                    const SizedBox(height: 48),
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 48,
+                      color: AppPalette.danger,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(_reviewsError!, textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    Center(
+                      child: FilledButton.tonal(
+                        onPressed: _loadPendingReviews,
+                        child: const Text('Retry'),
+                      ),
+                    ),
+                  ],
+                )
+              : _pendingReviews.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(24),
+                      children: const [
+                        SizedBox(height: 64),
+                        Icon(
+                          Icons.fact_check_outlined,
+                          size: 52,
+                          color: Colors.grey,
+                        ),
+                        SizedBox(height: 12),
+                        Text(
+                          'No pending completion reviews.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ],
+                    )
+                  : ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      itemCount: _pendingReviews.length,
+                      itemBuilder: (context, idx) {
+                        final item = _pendingReviews[idx];
+                        final finishedDt = DateTime.tryParse(
+                          item.workFinishedAt ?? '',
+                        )?.toLocal();
+                        final returnDt = DateTime.tryParse(
+                          item.returnConfirmedAt ?? '',
+                        )?.toLocal();
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.all(14),
+                            leading: CircleAvatar(
+                              backgroundColor: Colors.indigo.withValues(
+                                alpha: 0.12,
+                              ),
+                              child: const Icon(
+                                Icons.fact_check_outlined,
+                                color: Colors.indigo,
+                              ),
+                            ),
+                            title: Text(
+                              '${item.allocationCode} • ${item.machineName ?? item.machineCode ?? 'Machine'}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Status: ${formatApiLabel(item.completionReviewStatus)}',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                if (finishedDt != null)
+                                  Text(
+                                    'Finished: ${df.format(finishedDt)}',
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                                if (returnDt != null)
+                                  Text(
+                                    'Return Confirmed: ${df.format(returnDt)}',
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                              ],
+                            ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => CompletionReviewScreen(
+                                    allocationId: item.allocationId,
+                                    siteId: item.siteId,
+                                    isReviewer: true,
+                                  ),
+                                ),
+                              );
+                              if (mounted) await _loadPendingReviews();
+                            },
+                          ),
+                        );
+                      },
+                    ),
     );
   }
 }

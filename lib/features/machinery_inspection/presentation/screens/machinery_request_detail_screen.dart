@@ -2,9 +2,16 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:uuid/uuid.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
+import 'package:sarjan_construction/features/machinery/domain/models/machinery_booking_models.dart'
+    as mach_booking;
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_booking_repository.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/completion_review_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/widgets/machinery_booking_action_sheets.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_booking_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/repositories/machinery_inspection_repository.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_booking_form_screen.dart';
@@ -31,6 +38,8 @@ class MachineryRequestDetailScreen extends StatefulWidget {
 class _MachineryRequestDetailScreenState
     extends State<MachineryRequestDetailScreen> {
   final _repo = ServiceLocator.instance.get<MachineryInspectionRepository>();
+  final _machBookingRepo =
+      ServiceLocator.instance.get<MachineryBookingRepository>();
   final _docsRepo = ServiceLocator.instance.get<SafetyDocumentsRepository>();
   final _df = DateFormat('dd MMM yyyy, hh:mm a');
 
@@ -38,6 +47,7 @@ class _MachineryRequestDetailScreenState
   bool _submitting = false;
   String? _error;
   MachineryRequestItem? _request;
+  mach_booking.MachineryAllocationRecord? _allocation;
   List<MachineryRequestHistoryEvent> _history = const [];
   final Map<String, SafetyDocument> _resolvedDocs = {};
   final Map<String, Future<Uint8List?>> _thumbFutures = {};
@@ -76,8 +86,29 @@ class _MachineryRequestDetailScreenState
         } catch (_) {}
       }
       if (!mounted) return;
+      mach_booking.MachineryAllocationRecord? alloc;
+      final allocIdFromReq = detail.allocation?['id']?.toString();
+      String? allocId =
+          allocIdFromReq != null && allocIdFromReq.isNotEmpty
+              ? allocIdFromReq
+              : null;
+      if (allocId == null) {
+        for (final ev in hist.reversed) {
+          final payload = ev.raw['payload'];
+          if (payload is Map && payload['allocationId'] != null) {
+            allocId = payload['allocationId'].toString();
+            break;
+          }
+        }
+      }
+      if (allocId != null && allocId.isNotEmpty) {
+        final allocRes = await _machBookingRepo.getAllocationDetail(allocId);
+        allocRes.fold((_) {}, (a) => alloc = a);
+      }
+      if (!mounted) return;
       setState(() {
         _request = detail;
+        _allocation = alloc;
         _history = hist;
         _loading = false;
       });
@@ -263,16 +294,295 @@ class _MachineryRequestDetailScreenState
     );
   }
 
+  MachineryRequestHistoryEvent? get _latestClarificationQuestion {
+    for (final ev in _history.reversed) {
+      if (ev.eventType.toUpperCase() == 'CLARIFICATION_REQUIRED') {
+        return ev;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _answerClarification() async {
+    final req = _request;
+    if (req == null) return;
+    final questionEv = _latestClarificationQuestion;
+    final questionText = questionEv?.note ??
+        questionEv?.raw['payload']?['question']?.toString();
+
+    final answer = await AppBottomSheet.show<String>(
+      context,
+      builder: (_) => _ClarificationAnswerSheet(question: questionText),
+    );
+    if (answer == null || !mounted) return;
+
+    setState(() => _submitting = true);
+    try {
+      await _repo.respondClarification(
+        req.id,
+        expectedVersion: req.version,
+        answer: answer,
+        idempotencyKey: const Uuid().v4(),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Clarification answer submitted'),
+          backgroundColor: AppPalette.success,
+        ),
+      );
+      await _loadData();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to submit answer: $e'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _decideAlternative(String decision) async {
+    final req = _request;
+    if (req == null) return;
+    final altId = req.activeAlternative?['id']?.toString() ?? '';
+    if (altId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Alternative proposal ID not available.'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+      return;
+    }
+
+    final (confirmed, note) = await showOptionalRemarksSheet(
+      context,
+      title: decision == 'ACCEPTED'
+          ? 'Accept Proposed Alternative'
+          : 'Decline Proposed Alternative',
+      label: 'Note (optional)',
+      confirmLabel: decision == 'ACCEPTED' ? 'Accept' : 'Decline',
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _submitting = true);
+    final res = await _machBookingRepo.decideAlternative(
+      req.id,
+      expectedVersion: req.version,
+      alternativeId: altId,
+      decision: decision,
+      note: note,
+      idempotencyKey: const Uuid().v4(),
+    );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    res.fold(
+      (f) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(f.message),
+          backgroundColor: AppPalette.danger,
+        ),
+      ),
+      (_) async {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              decision == 'ACCEPTED'
+                  ? 'Alternative accepted.'
+                  : 'Alternative declined.',
+            ),
+            backgroundColor: AppPalette.success,
+          ),
+        );
+        await _loadData();
+      },
+    );
+  }
+
+  Future<void> _requestExtension() async {
+    final alloc = _allocation;
+    if (alloc == null) return;
+    final result = await showRequestExtensionSheet(
+      context,
+      currentEndAt: alloc.reservedEndAt,
+    );
+    if (result == null || !mounted) return;
+
+    setState(() => _submitting = true);
+    final res = await _machBookingRepo.requestAllocationExtension(
+      alloc.id,
+      expectedVersion: alloc.version,
+      requestedEndAt: result.requestedEndAt,
+      reason: result.reason,
+      idempotencyKey: const Uuid().v4(),
+    );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    res.fold(
+      (f) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(f.message),
+          backgroundColor: AppPalette.danger,
+        ),
+      ),
+      (_) async {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Extension request sent to Machinery.'),
+            backgroundColor: AppPalette.success,
+          ),
+        );
+        await _loadData();
+      },
+    );
+  }
+
+  Widget _buildAlternativeCard(ThemeData theme, MachineryRequestItem req) {
+    final alt = req.activeAlternative;
+    final start = DateTime.tryParse(
+      alt?['proposedStartAt']?.toString() ?? '',
+    )?.toLocal();
+    final end = DateTime.tryParse(
+      alt?['proposedEndAt']?.toString() ?? '',
+    )?.toLocal();
+    final note = alt?['note']?.toString();
+    return _buildSectionCard(
+      theme: theme,
+      icon: Icons.swap_horiz_rounded,
+      title: 'Proposed Alternative',
+      children: [
+        if (start != null) _infoRow(theme, 'Proposed Start', _df.format(start)),
+        if (end != null) _infoRow(theme, 'Proposed End', _df.format(end)),
+        if (note != null && note.isNotEmpty) _infoRow(theme, 'Note', note),
+      ],
+    );
+  }
+
+  Widget _buildAllocationStatusCard(
+    ThemeData theme,
+    mach_booking.MachineryAllocationRecord alloc,
+  ) {
+    final start = DateTime.tryParse(alloc.reservedStartAt ?? '')?.toLocal();
+    final end = DateTime.tryParse(alloc.reservedEndAt ?? '')?.toLocal();
+    final ext =
+        DateTime.tryParse(alloc.requestedEndAtExtension ?? '')?.toLocal();
+    final reviewStatus = (alloc.completionReviewStatus ?? 'NONE').toUpperCase();
+    String? bannerText;
+    Color? bannerColor;
+    if (alloc.isClosureComplete) {
+      bannerText = 'Work accepted — booking closed.';
+      bannerColor = AppPalette.success;
+    } else if (reviewStatus == 'PENDING_REVIEW') {
+      bannerText =
+          'Completion report submitted — tap Review Completion to Accept & Close or Return for Correction.';
+      bannerColor = AppPalette.success;
+    } else if (reviewStatus == 'RETURNED') {
+      bannerText =
+          'Returned for correction — waiting for Machinery to resubmit a revised report.';
+      bannerColor = AppPalette.warning;
+    } else if (reviewStatus == 'DISPUTED') {
+      bannerText = 'Dispute opened — waiting for independent resolution.';
+      bannerColor = AppPalette.danger;
+    } else if (reviewStatus == 'ACCEPTED') {
+      bannerText = 'Work accepted.';
+      bannerColor = AppPalette.success;
+    }
+
+    return _buildSectionCard(
+      theme: theme,
+      icon: Icons.engineering_outlined,
+      title: 'Allocation & Work Progress',
+      children: [
+        if (bannerText != null && bannerColor != null)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: bannerColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: bannerColor.withValues(alpha: 0.35)),
+            ),
+            child: Text(
+              bannerText,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: bannerColor,
+              ),
+            ),
+          ),
+        _infoRow(theme, 'Allocation Code', alloc.code),
+        _infoRow(theme, 'Status', alloc.status.label),
+        if (alloc.operatorName != null && alloc.operatorName!.isNotEmpty)
+          _infoRow(
+            theme,
+            'Operator',
+            alloc.operatorCode != null && alloc.operatorCode!.isNotEmpty
+                ? '${alloc.operatorName} (${alloc.operatorCode})'
+                : alloc.operatorName!,
+          ),
+        _infoRow(theme, 'Custody', alloc.custodyOpen ? 'Open' : 'Closed'),
+        if (start != null) _infoRow(theme, 'Reserved Start', _df.format(start)),
+        if (end != null) _infoRow(theme, 'Reserved End', _df.format(end)),
+        if (ext != null)
+          _infoRow(theme, 'Extension Pending', _df.format(ext)),
+        if (alloc.overdue) _infoRow(theme, 'Schedule', 'Overdue'),
+        if (alloc.completionReviewStatus != null &&
+            alloc.completionReviewStatus!.isNotEmpty &&
+            alloc.completionReviewStatus != 'NONE')
+          _infoRow(
+            theme,
+            'Completion Review',
+            formatApiLabel(alloc.completionReviewStatus),
+          ),
+        _infoRow(
+          theme,
+          'Closure',
+          alloc.isClosureComplete
+              ? 'Closed'
+              : alloc.isWorkAccepted
+                  ? 'Work Accepted'
+                  : 'Pending',
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final req = _request;
+    final alloc = _allocation;
+    final isClarificationRequired =
+        req != null && req.status.toUpperCase() == 'CLARIFICATION_REQUIRED';
+    final isAlternativeProposed =
+        req != null && req.status.toUpperCase() == 'ALTERNATIVE_PROPOSED';
+    final canRequestExtension = alloc != null &&
+        (alloc.status == mach_booking.MachineryAllocationStatus.reserved ||
+            alloc.status == mach_booking.MachineryAllocationStatus.handedOver ||
+            alloc.status == mach_booking.MachineryAllocationStatus.inUse) &&
+        !alloc.workFinishedPendingReturn &&
+        (alloc.requestedEndAtExtension == null ||
+            alloc.requestedEndAtExtension!.isEmpty);
+    final isPendingReview =
+        alloc?.completionReviewStatus == 'PENDING_REVIEW';
 
     return Scaffold(
       appBar: AppCommonAppBar(
         title: req?.code.isNotEmpty == true ? req!.code : 'Booking Request',
         subtitle: req?.workTitle ?? 'Request Details',
-        badgeText: req != null ? formatApiLabel(req.status) : null,
+        badgeText: alloc != null && alloc.isClosureComplete
+            ? 'Closed'
+            : alloc != null && alloc.isWorkAccepted
+                ? 'Work Accepted'
+                : req != null
+                    ? formatApiLabel(req.status)
+                    : null,
       ),
       bottomNavigationBar: req != null && req.isDraft
           ? SafeArea(
@@ -302,6 +612,105 @@ class _MachineryRequestDetailScreenState
                               )
                             : const Icon(Icons.send_rounded, size: 18),
                         label: const Text('Submit'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : isClarificationRequired
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: FilledButton.icon(
+                  onPressed: _submitting ? null : _answerClarification,
+                  icon: _submitting
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.question_answer_outlined, size: 18),
+                  label: const Text('Answer Clarification'),
+                ),
+              ),
+            )
+          : isAlternativeProposed
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _submitting
+                            ? null
+                            : () => _decideAlternative('DECLINED'),
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        label: const Text('Decline'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppPalette.success,
+                        ),
+                        onPressed: _submitting
+                            ? null
+                            : () => _decideAlternative('ACCEPTED'),
+                        icon: const Icon(Icons.check_rounded, size: 18),
+                        label: const Text('Accept Alternative'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : alloc != null
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Row(
+                  children: [
+                    if (canRequestExtension) ...[
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _submitting ? null : _requestExtension,
+                          icon: const Icon(Icons.more_time_rounded, size: 18),
+                          label: const Text('Request Extension'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: isPendingReview
+                            ? FilledButton.styleFrom(
+                                backgroundColor: AppPalette.success,
+                              )
+                            : null,
+                        onPressed: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => CompletionReviewScreen(
+                                allocationId: alloc.id,
+                                siteId: req!.siteId,
+                                isReviewer: true,
+                              ),
+                            ),
+                          );
+                          if (mounted) await _loadData();
+                        },
+                        icon: const Icon(Icons.fact_check_outlined, size: 18),
+                        label: Text(
+                          isPendingReview
+                              ? 'Review Completion'
+                              : 'Evidence & Closure',
+                        ),
                       ),
                     ),
                   ],
@@ -346,6 +755,18 @@ class _MachineryRequestDetailScreenState
                     const SizedBox(height: 10),
                   ],
                   _buildSummaryCard(theme, req),
+                  if (isClarificationRequired) ...[
+                    const SizedBox(height: 12),
+                    _buildClarificationCard(theme),
+                  ],
+                  if (isAlternativeProposed) ...[
+                    const SizedBox(height: 12),
+                    _buildAlternativeCard(theme, req),
+                  ],
+                  if (alloc != null) ...[
+                    const SizedBox(height: 12),
+                    _buildAllocationStatusCard(theme, alloc),
+                  ],
                   const SizedBox(height: 12),
                   _buildSectionCard(
                     theme: theme,
@@ -551,7 +972,10 @@ class _MachineryRequestDetailScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -571,7 +995,6 @@ class _MachineryRequestDetailScreenState
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
                 Chip(
                   label: Text(
                     formatApiLabel(req.priority),
@@ -579,7 +1002,6 @@ class _MachineryRequestDetailScreenState
                   ),
                   visualDensity: VisualDensity.compact,
                 ),
-                const Spacer(),
                 Text(
                   '${req.code} • v${req.version}',
                   style: theme.textTheme.labelSmall,
@@ -758,6 +1180,55 @@ class _MachineryRequestDetailScreenState
     );
   }
 
+  Widget _buildClarificationCard(ThemeData theme) {
+    final qEvent = _latestClarificationQuestion;
+    final question = qEvent?.note ??
+        qEvent?.raw['payload']?['question']?.toString() ??
+        'Machinery department requested clarification on this booking.';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppPalette.warning.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppPalette.warning.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.help_outline_rounded,
+            color: AppPalette.warning,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Clarification Required',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.deepOrange,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(question, style: theme.textTheme.bodyMedium),
+                if (qEvent?.actorName != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Asked by ${qEvent!.actorName}',
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildAttachmentsCard(ThemeData theme, MachineryRequestItem req) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -825,6 +1296,115 @@ class _MachineryRequestDetailScreenState
               );
             }),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ClarificationAnswerSheet extends StatefulWidget {
+  final String? question;
+
+  const _ClarificationAnswerSheet({this.question});
+
+  @override
+  State<_ClarificationAnswerSheet> createState() =>
+      _ClarificationAnswerSheetState();
+}
+
+class _ClarificationAnswerSheetState extends State<_ClarificationAnswerSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 10, 16, 16 + bottomInset),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const Text(
+                'Answer Clarification',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              if (widget.question != null &&
+                  widget.question!.trim().isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppPalette.warning.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Question: ${widget.question}',
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _controller,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Your Answer *',
+                  hintText: 'Enter clarification response...',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (val) {
+                  if ((val?.trim().isEmpty ?? true)) {
+                    return 'Please enter your answer';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Cancel'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () {
+                        if (_formKey.currentState?.validate() ?? false) {
+                          Navigator.pop(context, _controller.text.trim());
+                        }
+                      },
+                      child: const Text('Submit Answer'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

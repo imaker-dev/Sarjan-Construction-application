@@ -116,6 +116,8 @@ abstract class MachineryRemoteDataSource {
 
   Future<MachineQrCard> revokeQr(String machineId, {required String reason});
 
+  Future<List<Map<String, dynamic>>> listSiteDocuments(String siteId);
+
   Future<Uint8List> downloadSiteDocumentBytes({
     required String siteId,
     required String linkId,
@@ -615,6 +617,21 @@ class MachineryRemoteDataSourceImpl implements MachineryRemoteDataSource {
     );
     final decoded = jsonDecode(res.body) as Map<String, dynamic>;
     return MachineQrCard.fromJson(decoded);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listSiteDocuments(String siteId) async {
+    final res = await _apiClient.get('${AppUrls.sites}/$siteId/documents');
+    final decoded = jsonDecode(res.body);
+    final rawList = decoded is List
+        ? decoded
+        : (decoded is Map<String, dynamic>
+              ? (decoded['items'] as List? ??
+                    decoded['documents'] as List? ??
+                    decoded['data'] as List? ??
+                    const <dynamic>[])
+              : const <dynamic>[]);
+    return rawList.whereType<Map<String, dynamic>>().toList();
   }
 
   @override

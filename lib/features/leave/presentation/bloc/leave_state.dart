@@ -8,6 +8,7 @@ class LeaveState extends Equatable {
   final List<LeaveBalance> balances;
   final List<LeaveTypeOption> leaveTypes;
   final String? statusFilter;
+  final int selectedYear;
   final String? errorMessage;
   final String? successMessage;
 
@@ -18,9 +19,13 @@ class LeaveState extends Equatable {
     this.balances = const [],
     this.leaveTypes = const [],
     this.statusFilter,
+    required this.selectedYear,
     this.errorMessage,
     this.successMessage,
   });
+
+  factory LeaveState.initial() =>
+      LeaveState(selectedYear: DateTime.now().toUtc().year);
 
   LeaveState copyWith({
     bool? isLoading,
@@ -30,6 +35,7 @@ class LeaveState extends Equatable {
     List<LeaveTypeOption>? leaveTypes,
     String? statusFilter,
     bool clearStatusFilter = false,
+    int? selectedYear,
     String? errorMessage,
     String? successMessage,
   }) {
@@ -41,6 +47,7 @@ class LeaveState extends Equatable {
       leaveTypes: leaveTypes ?? this.leaveTypes,
       statusFilter:
           clearStatusFilter ? null : (statusFilter ?? this.statusFilter),
+      selectedYear: selectedYear ?? this.selectedYear,
       errorMessage: errorMessage,
       successMessage: successMessage,
     );
@@ -54,6 +61,7 @@ class LeaveState extends Equatable {
         balances,
         leaveTypes,
         statusFilter,
+        selectedYear,
         errorMessage,
         successMessage,
       ];

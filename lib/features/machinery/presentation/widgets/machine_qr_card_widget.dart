@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/utils/app_date_formatter.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
 import 'package:sarjan_construction/features/machinery/presentation/widgets/machinery_image_widget.dart';
+import 'package:sarjan_construction/core/widgets/app_cached_image.dart';
 
 class MachineQrCardWidget extends StatefulWidget {
   final MachineQrCard card;
@@ -121,11 +123,10 @@ class _MachineQrCardWidgetState extends State<MachineQrCardWidget>
     required Widget body,
     required String headerBadge,
   }) {
-    final isDark = theme.brightness == Brightness.dark;
     final accent = widget.card.isRevoked
         ? AppPalette.danger
         : theme.colorScheme.primary;
-    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final cardBg = Theme.of(context).cardColor;
     final statusLabel = widget.card.isRevoked
         ? 'REVOKED'
         : (widget.card.cardStatus ?? 'ACTIVE');
@@ -365,16 +366,8 @@ class _MachineQrCardWidgetState extends State<MachineQrCardWidget>
                   textColor,
                 ),
                 _soberRow(
-                  'QR Card ID',
-                  c.qrCardId.isNotEmpty ? c.qrCardId : '-',
-                  subTextColor,
-                  textColor,
-                ),
-                _soberRow(
                   'Issued At',
-                  c.issuedAt?.isNotEmpty == true
-                      ? c.issuedAt!.split('T').first
-                      : '-',
+                  AppDateFormatter.formatFromIso(c.issuedAt, fallback: '-'),
                   subTextColor,
                   textColor,
                 ),
@@ -392,7 +385,7 @@ class _MachineQrCardWidgetState extends State<MachineQrCardWidget>
                 ),
                 const Spacer(),
                 Text(
-                  'Property of Sarjan Construction ERP',
+                  'Property of iMaker CMS',
                   style: TextStyle(fontSize: 8, color: subTextColor),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -455,7 +448,7 @@ class _MachineQrCardWidgetState extends State<MachineQrCardWidget>
     if (url != null && url.startsWith('http')) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(8),
-        child: Image.network(
+        child: AppCachedImage(imageUrl: 
           url,
           width: 84,
           height: 84,
