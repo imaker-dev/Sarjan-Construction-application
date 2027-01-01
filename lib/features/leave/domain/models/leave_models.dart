@@ -98,7 +98,7 @@ class LeaveBalance extends Equatable {
       leaveName:
           (typeDefMap?['name'] ?? leaveTypeMap?['name'] ?? json['leaveName'])
               ?.toString(),
-      year: (json['year'] as num?)?.toInt() ?? DateTime.now().year,
+      year: (json['year'] as num?)?.toInt() ?? DateTime.now().toUtc().year,
       allocatedDays: _toDouble(json['allocatedDays']),
       carriedOverDays: _toDouble(json['carriedOverDays']),
       usedDays: _toDouble(json['usedDays']),

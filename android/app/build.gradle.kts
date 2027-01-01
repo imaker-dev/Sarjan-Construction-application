@@ -36,16 +36,16 @@ android {
         create("dev") {
             dimension = "environment"
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "Sarjan Dev")
+            resValue("string", "app_name", "iMaker CMS Dev")
         }
         create("staging") {
             dimension = "environment"
             applicationIdSuffix = ".staging"
-            resValue("string", "app_name", "Sarjan Staging")
+            resValue("string", "app_name", "iMaker CMS Staging")
         }
         create("prod") {
             dimension = "environment"
-            resValue("string", "app_name", "Sarjan Construction")
+            resValue("string", "app_name", "iMaker CMS")
         }
     }
 

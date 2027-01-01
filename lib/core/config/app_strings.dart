@@ -1,7 +1,7 @@
 class AppStrings {
   AppStrings._();
 
-  static const String appTitle = 'Sarjan Construction ERP';
+  static const String appTitle = 'iMaker CMS';
   static const String navHome = 'Home';
   static const String navWorkforce = 'Workforce';
   static const String navSafety = 'Safety';
@@ -284,8 +284,8 @@ class AppStrings {
   static const String backToHome = 'Back to Home';
   static String routeNotFound(String path) => 'Route not found: $path';
 
-  static const String machineryNavDashboard = 'Machinery';
-  static const String machineryNavRegister = 'Fleet';
+  static const String machineryNavDashboard = 'Dashboard';
+  static const String machineryNavRegister = 'Machines';
   static const String machineryNavBookings = 'Bookings';
   static const String machineryNavOperations = 'Operations';
   static const String machineryNavMaintenance = 'Maintenance';

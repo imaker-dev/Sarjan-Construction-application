@@ -140,6 +140,7 @@ class _VerifyEmployeeViewState extends State<_VerifyEmployeeView> {
                     ),
                     ClaimStep.enterToken => Form(
                       key: _tokenFormKey,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -288,6 +289,7 @@ class _SetPasswordForm extends StatelessWidget {
 
     return Form(
       key: formKey,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

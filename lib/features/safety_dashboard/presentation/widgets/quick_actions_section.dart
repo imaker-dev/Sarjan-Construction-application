@@ -8,7 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/safety_filter.dart';
-import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/emergency_alert_dialog.dart';
+// Temporarily hidden: SOS alert button is disabled for now.
+// import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/emergency_alert_dialog.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/quick_action_dialogs.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_register_screen.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/screens/report_hazard_screen.dart';
@@ -173,44 +174,44 @@ class QuickActionsSection extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-
-              InkWell(
-                onTap: () {
-                  showDialog<void>(
-                    context: context,
-                    builder: (_) => EmergencyAlertDialog(
-                      projectName: filter.project,
-                      siteName: filter.site,
-                    ),
-                  );
-                },
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppPalette.danger.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppPalette.danger.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.warning_rounded, color: AppPalette.danger, size: 14),
-                      SizedBox(width: 4),
-                      Text(
-                        SafetyDashboardStrings.raiseSosAlert,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: AppPalette.danger,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              // Temporarily hidden: SOS alert button is disabled for now.
+              // InkWell(
+              //   onTap: () {
+              //     showDialog<void>(
+              //       context: context,
+              //       builder: (_) => EmergencyAlertDialog(
+              //         projectName: filter.project,
+              //         siteName: filter.site,
+              //       ),
+              //     );
+              //   },
+              //   borderRadius: BorderRadius.circular(20),
+              //   child: Container(
+              //     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              //     decoration: BoxDecoration(
+              //       color: AppPalette.danger.withValues(alpha: 0.15),
+              //       borderRadius: BorderRadius.circular(20),
+              //       border: Border.all(
+              //         color: AppPalette.danger.withValues(alpha: 0.4),
+              //       ),
+              //     ),
+              //     child: const Row(
+              //       mainAxisSize: MainAxisSize.min,
+              //       children: [
+              //         Icon(Icons.warning_rounded, color: AppPalette.danger, size: 14),
+              //         SizedBox(width: 4),
+              //         Text(
+              //           SafetyDashboardStrings.raiseSosAlert,
+              //           style: TextStyle(
+              //             fontSize: 11,
+              //             fontWeight: FontWeight.w800,
+              //             color: AppPalette.danger,
+              //           ),
+              //         ),
+              //       ],
+              //     ),
+              //   ),
+              // ),
             ],
           ),
         ),
@@ -238,7 +239,7 @@ class QuickActionsSection extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    color: Theme.of(context).cardColor,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: item.color.withValues(alpha: 0.25),

@@ -18,7 +18,6 @@ class QuickActionDialogs {
     String? secondaryFieldHint,
   }) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final primaryController = TextEditingController();
     final secondaryController = TextEditingController();
 
@@ -26,7 +25,7 @@ class QuickActionDialogs {
       context: context,
       builder: (ctx) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        backgroundColor: Theme.of(context).cardColor,
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(

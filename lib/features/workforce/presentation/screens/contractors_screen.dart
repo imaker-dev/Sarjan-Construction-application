@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sarjan_construction/core/widgets/app_shimmer.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/auth/operation_keys.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
@@ -183,7 +184,7 @@ class _ContractorsScreenState extends State<ContractorsScreen> {
               builder: (context, state) {
                 if (state.isLoadingContractorDetail &&
                     state.contractors.isEmpty) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const AppShimmerList(itemCount: 6, showAvatar: true, lines: 2);
                 }
                 if (state.contractors.isEmpty) {
                   return const Center(child: Text('No contractors found.'));

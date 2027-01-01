@@ -193,6 +193,14 @@ abstract class MachineryInspectionRemoteDataSource {
     required int expectedVersion,
   });
 
+  Future<MachineryRequestItem> respondClarification(
+    String requestId, {
+    required int expectedVersion,
+    required String answer,
+    required String idempotencyKey,
+    List<String>? attachmentDocumentIds,
+  });
+
   Future<List<NamedEntityRef>> listMachineCategories();
   Future<List<NamedEntityRef>> listSiteDepartments(String siteId);
   Future<List<NamedEntityRef>> listSiteTeam(String siteId);
@@ -856,6 +864,31 @@ class MachineryInspectionRemoteDataSourceImpl
     final res = await _apiClient.post(
       '${AppUrls.machineryRequests}/$requestId/submit',
       body: {'expectedVersion': expectedVersion},
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final data = decoded['request'] is Map<String, dynamic>
+        ? decoded['request'] as Map<String, dynamic>
+        : decoded;
+    return MachineryRequestItem.fromJson(data);
+  }
+
+  @override
+  Future<MachineryRequestItem> respondClarification(
+    String requestId, {
+    required int expectedVersion,
+    required String answer,
+    required String idempotencyKey,
+    List<String>? attachmentDocumentIds,
+  }) async {
+    final res = await _apiClient.post(
+      '${AppUrls.machineryRequests}/$requestId/clarification/respond',
+      body: {
+        'expectedVersion': expectedVersion,
+        'answer': answer.trim(),
+        'idempotencyKey': idempotencyKey,
+        if (attachmentDocumentIds != null && attachmentDocumentIds.isNotEmpty)
+          'attachmentDocumentIds': attachmentDocumentIds,
+      },
     );
     final decoded = jsonDecode(res.body) as Map<String, dynamic>;
     final data = decoded['request'] is Map<String, dynamic>

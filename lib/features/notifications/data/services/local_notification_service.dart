@@ -136,7 +136,7 @@ class LocalNotificationService {
       icon: '@mipmap/ic_launcher',
       playSound: true,
       enableVibration: true,
-      ticker: 'Sarjan Construction',
+      ticker: 'iMaker CMS',
     );
 
     const darwinDetails = DarwinNotificationDetails(

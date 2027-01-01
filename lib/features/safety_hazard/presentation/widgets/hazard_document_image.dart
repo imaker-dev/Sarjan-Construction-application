@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/services/media_upload_service.dart';
 import 'package:sarjan_construction/features/safety_hazard/data/datasources/hazard_remote_data_source.dart';
+import 'package:sarjan_construction/core/widgets/app_cached_image.dart';
 
 class HazardDocumentImage extends StatefulWidget {
   final String hazardId;
@@ -127,7 +128,7 @@ class _HazardDocumentImageState extends State<HazardDocumentImage> {
               maxScale: 4.0,
               child: Center(
                 child: _isNetworkUrl
-                    ? Image.network(
+                    ? AppCachedImage(imageUrl: 
                         UploadedMediaFile.normalizeUrl(widget.documentIdOrUrl),
                         fit: BoxFit.contain,
                       )
@@ -154,7 +155,7 @@ class _HazardDocumentImageState extends State<HazardDocumentImage> {
   Widget build(BuildContext context) {
     Widget content;
     if (_isNetworkUrl) {
-      content = Image.network(
+      content = AppCachedImage(imageUrl: 
         UploadedMediaFile.normalizeUrl(widget.documentIdOrUrl),
         width: widget.width,
         height: widget.height,

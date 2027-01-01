@@ -5,6 +5,7 @@ import 'package:sarjan_construction/core/config/app_constants.dart';
 import 'package:sarjan_construction/core/config/app_urls.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/storage/secure_storage_service.dart';
+import 'package:sarjan_construction/core/widgets/app_cached_image.dart';
 
 String? resolveLabourPhotoUrl(String? raw) {
   if (raw == null) return null;
@@ -149,7 +150,7 @@ class _LabourPhotoAvatarState extends State<LabourPhotoAvatar> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return fallback;
           }
-          return Image.network(
+          return AppCachedImage(imageUrl: 
             resolvedUrl,
             key: ValueKey(resolvedUrl),
             headers: snapshot.data,

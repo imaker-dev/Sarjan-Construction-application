@@ -55,6 +55,25 @@ abstract final class OperationKeys {
   static const String machineryQrReissue = 'MACHINERY_QR_REISSUE';
   static const String machineryQrRevoke = 'MACHINERY_QR_REVOKE';
   static const String machineryQrScan = 'MACHINERY_QR_SCAN';
+  static const String machineryRequestReview = 'MACHINERY_REQUEST_REVIEW';
+  static const String machineryAllocationApprove =
+      'MACHINERY_ALLOCATION_APPROVE';
+  static const String machineryAllocationReject = 'MACHINERY_ALLOCATION_REJECT';
+  static const String machineryArrivalConfirm = 'MACHINERY_ARRIVAL_CONFIRM';
+  static const String machineryOperationStart = 'MACHINERY_OPERATION_START';
+  static const String machineryOperationExtensionApprove =
+      'MACHINERY_OPERATION_EXTENSION_APPROVE';
+  static const String machineryOperatorRegister = 'MACHINERY_OPERATOR_REGISTER';
+  static const String machineryOperatorView = 'MACHINERY_OPERATOR_VIEW';
+  static const String machineryOperatorUpdate = 'MACHINERY_OPERATOR_UPDATE';
+  static const String machineryOperatorHistoryView =
+      'MACHINERY_OPERATOR_HISTORY_VIEW';
+  static const String machineryOperatorSensitiveDocumentView =
+      'MACHINERY_OPERATOR_SENSITIVE_DOCUMENT_VIEW';
+  static const String machineryOperatorSiteSuspend =
+      'MACHINERY_OPERATOR_SITE_SUSPEND';
+  static const String machineryOperatorSiteReinstate =
+      'MACHINERY_OPERATOR_SITE_REINSTATE';
 }
 
 abstract final class PermissionKeys {

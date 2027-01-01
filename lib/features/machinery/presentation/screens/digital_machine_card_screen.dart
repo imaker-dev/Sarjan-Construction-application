@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/auth/operation_keys.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/utils/app_validators.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/operation_gate.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
@@ -33,6 +34,7 @@ class DigitalMachineCardScreen extends StatefulWidget {
 
 class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
   late final MachineOnboardingBloc _bloc;
+  String? _activeAction;
 
   @override
   void initState() {
@@ -58,47 +60,15 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
     required String hint,
     int minLength = 1,
   }) async {
-    final controller = TextEditingController();
-    String? errorText;
-    final confirmed = await showDialog<String>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(title),
-          content: TextField(
-            controller: controller,
-            maxLines: 2,
-            decoration: InputDecoration(
-              labelText: 'Reason *',
-              hintText: hint,
-              errorText: errorText,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final text = controller.text.trim();
-                if (text.length < minLength) {
-                  setDialogState(
-                    () => errorText = 'Enter at least $minLength characters',
-                  );
-                  return;
-                }
-                Navigator.of(ctx).pop(text);
-              },
-              child: const Text('Confirm'),
-            ),
-          ],
-        ),
+    return AppBottomSheet.showContent<String>(
+      context,
+      title: title,
+      icon: Icons.edit_note_rounded,
+      builder: (_) => _ReasonPromptSheetBody(
+        hint: hint,
+        minLength: minLength,
       ),
     );
-    controller.dispose();
-    return confirmed;
   }
 
   @override
@@ -108,6 +78,9 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
       value: _bloc,
       child: BlocConsumer<MachineOnboardingBloc, MachineOnboardingState>(
         listener: (context, state) {
+          if (!state.isQrBusy && !state.isSubmitting && _activeAction != null) {
+            setState(() => _activeAction = null);
+          }
           if (state.errorMessage != null) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -170,6 +143,7 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                   tooltip: 'Refresh',
                   icon: const Icon(Icons.refresh_rounded),
                   onPressed: () {
+                    setState(() => _activeAction = 'refresh');
                     _bloc.add(LoadMachineDetailRequested(machine.id));
                     _bloc.add(LoadMachineQrCardRequested(machine.id));
                   },
@@ -195,71 +169,13 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                       photoUrl: machine.primaryPhotoUrl,
                       onPrintPressed: state.isQrBusy
                           ? null
-                          : () => _bloc.add(
-                              LoadMachineQrCardRequested(machine.id),
-                            ),
+                          : () {
+                              setState(() => _activeAction = 'refresh');
+                              _bloc.add(
+                                LoadMachineQrCardRequested(machine.id),
+                              );
+                            },
                     ),
-                    if (card.qrValue != null && card.qrValue!.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withValues(
-                            alpha: 0.06,
-                          ),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: theme.colorScheme.primary.withValues(
-                              alpha: 0.2,
-                            ),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'QR Token',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: Colors.grey,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    card.qrValue!,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontFamily: 'monospace',
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Copy QR Token',
-                              icon: const Icon(Icons.copy_rounded, size: 18),
-                              onPressed: () {
-                                Clipboard.setData(
-                                  ClipboardData(text: card.qrValue!),
-                                );
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('QR token copied'),
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                   ] else
                     Container(
                       padding: const EdgeInsets.all(18),
@@ -290,12 +206,13 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                       child: AppButton(
                         text: 'Issue QR Card',
                         icon: Icons.qr_code_2_rounded,
-                        isLoading: state.isQrBusy,
+                        isLoading: state.isQrBusy && _activeAction == 'issue',
                         onPressed: state.isQrBusy
                             ? null
-                            : () => _bloc.add(
-                                IssueMachineQrRequested(machine.id),
-                              ),
+                            : () {
+                                setState(() => _activeAction = 'issue');
+                                _bloc.add(IssueMachineQrRequested(machine.id));
+                              },
                       ),
                     )
                   else ...[
@@ -308,7 +225,8 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                               text: 'Reissue QR',
                               icon: Icons.refresh_rounded,
                               isOutlined: true,
-                              isLoading: state.isQrBusy,
+                              isLoading:
+                                  state.isQrBusy && _activeAction == 'reissue',
                               onPressed: state.isQrBusy
                                   ? null
                                   : () async {
@@ -318,6 +236,7 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                                         hint: 'e.g. damaged sticker',
                                       );
                                       if (reason == null || !mounted) return;
+                                      setState(() => _activeAction = 'reissue');
                                       _bloc.add(
                                         ReissueMachineQrRequested(
                                           machineId: machine.id,
@@ -337,7 +256,8 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                                 text: 'Revoke QR',
                                 icon: Icons.block_rounded,
                                 isOutlined: true,
-                                isLoading: state.isQrBusy,
+                                isLoading:
+                                    state.isQrBusy && _activeAction == 'revoke',
                                 onPressed: state.isQrBusy
                                     ? null
                                     : () async {
@@ -348,6 +268,9 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                                           minLength: 3,
                                         );
                                         if (reason == null || !mounted) return;
+                                        setState(
+                                          () => _activeAction = 'revoke',
+                                        );
                                         _bloc.add(
                                           RevokeMachineQrRequested(
                                             machineId: machine.id,
@@ -375,7 +298,8 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                           ? Icons.check_circle_outline_rounded
                           : Icons.pause_circle_outline_rounded,
                       isOutlined: true,
-                      isLoading: state.isSubmitting,
+                      isLoading:
+                          state.isSubmitting && _activeAction == 'register_state',
                       onPressed: state.isSubmitting
                           ? null
                           : () async {
@@ -389,6 +313,7 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                                     : 'e.g. off-hired / long idle',
                               );
                               if (reason == null || !mounted) return;
+                              setState(() => _activeAction = 'register_state');
                               _bloc.add(
                                 UpdateMachineRegisterStateRequested(
                                   machineId: machine.id,
@@ -418,7 +343,7 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'This digital machinery card is cryptographically tied to the registered asset in Sarjan Construction ERP.',
+                            'This digital machinery card is cryptographically tied to the registered asset in iMaker CMS.',
                             style: TextStyle(
                               fontSize: 11,
                               color: theme.colorScheme.onSurface.withValues(
@@ -436,6 +361,82 @@ class _DigitalMachineCardScreenState extends State<DigitalMachineCardScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _ReasonPromptSheetBody extends StatefulWidget {
+  final String hint;
+  final int minLength;
+
+  const _ReasonPromptSheetBody({
+    required this.hint,
+    required this.minLength,
+  });
+
+  @override
+  State<_ReasonPromptSheetBody> createState() => _ReasonPromptSheetBodyState();
+}
+
+class _ReasonPromptSheetBodyState extends State<_ReasonPromptSheetBody> {
+  final _formKey = GlobalKey<FormState>();
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Form(
+      key: _formKey,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextFormField(
+            controller: _controller,
+            maxLines: 3,
+            decoration: InputDecoration(
+              labelText: 'Reason *',
+              hintText: widget.hint,
+              border: const OutlineInputBorder(),
+            ),
+            validator: (v) => AppValidators.minLength(
+              v,
+              widget.minLength,
+              label: 'Reason',
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => AppBottomSheet.pop<String>(context),
+                  child: const Text('Cancel'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () {
+                    if (!(_formKey.currentState?.validate() ?? false)) return;
+                    AppBottomSheet.pop<String>(
+                      context,
+                      _controller.text.trim(),
+                    );
+                  },
+                  child: const Text('Confirm'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

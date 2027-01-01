@@ -54,6 +54,7 @@ class _ConductAuditScreenState extends State<ConductAuditScreen> {
       ),
       body: Form(
         key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
         child: ListView(
           padding: context.pAll(4),
           children: [

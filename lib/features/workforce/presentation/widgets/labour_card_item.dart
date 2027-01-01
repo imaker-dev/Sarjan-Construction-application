@@ -32,7 +32,7 @@ class LabourCardItem extends StatelessWidget {
       child: Container(
         padding: context.pAll(3.5),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+          color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isBlocked

@@ -5,6 +5,7 @@ import 'package:sarjan_construction/core/auth/operation_keys.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/core/widgets/realtime_notification_listener.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
@@ -134,10 +135,8 @@ class _DocumentRegisterScreenState extends State<DocumentRegisterScreen>
       BuildContext context, SafetyDocumentsState state) {
     final scopeId = state.activeScopeId ?? '';
     if (scopeId.isEmpty) return;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    AppBottomSheet.show<void>(
+      context,
       builder: (_) => BlocProvider<SafetyDocumentsBloc>.value(
         value: _bloc,
         child: LinkExistingDocumentSheet(

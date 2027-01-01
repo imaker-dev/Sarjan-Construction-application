@@ -9,7 +9,7 @@ class PackageInfoService {
     } catch (_) {
 
       _packageInfo = PackageInfo(
-        appName: 'Sarjan Construction',
+        appName: 'iMaker CMS',
         packageName: 'com.example.sarjan_construction',
         version: '1.0.0',
         buildNumber: '1',
@@ -22,6 +22,6 @@ class PackageInfoService {
     return '${_packageInfo!.version}+${_packageInfo!.buildNumber}';
   }
 
-  String get appName => _packageInfo?.appName ?? 'Sarjan Construction';
+  String get appName => _packageInfo?.appName ?? 'iMaker CMS';
   String get packageName => _packageInfo?.packageName ?? 'com.example.sarjan_construction';
 }

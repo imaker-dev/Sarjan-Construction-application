@@ -4,13 +4,13 @@ class AppUrls {
   AppUrls._();
 
   static const String devBaseUrl =
-      'https://expenses-marketing-olympus-consumer.trycloudflare.com/api/v1';
+      'https://ambassador-tags-drives-determination.trycloudflare.com/api/v1';
 
   static const String stagingBaseUrl =
-      'https://expenses-marketing-olympus-consumer.trycloudflare.com/api/v1';
+      'https://ambassador-tags-drives-determination.trycloudflare.com/api/v1';
 
   static const String prodBaseUrl =
-      'https://expenses-marketing-olympus-consumer.trycloudflare.com/api/v1';
+      'https://ambassador-tags-drives-determination.trycloudflare.com/api/v1';
 
   static String get baseUrl => AppConfig.instance.apiBaseUrl;
 
@@ -75,6 +75,12 @@ class AppUrls {
   static const String machineDocumentTypes = '/machinery-document-types';
   static const String machineryInspection = '/machinery/inspection';
   static const String machineryRequests = '/machinery-requests';
+  static const String machineryRequestsInbox = '/machinery-requests/inbox';
+  static const String machineryAllocations = '/machinery-allocations';
+  static const String machineryCompletionReviews =
+      '/machinery-completion-reviews';
+  static const String machineryOperators = '/machinery-operators';
+  static const String machineryFuel = '/machinery/fuel';
   static const String machineryScheduleSearch = '/machinery/schedule/search';
   static const String machineryScheduleWeek = '/machinery/schedule/week';
 

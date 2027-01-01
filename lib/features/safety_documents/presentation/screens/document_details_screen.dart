@@ -117,7 +117,7 @@ class DocumentDetailsScreen extends StatelessWidget {
                 : theme.colorScheme.primary);
 
         final issueStr = doc.issueDate != null
-            ? DateFormat('dd MMM yyyy').format(doc.issueDate!.toLocal())
+            ? DateFormat('dd/MM/yyyy').format(doc.issueDate!.toLocal())
             : 'Not Set';
         final createdStr = doc.createdAt != null
             ? DateFormat('dd MMM yyyy, hh:mm a').format(doc.createdAt!.toLocal())
@@ -191,12 +191,10 @@ class DocumentDetailsScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: isDark
-                        ? Colors.white10
-                        : Colors.grey.withValues(alpha: 0.2),
+                    color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
                   ),
                 ),
                 child: Column(
@@ -279,6 +277,7 @@ class DocumentDetailsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               _sectionCard(
+                context,
                 isDark: isDark,
                 title: 'Register Information',
                 icon: Icons.info_outline_rounded,
@@ -303,6 +302,7 @@ class DocumentDetailsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               _sectionCard(
+                context,
                 isDark: isDark,
                 title: 'File Metadata',
                 icon: Icons.insert_drive_file_outlined,
@@ -322,6 +322,7 @@ class DocumentDetailsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               _sectionCard(
+                context,
                 isDark: isDark,
                 title: 'Audit & Identifiers',
                 icon: Icons.fingerprint_rounded,
@@ -345,7 +346,8 @@ class DocumentDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _sectionCard({
+  Widget _sectionCard(
+    BuildContext context, {
     required bool isDark,
     required String title,
     required IconData icon,
@@ -354,12 +356,10 @@ class DocumentDetailsScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isDark
-              ? Colors.white10
-              : Colors.grey.withValues(alpha: 0.2),
+          color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
         ),
       ),
       child: Column(
@@ -367,7 +367,7 @@ class DocumentDetailsScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 17, color: const Color(0xFF3B82F6)),
+              Icon(icon, size: 17, color: AppPalette.info),
               const SizedBox(width: 8),
               Text(
                 title,

@@ -48,12 +48,11 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     if (_alertSent) {
       return Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        backgroundColor: Theme.of(context).cardColor,
         child: Padding(
           padding: const EdgeInsets.all(24.0),
           child: Column(
@@ -105,7 +104,7 @@ class _EmergencyAlertDialogState extends State<EmergencyAlertDialog> {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+      backgroundColor: Theme.of(context).cardColor,
       child: Container(
         constraints: const BoxConstraints(maxWidth: 420),
         padding: const EdgeInsets.all(20),

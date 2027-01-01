@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:sarjan_construction/core/widgets/app_shimmer.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/auth/operation_keys.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
 import 'package:sarjan_construction/core/widgets/operation_gate.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
@@ -316,8 +318,8 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
                 ),
                 const SizedBox(height: 8),
                 Expanded(
-                  child: state.isLoading
-                      ? const Center(child: CircularProgressIndicator())
+                  child: state.isLoading && filtered.isEmpty
+                      ? const AppShimmerList(itemCount: 6, showAvatar: true, lines: 2)
                       : state.errorMessage != null && filtered.isEmpty
                       ? CommonEmptyState(
                           icon: Icons.error_outline_rounded,
@@ -378,27 +380,80 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
   }
 
   Widget _buildSiteDropdown(BuildContext context, MachineryFleetState state) {
-    return DropdownButton<String?>(
-      value: state.selectedSiteId,
-      hint: const Text('All Sites', style: TextStyle(fontSize: 12)),
-      underline: const SizedBox.shrink(),
-      items: [
-        const DropdownMenuItem<String?>(
-          value: null,
-          child: Text('All Sites', style: TextStyle(fontSize: 12)),
+    final selectedSite = state.selectedSiteId == null
+        ? null
+        : state.sites
+            .where((s) => s.id == state.selectedSiteId)
+            .firstOrNull;
+    final label = selectedSite?.name ?? 'All Sites';
+    final isFiltered = selectedSite != null;
+    final primary = Theme.of(context).colorScheme.primary;
+
+    return ActionChip(
+      avatar: Icon(
+        Icons.location_on_outlined,
+        size: 16,
+        color: isFiltered ? primary : Colors.grey.shade600,
+      ),
+      label: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 140),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: isFiltered ? FontWeight.w700 : FontWeight.w500,
+                  color: isFiltered ? primary : null,
+                ),
+              ),
+            ),
+            const SizedBox(width: 2),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 16,
+              color: isFiltered ? primary : Colors.grey.shade600,
+            ),
+          ],
         ),
-        ...state.sites.map(
-          (s) => DropdownMenuItem<String?>(
-            value: s.id,
-            child: Text(s.name, style: const TextStyle(fontSize: 12)),
-          ),
-        ),
-      ],
-      onChanged: (siteId) {
+      ),
+      backgroundColor: isFiltered ? primary.withValues(alpha: 0.1) : null,
+      side: isFiltered ? BorderSide(color: primary.withValues(alpha: 0.4)) : null,
+      onPressed: () async {
+        final chosen = await AppBottomSheet.showOptions<String>(
+          context,
+          title: 'Filter by Site',
+          subtitle: 'Select a site to filter machines',
+          icon: Icons.location_on_outlined,
+          options: [
+            AppBottomSheetOption<String>(
+              value: '__ALL__',
+              label: 'All Sites',
+              icon: Icons.public_rounded,
+              isSelected: state.selectedSiteId == null,
+            ),
+            ...state.sites.map(
+              (s) => AppBottomSheetOption<String>(
+                value: s.id,
+                label: s.name,
+                subtitle: s.code,
+                icon: Icons.location_city_rounded,
+                isSelected: state.selectedSiteId == s.id,
+              ),
+            ),
+          ],
+        );
+        if (chosen == null || !mounted) return;
         _bloc.add(
           LoadMachineryFleetRequested(
-            siteId: siteId,
+            siteId: chosen == '__ALL__' ? null : chosen,
             status: state.selectedStatus,
+            ownershipType: state.selectedOwnershipType,
+            q: _searchQuery.isEmpty ? null : _searchQuery,
           ),
         );
       },
@@ -417,10 +472,10 @@ class _MachineryRegisterScreenState extends State<MachineryRegisterScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2),
+          color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
         ),
       ),
       child: Material(

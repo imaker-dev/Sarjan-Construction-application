@@ -84,10 +84,11 @@ class _MachineryBookingFormScreenState
   static const _capacityUnits = <String>[
     'TON',
     'KG',
-    'M3',
-    'HP',
-    'KW',
+    'CUM',
     'LITRE',
+    'KVA',
+    'KW',
+    'HP',
   ];
 
   late final String _idempotencyKey;
@@ -140,6 +141,45 @@ class _MachineryBookingFormScreenState
   List<NamedEntityRef> _categories = const [];
   List<NamedEntityRef> _team = const [];
   List<MachineAvailabilityItem> _machines = const [];
+
+  String? get _selectedMachineCapacityUnit {
+    if (_machineId == null || _machineId!.isEmpty) return null;
+    final match = _machines.where((m) => m.machine.id == _machineId).firstOrNull;
+    final unit = match?.machine.capacityUnit?.trim();
+    return (unit == null || unit.isEmpty) ? null : unit;
+  }
+
+  bool get _selectedMachineHasNoCapacity {
+    if (_selectionMode != 'MACHINE' ||
+        _machineId == null ||
+        _machineId!.isEmpty) {
+      return false;
+    }
+    final match = _machines.where((m) => m.machine.id == _machineId).firstOrNull;
+    if (match == null) return false;
+    final unit = match.machine.capacityUnit?.trim();
+    return unit == null || unit.isEmpty;
+  }
+
+  List<String> get _categoryCapacityUnits {
+    if (_categoryId != null && _categoryId!.isNotEmpty) {
+      final cat = _categories.where((c) => c.id == _categoryId).firstOrNull;
+      if (cat != null && cat.capacityUnits.isNotEmpty) {
+        return cat.capacityUnits;
+      }
+    }
+    return _capacityUnits;
+  }
+
+  String? get _effectiveCapacityUnit {
+    if (_selectionMode == 'MACHINE' &&
+        _machineId != null &&
+        _machineId!.isNotEmpty) {
+      return _selectedMachineCapacityUnit;
+    }
+    final units = _categoryCapacityUnits;
+    return units.contains(_capUnit) ? _capUnit : units.first;
+  }
 
   @override
   void initState() {
@@ -1016,10 +1056,13 @@ class _MachineryBookingFormScreenState
         'workQuantity': workQty,
         'workQuantityUnit': _workQtyUnitCtrl.text.trim(),
       },
-      if (capVal != null && capVal > 0)
+      if (capVal != null &&
+          capVal > 0 &&
+          _effectiveCapacityUnit != null &&
+          _effectiveCapacityUnit!.isNotEmpty)
         'capacityRequirement': {
           'capacityValue': capVal,
-          'capacityUnit': _capUnit,
+          'capacityUnit': _effectiveCapacityUnit,
         },
       if (attItems.isNotEmpty) 'attachmentRequirement': {'items': attItems},
       'operatorRequired': _operatorRequired,
@@ -1086,8 +1129,11 @@ class _MachineryBookingFormScreenState
           (workQty != null && _workQtyUnitCtrl.text.trim().isNotEmpty)
           ? _workQtyUnitCtrl.text.trim()
           : null,
-      'capacityRequirement': (capVal != null && capVal > 0)
-          ? {'capacityValue': capVal, 'capacityUnit': _capUnit}
+      'capacityRequirement': (capVal != null &&
+              capVal > 0 &&
+              _effectiveCapacityUnit != null &&
+              _effectiveCapacityUnit!.isNotEmpty)
+          ? {'capacityValue': capVal, 'capacityUnit': _effectiveCapacityUnit}
           : null,
       'attachmentRequirement': attItems.isNotEmpty ? {'items': attItems} : null,
       'operatorRequired': _operatorRequired,
@@ -1445,6 +1491,7 @@ class _MachineryBookingFormScreenState
               ),
               child: Form(
                 key: _formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 child: ListView(
                   padding: const EdgeInsets.all(14),
                   children: [
@@ -1636,7 +1683,15 @@ class _MachineryBookingFormScreenState
                                     ),
                                   )
                                   .toList(),
-                              onChanged: (v) => setState(() => _machineId = v),
+                              onChanged: (v) {
+                                setState(() {
+                                  _machineId = v;
+                                  final machUnit = _selectedMachineCapacityUnit;
+                                  if (machUnit != null && machUnit.isNotEmpty) {
+                                    _capUnit = machUnit;
+                                  }
+                                });
+                              },
                             )
                           else
                             DropdownButtonFormField<String>(
@@ -1661,7 +1716,15 @@ class _MachineryBookingFormScreenState
                                     ),
                                   )
                                   .toList(),
-                              onChanged: (v) => setState(() => _categoryId = v),
+                              onChanged: (v) {
+                                setState(() {
+                                  _categoryId = v;
+                                  final catUnits = _categoryCapacityUnits;
+                                  if (!catUnits.contains(_capUnit)) {
+                                    _capUnit = catUnits.first;
+                                  }
+                                });
+                              },
                             ),
                         ],
                       ),
@@ -2098,12 +2161,29 @@ class _MachineryBookingFormScreenState
                       icon: Icons.engineering_outlined,
                       title: 'Requirements & Personnel',
                       children: [
+                        if (_selectionMode == 'MACHINE' &&
+                            _machineId != null &&
+                            _selectedMachineHasNoCapacity)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Text(
+                              'Selected machine has no capacity unit declared; capacity requirement will be omitted.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.orange.shade800,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
                         Row(
                           children: [
                             Expanded(
                               flex: 2,
                               child: TextFormField(
                                 controller: _capValueCtrl,
+                                enabled: !(_selectionMode == 'MACHINE' &&
+                                    _machineId != null &&
+                                    _selectedMachineHasNoCapacity),
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
                                       decimal: true,
@@ -2124,23 +2204,54 @@ class _MachineryBookingFormScreenState
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: DropdownButtonFormField<String>(
-                                initialValue: _capUnit,
-                                decoration: const InputDecoration(
-                                  labelText: 'Unit',
-                                  border: OutlineInputBorder(),
-                                  isDense: true,
-                                ),
-                                items: _capacityUnits
-                                    .map(
-                                      (u) => DropdownMenuItem(
-                                        value: u,
-                                        child: Text(u),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (v) {
-                                  if (v != null) setState(() => _capUnit = v);
+                              child: Builder(
+                                builder: (context) {
+                                  final isMachineLocked =
+                                      _selectionMode == 'MACHINE' &&
+                                      _machineId != null;
+                                  final machUnit = _selectedMachineCapacityUnit;
+                                  final unitOptions = isMachineLocked
+                                      ? <String>[
+                                          if (machUnit != null &&
+                                              machUnit.isNotEmpty)
+                                            machUnit
+                                          else
+                                            ..._capacityUnits,
+                                        ]
+                                      : _categoryCapacityUnits;
+                                  final currentUnit =
+                                      (isMachineLocked &&
+                                          machUnit != null &&
+                                          machUnit.isNotEmpty)
+                                      ? machUnit
+                                      : (unitOptions.contains(_capUnit)
+                                            ? _capUnit
+                                            : unitOptions.first);
+                                  return DropdownButtonFormField<String>(
+                                    initialValue: currentUnit,
+                                    decoration: InputDecoration(
+                                      labelText: isMachineLocked
+                                          ? 'Unit (Locked)'
+                                          : 'Unit',
+                                      border: const OutlineInputBorder(),
+                                      isDense: true,
+                                    ),
+                                    items: unitOptions
+                                        .map(
+                                          (u) => DropdownMenuItem(
+                                            value: u,
+                                            child: Text(u),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: isMachineLocked
+                                        ? null
+                                        : (v) {
+                                            if (v != null) {
+                                              setState(() => _capUnit = v);
+                                            }
+                                          },
+                                  );
                                 },
                               ),
                             ),

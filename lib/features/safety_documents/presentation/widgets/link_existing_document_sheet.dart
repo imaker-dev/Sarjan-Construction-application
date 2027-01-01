@@ -135,6 +135,7 @@ class _LinkExistingDocumentSheetState extends State<LinkExistingDocumentSheet> {
             ),
             child: Form(
               key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

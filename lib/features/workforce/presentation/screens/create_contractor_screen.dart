@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/utils/app_validators.dart';
 import 'package:sarjan_construction/features/labour_onboarding/domain/models/labour_onboarding_models.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_bloc.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_event.dart';
@@ -349,9 +350,15 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
     String? helperText,
     bool readOnly = false,
     bool required = false,
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    String? Function(String?)? validator,
     VoidCallback? onTap,
     Widget? suffixIcon,
   }) {
+    final effectiveValidator = validator ??
+        (required
+            ? (v) => AppValidators.requiredField(v, label: label)
+            : null);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
@@ -359,6 +366,10 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
         readOnly: readOnly,
         onTap: onTap,
         keyboardType: keyboardType,
+        textCapitalization: textCapitalization,
+        autovalidateMode: effectiveValidator != null
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
         decoration: InputDecoration(
           labelText: label,
           hintText: hint,
@@ -367,9 +378,7 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
           isDense: true,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
         ),
-        validator: required
-            ? (v) => (v == null || v.trim().isEmpty) ? 'Required' : null
-            : null,
+        validator: effectiveValidator,
       ),
     );
   }
@@ -430,6 +439,7 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
           body: SafeArea(
             child: Form(
               key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
@@ -601,11 +611,19 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
                         _contactPhoneCtrl,
                         WorkforceStrings.contactPhoneLabel,
                         keyboardType: TextInputType.phone,
+                        validator: (v) => AppValidators.phone(
+                          v,
+                          label: WorkforceStrings.contactPhoneLabel,
+                        ),
                       ),
                       _field(
                         _contactEmailCtrl,
                         'Contact Email',
                         keyboardType: TextInputType.emailAddress,
+                        validator: (v) => AppValidators.email(
+                          v,
+                          label: 'Contact Email',
+                        ),
                       ),
                       _field(_addressCtrl, 'Address'),
                       Row(
@@ -619,6 +637,7 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
                         _pincodeCtrl,
                         'Pincode',
                         keyboardType: TextInputType.number,
+                        validator: AppValidators.pincode,
                       ),
                     ],
                   ),
@@ -628,9 +647,23 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
                     children: [
                       Row(
                         children: [
-                          Expanded(child: _field(_gstCtrl, 'GST Number')),
+                          Expanded(
+                            child: _field(
+                              _gstCtrl,
+                              'GST Number',
+                              textCapitalization: TextCapitalization.characters,
+                              validator: AppValidators.gst,
+                            ),
+                          ),
                           const SizedBox(width: 10),
-                          Expanded(child: _field(_panCtrl, 'PAN Number')),
+                          Expanded(
+                            child: _field(
+                              _panCtrl,
+                              'PAN Number',
+                              textCapitalization: TextCapitalization.characters,
+                              validator: AppValidators.pan,
+                            ),
+                          ),
                         ],
                       ),
                       _field(_licenceNoCtrl, 'Labour Licence No'),
@@ -673,7 +706,15 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
                             child: _field(
                               _contractValueCtrl,
                               'Contract Value',
-                              keyboardType: TextInputType.number,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                              validator: (v) => AppValidators.positiveNumber(
+                                v,
+                                allowZero: true,
+                                label: 'Contract value',
+                              ),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -682,6 +723,11 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
                               _headcountCtrl,
                               'Approved Headcount',
                               keyboardType: TextInputType.number,
+                              validator: (v) => AppValidators.integer(
+                                v,
+                                min: 1,
+                                label: 'Headcount',
+                              ),
                             ),
                           ),
                         ],
@@ -690,17 +736,29 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
                         _paymentTermsCtrl,
                         'Payment Terms (Days)',
                         keyboardType: TextInputType.number,
+                        validator: (v) => AppValidators.integer(
+                          v,
+                          min: 0,
+                          max: 365,
+                          label: 'Payment terms',
+                        ),
                       ),
                       _field(_bankAccNameCtrl, 'Bank Account Name'),
                       _field(
                         _bankAccNoCtrl,
                         'Bank Account No',
                         keyboardType: TextInputType.number,
+                        validator: AppValidators.bankAccount,
                       ),
                       Row(
                         children: [
                           Expanded(
-                            child: _field(_bankIfscCtrl, 'Bank IFSC Code'),
+                            child: _field(
+                              _bankIfscCtrl,
+                              'Bank IFSC Code',
+                              textCapitalization: TextCapitalization.characters,
+                              validator: AppValidators.ifsc,
+                            ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(child: _field(_bankNameCtrl, 'Bank Name')),

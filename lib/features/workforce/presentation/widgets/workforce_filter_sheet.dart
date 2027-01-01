@@ -63,7 +63,6 @@ class _WorkforceFilterSheetState extends State<WorkforceFilterSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final query = _contractorSearchCtrl.text.trim().toLowerCase();
     final filteredContractors = widget.contractors.where((c) {
       if (query.isEmpty) return true;
@@ -92,7 +91,7 @@ class _WorkforceFilterSheetState extends State<WorkforceFilterSheet> {
         MediaQuery.of(context).viewInsets.bottom + 24,
       ),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SingleChildScrollView(

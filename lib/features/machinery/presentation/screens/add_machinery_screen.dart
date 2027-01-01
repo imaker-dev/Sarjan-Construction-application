@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/app_text_field.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
@@ -913,104 +914,110 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
     final expiryDateCtrl = TextEditingController();
     final remarksCtrl = TextEditingController();
 
-    final confirmed = await showDialog<bool>(
-      context: context,
+    final confirmed = await AppBottomSheet.showContent<bool>(
+      context,
+      title: 'Attach Document',
+      icon: Icons.attach_file_rounded,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           final selectedType = docTypes.firstWhere(
             (t) => t.id == selectedTypeId,
             orElse: () => docTypes.first,
           );
-          return AlertDialog(
-            title: const Text('Attach Document'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    isExpanded: true,
-                    initialValue: selectedTypeId,
-                    decoration: const InputDecoration(
-                      labelText: 'Document Type *',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: docTypes
-                        .map(
-                          (t) => DropdownMenuItem(
-                            value: t.id,
-                            child: Text(t.name),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) {
-                        setDialogState(() => selectedTypeId = v);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: numberCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Document Number',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: issueDateCtrl,
-                    readOnly: true,
-                    onTap: () => _pickDate(issueDateCtrl),
-                    decoration: const InputDecoration(
-                      labelText: 'Issue Date (YYYY-MM-DD)',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  if (selectedType.requiresExpiry) ...[
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: expiryDateCtrl,
-                      readOnly: true,
-                      onTap: () => _pickDate(expiryDateCtrl, allowFuture: true),
-                      decoration: const InputDecoration(
-                        labelText: 'Expiry Date (YYYY-MM-DD) *',
-                        border: OutlineInputBorder(),
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: selectedTypeId,
+                decoration: const InputDecoration(
+                  labelText: 'Document Type *',
+                  border: OutlineInputBorder(),
+                ),
+                items: docTypes
+                    .map(
+                      (t) => DropdownMenuItem(
+                        value: t.id,
+                        child: Text(t.name),
                       ),
+                    )
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) {
+                    setDialogState(() => selectedTypeId = v);
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: numberCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Document Number',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: issueDateCtrl,
+                readOnly: true,
+                onTap: () => _pickDate(issueDateCtrl),
+                decoration: const InputDecoration(
+                  labelText: 'Issue Date (YYYY-MM-DD)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (selectedType.requiresExpiry) ...[
+                const SizedBox(height: 10),
+                TextField(
+                  controller: expiryDateCtrl,
+                  readOnly: true,
+                  onTap: () => _pickDate(expiryDateCtrl, allowFuture: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Expiry Date (YYYY-MM-DD) *',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
+              TextField(
+                controller: remarksCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Remarks',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => AppBottomSheet.pop<bool>(ctx, false),
+                      child: const Text('Cancel'),
                     ),
-                  ],
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: remarksCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Remarks',
-                      border: OutlineInputBorder(),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () {
+                        if (selectedType.requiresExpiry &&
+                            expiryDateCtrl.text.trim().isEmpty) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Expiry Date is required for this document type.',
+                              ),
+                              backgroundColor: AppPalette.danger,
+                            ),
+                          );
+                          return;
+                        }
+                        AppBottomSheet.pop<bool>(ctx, true);
+                      },
+                      child: const Text('Select File & Upload'),
                     ),
                   ),
                 ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  if (selectedType.requiresExpiry &&
-                      expiryDateCtrl.text.trim().isEmpty) {
-                    ScaffoldMessenger.of(ctx).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Expiry Date is required for this document type.',
-                        ),
-                        backgroundColor: AppPalette.danger,
-                      ),
-                    );
-                    return;
-                  }
-                  Navigator.of(ctx).pop(true);
-                },
-                child: const Text('Select File & Upload'),
               ),
             ],
           );
@@ -1130,6 +1137,7 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : Form(
                     key: _formKey,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
                     child: ListView(
                       padding: EdgeInsets.symmetric(
                         horizontal: context.w(4),
@@ -1429,19 +1437,62 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: AppTextField(
-                                  controller: _capacityUnitController,
-                                  labelText: 'Capacity Unit',
-                                  hintText: 'e.g. Tonnes, m3',
-                                  validator: (v) {
-                                    final hasVal = _capacityValueController.text
-                                        .trim()
-                                        .isNotEmpty;
-                                    if (hasVal &&
-                                        (v == null || v.trim().isEmpty)) {
-                                      return 'Unit required';
-                                    }
-                                    return null;
+                                child: Builder(
+                                  builder: (context) {
+                                    final cat = _selectedCategory(state);
+                                    final baseUnits =
+                                        (cat != null &&
+                                                cat.capacityUnits.isNotEmpty)
+                                            ? cat.capacityUnits
+                                            : kStandardMachineryUnits;
+                                    final current =
+                                        _capacityUnitController.text.trim();
+                                    final options = <String>{
+                                      ...baseUnits,
+                                      if (current.isNotEmpty) current,
+                                    }.toList();
+                                    return DropdownButtonFormField<String?>(
+                                      isExpanded: true,
+                                      initialValue: current.isNotEmpty
+                                          ? current
+                                          : null,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Capacity Unit',
+                                        border: OutlineInputBorder(),
+                                      ),
+                                      items: [
+                                        const DropdownMenuItem<String?>(
+                                          value: null,
+                                          child: Text('None'),
+                                        ),
+                                        ...options.map(
+                                          (u) => DropdownMenuItem<String?>(
+                                            value: u,
+                                            child: Text(
+                                              u,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      onChanged: (v) {
+                                        setState(() {
+                                          _capacityUnitController.text =
+                                              v ?? '';
+                                        });
+                                      },
+                                      validator: (v) {
+                                        final hasVal = _capacityValueController
+                                            .text
+                                            .trim()
+                                            .isNotEmpty;
+                                        if (hasVal &&
+                                            (v == null || v.trim().isEmpty)) {
+                                          return 'Unit required';
+                                        }
+                                        return null;
+                                      },
+                                    );
                                   },
                                 ),
                               ),
@@ -1470,20 +1521,62 @@ class _AddMachineryScreenState extends State<AddMachineryScreen> {
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: AppTextField(
-                                  controller: _ratedPowerUnitController,
-                                  labelText: 'Rated Power Unit',
-                                  hintText: 'e.g. HP, kW',
-                                  validator: (v) {
-                                    final hasVal = _ratedPowerValueController
-                                        .text
-                                        .trim()
-                                        .isNotEmpty;
-                                    if (hasVal &&
-                                        (v == null || v.trim().isEmpty)) {
-                                      return 'Unit required';
-                                    }
-                                    return null;
+                                child: Builder(
+                                  builder: (context) {
+                                    final cat = _selectedCategory(state);
+                                    final baseUnits =
+                                        (cat != null &&
+                                                cat.powerUnits.isNotEmpty)
+                                            ? cat.powerUnits
+                                            : kStandardMachineryUnits;
+                                    final current =
+                                        _ratedPowerUnitController.text.trim();
+                                    final options = <String>{
+                                      ...baseUnits,
+                                      if (current.isNotEmpty) current,
+                                    }.toList();
+                                    return DropdownButtonFormField<String?>(
+                                      isExpanded: true,
+                                      initialValue: current.isNotEmpty
+                                          ? current
+                                          : null,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Rated Power Unit',
+                                        border: OutlineInputBorder(),
+                                      ),
+                                      items: [
+                                        const DropdownMenuItem<String?>(
+                                          value: null,
+                                          child: Text('None'),
+                                        ),
+                                        ...options.map(
+                                          (u) => DropdownMenuItem<String?>(
+                                            value: u,
+                                            child: Text(
+                                              u,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      onChanged: (v) {
+                                        setState(() {
+                                          _ratedPowerUnitController.text =
+                                              v ?? '';
+                                        });
+                                      },
+                                      validator: (v) {
+                                        final hasVal =
+                                            _ratedPowerValueController.text
+                                                .trim()
+                                                .isNotEmpty;
+                                        if (hasVal &&
+                                            (v == null || v.trim().isEmpty)) {
+                                          return 'Unit required';
+                                        }
+                                        return null;
+                                      },
+                                    );
                                   },
                                 ),
                               ),

@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/auth/access_controller.dart';
 import 'package:sarjan_construction/core/auth/operation_keys.dart';
+import 'package:sarjan_construction/core/enums/blood_group.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/labour_onboarding/domain/models/labour_onboarding_models.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_state.dart';
@@ -12,6 +13,8 @@ import 'package:sarjan_construction/features/workforce/presentation/screens/crea
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/utils/app_validators.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_bloc.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_event.dart';
 import 'package:uuid/uuid.dart';
@@ -32,7 +35,7 @@ class _NewLabourRegistrationScreenState
   final _mobileController = TextEditingController();
   final _dobController = TextEditingController();
   final _genderController = TextEditingController(text: WorkforceStrings.male);
-  final _bloodGroupController = TextEditingController();
+  BloodGroup? _selectedBloodGroup;
   final _emergencyNameController = TextEditingController();
   final _emergencyPhoneController = TextEditingController();
   final _currentAddressController = TextEditingController();
@@ -87,7 +90,6 @@ class _NewLabourRegistrationScreenState
     _mobileController.dispose();
     _dobController.dispose();
     _genderController.dispose();
-    _bloodGroupController.dispose();
     _emergencyNameController.dispose();
     _emergencyPhoneController.dispose();
     _currentAddressController.dispose();
@@ -143,9 +145,7 @@ class _NewLabourRegistrationScreenState
             ? null
             : _dobController.text.trim(),
         gender: _selectedGender,
-        bloodGroup: _bloodGroupController.text.trim().isEmpty
-            ? null
-            : _bloodGroupController.text.trim(),
+        bloodGroup: _selectedBloodGroup?.apiValue,
         currentAddress: _currentAddressController.text.trim().isEmpty
             ? null
             : _currentAddressController.text.trim(),
@@ -504,25 +504,23 @@ class _NewLabourRegistrationScreenState
           children: [
             GestureDetector(
               onTap: () async {
-                final source = await showModalBottomSheet<ImageSource>(
-                  context: context,
-                  builder: (ctx) => SafeArea(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ListTile(
-                          leading: const Icon(Icons.camera_alt_outlined),
-                          title: const Text('Take Photo'),
-                          onTap: () => Navigator.pop(ctx, ImageSource.camera),
-                        ),
-                        ListTile(
-                          leading: const Icon(Icons.photo_library_outlined),
-                          title: const Text('Choose from Gallery'),
-                          onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-                        ),
-                      ],
+                final source = await AppBottomSheet.showOptions<ImageSource>(
+                  context,
+                  title: 'Upload Photo',
+                  subtitle: 'Take a photo or choose from gallery',
+                  icon: Icons.add_a_photo_outlined,
+                  options: const [
+                    AppBottomSheetOption(
+                      value: ImageSource.camera,
+                      label: 'Take Photo',
+                      icon: Icons.camera_alt_outlined,
                     ),
-                  ),
+                    AppBottomSheetOption(
+                      value: ImageSource.gallery,
+                      label: 'Choose from Gallery',
+                      icon: Icons.photo_library_outlined,
+                    ),
+                  ],
                 );
                 if (source == null) return;
                 final picked = await ImagePicker().pickImage(
@@ -687,9 +685,14 @@ class _NewLabourRegistrationScreenState
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: TextFormField(
                 controller: _mobileController,
                 keyboardType: TextInputType.phone,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                validator: (v) => AppValidators.phone(
+                  v,
+                  label: WorkforceStrings.mobileNumber,
+                ),
                 decoration: const InputDecoration(
                   labelText: WorkforceStrings.mobileNumber,
                   hintText: WorkforceStrings.txt919876500000,
@@ -777,12 +780,22 @@ class _NewLabourRegistrationScreenState
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: TextField(
-                controller: _bloodGroupController,
+              child: DropdownButtonFormField<BloodGroup>(
+                initialValue: _selectedBloodGroup,
+                isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: WorkforceStrings.bloodGroup,
                   border: OutlineInputBorder(),
                 ),
+                items: BloodGroup.values
+                    .map(
+                      (bg) => DropdownMenuItem<BloodGroup>(
+                        value: bg,
+                        child: Text(bg.label),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (val) => setState(() => _selectedBloodGroup = val),
               ),
             ),
           ],
@@ -798,9 +811,14 @@ class _NewLabourRegistrationScreenState
           ),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextFormField(
           controller: _emergencyPhoneController,
           keyboardType: TextInputType.phone,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          validator: (v) => AppValidators.phone(
+            v,
+            label: WorkforceStrings.emergencyContactPhoneNumber,
+          ),
           decoration: const InputDecoration(
             labelText: WorkforceStrings.emergencyContactPhoneNumber,
             border: OutlineInputBorder(),

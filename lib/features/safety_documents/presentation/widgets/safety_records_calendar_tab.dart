@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/models/safety_document_models.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/repositories/safety_documents_repository.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/bloc/safety_documents_bloc.dart';
@@ -410,11 +411,8 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
     final hasAnyDocs = displayDocCount > 0;
     final scopeId = state.activeScopeId ?? widget.siteId ?? '';
 
-    showModalBottomSheet<void>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+    AppBottomSheet.show<void>(
+      context,
       builder: (ctx) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         child: Column(

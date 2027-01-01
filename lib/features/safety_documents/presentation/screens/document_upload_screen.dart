@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/enums/document_enums.dart';
@@ -72,29 +73,28 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
   }
 
   Future<void> _pickFile() async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.picture_as_pdf_outlined),
-              title: const Text(SafetyDocumentsStrings.browsePdfOrImage),
-              onTap: () => Navigator.pop(ctx, 'file'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text(SafetyDocumentsStrings.takePhoto),
-              onTap: () => Navigator.pop(ctx, 'camera'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text(SafetyDocumentsStrings.chooseFromGallery),
-              onTap: () => Navigator.pop(ctx, 'gallery'),
-            ),
-          ],
+    final choice = await AppBottomSheet.showOptions<String>(
+      context,
+      title: 'Attach Document',
+      subtitle: 'Choose a source to upload PDF or image',
+      icon: Icons.upload_file_rounded,
+      options: const [
+        AppBottomSheetOption(
+          value: 'file',
+          label: SafetyDocumentsStrings.browsePdfOrImage,
+          icon: Icons.picture_as_pdf_outlined,
         ),
-      ),
+        AppBottomSheetOption(
+          value: 'camera',
+          label: SafetyDocumentsStrings.takePhoto,
+          icon: Icons.camera_alt_outlined,
+        ),
+        AppBottomSheetOption(
+          value: 'gallery',
+          label: SafetyDocumentsStrings.chooseFromGallery,
+          icon: Icons.photo_library_outlined,
+        ),
+      ],
     );
     if (choice == null || !mounted) return;
 
@@ -258,6 +258,7 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
           ),
           body: Form(
             key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             child: ListView(
               padding: context.pAll(4),
               children: [

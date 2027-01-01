@@ -10,7 +10,7 @@ class LeaveBloc extends Bloc<LeaveEvent, LeaveState> {
 
   LeaveBloc({required LeaveRepository repository})
       : _repository = repository,
-        super(const LeaveState()) {
+        super(LeaveState.initial()) {
     on<LoadLeaveDataRequested>(_onLoadLeaveData);
     on<ApplyLeaveRequested>(_onApplyLeave);
     on<CancelLeaveRequested>(_onCancelLeave);
@@ -48,13 +48,18 @@ class LeaveBloc extends Bloc<LeaveEvent, LeaveState> {
     Emitter<LeaveState> emit,
   ) async {
     _lastEmployeeId = event.employeeId ?? _lastEmployeeId;
+    final year = event.year ?? state.selectedYear;
+    final hasCachedData =
+        state.requests.isNotEmpty || state.balances.isNotEmpty;
+    final filterChanged = event.statusFilter != state.statusFilter ||
+        year != state.selectedYear;
     emit(state.copyWith(
-      isLoading: true,
+      isLoading: !hasCachedData || filterChanged,
       statusFilter: event.statusFilter,
       clearStatusFilter: event.statusFilter == null,
+      selectedYear: year,
     ));
     try {
-      final year = event.year ?? DateTime.now().year;
       final requestsFuture = _repository.listRequests(
         employeeId: _lastEmployeeId,
         status: event.statusFilter,
@@ -64,15 +69,12 @@ class LeaveBloc extends Bloc<LeaveEvent, LeaveState> {
         employeeId: _lastEmployeeId,
         year: year,
       );
-      final typesFuture = _repository.getLeaveTypes(status: 'ACTIVE');
       final requests = await requestsFuture;
       final balances = await balancesFuture;
-      final leaveTypes = await typesFuture;
       emit(state.copyWith(
         isLoading: false,
         requests: requests,
         balances: balances,
-        leaveTypes: leaveTypes,
       ));
     } catch (e) {
       emit(state.copyWith(
@@ -100,7 +102,7 @@ class LeaveBloc extends Bloc<LeaveEvent, LeaveState> {
       );
       final balances = await _repository.getBalances(
         employeeId: _lastEmployeeId,
-        year: DateTime.now().year,
+        year: state.selectedYear,
       );
       emit(state.copyWith(
         isSubmitting: false,
@@ -130,7 +132,7 @@ class LeaveBloc extends Bloc<LeaveEvent, LeaveState> {
       );
       final balances = await _repository.getBalances(
         employeeId: _lastEmployeeId,
-        year: DateTime.now().year,
+        year: state.selectedYear,
       );
       emit(state.copyWith(
         isSubmitting: false,
@@ -164,7 +166,7 @@ class LeaveBloc extends Bloc<LeaveEvent, LeaveState> {
       );
       final balances = await _repository.getBalances(
         employeeId: _lastEmployeeId,
-        year: DateTime.now().year,
+        year: state.selectedYear,
       );
       emit(state.copyWith(
         isSubmitting: false,
