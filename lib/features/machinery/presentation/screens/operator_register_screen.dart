@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sarjan_construction/core/widgets/app_shimmer.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
@@ -23,6 +24,7 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
   bool _loading = true;
   String? _error;
   String? _selectedEligibility;
+  bool _managedOnly = false;
   List<MachineryOperatorRecord> _items = const [];
 
   @override
@@ -45,6 +47,7 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
     final res = await _repo.listOperators(
       q: _searchController.text.trim(),
       eligibility: _selectedEligibility,
+      workerClass: _managedOnly ? 'MANAGED_WORKER' : null,
       limit: 50,
     );
     if (!mounted) return;
@@ -183,6 +186,37 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                             },
                           ),
                         ),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          label: Text(
+                            'Managed Only',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: _managedOnly
+                                  ? FontWeight.bold
+                                  : FontWeight.w500,
+                              color: _managedOnly ? primary : null,
+                            ),
+                          ),
+                          selected: _managedOnly,
+                          showCheckmark: false,
+                          selectedColor: primary.withValues(alpha: 0.12),
+                          side: BorderSide(
+                            color: _managedOnly
+                                ? primary
+                                : theme.colorScheme.outline
+                                    .withValues(alpha: 0.25),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          onSelected: (selected) {
+                            setState(() => _managedOnly = selected);
+                            _loadOperators();
+                          },
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -192,7 +226,7 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
           const Divider(height: 1),
           Expanded(
             child: _loading && _items.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const AppShimmerList(itemCount: 6, showAvatar: true, lines: 2)
                 : _items.isEmpty
                     ? RefreshIndicator(
                         onRefresh: _loadOperators,
@@ -230,9 +264,7 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                                 ? AppPalette.success
                                 : AppPalette.danger;
                             return Material(
-                              color: isDark
-                                  ? const Color(0xFF1E293B)
-                                  : Colors.white,
+                              color: Theme.of(context).cardColor,
                               borderRadius: BorderRadius.circular(14),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(14),
@@ -346,6 +378,58 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                                                       .onSurfaceVariant,
                                                 ),
                                               ),
+                                            if (op.sourceKind != null ||
+                                                op.currentEngagement != null ||
+                                                op.suspendedSiteIds.isNotEmpty)
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.only(top: 6),
+                                                child: Wrap(
+                                                  spacing: 6,
+                                                  runSpacing: 4,
+                                                  children: [
+                                                    if (op.sourceKind != null &&
+                                                        op.sourceKind!
+                                                            .isNotEmpty)
+                                                      _infoChip(
+                                                        OperatorSourceKind
+                                                                .fromApi(
+                                                              op.sourceKind,
+                                                            ).label,
+                                                        Colors.teal,
+                                                      ),
+                                                    if (op.currentEngagement
+                                                                ?.contractorCode !=
+                                                            null ||
+                                                        op.currentEngagement
+                                                                ?.siteCode !=
+                                                            null)
+                                                      _infoChip(
+                                                        [
+                                                          if (op
+                                                                  .currentEngagement
+                                                                  ?.contractorCode !=
+                                                              null)
+                                                            op.currentEngagement!
+                                                                .contractorCode!,
+                                                          if (op
+                                                                  .currentEngagement
+                                                                  ?.siteCode !=
+                                                              null)
+                                                            op.currentEngagement!
+                                                                .siteCode!,
+                                                        ].join(' • '),
+                                                        primary,
+                                                      ),
+                                                    if (op.suspendedSiteIds
+                                                        .isNotEmpty)
+                                                      _infoChip(
+                                                        'Suspended (${op.suspendedSiteIds.length})',
+                                                        Colors.deepOrange,
+                                                      ),
+                                                  ],
+                                                ),
+                                              ),
                                           ],
                                         ),
                                       ),
@@ -365,6 +449,24 @@ class _OperatorRegisterScreenState extends State<OperatorRegisterScreen> {
                       ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _infoChip(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
       ),
     );
   }

@@ -122,6 +122,8 @@ abstract class MachineryOnboardingRepository {
     required String reason,
   });
 
+  Future<Result<List<Map<String, dynamic>>>> listSiteDocuments(String siteId);
+
   Future<Result<Uint8List>> downloadSiteDocumentBytes({
     required String siteId,
     required String linkId,

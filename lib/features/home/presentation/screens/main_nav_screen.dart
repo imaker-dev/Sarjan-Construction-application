@@ -8,6 +8,7 @@ import 'package:sarjan_construction/core/theme/bloc/theme_bloc.dart';
 import 'package:sarjan_construction/core/theme/bloc/theme_event.dart';
 import 'package:sarjan_construction/core/theme/bloc/theme_state.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
@@ -15,30 +16,23 @@ import 'package:sarjan_construction/features/auth/domain/repositories/auth_repos
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/mfa_settings_cubit.dart';
-import 'package:sarjan_construction/features/auth/presentation/widgets/security_settings_card.dart';
+// Temporarily hidden: Change Password & 2FA section is disabled for now.
+// import 'package:sarjan_construction/features/auth/presentation/widgets/security_settings_card.dart';
 import 'package:sarjan_construction/features/contractor_safety/presentation/screens/contractor_profile_screen.dart';
-import 'package:sarjan_construction/features/emergency/presentation/screens/emergency_dashboard_screen.dart';
+// Temporarily hidden: SOS / Emergency module is disabled for now.
+// import 'package:sarjan_construction/features/emergency/presentation/screens/emergency_dashboard_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/home_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/theme_selection_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/widgets/app_user_drawer.dart';
 import 'package:sarjan_construction/features/housekeeping/presentation/screens/housekeeping_screen.dart';
 import 'package:sarjan_construction/features/labour_transfer/presentation/screens/labour_transfer_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_dashboard_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_fuel_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_register_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_availability_home_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_booking_inbox_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machine_operations_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/diesel_request_issue_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/daily_inspection_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/report_breakdown_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_maintenance_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_feedback_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machine_qr_scanner_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/operator_register_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machine_calendar_schedule_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/rented_machinery_management_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_transfer_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_document_compliance_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_reports_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_inspection_home_screen.dart';
 import 'package:sarjan_construction/features/safety_audits/presentation/screens/audit_register_screen.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/notifications_bottom_sheet.dart';
@@ -118,8 +112,8 @@ class _MainNavScreenState extends State<MainNavScreen> {
         MachineryDashboardScreen(),
         MachineryRegisterScreen(),
         MachineBookingInboxScreen(),
-        MachineOperationsScreen(),
         OperatorRegisterScreen(),
+        MachineryFuelScreen(),
         SettingsTab(),
       ];
     } else if (isSafety) {
@@ -159,12 +153,12 @@ class _MainNavScreenState extends State<MainNavScreen> {
           label: AppStrings.machineryNavBookings,
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.engineering_rounded),
-          label: AppStrings.machineryNavOperations,
-        ),
-        BottomNavigationBarItem(
           icon: Icon(Icons.badge_outlined),
           label: 'Operators',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.local_gas_station_outlined),
+          label: 'Fuel',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.grid_view_rounded),
@@ -522,25 +516,26 @@ class _SettingsTabState extends State<SettingsTab> {
                 ),
                 child: Row(
                   children: [
-                    Expanded(
-                      child: _CommonQuickToolButton(
-                        icon: Icons.emergency_rounded,
-                        color: AppPalette.danger,
-                        label: AppStrings.emergencySos,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const EmergencyDashboardScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    Container(
-                      width: 1,
-                      height: 32,
-                      color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                    ),
+                    // Temporarily hidden: SOS / Emergency button is disabled for now.
+                    // Expanded(
+                    //   child: _CommonQuickToolButton(
+                    //     icon: Icons.emergency_rounded,
+                    //     color: AppPalette.danger,
+                    //     label: AppStrings.emergencySos,
+                    //     onTap: () {
+                    //       Navigator.of(context).push(
+                    //         MaterialPageRoute<void>(
+                    //           builder: (_) => const EmergencyDashboardScreen(),
+                    //         ),
+                    //       );
+                    //     },
+                    //   ),
+                    // ),
+                    // Container(
+                    //   width: 1,
+                    //   height: 32,
+                    //   color: theme.colorScheme.outline.withValues(alpha: 0.15),
+                    // ),
                     Expanded(
                       child: _CommonQuickToolButton(
                         icon: Icons.qr_code_scanner_rounded,
@@ -549,7 +544,9 @@ class _SettingsTabState extends State<SettingsTab> {
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) => const QrAttendanceScannerScreen(),
+                              builder: (_) => isMachinery
+                                  ? const MachineQrScannerScreen()
+                                  : const QrAttendanceScannerScreen(),
                             ),
                           );
                         },
@@ -566,10 +563,8 @@ class _SettingsTabState extends State<SettingsTab> {
                         color: AppPalette.warning,
                         label: AppStrings.notifications,
                         onTap: () {
-                          showModalBottomSheet<void>(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
+                          AppBottomSheet.show<void>(
+                            context,
                             builder: (_) => const NotificationsBottomSheet(),
                           );
                         },
@@ -719,12 +714,13 @@ class _SettingsTabState extends State<SettingsTab> {
                 ),
               ),
 
-              if (hasMfaCubit) ...[
-                const SizedBox(height: 14),
-                const AppSectionHeader(title: HomeStrings.accountSecurity),
-                const SizedBox(height: 6),
-                const SecuritySettingsCard(),
-              ],
+              // Temporarily hidden: Change Password & 2FA section is disabled for now.
+              // if (hasMfaCubit) ...[
+              //   const SizedBox(height: 14),
+              //   const AppSectionHeader(title: HomeStrings.accountSecurity),
+              //   const SizedBox(height: 6),
+              //   const SecuritySettingsCard(),
+              // ],
 
               const SizedBox(height: 14),
 
@@ -907,84 +903,6 @@ class _SettingsTabState extends State<SettingsTab> {
         ),
       ),
       _ModuleItemData(
-        badge: HomeStrings.mach031,
-        title: HomeStrings.startCloseLogs,
-        subtitle: HomeStrings.hourMeterOutput,
-        category: 'Operations',
-        icon: Icons.timer_outlined,
-        iconColor: const Color(0xFFD97706),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const MachineOperationsScreen(),
-          ),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.mach037,
-        title: HomeStrings.dieselOperations,
-        subtitle: HomeStrings.fuelRequestsVouchers,
-        category: 'Fuel',
-        icon: Icons.local_gas_station_rounded,
-        iconColor: const Color(0xFFCA8A04),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const DieselRequestIssueScreen(),
-          ),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.mach017,
-        title: HomeStrings.dailyPreOpChecklist,
-        subtitle: HomeStrings.fitnessSafetyLockout,
-        category: 'Maintenance',
-        icon: Icons.checklist_rounded,
-        iconColor: const Color(0xFF10B981),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const DailyInspectionScreen(),
-          ),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.mach044,
-        title: HomeStrings.reportBreakdown,
-        subtitle: HomeStrings.urgentStoppageTickets,
-        category: 'Maintenance',
-        icon: Icons.car_crash_rounded,
-        iconColor: const Color(0xFFDC2626),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const ReportBreakdownScreen(),
-          ),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.mach046,
-        title: HomeStrings.maintenanceRegister,
-        subtitle: HomeStrings.serviceJobsRepairs,
-        category: 'Maintenance',
-        icon: Icons.build_circle_outlined,
-        iconColor: const Color(0xFF7C3AED),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const MachineryMaintenanceScreen(),
-          ),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.mach059,
-        title: HomeStrings.feedbackComplaintSos,
-        subtitle: HomeStrings.grievanceSiteEmergency,
-        category: 'Fleet',
-        icon: Icons.emergency_rounded,
-        iconColor: const Color(0xFFEF4444),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const MachineryFeedbackScreen(),
-          ),
-        ),
-      ),
-      _ModuleItemData(
         badge: HomeStrings.mach005,
         title: HomeStrings.txtOperatorRegister,
         subtitle: HomeStrings.driverLicensesSkills,
@@ -998,67 +916,15 @@ class _SettingsTabState extends State<SettingsTab> {
         ),
       ),
       _ModuleItemData(
-        badge: HomeStrings.mach024,
-        title: HomeStrings.scheduleCalendar,
-        subtitle: HomeStrings.txt14DayFleetTimeline,
+        badge: 'MACH-FUEL',
+        title: 'Fuel Management',
+        subtitle: 'Direct issue, tanks & fills',
         category: 'Operations',
-        icon: Icons.calendar_month_rounded,
-        iconColor: const Color(0xFF9333EA),
+        icon: Icons.local_gas_station_rounded,
+        iconColor: const Color(0xFFD97706),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => const MachineCalendarScheduleScreen(),
-          ),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.mach014,
-        title: HomeStrings.rentedFleetOffHire,
-        subtitle: HomeStrings.vendorLeasesReturns,
-        category: 'Fleet',
-        icon: Icons.handshake_outlined,
-        iconColor: const Color(0xFF0D9488),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const RentedMachineryManagementScreen(),
-          ),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.mach051,
-        title: HomeStrings.interSiteTransfers,
-        subtitle: HomeStrings.dispatchArrivalTracking,
-        category: 'Operations',
-        icon: Icons.swap_horiz_rounded,
-        iconColor: const Color(0xFF0891B2),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const MachineryTransferScreen(),
-          ),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.mach057,
-        title: HomeStrings.documentCompliance,
-        subtitle: HomeStrings.fitnessInsurancePuc,
-        category: 'Maintenance',
-        icon: Icons.verified_outlined,
-        iconColor: const Color(0xFFEA580C),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const MachineryDocumentComplianceScreen(),
-          ),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.mach062,
-        title: HomeStrings.machineryReports,
-        subtitle: HomeStrings.utilizationFuelAudits,
-        category: 'Fleet',
-        icon: Icons.bar_chart_rounded,
-        iconColor: const Color(0xFF4F46E5),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const MachineryReportsScreen(),
+            builder: (_) => const MachineryFuelScreen(),
           ),
         ),
       ),
@@ -1080,19 +946,20 @@ class _SettingsTabState extends State<SettingsTab> {
           ),
         ),
       ),
-      _ModuleItemData(
-        badge: HomeStrings.safety044,
-        title: HomeStrings.emergencySos,
-        subtitle: HomeStrings.hotlineIncidentDispatch,
-        category: 'Operations',
-        icon: Icons.emergency_rounded,
-        iconColor: const Color(0xFFDC2626),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const EmergencyDashboardScreen(),
-          ),
-        ),
-      ),
+      // Temporarily hidden: SOS / Emergency item is disabled for now.
+      // _ModuleItemData(
+      //   badge: HomeStrings.safety044,
+      //   title: HomeStrings.emergencySos,
+      //   subtitle: HomeStrings.hotlineIncidentDispatch,
+      //   category: 'Operations',
+      //   icon: Icons.emergency_rounded,
+      //   iconColor: const Color(0xFFDC2626),
+      //   onTap: () => Navigator.of(context).push(
+      //     MaterialPageRoute<void>(
+      //       builder: (_) => const EmergencyDashboardScreen(),
+      //     ),
+      //   ),
+      // ),
       _ModuleItemData(
         badge: HomeStrings.safety055,
         title: HomeStrings.safetyAudits,
@@ -1198,10 +1065,8 @@ class _SettingsTabState extends State<SettingsTab> {
         category: 'Operations',
         icon: Icons.notifications_active_rounded,
         iconColor: const Color(0xFFDC2626),
-        onTap: () => showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
+        onTap: () => AppBottomSheet.show<void>(
+          context,
           builder: (_) => const NotificationsBottomSheet(),
         ),
       ),

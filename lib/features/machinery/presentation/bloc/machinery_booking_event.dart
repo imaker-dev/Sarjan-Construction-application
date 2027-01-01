@@ -209,16 +209,52 @@ final class StartAllocationWorkRequested extends MachineryBookingEvent {
   final String requestId;
   final int expectedVersion;
   final String? remarks;
+  final String? operatorEmployeeId;
 
   const StartAllocationWorkRequested({
     required this.allocationId,
     required this.requestId,
     required this.expectedVersion,
     this.remarks,
+    this.operatorEmployeeId,
   });
 
   @override
-  List<Object?> get props => [allocationId, requestId, expectedVersion, remarks];
+  List<Object?> get props => [
+        allocationId,
+        requestId,
+        expectedVersion,
+        remarks,
+        operatorEmployeeId,
+      ];
+}
+
+final class RescheduleAllocationRequested extends MachineryBookingEvent {
+  final String allocationId;
+  final String requestId;
+  final int expectedVersion;
+  final String newStartAt;
+  final String newEndAt;
+  final String reason;
+
+  const RescheduleAllocationRequested({
+    required this.allocationId,
+    required this.requestId,
+    required this.expectedVersion,
+    required this.newStartAt,
+    required this.newEndAt,
+    required this.reason,
+  });
+
+  @override
+  List<Object?> get props => [
+        allocationId,
+        requestId,
+        expectedVersion,
+        newStartAt,
+        newEndAt,
+        reason,
+      ];
 }
 
 final class DecideAllocationExtensionRequested extends MachineryBookingEvent {
@@ -226,34 +262,49 @@ final class DecideAllocationExtensionRequested extends MachineryBookingEvent {
   final String requestId;
   final int expectedVersion;
   final String decision;
+  final String? approvedEndAt;
+  final String? reason;
 
   const DecideAllocationExtensionRequested({
     required this.allocationId,
     required this.requestId,
     required this.expectedVersion,
     required this.decision,
+    this.approvedEndAt,
+    this.reason,
   });
 
   @override
-  List<Object?> get props => [allocationId, requestId, expectedVersion, decision];
+  List<Object?> get props => [
+        allocationId,
+        requestId,
+        expectedVersion,
+        decision,
+        approvedEndAt,
+        reason,
+      ];
 }
 
 final class FinishAllocationWorkRequested extends MachineryBookingEvent {
   final String allocationId;
   final String requestId;
   final int expectedVersion;
+  final String? workFinishedAt;
   final String? description;
   final num? workQuantity;
   final String? workQuantityUnit;
+  final List<String>? photoDocumentIds;
   final String? remarks;
 
   const FinishAllocationWorkRequested({
     required this.allocationId,
     required this.requestId,
     required this.expectedVersion,
+    this.workFinishedAt,
     this.description,
     this.workQuantity,
     this.workQuantityUnit,
+    this.photoDocumentIds,
     this.remarks,
   });
 
@@ -262,9 +313,48 @@ final class FinishAllocationWorkRequested extends MachineryBookingEvent {
         allocationId,
         requestId,
         expectedVersion,
+        workFinishedAt,
         description,
         workQuantity,
         workQuantityUnit,
+        photoDocumentIds,
+        remarks,
+      ];
+}
+
+final class SubmitAllocationReturnRequested extends MachineryBookingEvent {
+  final String allocationId;
+  final String requestId;
+  final int expectedVersion;
+  final String? returnedAt;
+  final Map<String, dynamic>? returnLocation;
+  final String? conditionObservations;
+  final Map<String, dynamic>? damage;
+  final List<String>? photoDocumentIds;
+  final String? remarks;
+
+  const SubmitAllocationReturnRequested({
+    required this.allocationId,
+    required this.requestId,
+    required this.expectedVersion,
+    this.returnedAt,
+    this.returnLocation,
+    this.conditionObservations,
+    this.damage,
+    this.photoDocumentIds,
+    this.remarks,
+  });
+
+  @override
+  List<Object?> get props => [
+        allocationId,
+        requestId,
+        expectedVersion,
+        returnedAt,
+        returnLocation,
+        conditionObservations,
+        damage,
+        photoDocumentIds,
         remarks,
       ];
 }
@@ -274,12 +364,18 @@ final class ConfirmAllocationReturnRequested extends MachineryBookingEvent {
   final String requestId;
   final int expectedVersion;
   final String? conditionObservations;
+  final Map<String, dynamic>? damage;
+  final List<String>? photoDocumentIds;
+  final String? remarks;
 
   const ConfirmAllocationReturnRequested({
     required this.allocationId,
     required this.requestId,
     required this.expectedVersion,
     this.conditionObservations,
+    this.damage,
+    this.photoDocumentIds,
+    this.remarks,
   });
 
   @override
@@ -288,7 +384,27 @@ final class ConfirmAllocationReturnRequested extends MachineryBookingEvent {
         requestId,
         expectedVersion,
         conditionObservations,
+        damage,
+        photoDocumentIds,
+        remarks,
       ];
+}
+
+final class ResolveCompletionDisputeRequested extends MachineryBookingEvent {
+  final String allocationId;
+  final String requestId;
+  final String decision;
+  final String remarks;
+
+  const ResolveCompletionDisputeRequested({
+    required this.allocationId,
+    required this.requestId,
+    required this.decision,
+    required this.remarks,
+  });
+
+  @override
+  List<Object?> get props => [allocationId, requestId, decision, remarks];
 }
 
 final class ReleaseAllocationRequested extends MachineryBookingEvent {

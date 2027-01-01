@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sarjan_construction/core/auth/operation_keys.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/labour_onboarding/domain/models/labour_onboarding_models.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_bloc.dart';
@@ -630,12 +631,8 @@ class _ContractorDetailsScreenState extends State<ContractorDetailsScreen> {
     String? fileError;
     bool submitted = false;
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+    await AppBottomSheet.show<void>(
+      context,
       builder: (sheetCtx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
           Future<void> handlePickImage(ImageSource source) async {

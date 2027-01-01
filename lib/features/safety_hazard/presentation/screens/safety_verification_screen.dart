@@ -215,6 +215,7 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
                 ),
                 body: Form(
                   key: _formKey,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
@@ -280,9 +281,7 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
                               : Colors.grey.withValues(alpha: 0.06),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: isDark
-                                ? Colors.white10
-                                : Colors.grey.withValues(alpha: 0.2),
+                            color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
                           ),
                         ),
                         child: Column(
@@ -341,9 +340,7 @@ class _SafetyVerificationScreenState extends State<SafetyVerificationScreen> {
                               : Colors.grey.withValues(alpha: 0.06),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: isDark
-                                ? Colors.white10
-                                : Colors.grey.withValues(alpha: 0.2),
+                            color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
                           ),
                         ),
                         child: Column(

@@ -33,6 +33,7 @@ class _MfaSetupDialogState extends State<MfaSetupDialog> {
           title: const Text(AuthStrings.verifyEmailOtp),
           content: Form(
             key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,

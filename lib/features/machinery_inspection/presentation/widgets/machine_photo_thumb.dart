@@ -5,6 +5,7 @@ import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/enums/document_enums.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/models/safety_document_models.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/repositories/safety_documents_repository.dart';
+import 'package:sarjan_construction/core/widgets/app_cached_image.dart';
 
 class MachinePhotoThumb extends StatefulWidget {
   final String? imageUrl;
@@ -129,7 +130,7 @@ class _MachinePhotoThumbState extends State<MachinePhotoThumb> {
                 constraints: const BoxConstraints(maxHeight: 420),
                 child: bytes != null && bytes.isNotEmpty
                     ? Image.memory(bytes, fit: BoxFit.contain)
-                    : Image.network(
+                    : AppCachedImage(imageUrl: 
                         url!,
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => const Padding(
@@ -187,7 +188,7 @@ class _MachinePhotoThumbState extends State<MachinePhotoThumb> {
       return buildFrame(
         ClipRRect(
           borderRadius: BorderRadius.circular(innerRadius),
-          child: Image.network(
+          child: AppCachedImage(imageUrl: 
             url,
             fit: BoxFit.contain,
             loadingBuilder: (context, child, progress) {

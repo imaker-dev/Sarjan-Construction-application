@@ -18,6 +18,7 @@ import 'package:sarjan_construction/features/safety_hazard/domain/models/hazard.
 import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_bloc.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_event.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/bloc/hazard_state.dart';
+import 'package:sarjan_construction/core/widgets/app_cached_image.dart';
 
 class EngineerResolutionScreen extends StatefulWidget {
   final String hazardId;
@@ -274,7 +275,7 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
       builder: (ctx) => AlertDialog(
         title: const Row(
           children: [
-            Icon(Icons.help_outline_rounded, color: Color(0xFF3B82F6)),
+            Icon(Icons.help_outline_rounded, color: AppPalette.info),
             SizedBox(width: 8),
             Text(SafetyHazardStrings.requestMoreInformation),
           ],
@@ -321,7 +322,7 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF3B82F6),
+              backgroundColor: AppPalette.info,
               foregroundColor: Colors.white,
             ),
             child: const Text(SafetyHazardStrings.sendInquiry),
@@ -512,6 +513,7 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                 ),
                 body: Form(
                   key: _formKey,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
@@ -532,7 +534,7 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                           children: [
                             Icon(
                               Icons.info_outline_rounded,
-                              color: Color(0xFF3B82F6),
+                              color: AppPalette.info,
                               size: 22,
                             ),
                             SizedBox(width: 10),
@@ -566,9 +568,7 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                               : Colors.grey.withValues(alpha: 0.06),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: isDark
-                                ? Colors.white10
-                                : Colors.grey.withValues(alpha: 0.2),
+                            color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
                           ),
                         ),
                         child: Column(
@@ -863,7 +863,7 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                                                     fit: BoxFit.cover,
                                                   )
                                                 else
-                                                  Image.network(
+                                                  AppCachedImage(imageUrl: 
                                                     _uploadedAfterMedia
                                                         .last
                                                         .url,
@@ -997,7 +997,7 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                             const Icon(
                               Icons.badge_outlined,
                               size: 18,
-                              color: Color(0xFF3B82F6),
+                              color: AppPalette.info,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -1056,7 +1056,7 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                                       const Icon(
                                         Icons.image_outlined,
                                         size: 16,
-                                        color: Color(0xFF3B82F6),
+                                        color: AppPalette.info,
                                       ),
                                       const SizedBox(width: 6),
                                       Expanded(
@@ -1190,7 +1190,7 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
                             child: AppButton(
                               text: SafetyHazardStrings.submitResolution,
                               icon: Icons.check_circle_rounded,
-                              backgroundColor: const Color(0xFF3B82F6),
+                              backgroundColor: AppPalette.info,
                               isLoading:
                                   _awaitingSubmitResult || state.isSubmitting,
                               onPressed: () =>
@@ -1215,14 +1215,14 @@ class _EngineerResolutionScreenState extends State<EngineerResolutionScreen> {
   Widget _buildSectionTitle(String title, IconData icon) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: const Color(0xFF3B82F6)),
+        Icon(icon, size: 18, color: AppPalette.info),
         const SizedBox(width: 8),
         Text(
           title,
           style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF3B82F6),
+            color: AppPalette.info,
           ),
         ),
       ],

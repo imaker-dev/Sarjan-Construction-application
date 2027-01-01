@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/features/safety_reports/presentation/screens/report_filters_screen.dart';
+import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 
 class ReportsDashboardScreen extends StatelessWidget {
   const ReportsDashboardScreen({super.key});
@@ -12,21 +13,21 @@ class ReportsDashboardScreen extends StatelessWidget {
       'icon': Icons.fingerprint_rounded,
       'stats': '96.2% Present • 281 Active Workers',
       'trend': '+1.4% vs last week',
-      'color': Color(0xFF10B981),
+      'color': AppPalette.success,
     },
     {
       'title': 'Safety Induction & Training Records',
       'icon': Icons.school_rounded,
       'stats': '100% Onboarding Certified • 3 TBTs Today',
       'trend': 'Zero non-inducted site entries',
-      'color': Color(0xFF3B82F6),
+      'color': AppPalette.info,
     },
     {
       'title': 'Hazard Identification & Resolution (CAPA)',
       'icon': Icons.warning_amber_rounded,
       'stats': '14 Resolved • 2 Pending Final Verification',
       'trend': '92% 24h turnaround',
-      'color': Color(0xFFF59E0B),
+      'color': AppPalette.warning,
     },
     {
       'title': 'Safety Incident & Near-Miss Log',

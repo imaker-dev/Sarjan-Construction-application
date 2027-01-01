@@ -10,6 +10,7 @@ import 'package:sarjan_construction/features/workforce/presentation/constants/wo
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/features/workforce/domain/models/labour.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_bloc.dart';
 import 'package:sarjan_construction/features/workforce/presentation/bloc/workforce_event.dart';
@@ -110,7 +111,6 @@ class _LabourDetailsScreenState extends State<LabourDetailsScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final wfBloc = context.watch<WorkforceBloc>();
     final detailRecord = wfBloc.state.selectedLabourRecord;
     final labour =
@@ -263,7 +263,7 @@ class _LabourDetailsScreenState extends State<LabourDetailsScreen>
 
             Container(
               padding: const EdgeInsets.all(16),
-              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              color: Theme.of(context).cardColor,
               child: Row(
                 children: [
                   LabourPhotoAvatar(
@@ -1102,12 +1102,8 @@ class _LabourDetailsScreenState extends State<LabourDetailsScreen>
     String? fileError;
     bool submitted = false;
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+    await AppBottomSheet.show<void>(
+      context,
       builder: (sheetCtx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
           Future<void> handlePickImage(ImageSource source) async {

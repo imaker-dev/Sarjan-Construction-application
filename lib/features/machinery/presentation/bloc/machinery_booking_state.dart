@@ -16,6 +16,7 @@ class MachineryBookingState extends Equatable {
   final String? nextCursor;
   final MachineryBookingRequestItem? selectedRequest;
   final List<MachineryBookingHistoryEvent> history;
+  final List<MachineryBookingHistoryEvent> allocationHistory;
   final String? successMessage;
   final String? errorMessage;
 
@@ -33,6 +34,7 @@ class MachineryBookingState extends Equatable {
     this.nextCursor,
     this.selectedRequest,
     this.history = const [],
+    this.allocationHistory = const [],
     this.successMessage,
     this.errorMessage,
   });
@@ -56,6 +58,7 @@ class MachineryBookingState extends Equatable {
     bool clearNextCursor = false,
     MachineryBookingRequestItem? selectedRequest,
     List<MachineryBookingHistoryEvent>? history,
+    List<MachineryBookingHistoryEvent>? allocationHistory,
     String? successMessage,
     bool clearSuccess = false,
     String? errorMessage,
@@ -80,6 +83,7 @@ class MachineryBookingState extends Equatable {
       nextCursor: clearNextCursor ? null : (nextCursor ?? this.nextCursor),
       selectedRequest: selectedRequest ?? this.selectedRequest,
       history: history ?? this.history,
+      allocationHistory: allocationHistory ?? this.allocationHistory,
       successMessage:
           clearSuccess ? null : (successMessage ?? this.successMessage),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
@@ -101,6 +105,7 @@ class MachineryBookingState extends Equatable {
         nextCursor,
         selectedRequest,
         history,
+        allocationHistory,
         successMessage,
         errorMessage,
       ];

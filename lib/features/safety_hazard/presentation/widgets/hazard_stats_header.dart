@@ -45,7 +45,7 @@ class HazardStatsHeader extends StatelessWidget {
         title: SafetyHazardStrings.txtInResolution,
         count: state.pendingResolutionCount,
         icon: Icons.engineering_rounded,
-        color: const Color(0xFF3B82F6),
+        color: AppPalette.info,
         onTap: () {
           onFilterSelected?.call(
             state.filter.copyWith(status: HazardWorkflowStatus.assigned),
@@ -120,9 +120,7 @@ class HazardStatsHeader extends StatelessWidget {
                         ? item.color
                         : (item.isAlert
                               ? AppPalette.danger.withValues(alpha: 0.6)
-                              : (isDark
-                                    ? Colors.white10
-                                    : Colors.grey.withValues(alpha: 0.2))),
+                              : (Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7))),
                     width: isSelected || item.isAlert ? 1.5 : 1.0,
                   ),
                   boxShadow: [

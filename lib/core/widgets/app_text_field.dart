@@ -10,6 +10,7 @@ class AppTextField extends StatefulWidget {
   final Widget? suffixIcon;
   final bool isPassword;
   final String? Function(String?)? validator;
+  final AutovalidateMode? autovalidateMode;
   final TextInputType keyboardType;
   final TextInputAction textInputAction;
   final ValueChanged<String>? onChanged;
@@ -28,6 +29,7 @@ class AppTextField extends StatefulWidget {
     this.suffixIcon,
     this.isPassword = false,
     this.validator,
+    this.autovalidateMode,
     this.keyboardType = TextInputType.text,
     this.textInputAction = TextInputAction.next,
     this.onChanged,
@@ -115,6 +117,10 @@ class _AppTextFieldState extends State<AppTextField> {
           controller: widget.controller,
           obscureText: widget.isPassword && _obscureText,
           validator: widget.validator,
+          autovalidateMode: widget.autovalidateMode ??
+              (widget.validator != null
+                  ? AutovalidateMode.onUserInteraction
+                  : AutovalidateMode.disabled),
           keyboardType: widget.keyboardType,
           textInputAction: widget.textInputAction,
           onChanged: widget.onChanged,

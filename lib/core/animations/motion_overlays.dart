@@ -10,15 +10,19 @@ Future<T?> showSpringModalBottomSheet<T>({
   bool useSafeArea = true,
 }) {
   final theme = Theme.of(context);
-  final bg = theme.brightness == Brightness.dark ? Colors.black : Colors.white;
+  final bg = theme.bottomSheetTheme.modalBackgroundColor ??
+      theme.bottomSheetTheme.backgroundColor ??
+      theme.colorScheme.surface;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
     useSafeArea: useSafeArea,
     backgroundColor: bg,
+    barrierColor: theme.colorScheme.scrim.withValues(alpha: 0.45),
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
+    clipBehavior: Clip.antiAlias,
     sheetAnimationStyle: AnimationStyle(
       duration: AppMotion.effective(context, const Duration(milliseconds: 300)),
       reverseDuration: AppMotion.effective(context, AppMotion.exit),

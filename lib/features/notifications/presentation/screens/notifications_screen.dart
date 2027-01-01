@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sarjan_construction/core/widgets/app_shimmer.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
@@ -190,7 +191,7 @@ class NotificationsScreen extends StatelessWidget {
     NotificationsState state,
   ) {
     if (state.isLoading && state.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const AppShimmerList(itemCount: 7, showAvatar: true, lines: 2);
     }
 
     if (state.errorMessage != null && state.items.isEmpty) {

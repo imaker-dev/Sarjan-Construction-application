@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sarjan_construction/core/widgets/app_shimmer.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
@@ -43,7 +44,7 @@ class _MachineBookingInboxScreenState extends State<MachineBookingInboxScreen> {
       bookingRepository: ServiceLocator.instance.get<MachineryBookingRepository>(),
       onboardingRepository:
           ServiceLocator.instance.get<MachineryOnboardingRepository>(),
-    )..add(const LoadMachineryBookingInboxRequested(status: 'SUBMITTED'));
+    )..add(const LoadMachineryBookingInboxRequested());
 
     _scrollController.addListener(_onScroll);
   }
@@ -85,11 +86,12 @@ class _MachineBookingInboxScreenState extends State<MachineBookingInboxScreen> {
       if (raw == null || raw.trim().isEmpty) return '—';
       final dt = DateTime.tryParse(raw)?.toLocal();
       if (dt == null) return raw;
+      final y = dt.year.toString().padLeft(4, '0');
       final m = dt.month.toString().padLeft(2, '0');
       final d = dt.day.toString().padLeft(2, '0');
       final hh = dt.hour.toString().padLeft(2, '0');
       final mm = dt.minute.toString().padLeft(2, '0');
-      return '$d/$m $hh:$mm';
+      return '$d/$m/$y $hh:$mm';
     }
 
     return '${fmt(startRaw)} → ${fmt(endRaw)}';
@@ -278,7 +280,7 @@ class _MachineBookingInboxScreenState extends State<MachineBookingInboxScreen> {
 
   Widget _buildListBody(MachineryBookingState state) {
     if (state.isLoadingInbox && state.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const AppShimmerList(itemCount: 6, showAvatar: false, lines: 3);
     }
 
     if (state.items.isEmpty) {
@@ -359,7 +361,7 @@ class _MachineBookingInboxScreenState extends State<MachineBookingInboxScreen> {
     final photoUrl = item.machine?.primaryPhotoUrl ?? '';
 
     return Material(
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+      color: Theme.of(context).cardColor,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),

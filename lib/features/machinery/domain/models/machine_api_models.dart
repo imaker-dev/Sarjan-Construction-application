@@ -79,6 +79,16 @@ class CategoryApplicability extends Equatable {
   ];
 }
 
+const List<String> kStandardMachineryUnits = <String>[
+  'TON',
+  'KG',
+  'CUM',
+  'LITRE',
+  'KVA',
+  'KW',
+  'HP',
+];
+
 class MachineOptionItem extends Equatable {
   final String id;
   final String name;
@@ -86,6 +96,8 @@ class MachineOptionItem extends Equatable {
   final bool requiresExpiry;
   final List<CategoryDescriptorField> descriptorFields;
   final CategoryApplicability? applicability;
+  final List<String> capacityUnits;
+  final List<String> powerUnits;
 
   const MachineOptionItem({
     required this.id,
@@ -94,12 +106,17 @@ class MachineOptionItem extends Equatable {
     this.requiresExpiry = false,
     this.descriptorFields = const [],
     this.applicability,
+    this.capacityUnits = const [],
+    this.powerUnits = const [],
   });
 
   factory MachineOptionItem.fromJson(Map<String, dynamic> json) {
     final descriptor = json['descriptor'] as Map<String, dynamic>?;
     final rawFields = descriptor?['fields'] as List<dynamic>? ?? const [];
     final rawApp = descriptor?['applicability'] as Map<String, dynamic>?;
+    final rawUnits = descriptor?['units'] as Map<String, dynamic>?;
+    final rawCapUnits = rawUnits?['capacityUnits'] as List<dynamic>? ?? const [];
+    final rawPowUnits = rawUnits?['powerUnits'] as List<dynamic>? ?? const [];
     return MachineOptionItem(
       id: (json['id'] ?? json['_id'] ?? '').toString(),
       name: (json['name'] ?? json['title'] ?? json['label'] ?? '').toString(),
@@ -113,6 +130,14 @@ class MachineOptionItem extends Equatable {
       applicability: rawApp != null
           ? CategoryApplicability.fromJson(rawApp)
           : null,
+      capacityUnits: rawCapUnits
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList(),
+      powerUnits: rawPowUnits
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList(),
     );
   }
 
@@ -124,6 +149,8 @@ class MachineOptionItem extends Equatable {
     requiresExpiry,
     descriptorFields,
     applicability,
+    capacityUnits,
+    powerUnits,
   ];
 }
 

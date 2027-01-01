@@ -74,6 +74,7 @@ class MachineryAllocationRecord extends Equatable {
   final String code;
   final String requestId;
   final String machineId;
+  final String? siteId;
   final MachineryAllocationStatus status;
   final String? reservedStartAt;
   final String? reservedEndAt;
@@ -82,6 +83,8 @@ class MachineryAllocationRecord extends Equatable {
   final int? bufferBeforeMinutes;
   final int? bufferAfterMinutes;
   final String? operatorEmployeeId;
+  final String? operatorName;
+  final String? operatorCode;
   final String? operatorState;
   final bool operatorPending;
   final bool custodyOpen;
@@ -95,6 +98,14 @@ class MachineryAllocationRecord extends Equatable {
   final String? returnConfirmedAt;
   final String? actualReleaseAt;
   final String? requestedEndAtExtension;
+  final String? expectedReleaseAt;
+  final bool overdue;
+  final bool workReportRequired;
+  final String? completionReviewStatus;
+  final String? workAcceptedAt;
+  final bool awaitingRequesterReview;
+  final bool preWorkReportSubmitted;
+  final bool completionReportSubmitted;
   final int version;
 
   const MachineryAllocationRecord({
@@ -102,6 +113,7 @@ class MachineryAllocationRecord extends Equatable {
     required this.code,
     required this.requestId,
     required this.machineId,
+    this.siteId,
     required this.status,
     this.reservedStartAt,
     this.reservedEndAt,
@@ -110,6 +122,8 @@ class MachineryAllocationRecord extends Equatable {
     this.bufferBeforeMinutes,
     this.bufferAfterMinutes,
     this.operatorEmployeeId,
+    this.operatorName,
+    this.operatorCode,
     this.operatorState,
     this.operatorPending = false,
     this.custodyOpen = false,
@@ -123,6 +137,14 @@ class MachineryAllocationRecord extends Equatable {
     this.returnConfirmedAt,
     this.actualReleaseAt,
     this.requestedEndAtExtension,
+    this.expectedReleaseAt,
+    this.overdue = false,
+    this.workReportRequired = false,
+    this.completionReviewStatus,
+    this.workAcceptedAt,
+    this.awaitingRequesterReview = false,
+    this.preWorkReportSubmitted = false,
+    this.completionReportSubmitted = false,
     this.version = 1,
   });
 
@@ -135,6 +157,10 @@ class MachineryAllocationRecord extends Equatable {
       code: (map['code'] ?? '').toString(),
       requestId: (map['requestId'] ?? '').toString(),
       machineId: (map['machineId'] ?? '').toString(),
+      siteId: map['siteId']?.toString() ??
+          (map['site'] is Map
+              ? (map['site'] as Map)['id']?.toString()
+              : null),
       status: MachineryAllocationStatus.fromApi(map['status']?.toString()),
       reservedStartAt: map['reservedStartAt']?.toString(),
       reservedEndAt: map['reservedEndAt']?.toString(),
@@ -142,7 +168,17 @@ class MachineryAllocationRecord extends Equatable {
       effectiveEndAt: map['effectiveEndAt']?.toString(),
       bufferBeforeMinutes: (map['bufferBeforeMinutes'] as num?)?.toInt(),
       bufferAfterMinutes: (map['bufferAfterMinutes'] as num?)?.toInt(),
-      operatorEmployeeId: map['operatorEmployeeId']?.toString(),
+      operatorEmployeeId:
+          map['operatorEmployeeId']?.toString() ??
+          (map['operator'] is Map
+              ? (map['operator'] as Map)['id']?.toString()
+              : null),
+      operatorName: map['operator'] is Map
+          ? (map['operator'] as Map)['displayName']?.toString()
+          : null,
+      operatorCode: map['operator'] is Map
+          ? (map['operator'] as Map)['employeeCode']?.toString()
+          : null,
       operatorState: map['operatorState']?.toString(),
       operatorPending: map['operatorPending'] as bool? ?? false,
       custodyOpen: map['custodyOpen'] as bool? ?? false,
@@ -158,9 +194,34 @@ class MachineryAllocationRecord extends Equatable {
       returnConfirmedAt: map['returnConfirmedAt']?.toString(),
       actualReleaseAt: map['actualReleaseAt']?.toString(),
       requestedEndAtExtension: map['requestedEndAtExtension']?.toString(),
+      expectedReleaseAt: map['expectedReleaseAt']?.toString(),
+      overdue: map['overdue'] as bool? ?? false,
+      workReportRequired: map['workReportRequired'] as bool? ?? false,
+      completionReviewStatus: map['completionReviewStatus']?.toString(),
+      workAcceptedAt: map['workAcceptedAt']?.toString(),
+      awaitingRequesterReview:
+          map['awaitingRequesterReview'] as bool? ?? false,
+      preWorkReportSubmitted:
+          map['preWorkReportSubmitted'] as bool? ??
+          map['preWorkReportId'] != null ||
+          map['preWorkReport'] != null,
+      completionReportSubmitted:
+          map['completionReportSubmitted'] as bool? ??
+          map['completionReportId'] != null ||
+          map['completionReport'] != null,
       version: (map['version'] as num?)?.toInt() ?? 1,
     );
   }
+
+  bool get isWorkAccepted =>
+      completionReviewStatus?.toUpperCase() == 'ACCEPTED' ||
+      (workAcceptedAt != null && workAcceptedAt!.isNotEmpty);
+
+  bool get isClosureComplete =>
+      workAcceptedAt != null &&
+      workAcceptedAt!.isNotEmpty &&
+      returnConfirmedAt != null &&
+      returnConfirmedAt!.isNotEmpty;
 
   @override
   List<Object?> get props => [
@@ -172,6 +233,8 @@ class MachineryAllocationRecord extends Equatable {
         reservedStartAt,
         reservedEndAt,
         operatorEmployeeId,
+        operatorName,
+        operatorCode,
         operatorState,
         operatorPending,
         custodyOpen,
@@ -184,6 +247,12 @@ class MachineryAllocationRecord extends Equatable {
         returnConfirmedAt,
         actualReleaseAt,
         requestedEndAtExtension,
+        expectedReleaseAt,
+        overdue,
+        workReportRequired,
+        completionReviewStatus,
+        workAcceptedAt,
+        awaitingRequesterReview,
         version,
       ];
 }
@@ -239,6 +308,7 @@ class MachineryBookingRequestItem extends Equatable {
   final String? justification;
   final String? remarks;
   final int version;
+  final bool preWorkAccepted;
   final MachineRecord? machine;
   final MachineryAllocationRecord? allocation;
 
@@ -293,6 +363,7 @@ class MachineryBookingRequestItem extends Equatable {
     this.justification,
     this.remarks,
     this.version = 1,
+    this.preWorkAccepted = false,
     this.machine,
     this.allocation,
   });
@@ -386,10 +457,77 @@ class MachineryBookingRequestItem extends Equatable {
       justification: map['justification']?.toString(),
       remarks: map['remarks']?.toString(),
       version: (map['version'] as num?)?.toInt() ?? 1,
+      preWorkAccepted:
+          (map['pre_work_accepted'] ??
+                  json['pre_work_accepted'] ??
+                  map['preWorkAccepted'] ??
+                  json['preWorkAccepted'])
+              as bool? ??
+          false,
       machine: machine != null ? MachineRecord.fromJson(machine) : null,
       allocation: rawAllocation is Map<String, dynamic>
           ? MachineryAllocationRecord.fromJson(rawAllocation)
           : null,
+    );
+  }
+
+  MachineryBookingRequestItem copyWithAllocation(
+    MachineryAllocationRecord newAllocation,
+  ) {
+    return MachineryBookingRequestItem(
+      id: id,
+      code: code,
+      status: status,
+      priority: priority,
+      selectionMode: selectionMode,
+      workTitle: workTitle,
+      workDescription: workDescription,
+      purpose: purpose,
+      purposeDetails: purposeDetails,
+      machineId: machineId,
+      machineCode: machineCode,
+      machineName: machineName,
+      categoryId: categoryId,
+      categoryName: categoryName,
+      siteId: siteId,
+      siteName: siteName,
+      requestingDepartmentId: requestingDepartmentId,
+      requestingDepartmentName: requestingDepartmentName,
+      machineryDepartmentId: machineryDepartmentId,
+      requesterName: requesterName,
+      requesterEmployeeCode: requesterEmployeeCode,
+      responsibleEmployeeId: responsibleEmployeeId,
+      responsibleEmployeeName: responsibleEmployeeName,
+      responsibleEmployeeCode: responsibleEmployeeCode,
+      supervisorEmployeeId: supervisorEmployeeId,
+      supervisorEmployeeName: supervisorEmployeeName,
+      supervisorEmployeeCode: supervisorEmployeeCode,
+      operatorRequired: operatorRequired,
+      requestedStartAt: requestedStartAt,
+      requestedEndAt: requestedEndAt,
+      decidedMachineId: decidedMachineId,
+      decidedStartAt: decidedStartAt,
+      decidedEndAt: decidedEndAt,
+      submittedAt: submittedAt,
+      workZone: workZone,
+      workBlock: workBlock,
+      workFloor: workFloor,
+      workLandmark: workLandmark,
+      workGpsLat: workGpsLat,
+      workGpsLng: workGpsLng,
+      workQuantity: workQuantity,
+      workQuantityUnit: workQuantityUnit,
+      capacityRequiredValue: capacityRequiredValue,
+      capacityRequiredUnit: capacityRequiredUnit,
+      attachmentRequirements: attachmentRequirements,
+      attachmentDocumentIds: attachmentDocumentIds,
+      estimatedProductiveMinutes: estimatedProductiveMinutes,
+      justification: justification,
+      remarks: remarks,
+      version: version,
+      preWorkAccepted: preWorkAccepted,
+      machine: machine,
+      allocation: newAllocation,
     );
   }
 
@@ -411,6 +549,7 @@ class MachineryBookingRequestItem extends Equatable {
         requestedEndAt,
         submittedAt,
         version,
+        preWorkAccepted,
         allocation,
       ];
 }
@@ -483,5 +622,158 @@ class MachineryBookingHistoryEvent extends Equatable {
         actorEmployeeCode,
         message,
         createdAt,
+      ];
+}
+
+class CompletionReviewInboxItem extends Equatable {
+  final String allocationId;
+  final String allocationCode;
+  final String machineId;
+  final String? machineCode;
+  final String? machineName;
+  final String siteId;
+  final String completionReviewStatus;
+  final String? reviewerBasis;
+  final String? reservedStartAt;
+  final String? reservedEndAt;
+  final String? workFinishedAt;
+  final String? returnConfirmedAt;
+
+  const CompletionReviewInboxItem({
+    required this.allocationId,
+    required this.allocationCode,
+    required this.machineId,
+    this.machineCode,
+    this.machineName,
+    required this.siteId,
+    required this.completionReviewStatus,
+    this.reviewerBasis,
+    this.reservedStartAt,
+    this.reservedEndAt,
+    this.workFinishedAt,
+    this.returnConfirmedAt,
+  });
+
+  factory CompletionReviewInboxItem.fromJson(Map<String, dynamic> json) {
+    return CompletionReviewInboxItem(
+      allocationId: (json['allocationId'] ?? json['id'] ?? '').toString(),
+      allocationCode: (json['allocationCode'] ?? json['code'] ?? '').toString(),
+      machineId: (json['machineId'] ?? '').toString(),
+      machineCode: json['machineCode']?.toString(),
+      machineName: json['machineName']?.toString(),
+      siteId: (json['siteId'] ?? '').toString(),
+      completionReviewStatus:
+          (json['completionReviewStatus'] ?? 'NONE').toString(),
+      reviewerBasis: json['reviewerBasis']?.toString(),
+      reservedStartAt: json['reservedStartAt']?.toString(),
+      reservedEndAt: json['reservedEndAt']?.toString(),
+      workFinishedAt: json['workFinishedAt']?.toString(),
+      returnConfirmedAt: json['returnConfirmedAt']?.toString(),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        allocationId,
+        allocationCode,
+        machineId,
+        siteId,
+        completionReviewStatus,
+        workFinishedAt,
+        returnConfirmedAt,
+      ];
+}
+
+class CompletionReviewEntry extends Equatable {
+  final String id;
+  final int revision;
+  final String decision;
+  final String? remarks;
+  final String? reviewerBasis;
+  final String? reviewerEmployeeId;
+  final String? createdAt;
+
+  const CompletionReviewEntry({
+    required this.id,
+    required this.revision,
+    required this.decision,
+    this.remarks,
+    this.reviewerBasis,
+    this.reviewerEmployeeId,
+    this.createdAt,
+  });
+
+  factory CompletionReviewEntry.fromJson(Map<String, dynamic> json) {
+    return CompletionReviewEntry(
+      id: (json['id'] ?? '').toString(),
+      revision: (json['revision'] as num?)?.toInt() ?? 1,
+      decision: (json['decision'] ?? '').toString(),
+      remarks: json['remarks']?.toString(),
+      reviewerBasis: json['reviewerBasis']?.toString(),
+      reviewerEmployeeId: json['reviewerEmployeeId']?.toString(),
+      createdAt: json['createdAt']?.toString(),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        id,
+        revision,
+        decision,
+        remarks,
+        reviewerBasis,
+        createdAt,
+      ];
+}
+
+class CompletionReviewSummary extends Equatable {
+  final String allocationId;
+  final bool workReportRequired;
+  final String completionReviewStatus;
+  final String? workAcceptedAt;
+  final String? returnConfirmedAt;
+  final bool closureComplete;
+  final bool rebookingBlocked;
+  final List<CompletionReviewEntry> reviews;
+
+  const CompletionReviewSummary({
+    required this.allocationId,
+    this.workReportRequired = false,
+    required this.completionReviewStatus,
+    this.workAcceptedAt,
+    this.returnConfirmedAt,
+    this.closureComplete = false,
+    this.rebookingBlocked = false,
+    this.reviews = const [],
+  });
+
+  factory CompletionReviewSummary.fromJson(Map<String, dynamic> json) {
+    final rawReviews = json['reviews'] as List? ?? const [];
+    return CompletionReviewSummary(
+      allocationId: (json['allocationId'] ?? '').toString(),
+      workReportRequired: json['workReportRequired'] as bool? ?? false,
+      completionReviewStatus:
+          (json['completionReviewStatus'] ?? 'NONE').toString(),
+      workAcceptedAt: json['workAcceptedAt']?.toString(),
+      returnConfirmedAt: json['returnConfirmedAt']?.toString(),
+      closureComplete: json['closureComplete'] as bool? ?? false,
+      rebookingBlocked: json['rebookingBlocked'] as bool? ?? false,
+      reviews: rawReviews
+          .whereType<Map<String, dynamic>>()
+          .map(CompletionReviewEntry.fromJson)
+          .toList(),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        allocationId,
+        workReportRequired,
+        completionReviewStatus,
+        workAcceptedAt,
+        returnConfirmedAt,
+        closureComplete,
+        rebookingBlocked,
+        reviews,
       ];
 }

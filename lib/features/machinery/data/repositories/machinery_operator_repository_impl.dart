@@ -34,6 +34,8 @@ class MachineryOperatorRepositoryImpl implements MachineryOperatorRepository {
   Future<Result<MachineryOperatorPage>> listOperators({
     String? q,
     String? eligibility,
+    String? workerClass,
+    String? sourceKind,
     String? siteId,
     String? cursor,
     int limit = 50,
@@ -42,6 +44,8 @@ class MachineryOperatorRepositoryImpl implements MachineryOperatorRepository {
         () => _remoteDataSource.listOperators(
           q: q,
           eligibility: eligibility,
+          workerClass: workerClass,
+          sourceKind: sourceKind,
           siteId: siteId,
           cursor: cursor,
           limit: limit,
@@ -53,6 +57,68 @@ class MachineryOperatorRepositoryImpl implements MachineryOperatorRepository {
     String employeeId,
   ) =>
       _guard(() => _remoteDataSource.getOperatorDetail(employeeId));
+
+  @override
+  Future<Result<MachineryOperatorRecord>> createManagedOperator({
+    required String displayName,
+    required String engagementType,
+    required String managingDepartmentId,
+    required String siteId,
+    required String sourceKind,
+    required String idempotencyKey,
+    String? employeeCode,
+    String? designation,
+    String? tradeCategory,
+    String? joiningDate,
+    String? contactPhone,
+    String? contactEmail,
+    String? emergencyContactName,
+    String? emergencyContactPhone,
+    String? dateOfBirth,
+    String? currentAddress,
+    String? permanentAddress,
+    String? experienceStartDate,
+    String? contractorId,
+    String? providerId,
+    String? machineId,
+    String? engagementStartDate,
+    String? engagementEndDate,
+    String? remarks,
+    String? profilePhotoDocumentId,
+    List<Map<String, dynamic>>? documents,
+    String? notes,
+  }) =>
+      _guard(
+        () => _remoteDataSource.createManagedOperator(
+          displayName: displayName,
+          engagementType: engagementType,
+          managingDepartmentId: managingDepartmentId,
+          siteId: siteId,
+          sourceKind: sourceKind,
+          idempotencyKey: idempotencyKey,
+          employeeCode: employeeCode,
+          designation: designation,
+          tradeCategory: tradeCategory,
+          joiningDate: joiningDate,
+          contactPhone: contactPhone,
+          contactEmail: contactEmail,
+          emergencyContactName: emergencyContactName,
+          emergencyContactPhone: emergencyContactPhone,
+          dateOfBirth: dateOfBirth,
+          currentAddress: currentAddress,
+          permanentAddress: permanentAddress,
+          experienceStartDate: experienceStartDate,
+          contractorId: contractorId,
+          providerId: providerId,
+          machineId: machineId,
+          engagementStartDate: engagementStartDate,
+          engagementEndDate: engagementEndDate,
+          remarks: remarks,
+          profilePhotoDocumentId: profilePhotoDocumentId,
+          documents: documents,
+          notes: notes,
+        ),
+      );
 
   @override
   Future<Result<MachineryOperatorRecord>> createOperator({
@@ -80,22 +146,40 @@ class MachineryOperatorRepositoryImpl implements MachineryOperatorRepository {
   Future<Result<MachineryOperatorRecord>> updateOperator(
     String employeeId, {
     required int expectedVersion,
+    String? displayName,
+    String? engagementType,
+    String? designation,
+    String? tradeCategory,
+    String? joiningDate,
+    String? contactPhone,
+    String? contactEmail,
+    String? emergencyContactName,
+    String? emergencyContactPhone,
     String? dateOfBirth,
     String? currentAddress,
     String? permanentAddress,
-    String? profilePhotoDocumentId,
     String? experienceStartDate,
+    String? profilePhotoDocumentId,
     String? notes,
   }) =>
       _guard(
         () => _remoteDataSource.updateOperator(
           employeeId,
           expectedVersion: expectedVersion,
+          displayName: displayName,
+          engagementType: engagementType,
+          designation: designation,
+          tradeCategory: tradeCategory,
+          joiningDate: joiningDate,
+          contactPhone: contactPhone,
+          contactEmail: contactEmail,
+          emergencyContactName: emergencyContactName,
+          emergencyContactPhone: emergencyContactPhone,
           dateOfBirth: dateOfBirth,
           currentAddress: currentAddress,
           permanentAddress: permanentAddress,
-          profilePhotoDocumentId: profilePhotoDocumentId,
           experienceStartDate: experienceStartDate,
+          profilePhotoDocumentId: profilePhotoDocumentId,
           notes: notes,
         ),
       );
@@ -117,8 +201,134 @@ class MachineryOperatorRepositoryImpl implements MachineryOperatorRepository {
       );
 
   @override
-  Future<Result<List<MachineryOperatorHistoryEvent>>> getOperatorHistory(
+  Future<Result<OperatorSiteSuspension>> suspendAtSite(
+    String employeeId, {
+    required String siteId,
+    required String reason,
+  }) =>
+      _guard(
+        () => _remoteDataSource.suspendAtSite(
+          employeeId,
+          siteId: siteId,
+          reason: reason,
+        ),
+      );
+
+  @override
+  Future<Result<void>> reinstateAtSite(
+    String employeeId, {
+    required String siteId,
+    required String reason,
+  }) =>
+      _guard(
+        () => _remoteDataSource.reinstateAtSite(
+          employeeId,
+          siteId: siteId,
+          reason: reason,
+        ),
+      );
+
+  @override
+  Future<Result<List<OperatorEngagementRecord>>> listEngagements(
+    String employeeId, {
+    String? cursor,
+    int limit = 50,
+  }) =>
+      _guard(
+        () => _remoteDataSource.listEngagements(
+          employeeId,
+          cursor: cursor,
+          limit: limit,
+        ),
+      );
+
+  @override
+  Future<Result<OperatorEngagementRecord>> createEngagement(
+    String employeeId, {
+    required String sourceKind,
+    required String managingDepartmentId,
+    required String siteId,
+    String? contractorId,
+    String? providerId,
+    String? machineId,
+    String? engagementStartDate,
+    String? engagementEndDate,
+    String? supersedeReason,
+    String? remarks,
+  }) =>
+      _guard(
+        () => _remoteDataSource.createEngagement(
+          employeeId,
+          sourceKind: sourceKind,
+          managingDepartmentId: managingDepartmentId,
+          siteId: siteId,
+          contractorId: contractorId,
+          providerId: providerId,
+          machineId: machineId,
+          engagementStartDate: engagementStartDate,
+          engagementEndDate: engagementEndDate,
+          supersedeReason: supersedeReason,
+          remarks: remarks,
+        ),
+      );
+
+  @override
+  Future<Result<void>> closeEngagement(
     String employeeId,
-  ) =>
-      _guard(() => _remoteDataSource.getOperatorHistory(employeeId));
+    String engagementId, {
+    required String closeReason,
+  }) =>
+      _guard(
+        () => _remoteDataSource.closeEngagement(
+          employeeId,
+          engagementId,
+          closeReason: closeReason,
+        ),
+      );
+
+  @override
+  Future<Result<List<MachineryOperatorHistoryEvent>>> getOperatorHistory(
+    String employeeId, {
+    String? cursor,
+    int limit = 50,
+  }) =>
+      _guard(
+        () => _remoteDataSource.getOperatorHistory(
+          employeeId,
+          cursor: cursor,
+          limit: limit,
+        ),
+      );
+
+  @override
+  Future<Result<List<OperatorWorkHistoryItem>>> getWorkHistory(
+    String employeeId, {
+    String? from,
+    String? to,
+    String? cursor,
+    int limit = 50,
+  }) =>
+      _guard(
+        () => _remoteDataSource.getWorkHistory(
+          employeeId,
+          from: from,
+          to: to,
+          cursor: cursor,
+          limit: limit,
+        ),
+      );
+
+  @override
+  Future<Result<OperatorWorkSummary>> getWorkSummary(
+    String employeeId, {
+    required String from,
+    required String to,
+  }) =>
+      _guard(
+        () => _remoteDataSource.getWorkSummary(
+          employeeId,
+          from: from,
+          to: to,
+        ),
+      );
 }

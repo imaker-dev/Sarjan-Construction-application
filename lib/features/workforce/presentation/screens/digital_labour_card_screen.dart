@@ -273,9 +273,8 @@ class _DigitalLabourCardScreenState extends State<DigitalLabourCardScreen>
 
   Widget _buildCardFront(
       ThemeData theme, Labour labour, LabourCard? activeCard) {
-    final isDark = theme.brightness == Brightness.dark;
     final primary = theme.colorScheme.primary;
-    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final cardBg = Theme.of(context).cardColor;
     final textColor = theme.colorScheme.onSurface;
     final subTextColor = textColor.withValues(alpha: 0.65);
     final cardSerial = activeCard?.cardNumber ??
@@ -529,9 +528,8 @@ class _DigitalLabourCardScreenState extends State<DigitalLabourCardScreen>
 
   Widget _buildCardBack(
       ThemeData theme, Labour labour, LabourCard? activeCard) {
-    final isDark = theme.brightness == Brightness.dark;
     final primary = theme.colorScheme.primary;
-    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final cardBg = Theme.of(context).cardColor;
     final textColor = theme.colorScheme.onSurface;
     final subTextColor = textColor.withValues(alpha: 0.65);
     final emergencyText = (labour.emergencyContactName.isEmpty &&

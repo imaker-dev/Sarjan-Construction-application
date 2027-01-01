@@ -40,19 +40,39 @@ class NamedEntityRef extends Equatable {
   final String id;
   final String? code;
   final String name;
+  final List<String> capacityUnits;
+  final List<String> powerUnits;
 
-  const NamedEntityRef({required this.id, this.code, required this.name});
+  const NamedEntityRef({
+    required this.id,
+    this.code,
+    required this.name,
+    this.capacityUnits = const [],
+    this.powerUnits = const [],
+  });
 
   factory NamedEntityRef.fromJson(Map<String, dynamic> json) {
+    final descriptor = json['descriptor'] as Map<String, dynamic>?;
+    final units = descriptor?['units'] as Map<String, dynamic>?;
+    final rawCap = units?['capacityUnits'] as List<dynamic>? ?? const [];
+    final rawPow = units?['powerUnits'] as List<dynamic>? ?? const [];
     return NamedEntityRef(
       id: (json['id'] ?? '').toString(),
       code: (json['code'] ?? json['employeeCode'] ?? json['key'])?.toString(),
       name: (json['name'] ?? json['displayName'] ?? '').toString(),
+      capacityUnits: rawCap
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList(),
+      powerUnits: rawPow
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList(),
     );
   }
 
   @override
-  List<Object?> get props => [id, code, name];
+  List<Object?> get props => [id, code, name, capacityUnits, powerUnits];
 }
 
 class MachineReadinessSummary extends Equatable {
@@ -609,6 +629,7 @@ class MachineryRequestItem extends Equatable {
   final NamedEntityRef? responsibleEmployee;
   final NamedEntityRef? supervisorEmployee;
   final Map<String, dynamic>? allocation;
+  final Map<String, dynamic>? activeAlternative;
 
   const MachineryRequestItem({
     required this.id,
@@ -662,6 +683,7 @@ class MachineryRequestItem extends Equatable {
     this.responsibleEmployee,
     this.supervisorEmployee,
     this.allocation,
+    this.activeAlternative,
   });
 
   bool get isDraft => status == 'DRAFT';
@@ -752,6 +774,7 @@ class MachineryRequestItem extends Equatable {
           ? NamedEntityRef.fromJson(supEmpMap)
           : null,
       allocation: _asMap(json['allocation']),
+      activeAlternative: _asMap(json['activeAlternative']),
     );
   }
 

@@ -1,28 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
-import 'package:sarjan_construction/features/notifications/presentation/widgets/notification_bell_button.dart';
-import 'package:sarjan_construction/features/machinery/data/repositories/machinery_repository_impl.dart';
-import 'package:sarjan_construction/features/machinery/domain/models/machinery_models.dart';
+import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
+import 'package:sarjan_construction/features/machinery/domain/models/machine_enums.dart';
+import 'package:sarjan_construction/features/machinery/domain/models/machinery_booking_models.dart';
+import 'package:sarjan_construction/features/machinery/domain/models/machinery_operator_models.dart';
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_booking_repository.dart';
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_operator_repository.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/add_machinery_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/create_machine_request_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/daily_inspection_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/diesel_request_issue_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machine_booking_detail_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machine_booking_inbox_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_details_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_feedback_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/constants/machinery_strings.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/report_breakdown_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machine_qr_scanner_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_fuel_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_operator_form_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_register_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/operator_register_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machine_calendar_schedule_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/rented_machinery_management_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_transfer_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_document_compliance_screen.dart';
-import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_reports_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/widgets/machinery_image_widget.dart';
+import 'package:sarjan_construction/features/notifications/presentation/widgets/notification_bell_button.dart';
 
 class MachineryDashboardScreen extends StatefulWidget {
   const MachineryDashboardScreen({super.key});
@@ -33,10 +35,89 @@ class MachineryDashboardScreen extends StatefulWidget {
 }
 
 class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
-  final MachineryRepository _repo = MachineryRepository();
+  final _onboardingRepo =
+      ServiceLocator.instance.get<MachineryOnboardingRepository>();
+  final _bookingRepo = ServiceLocator.instance.get<MachineryBookingRepository>();
+  final _operatorRepo =
+      ServiceLocator.instance.get<MachineryOperatorRepository>();
 
-  void _refresh() {
-    setState(() {});
+  bool _loading = true;
+  String? _error;
+
+  List<MachineRecord> _machines = const [];
+  List<MachineryBookingRequestItem> _bookings = const [];
+  List<MachineryOperatorRecord> _operators = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboard();
+  }
+
+  Future<void> _loadDashboard() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    final machinesFuture = _onboardingRepo.listMachines(limit: 100);
+    final deptsFuture = _onboardingRepo.listDepartments(category: 'MACHINERY');
+    final operatorsFuture = _operatorRepo.listOperators(limit: 100);
+
+    final deptsRes = await deptsFuture;
+    String? machDeptId;
+    deptsRes.fold(
+      (_) {},
+      (list) {
+        if (list.isNotEmpty) machDeptId = list.first.id;
+      },
+    );
+
+    final bookingsFuture = _bookingRepo.getInbox(
+      departmentId: machDeptId,
+      limit: 50,
+    );
+
+    final machinesRes = await machinesFuture;
+    final bookingsRes = await bookingsFuture;
+    final operatorsRes = await operatorsFuture;
+
+    if (!mounted) return;
+
+    String? err;
+    List<MachineRecord> machines = const [];
+    List<MachineryBookingRequestItem> bookings = const [];
+    List<MachineryOperatorRecord> operators = const [];
+
+    machinesRes.fold(
+      (f) => err = f.message,
+      (page) => machines = page.items,
+    );
+    bookingsRes.fold(
+      (f) => err ??= f.message,
+      (page) => bookings = page.items,
+    );
+    operatorsRes.fold(
+      (f) => err ??= f.message,
+      (page) => operators = page.items,
+    );
+
+    setState(() {
+      _machines = machines;
+      _bookings = bookings;
+      _operators = operators;
+      _error = machines.isEmpty && bookings.isEmpty && operators.isEmpty
+          ? err
+          : null;
+      _loading = false;
+    });
+  }
+
+  Future<void> _openAndRefresh(Widget screen) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => screen),
+    );
+    if (mounted) await _loadDashboard();
   }
 
   @override
@@ -50,18 +131,49 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
       currentUser = null;
     }
 
-    final totalCount = _repo.totalMachines;
-    final runningCount = _repo.runningCount;
-    final availableCount = _repo.availableCount;
-    final breakdownCount = _repo.breakdownCount;
-    final maintenanceCount = _repo.maintenanceCount;
-    final companyCount = _repo.companyOwnedCount;
-    final rentedCount = _repo.rentedCount;
-    final pendingRequests = _repo.pendingRequestsCount;
-    final pendingFuel = _repo.pendingFuelRequestsCount;
+    final totalMachines = _machines.length;
+    final registeredCount =
+        _machines.where((m) => m.status == MachineStatus.registered).length;
+    final pendingOnboarding = _machines
+        .where(
+          (m) =>
+              m.status == MachineStatus.draft ||
+              m.status == MachineStatus.submitted ||
+              m.status == MachineStatus.underReview ||
+              m.status == MachineStatus.returned,
+        )
+        .length;
 
-    final activeOps = _repo.operations.where((o) => !o.isClosed).toList();
-    final breakdownList = _repo.breakdowns.where((b) => !b.isResolved).toList();
+    final companyOwned = _machines
+        .where((m) => m.ownershipType == MachineOwnershipType.companyOwned)
+        .length;
+    final rented = _machines
+        .where((m) => m.ownershipType == MachineOwnershipType.rented)
+        .length;
+    final clientProvided = _machines
+        .where((m) => m.ownershipType == MachineOwnershipType.clientProvided)
+        .length;
+    final subProvided = _machines
+        .where(
+          (m) => m.ownershipType == MachineOwnershipType.subcontractorProvided,
+        )
+        .length;
+
+    final pendingBookings = _bookings
+        .where(
+          (b) =>
+              b.status == MachineryRequestStatus.submitted ||
+              b.status == MachineryRequestStatus.underReview ||
+              b.status == MachineryRequestStatus.clarificationRequired,
+        )
+        .length;
+    final acceptedBookings = _bookings
+        .where((b) => b.status == MachineryRequestStatus.accepted)
+        .length;
+
+    final activeOperators = _operators
+        .where((o) => o.eligibility == OperatorEligibilityStatus.active)
+        .length;
 
     return Scaffold(
       appBar: AppBar(
@@ -73,7 +185,7 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
             child: Text(
               (currentUser?.name.isNotEmpty ?? false)
                   ? currentUser!.name[0].toUpperCase()
-                  : 'U',
+                  : 'M',
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 13,
@@ -87,13 +199,13 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
           child: Column(
             children: [
               Text(
-                MachineryStrings.moduleTitle,
+                'Dashboard',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
               Text(
-                MachineryStrings.moduleSubtitle,
+                'Machinery • Bookings • Operators',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   fontSize: 10,
@@ -106,897 +218,636 @@ class _MachineryDashboardScreenState extends State<MachineryDashboardScreen> {
         actions: [
           const NotificationBellButton(),
           IconButton(
-            tooltip: MachineryStrings.calendarTitle,
-            icon: const Icon(Icons.calendar_month_rounded),
-            onPressed: () {
-              Navigator.of(context)
-                  .push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const MachineCalendarScheduleScreen(),
-                    ),
-                  )
-                  .then((_) => _refresh());
-            },
+            tooltip: 'Scan QR Card',
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+            onPressed: () => _openAndRefresh(const MachineQrScannerScreen()),
           ),
           IconButton(
-            tooltip: MachineryStrings.reportsTitle,
-            icon: const Icon(Icons.analytics_outlined),
-            onPressed: () {
-              Navigator.of(context)
-                  .push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const MachineryReportsScreen(),
-                    ),
-                  )
-                  .then((_) => _refresh());
-            },
-          ),
-          IconButton(
-            tooltip: MachineryStrings.actionEmergencySos,
-            icon: const Icon(Icons.emergency_rounded, color: AppPalette.danger),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const MachineryFeedbackScreen(initialTab: 2),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: MachineryStrings.refresh,
+            tooltip: 'Refresh',
             icon: const Icon(Icons.refresh_rounded),
-            onPressed: _refresh,
+            onPressed: _loading ? null : _loadDashboard,
           ),
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async => _refresh(),
+        onRefresh: _loadDashboard,
         child: ListView(
           padding: EdgeInsets.symmetric(horizontal: context.w(4), vertical: 12),
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: isDark
-                      ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
-                      : [const Color(0xFF1E3A8A), const Color(0xFF2563EB)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.15),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 10),
+                child: LinearProgressIndicator(minHeight: 2),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(
-                              Icons.precision_manufacturing_rounded,
-                              color: Colors.amber,
-                              size: 24,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                MachineryStrings.machineryDepartment,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              Text(
-                                currentUser?.name ?? 'Fleet Officer',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.8),
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          '$totalCount Units',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      _buildHeaderMiniMetric(
-                        label: MachineryStrings.owned,
-                        value: '$companyCount',
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildHeaderMiniMetric(
-                        label: MachineryStrings.rented,
-                        value: '$rentedCount',
-                        color: Colors.amberAccent,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildHeaderMiniMetric(
-                        label: MachineryStrings.running,
-                        value: '$runningCount',
-                        color: Colors.greenAccent,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildHeaderMiniMetric(
-                        label: MachineryStrings.kpiAvailable,
-                        value: '$availableCount',
-                        color: Colors.lightBlueAccent,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
-            if (breakdownList.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () {},
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppPalette.danger.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppPalette.danger.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.warning_amber_rounded,
-                        color: AppPalette.danger,
-                        size: 24,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${breakdownList.length} Machine Breakdown Reported',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: AppPalette.danger,
-                              ),
-                            ),
-                            Text(
-                              '${breakdownList.first.machineName} - ${breakdownList.first.problemDescription}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.7,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right,
-                        color: AppPalette.danger,
-                        size: 20,
-                      ),
-                    ],
+            if (_error != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppPalette.danger.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppPalette.danger.withValues(alpha: 0.3),
                   ),
                 ),
-              ),
-            ],
-
-            const SizedBox(height: 18),
-
-            const AppSectionHeader(
-              title: MachineryStrings.quickOperations,
-              badge: MachineryStrings.quickOperationsBadge,
-            ),
-            const SizedBox(height: 10),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.05,
-              children: [
-                _buildActionTile(
-                  context,
-                  icon: Icons.add_circle_outline_rounded,
-                  label: MachineryStrings.actionAddMachine,
-                  color: theme.colorScheme.primary,
-                  onTap: () => Navigator.of(context)
-                      .push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const AddMachineryScreen(),
-                        ),
-                      )
-                      .then((_) => _refresh()),
-                ),
-                _buildActionTile(
-                  context,
-                  icon: Icons.post_add_rounded,
-                  label: MachineryStrings.actionRequestMachine,
-                  color: Colors.indigo,
-                  onTap: () => Navigator.of(context)
-                      .push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const CreateMachineRequestScreen(),
-                        ),
-                      )
-                      .then((_) => _refresh()),
-                ),
-                _buildActionTile(
-                  context,
-                  icon: Icons.checklist_rounded,
-                  label: MachineryStrings.actionDailyPreOp,
-                  color: AppPalette.success,
-                  onTap: () => Navigator.of(context)
-                      .push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const DailyInspectionScreen(),
-                        ),
-                      )
-                      .then((_) => _refresh()),
-                ),
-                _buildActionTile(
-                  context,
-                  icon: Icons.local_gas_station_rounded,
-                  label: MachineryStrings.actionDieselFuel,
-                  color: Colors.amber.shade700,
-                  onTap: () => Navigator.of(context)
-                      .push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const DieselRequestIssueScreen(),
-                        ),
-                      )
-                      .then((_) => _refresh()),
-                ),
-                _buildActionTile(
-                  context,
-                  icon: Icons.car_crash_rounded,
-                  label: MachineryStrings.actionBreakdown,
-                  color: AppPalette.danger,
-                  onTap: () => Navigator.of(context)
-                      .push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const ReportBreakdownScreen(),
-                        ),
-                      )
-                      .then((_) => _refresh()),
-                ),
-                _buildActionTile(
-                  context,
-                  icon: Icons.emergency_share_rounded,
-                  label: MachineryStrings.actionEmergencySos,
-                  color: Colors.red.shade700,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          const MachineryFeedbackScreen(initialTab: 2),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 18),
-
-            const AppSectionHeader(
-              title: MachineryStrings.fleetGovernance,
-              badge: MachineryStrings.fleetGovernanceBadge,
-            ),
-            const SizedBox(height: 10),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.05,
-              children: [
-                _buildActionTile(
-                  context,
-                  icon: Icons.badge_rounded,
-                  label: MachineryStrings.actionOperators,
-                  color: const Color(0xFF0284C7),
-                  onTap: () => Navigator.of(context)
-                      .push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const OperatorRegisterScreen(),
-                        ),
-                      )
-                      .then((_) => _refresh()),
-                ),
-                _buildActionTile(
-                  context,
-                  icon: Icons.calendar_month_rounded,
-                  label: MachineryStrings.actionCalendar,
-                  color: const Color(0xFF9333EA),
-                  onTap: () => Navigator.of(context)
-                      .push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const MachineCalendarScheduleScreen(),
-                        ),
-                      )
-                      .then((_) => _refresh()),
-                ),
-                _buildActionTile(
-                  context,
-                  icon: Icons.handshake_outlined,
-                  label: MachineryStrings.actionRentedOffHire,
-                  color: const Color(0xFF0D9488),
-                  onTap: () => Navigator.of(context)
-                      .push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              const RentedMachineryManagementScreen(),
-                        ),
-                      )
-                      .then((_) => _refresh()),
-                ),
-                _buildActionTile(
-                  context,
-                  icon: Icons.swap_horiz_rounded,
-                  label: MachineryStrings.actionTransfers,
-                  color: const Color(0xFF0891B2),
-                  onTap: () => Navigator.of(context)
-                      .push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const MachineryTransferScreen(),
-                        ),
-                      )
-                      .then((_) => _refresh()),
-                ),
-                _buildActionTile(
-                  context,
-                  icon: Icons.verified_outlined,
-                  label: MachineryStrings.actionCompliance,
-                  color: const Color(0xFFEA580C),
-                  onTap: () => Navigator.of(context)
-                      .push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              const MachineryDocumentComplianceScreen(),
-                        ),
-                      )
-                      .then((_) => _refresh()),
-                ),
-                _buildActionTile(
-                  context,
-                  icon: Icons.bar_chart_rounded,
-                  label: MachineryStrings.actionReports,
-                  color: const Color(0xFF4F46E5),
-                  onTap: () => Navigator.of(context)
-                      .push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const MachineryReportsScreen(),
-                        ),
-                      )
-                      .then((_) => _refresh()),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 20),
-
-            const AppSectionHeader(
-              title: MachineryStrings.fleetKpis,
-              badge: MachineryStrings.fleetKpisBadge,
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildMetricCard(
-                    title: MachineryStrings.kpiAvailable,
-                    count: '$availableCount',
-                    subtitle: MachineryStrings.kpiAvailableDesc,
-                    color: AppPalette.success,
-                    icon: Icons.check_circle_outline_rounded,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _buildMetricCard(
-                    title: MachineryStrings.kpiRunning,
-                    count: '$runningCount',
-                    subtitle: MachineryStrings.kpiRunningDesc,
-                    color: Colors.blue,
-                    icon: Icons.play_circle_outline_rounded,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildMetricCard(
-                    title: MachineryStrings.kpiMaintenance,
-                    count: '$maintenanceCount',
-                    subtitle: MachineryStrings.kpiMaintenanceDesc,
-                    color: Colors.orange,
-                    icon: Icons.build_circle_outlined,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _buildMetricCard(
-                    title: MachineryStrings.kpiBreakdown,
-                    count: '$breakdownCount',
-                    subtitle: MachineryStrings.kpiBreakdownDesc,
+                child: Text(
+                  _error!,
+                  style: const TextStyle(
+                    fontSize: 12,
                     color: AppPalette.danger,
-                    icon: Icons.error_outline_rounded,
                   ),
                 ),
-              ],
+              ),
+            _buildHeroSummaryCard(
+              isDark: isDark,
+              totalMachines: totalMachines,
+              registeredCount: registeredCount,
+              pendingBookings: pendingBookings,
+              activeOperators: activeOperators,
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildMetricCard(
-                    title: MachineryStrings.kpiPendingBookings,
-                    count: '$pendingRequests',
-                    subtitle: MachineryStrings.kpiPendingBookingsDesc,
-                    color: Colors.purple,
-                    icon: Icons.pending_actions_rounded,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _buildMetricCard(
-                    title: MachineryStrings.kpiPendingFuel,
-                    count: '$pendingFuel',
-                    subtitle: MachineryStrings.kpiPendingFuelDesc,
-                    color: Colors.teal,
-                    icon: Icons.oil_barrel_outlined,
-                  ),
-                ),
-              ],
+            const SizedBox(height: 16),
+            const AppSectionHeader(title: 'Quick Actions', badge: 'Live'),
+            const SizedBox(height: 8),
+            _buildQuickActionsGrid(context, isDark),
+            const SizedBox(height: 18),
+            const AppSectionHeader(title: 'Fleet Summary', badge: 'Ownership'),
+            const SizedBox(height: 8),
+            _buildOwnershipSummary(
+              isDark: isDark,
+              companyOwned: companyOwned,
+              rented: rented,
+              clientProvided: clientProvided,
+              subProvided: subProvided,
+              pendingOnboarding: pendingOnboarding,
+              acceptedBookings: acceptedBookings,
             ),
-
-            const SizedBox(height: 22),
-
+            const SizedBox(height: 18),
             AppSectionHeader(
-              title: MachineryStrings.runningMachinery,
-              badge: MachineryStrings.runningMachineryBadge,
-              trailing: Text(
-                '${activeOps.length} Active',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
+              title: 'Recent Bookings',
+              badge: '${_bookings.length}',
             ),
-            const SizedBox(height: 10),
-            if (activeOps.isEmpty)
-              const CommonEmptyState(
-                icon: Icons.pause_circle_outline_rounded,
-                title: MachineryStrings.noMachinesCurrentlyRunning,
-                message:
-                    MachineryStrings.allEquipmentIsEitherAvailableInThePlantYar,
+            const SizedBox(height: 8),
+            if (_bookings.isEmpty)
+              _buildEmptyCard(
+                isDark: isDark,
+                icon: Icons.move_to_inbox_outlined,
+                message: _loading
+                    ? 'Loading booking requests...'
+                    : 'No booking requests yet.',
               )
-            else
-              ...activeOps.map((op) {
-                final matching = _repo.machinery.where(
-                  (m) => m.id == op.machineId,
-                );
-                final machine = matching.isNotEmpty
-                    ? matching.first
-                    : MachineryAsset(
-                        id: op.machineId,
-                        machineCode: 'MACH-RUN',
-                        machineName: op.machineName,
-                        category: MachineryCategory.other,
-                        brand: 'Sarjan Fleet',
-                        model: 'Heavy Equipment',
-                        serialNumber: '',
-                        registrationNumber: 'N/A',
-                        ownership: MachineryOwnership.company,
-                        status: MachineryStatus.running,
-                        currentProject: 'Active Site',
-                        currentSite: 'Main Yard',
-                        currentWorkLocation: 'Work Front',
-                        currentOperator: op.operatorName,
-                        hourMeterReading: op.startingHourMeter,
-                        odometerReading: 0.0,
-                        fuelTankCapacityLiters: 100.0,
-                        currentFuelLevelPercent: 50.0,
-                        lastInspectionDate: DateTime.now(),
-                        nextServiceDueDate: DateTime.now().add(
-                          const Duration(days: 30),
-                        ),
-                      );
-                return _buildActiveOperationCard(context, op, machine);
-              }),
-
-            const SizedBox(height: 30),
+            else ...[
+              ..._bookings.take(3).map((b) => _buildBookingTile(b, isDark)),
+              if (_bookings.length > 3)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        _openAndRefresh(const MachineBookingInboxScreen()),
+                    icon: const Text(
+                      'See More',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    label: const Icon(Icons.arrow_forward_rounded, size: 16),
+                  ),
+                ),
+            ],
+            const SizedBox(height: 18),
+            AppSectionHeader(
+              title: 'Recent Machines',
+              badge: '${_machines.length}',
+            ),
+            const SizedBox(height: 8),
+            if (_machines.isEmpty)
+              _buildEmptyCard(
+                isDark: isDark,
+                icon: Icons.precision_manufacturing_outlined,
+                message: _loading
+                    ? 'Loading machines...'
+                    : 'No machines registered yet.',
+              )
+            else ...[
+              ..._machines.take(3).map((m) => _buildMachineTile(m, isDark)),
+              if (_machines.length > 3)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        _openAndRefresh(const MachineryRegisterScreen()),
+                    icon: const Text(
+                      'See More',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    label: const Icon(Icons.arrow_forward_rounded, size: 16),
+                  ),
+                ),
+            ],
+            const SizedBox(height: 24),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHeaderMiniMetric({
-    required String label,
-    required String value,
-    required Color color,
-  }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-              ),
-            ),
-            Text(
-              label,
-              style: const TextStyle(color: Colors.white70, fontSize: 10),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActionTile(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
+  Widget _buildHeroSummaryCard({
+    required bool isDark,
+    required int totalMachines,
+    required int registeredCount,
+    required int pendingBookings,
+    required int activeOperators,
   }) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Material(
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white12
-                  : Colors.grey.withValues(alpha: 0.2),
-            ),
+    final primary = theme.colorScheme.primary;
+    final darkStart = Color.lerp(primary, theme.colorScheme.onSurface, 0.28) ?? primary;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isDark
+              ? [theme.cardColor, theme.scaffoldBackgroundColor]
+              : [darkStart, primary],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: theme.colorScheme.shadow.withValues(alpha: 0.14),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(7),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: color, size: 22),
+                child: const Icon(
+                  Icons.precision_manufacturing_rounded,
+                  color: Colors.amber,
+                  size: 22,
+                ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onSurface,
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Fleet Overview',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      'Live operational status',
+                      style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMetricCard({
-    required String title,
-    required String count,
-    required String subtitle,
-    required Color color,
-    required IconData icon,
-  }) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.15),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: color, size: 22),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  count,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                  ),
-                ),
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              _heroStat('Total Fleet', '$totalMachines', Colors.white),
+              _heroStat('Registered', '$registeredCount', Colors.greenAccent),
+              _heroStat('Pending Req.', '$pendingBookings', Colors.amberAccent),
+              _heroStat('Operators', '$activeOperators', Colors.lightBlueAccent),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildActiveOperationCard(
-    BuildContext context,
-    MachineOperationRecord op,
-    MachineryAsset machine,
-  ) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+  Widget _heroStat(String label, String value, Color color) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              color: color,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white70, fontSize: 10.5),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
 
+  Widget _buildQuickActionsGrid(BuildContext context, bool isDark) {
+    final actions = <_DashAction>[
+      _DashAction(
+        label: 'Add Machine',
+        subtitle: 'Onboard asset',
+        icon: Icons.add_box_outlined,
+        color: const Color(0xFF2563EB),
+        onTap: () => _openAndRefresh(const AddMachineryScreen()),
+      ),
+      _DashAction(
+        label: 'Fleet Register',
+        subtitle: 'Search & view',
+        icon: Icons.commute_rounded,
+        color: const Color(0xFF0D9488),
+        onTap: () => _openAndRefresh(const MachineryRegisterScreen()),
+      ),
+      _DashAction(
+        label: 'Bookings',
+        subtitle: 'Review inbox',
+        icon: Icons.move_to_inbox_rounded,
+        color: const Color(0xFF059669),
+        onTap: () => _openAndRefresh(const MachineBookingInboxScreen()),
+      ),
+      _DashAction(
+        label: 'Operators',
+        subtitle: 'Manage staff',
+        icon: Icons.badge_outlined,
+        color: const Color(0xFF0284C7),
+        onTap: () => _openAndRefresh(const OperatorRegisterScreen()),
+      ),
+      _DashAction(
+        label: 'Add Operator',
+        subtitle: 'New profile',
+        icon: Icons.person_add_alt_1_outlined,
+        color: const Color(0xFF7C3AED),
+        onTap: () => _openAndRefresh(const MachineryOperatorFormScreen()),
+      ),
+      _DashAction(
+        label: 'Scan QR Card',
+        subtitle: 'Lookup machine',
+        icon: Icons.qr_code_scanner_rounded,
+        color: const Color(0xFFEA580C),
+        onTap: () => _openAndRefresh(const MachineQrScannerScreen()),
+      ),
+      _DashAction(
+        label: 'Fuel & Tanks',
+        subtitle: 'Direct issue',
+        icon: Icons.local_gas_station_rounded,
+        color: const Color(0xFFD97706),
+        onTap: () => _openAndRefresh(const MachineryFuelScreen()),
+      ),
+    ];
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: actions.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 0.98,
+      ),
+      itemBuilder: (_, index) {
+        final item = actions[index];
+        return Material(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: item.onTap,
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.grey.shade200,
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: item.color.withValues(alpha: isDark ? 0.2 : 0.12),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(item.icon, color: item.color, size: 21),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    item.subtitle,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildOwnershipSummary({
+    required bool isDark,
+    required int companyOwned,
+    required int rented,
+    required int clientProvided,
+    required int subProvided,
+    required int pendingOnboarding,
+    required int acceptedBookings,
+  }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.2),
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.grey.shade200,
         ),
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => MachineDetailsScreen(machineId: machine.id),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              _summaryChip('Company Owned', companyOwned, Colors.blue),
+              const SizedBox(width: 8),
+              _summaryChip('Rented', rented, Colors.teal),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _summaryChip('Client Provided', clientProvided, Colors.indigo),
+              const SizedBox(width: 8),
+              _summaryChip('Subcontractor', subProvided, Colors.deepPurple),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _summaryChip(
+                'Pending Onboarding',
+                pendingOnboarding,
+                Colors.orange,
               ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              machine.machineCode,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: 'monospace',
-                                color: theme.colorScheme.primary,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? Colors.grey.shade800
-                                  : Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              machine.category.label,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.blue.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.play_circle_fill,
-                            size: 11,
-                            color: Colors.blue,
-                          ),
-                          SizedBox(width: 4),
-                          Text(
-                            MachineryStrings.running,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.blue,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+              const SizedBox(width: 8),
+              _summaryChip(
+                'Accepted Bookings',
+                acceptedBookings,
+                AppPalette.success,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryChip(String label, int count, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.withValues(alpha: 0.22)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  machine.machineName,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.location_on_outlined,
-                      size: 13,
-                      color: Colors.grey.shade600,
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        '${machine.currentSite} • ${machine.currentWorkLocation}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey.shade600,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.person_outline,
-                      size: 13,
-                      color: Colors.grey.shade600,
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        'Operator: ${op.operatorName}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey.shade600,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Meter: ${op.startingHourMeter} hrs',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBookingTile(MachineryBookingRequestItem req, bool isDark) {
+    final statusColor = switch (req.status) {
+      MachineryRequestStatus.accepted => AppPalette.success,
+      MachineryRequestStatus.submitted => Colors.blue,
+      MachineryRequestStatus.underReview => Colors.indigo,
+      MachineryRequestStatus.clarificationRequired => Colors.deepOrange,
+      MachineryRequestStatus.onHold => Colors.orange,
+      MachineryRequestStatus.rejected ||
+      MachineryRequestStatus.cancelled => AppPalette.danger,
+      _ => Colors.blueGrey,
+    };
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.grey.shade200,
+        ),
+      ),
+      child: ListTile(
+        dense: true,
+        onTap: () => _openAndRefresh(
+          MachineBookingDetailScreen(requestId: req.id, initialItem: req),
+        ),
+        leading: MachineryImageThumbnail(
+          imagePath: req.machine?.primaryPhotoUrl ?? '',
+          width: 42,
+          height: 42,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        title: Text(
+          '${req.code} • ${req.workTitle}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          [
+            if (req.machineName != null && req.machineName!.isNotEmpty)
+              req.machineName!,
+            if (req.requestingDepartmentName != null &&
+                req.requestingDepartmentName!.isNotEmpty)
+              req.requestingDepartmentName!,
+          ].join(' • '),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11),
+        ),
+        trailing: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: statusColor.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            req.status.label,
+            style: TextStyle(
+              color: statusColor,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _buildMachineTile(MachineRecord machine, bool isDark) {
+    final statusColor = machine.status == MachineStatus.registered
+        ? AppPalette.success
+        : machine.status == MachineStatus.cancelled
+            ? AppPalette.danger
+            : Colors.orange;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.grey.shade200,
+        ),
+      ),
+      child: ListTile(
+        dense: true,
+        onTap: () => _openAndRefresh(
+          MachineDetailsScreen(machineId: machine.id, initialRecord: machine),
+        ),
+        leading: MachineryImageThumbnail(
+          imagePath: machine.primaryPhotoUrl ?? '',
+          width: 42,
+          height: 42,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        title: Text(
+          machine.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          '${machine.code} • ${machine.ownershipType.label}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11),
+        ),
+        trailing: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: statusColor.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            machine.status.label,
+            style: TextStyle(
+              color: statusColor,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyCard({
+    required bool isDark,
+    required IconData icon,
+    required String message,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.grey.shade200,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.grey, size: 20),
+          const SizedBox(width: 10),
+          Text(
+            message,
+            style: const TextStyle(fontSize: 12, color: Colors.grey),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashAction {
+  final String label;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _DashAction({
+    required this.label,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
 }

@@ -232,20 +232,31 @@ class LeaveRemoteDataSourceImpl implements LeaveRemoteDataSource {
     String? leaveType,
     int? year,
   }) async {
-    final hasEmployeeId = employeeId != null && employeeId.isNotEmpty;
-    final hasLeaveType = leaveType != null && leaveType.isNotEmpty;
-    final path = (hasEmployeeId && hasLeaveType)
-        ? '${AppUrls.leaveBalances}/$employeeId'
+    final hasEmployeeId = employeeId != null && employeeId.trim().isNotEmpty;
+    final hasLeaveType = leaveType != null && leaveType.trim().isNotEmpty;
+    final trimmedEmployeeId = employeeId?.trim();
+    final trimmedLeaveType = leaveType?.trim();
+    final resolvedYear = year ?? DateTime.now().toUtc().year;
+
+    // Endpoint 1: GET /api/v1/leave/balances/<employeeId>?year=2026
+    // Endpoint 2: GET /api/v1/leave/balances?year=2026 (own balances)
+    // Endpoint 3: GET /api/v1/leave/balances/<employeeId>?leaveType=CASUAL&year=2026
+    final path = hasEmployeeId
+        ? '${AppUrls.leaveBalances}/$trimmedEmployeeId'
         : AppUrls.leaveBalances;
     final res = await _apiClient.get(
       path,
       queryParameters: {
-        if (!hasLeaveType && hasEmployeeId) 'employeeId': employeeId,
-        if (hasLeaveType) 'leaveType': leaveType,
-        if (year != null) 'year': year,
+        if (hasLeaveType) 'leaveType': trimmedLeaveType,
+        'year': resolvedYear,
       },
     );
-    final decoded = jsonDecode(res.body);
+
+    final body = res.body.trim();
+    if (body.isEmpty || body == 'null') return const [];
+
+    final decoded = jsonDecode(body);
+    if (decoded == null) return const [];
     if (decoded is Map<String, dynamic>) {
       final rawList =
           decoded['items'] ?? decoded['balances'] ?? decoded['data'];

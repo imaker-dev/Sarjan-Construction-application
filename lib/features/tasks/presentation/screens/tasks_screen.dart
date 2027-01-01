@@ -1,9 +1,11 @@
 import 'package:sarjan_construction/features/tasks/presentation/constants/tasks_strings.dart';
 import 'package:flutter/material.dart';
+import 'package:sarjan_construction/core/widgets/app_shimmer.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/features/tasks/domain/models/safety_task.dart';
 import 'package:sarjan_construction/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:sarjan_construction/features/tasks/presentation/bloc/tasks_event.dart';
@@ -148,7 +150,7 @@ class _TasksScreenState extends State<TasksScreen> with SingleTickerProviderStat
         },
         builder: (context, state) {
           if (state.status == TasksStatus.loading && state.allTasks.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
+            return const AppShimmerList(itemCount: 6, showAvatar: false, lines: 3);
           }
 
           final myTasks = state.tasks
@@ -621,12 +623,8 @@ class _TasksScreenState extends State<TasksScreen> with SingleTickerProviderStat
   }
 
   void _showFilterSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+    AppBottomSheet.show<void>(
+      context,
       builder: (ctx) {
         return BlocBuilder<TasksBloc, TasksState>(
           builder: (context, state) {

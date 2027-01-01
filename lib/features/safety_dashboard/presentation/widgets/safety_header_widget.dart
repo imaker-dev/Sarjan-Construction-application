@@ -1,6 +1,7 @@
 import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
 import 'package:sarjan_construction/features/safety_dashboard/domain/models/safety_filter.dart';
@@ -22,10 +23,8 @@ class SafetyHeaderWidget extends StatelessWidget {
 
   void _showUserDetails(BuildContext context) {
     if (MainNavScreen.openUserDrawer(context)) return;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    AppBottomSheet.show<void>(
+      context,
       builder: (_) => UserDetailsBottomSheet(user: user),
     );
   }
@@ -39,7 +38,7 @@ class SafetyHeaderWidget extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(20),
           bottomRight: Radius.circular(20),

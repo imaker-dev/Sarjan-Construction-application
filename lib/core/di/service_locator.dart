@@ -14,10 +14,13 @@ import 'package:sarjan_construction/features/leave/data/datasources/leave_remote
 import 'package:sarjan_construction/features/leave/data/repositories/leave_repository_impl.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
 import 'package:sarjan_construction/features/machinery/data/datasources/machinery_booking_remote_data_source.dart';
+import 'package:sarjan_construction/features/machinery/data/datasources/machinery_fuel_remote_data_source.dart';
 import 'package:sarjan_construction/features/machinery/data/datasources/machinery_remote_data_source.dart';
 import 'package:sarjan_construction/features/machinery/data/repositories/machinery_booking_repository_impl.dart';
+import 'package:sarjan_construction/features/machinery/data/repositories/machinery_fuel_repository_impl.dart';
 import 'package:sarjan_construction/features/machinery/data/repositories/machinery_onboarding_repository_impl.dart';
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_booking_repository.dart';
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_fuel_repository.dart';
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
 import 'package:sarjan_construction/features/machinery_inspection/data/datasources/machinery_inspection_remote_data_source.dart';
 import 'package:sarjan_construction/features/machinery_inspection/data/repositories/machinery_inspection_repository_impl.dart';
@@ -227,6 +230,16 @@ Future<void> configureDependencies({
   sl.registerLazySingleton<MachineryOperatorRepository>(
     () => MachineryOperatorRepositoryImpl(
       remoteDataSource: sl.get<MachineryOperatorRemoteDataSource>(),
+    ),
+  );
+  sl.registerLazySingleton<MachineryFuelRemoteDataSource>(
+    () => MachineryFuelRemoteDataSourceImpl(
+      apiClient: sl.get<ApiClient>(),
+    ),
+  );
+  sl.registerLazySingleton<MachineryFuelRepository>(
+    () => MachineryFuelRepositoryImpl(
+      remoteDataSource: sl.get<MachineryFuelRemoteDataSource>(),
     ),
   );
 }

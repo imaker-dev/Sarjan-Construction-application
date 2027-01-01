@@ -31,10 +31,13 @@ class MachineryBookingBloc
     on<AskBookingClarificationRequested>(_onClarification);
     on<ProposeBookingAlternativeRequested>(_onAlternative);
     on<HandoverAllocationRequested>(_onHandover);
+    on<RescheduleAllocationRequested>(_onReschedule);
     on<StartAllocationWorkRequested>(_onStartWork);
     on<DecideAllocationExtensionRequested>(_onDecideExtension);
     on<FinishAllocationWorkRequested>(_onFinishWork);
+    on<SubmitAllocationReturnRequested>(_onSubmitReturn);
     on<ConfirmAllocationReturnRequested>(_onConfirmReturn);
+    on<ResolveCompletionDisputeRequested>(_onResolveDispute);
     on<ReleaseAllocationRequested>(_onRelease);
     on<MarkAllocationNoShowRequested>(_onNoShow);
     on<ClearMachineryBookingMessages>(_onClearMessages);
@@ -44,9 +47,13 @@ class MachineryBookingBloc
     LoadMachineryBookingInboxRequested event,
     Emitter<MachineryBookingState> emit,
   ) async {
+    final filtersChanged = event.departmentId != state.selectedDepartmentId ||
+        event.siteId != state.selectedSiteId ||
+        event.status != state.selectedStatus ||
+        event.priority != state.selectedPriority;
     emit(
       state.copyWith(
-        isLoadingInbox: true,
+        isLoadingInbox: state.items.isEmpty || filtersChanged,
         clearError: true,
         selectedDepartmentId: event.departmentId,
         clearDepartmentId: event.departmentId == null,
@@ -155,21 +162,39 @@ class MachineryBookingBloc
     final historyRes = await historyFuture;
 
     final history = historyRes.fold((_) => state.history, (d) => d);
-    detailRes.fold(
-      (failure) => emit(
+    await detailRes.fold(
+      (failure) async => emit(
         state.copyWith(
           isLoadingDetail: false,
           history: history,
           errorMessage: failure.message,
         ),
       ),
-      (req) => emit(
-        state.copyWith(
-          isLoadingDetail: false,
-          selectedRequest: req,
-          history: history,
-        ),
-      ),
+      (req) async {
+        var resolvedReq = req;
+        var allocHistory = const <MachineryBookingHistoryEvent>[];
+        final allocId = req.allocation?.id;
+        if (allocId != null && allocId.isNotEmpty) {
+          final allocDetailRes =
+              await _bookingRepository.getAllocationDetail(allocId);
+          allocDetailRes.fold((_) {}, (alloc) {
+            resolvedReq = req.copyWithAllocation(alloc);
+          });
+          final allocHistRes =
+              await _bookingRepository.getAllocationHistory(allocId);
+          allocHistRes.fold((_) {}, (events) {
+            allocHistory = events;
+          });
+        }
+        emit(
+          state.copyWith(
+            isLoadingDetail: false,
+            selectedRequest: resolvedReq,
+            history: history,
+            allocationHistory: allocHistory,
+          ),
+        );
+      },
     );
   }
 
@@ -218,22 +243,40 @@ class MachineryBookingBloc
         final historyRes =
             await _bookingRepository.getRequestHistory(requestId);
         final history = historyRes.fold((_) => state.history, (d) => d);
-        detailRes.fold(
-          (failure) => emit(
+        await detailRes.fold(
+          (failure) async => emit(
             state.copyWith(
               isActing: false,
               history: history,
               successMessage: successMessage,
             ),
           ),
-          (req) => emit(
-            state.copyWith(
-              isActing: false,
-              selectedRequest: req,
-              history: history,
-              successMessage: successMessage,
-            ),
-          ),
+          (req) async {
+            var resolvedReq = req;
+            var allocHistory = state.allocationHistory;
+            final allocId = req.allocation?.id;
+            if (allocId != null && allocId.isNotEmpty) {
+              final allocDetailRes =
+                  await _bookingRepository.getAllocationDetail(allocId);
+              allocDetailRes.fold((_) {}, (alloc) {
+                resolvedReq = req.copyWithAllocation(alloc);
+              });
+              final allocHistRes =
+                  await _bookingRepository.getAllocationHistory(allocId);
+              allocHistRes.fold((_) {}, (events) {
+                allocHistory = events;
+              });
+            }
+            emit(
+              state.copyWith(
+                isActing: false,
+                selectedRequest: resolvedReq,
+                history: history,
+                allocationHistory: allocHistory,
+                successMessage: successMessage,
+              ),
+            );
+          },
         );
       },
     );
@@ -373,17 +416,59 @@ class MachineryBookingBloc
   Future<void> _onStartWork(
     StartAllocationWorkRequested event,
     Emitter<MachineryBookingState> emit,
+  ) async {
+    var version = event.expectedVersion;
+    if (event.operatorEmployeeId != null &&
+        event.operatorEmployeeId!.trim().isNotEmpty) {
+      emit(state.copyWith(isActing: true, clearSuccess: true, clearError: true));
+      final assignRes = await _bookingRepository.assignAllocationOperator(
+        event.allocationId,
+        expectedVersion: version,
+        action: 'ASSIGN',
+        operatorEmployeeId: event.operatorEmployeeId!.trim(),
+        idempotencyKey: const Uuid().v4(),
+        reason: 'Assigned before starting work.',
+      );
+      String? assignErr;
+      assignRes.fold(
+        (f) => assignErr = f.message,
+        (updated) => version = updated.version,
+      );
+      if (assignErr != null) {
+        emit(state.copyWith(isActing: false, errorMessage: assignErr));
+        return;
+      }
+    }
+
+    await _runAllocationMutation(
+      emit,
+      event.requestId,
+      (k) => _bookingRepository.startAllocationWork(
+        event.allocationId,
+        expectedVersion: version,
+        idempotencyKey: k,
+        remarks: event.remarks,
+      ),
+      'Work started (IN_USE)',
+    );
+  }
+
+  Future<void> _onReschedule(
+    RescheduleAllocationRequested event,
+    Emitter<MachineryBookingState> emit,
   ) =>
       _runAllocationMutation(
         emit,
         event.requestId,
-        (k) => _bookingRepository.startAllocationWork(
+        (k) => _bookingRepository.rescheduleAllocation(
           event.allocationId,
           expectedVersion: event.expectedVersion,
+          newStartAt: event.newStartAt,
+          newEndAt: event.newEndAt,
+          reason: event.reason,
           idempotencyKey: k,
-          remarks: event.remarks,
         ),
-        'Work started (IN_USE)',
+        'Allocation rescheduled',
       );
 
   Future<void> _onDecideExtension(
@@ -397,9 +482,13 @@ class MachineryBookingBloc
           event.allocationId,
           expectedVersion: event.expectedVersion,
           decision: event.decision,
+          approvedEndAt: event.approvedEndAt,
+          reason: event.reason,
           idempotencyKey: k,
         ),
-        'Extension ${event.decision.toLowerCase()}',
+        event.decision == 'APPROVED'
+            ? 'Extension approved'
+            : 'Extension rejected',
       );
 
   Future<void> _onFinishWork(
@@ -413,12 +502,35 @@ class MachineryBookingBloc
           event.allocationId,
           expectedVersion: event.expectedVersion,
           idempotencyKey: k,
+          workFinishedAt: event.workFinishedAt,
           description: event.description,
           workQuantity: event.workQuantity,
           workQuantityUnit: event.workQuantityUnit,
+          photoDocumentIds: event.photoDocumentIds,
           remarks: event.remarks,
         ),
         'Work marked finished',
+      );
+
+  Future<void> _onSubmitReturn(
+    SubmitAllocationReturnRequested event,
+    Emitter<MachineryBookingState> emit,
+  ) =>
+      _runAllocationMutation(
+        emit,
+        event.requestId,
+        (k) => _bookingRepository.submitAllocationReturn(
+          event.allocationId,
+          expectedVersion: event.expectedVersion,
+          idempotencyKey: k,
+          returnedAt: event.returnedAt,
+          returnLocation: event.returnLocation,
+          conditionObservations: event.conditionObservations,
+          damage: event.damage,
+          photoDocumentIds: event.photoDocumentIds,
+          remarks: event.remarks,
+        ),
+        'Physical return submitted for confirmation',
       );
 
   Future<void> _onConfirmReturn(
@@ -433,9 +545,66 @@ class MachineryBookingBloc
           expectedVersion: event.expectedVersion,
           idempotencyKey: k,
           conditionObservations: event.conditionObservations,
+          damage: event.damage,
+          photoDocumentIds: event.photoDocumentIds,
+          remarks: event.remarks,
         ),
         'Return confirmed — custody released',
       );
+
+  Future<void> _onResolveDispute(
+    ResolveCompletionDisputeRequested event,
+    Emitter<MachineryBookingState> emit,
+  ) async {
+    emit(state.copyWith(isActing: true, clearError: true, clearSuccess: true));
+    final res = await _bookingRepository.resolveCompletionDispute(
+      event.allocationId,
+      decision: event.decision,
+      remarks: event.remarks,
+      idempotencyKey: _uuid.v4(),
+    );
+    await res.fold(
+      (failure) async => emit(
+        state.copyWith(isActing: false, errorMessage: failure.message),
+      ),
+      (_) async {
+        final detailRes =
+            await _bookingRepository.getRequestDetail(event.requestId);
+        final historyRes =
+            await _bookingRepository.getRequestHistory(event.requestId);
+        final history = historyRes.fold((_) => state.history, (d) => d);
+        var allocHistory = state.allocationHistory;
+        MachineryBookingRequestItem? resolvedReq;
+        await detailRes.fold((_) async {}, (req) async {
+          resolvedReq = req;
+          final allocId = req.allocation?.id;
+          if (allocId != null && allocId.isNotEmpty) {
+            final allocRes =
+                await _bookingRepository.getAllocationDetail(allocId);
+            allocRes.fold((_) {}, (alloc) {
+              resolvedReq = req.copyWithAllocation(alloc);
+            });
+            final allocHistRes =
+                await _bookingRepository.getAllocationHistory(allocId);
+            allocHistRes.fold((_) {}, (events) {
+              allocHistory = events;
+            });
+          }
+        });
+        emit(
+          state.copyWith(
+            isActing: false,
+            selectedRequest: resolvedReq ?? state.selectedRequest,
+            history: history,
+            allocationHistory: allocHistory,
+            successMessage: event.decision == 'DISPUTE_ACCEPT'
+                ? 'Dispute resolved — work accepted'
+                : 'Dispute resolved — correction requested',
+          ),
+        );
+      },
+    );
+  }
 
   Future<void> _onRelease(
     ReleaseAllocationRequested event,

@@ -88,6 +88,15 @@ abstract class MachineryBookingRepository {
     List<String>? photoDocumentIds,
   });
 
+  Future<Result<MachineryAllocationRecord>> assignAllocationOperator(
+    String allocationId, {
+    required int expectedVersion,
+    required String action,
+    required String operatorEmployeeId,
+    required String idempotencyKey,
+    String? reason,
+  });
+
   Future<Result<MachineryAllocationRecord>> startAllocationWork(
     String allocationId, {
     required int expectedVersion,
@@ -95,20 +104,70 @@ abstract class MachineryBookingRepository {
     String? remarks,
   });
 
+  Future<Result<MachineryBookingRequestItem>> decideAlternative(
+    String requestId, {
+    required int expectedVersion,
+    required String alternativeId,
+    required String decision,
+    required String idempotencyKey,
+    String? note,
+  });
+
+  Future<Result<MachineryAllocationRecord>> getAllocationDetail(
+    String allocationId,
+  );
+
+  Future<Result<List<MachineryBookingHistoryEvent>>> getAllocationHistory(
+    String allocationId,
+  );
+
+  Future<Result<MachineryAllocationRecord>> rescheduleAllocation(
+    String allocationId, {
+    required int expectedVersion,
+    required String newStartAt,
+    required String newEndAt,
+    required String reason,
+    required String idempotencyKey,
+  });
+
+  Future<Result<MachineryAllocationRecord>> requestAllocationExtension(
+    String allocationId, {
+    required int expectedVersion,
+    required String requestedEndAt,
+    required String reason,
+    required String idempotencyKey,
+  });
+
   Future<Result<MachineryAllocationRecord>> decideExtension(
     String allocationId, {
     required int expectedVersion,
     required String decision,
     required String idempotencyKey,
+    String? approvedEndAt,
+    String? reason,
   });
 
   Future<Result<MachineryAllocationRecord>> finishAllocationWork(
     String allocationId, {
     required int expectedVersion,
     required String idempotencyKey,
+    String? workFinishedAt,
     String? description,
     num? workQuantity,
     String? workQuantityUnit,
+    List<String>? photoDocumentIds,
+    String? remarks,
+  });
+
+  Future<Result<MachineryAllocationRecord>> submitAllocationReturn(
+    String allocationId, {
+    required int expectedVersion,
+    required String idempotencyKey,
+    String? returnedAt,
+    Map<String, dynamic>? returnLocation,
+    String? conditionObservations,
+    Map<String, dynamic>? damage,
+    List<String>? photoDocumentIds,
     String? remarks,
   });
 
@@ -117,6 +176,35 @@ abstract class MachineryBookingRepository {
     required int expectedVersion,
     required String idempotencyKey,
     String? conditionObservations,
+    Map<String, dynamic>? damage,
+    List<String>? photoDocumentIds,
+    String? remarks,
+  });
+
+  Future<Result<List<CompletionReviewInboxItem>>> listCompletionReviews({
+    String? cursor,
+    int limit = 25,
+  });
+
+  Future<Result<CompletionReviewSummary>> getCompletionReview(
+    String allocationId,
+  );
+
+  Future<Result<Map<String, dynamic>>> submitCompletionReview(
+    String allocationId, {
+    required String reportId,
+    required int revision,
+    required String contentHash,
+    required String decision,
+    required String idempotencyKey,
+    String? remarks,
+  });
+
+  Future<Result<Map<String, dynamic>>> resolveCompletionDispute(
+    String allocationId, {
+    required String decision,
+    required String remarks,
+    required String idempotencyKey,
   });
 
   Future<Result<MachineryAllocationRecord>> releaseAllocation(
@@ -131,6 +219,23 @@ abstract class MachineryBookingRepository {
     required int expectedVersion,
     required String reason,
     required String idempotencyKey,
+  });
+
+  Future<Result<Map<String, dynamic>>> getEvidenceReport(
+    String allocationId, {
+    required String reportKind,
+  });
+
+  Future<Result<Map<String, dynamic>>> saveEvidenceReportDraft(
+    String allocationId, {
+    required String reportKind,
+    required Map<String, dynamic> payload,
+  });
+
+  Future<Result<Map<String, dynamic>>> submitEvidenceReport(
+    String allocationId, {
+    required String reportKind,
+    required Map<String, dynamic> payload,
   });
 
   Future<Result<List<MachineOptionItem>>> listEmployees({String? siteId});

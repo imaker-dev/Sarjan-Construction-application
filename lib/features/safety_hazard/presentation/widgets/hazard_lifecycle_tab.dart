@@ -77,7 +77,7 @@ class _HazardLifecycleTabState extends State<HazardLifecycleTab> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dfDate = DateFormat('dd MMM yyyy');
+    final dfDate = DateFormat('dd/MM/yyyy');
     final dfEvent = DateFormat('dd MMM yyyy, hh:mm a');
 
     return BlocBuilder<HazardBloc, HazardState>(

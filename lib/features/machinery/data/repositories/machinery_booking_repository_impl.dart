@@ -216,6 +216,26 @@ class MachineryBookingRepositoryImpl implements MachineryBookingRepository {
       );
 
   @override
+  Future<Result<MachineryAllocationRecord>> assignAllocationOperator(
+    String allocationId, {
+    required int expectedVersion,
+    required String action,
+    required String operatorEmployeeId,
+    required String idempotencyKey,
+    String? reason,
+  }) =>
+      _guard(
+        () => _remoteDataSource.assignAllocationOperator(
+          allocationId,
+          expectedVersion: expectedVersion,
+          action: action,
+          operatorEmployeeId: operatorEmployeeId,
+          idempotencyKey: idempotencyKey,
+          reason: reason,
+        ),
+      );
+
+  @override
   Future<Result<MachineryAllocationRecord>> startAllocationWork(
     String allocationId, {
     required int expectedVersion,
@@ -232,11 +252,83 @@ class MachineryBookingRepositoryImpl implements MachineryBookingRepository {
       );
 
   @override
+  Future<Result<MachineryBookingRequestItem>> decideAlternative(
+    String requestId, {
+    required int expectedVersion,
+    required String alternativeId,
+    required String decision,
+    required String idempotencyKey,
+    String? note,
+  }) =>
+      _guard(
+        () => _remoteDataSource.decideAlternative(
+          requestId,
+          expectedVersion: expectedVersion,
+          alternativeId: alternativeId,
+          decision: decision,
+          idempotencyKey: idempotencyKey,
+          note: note,
+        ),
+      );
+
+  @override
+  Future<Result<MachineryAllocationRecord>> getAllocationDetail(
+    String allocationId,
+  ) =>
+      _guard(() => _remoteDataSource.getAllocationDetail(allocationId));
+
+  @override
+  Future<Result<List<MachineryBookingHistoryEvent>>> getAllocationHistory(
+    String allocationId,
+  ) =>
+      _guard(() => _remoteDataSource.getAllocationHistory(allocationId));
+
+  @override
+  Future<Result<MachineryAllocationRecord>> rescheduleAllocation(
+    String allocationId, {
+    required int expectedVersion,
+    required String newStartAt,
+    required String newEndAt,
+    required String reason,
+    required String idempotencyKey,
+  }) =>
+      _guard(
+        () => _remoteDataSource.rescheduleAllocation(
+          allocationId,
+          expectedVersion: expectedVersion,
+          newStartAt: newStartAt,
+          newEndAt: newEndAt,
+          reason: reason,
+          idempotencyKey: idempotencyKey,
+        ),
+      );
+
+  @override
+  Future<Result<MachineryAllocationRecord>> requestAllocationExtension(
+    String allocationId, {
+    required int expectedVersion,
+    required String requestedEndAt,
+    required String reason,
+    required String idempotencyKey,
+  }) =>
+      _guard(
+        () => _remoteDataSource.requestAllocationExtension(
+          allocationId,
+          expectedVersion: expectedVersion,
+          requestedEndAt: requestedEndAt,
+          reason: reason,
+          idempotencyKey: idempotencyKey,
+        ),
+      );
+
+  @override
   Future<Result<MachineryAllocationRecord>> decideExtension(
     String allocationId, {
     required int expectedVersion,
     required String decision,
     required String idempotencyKey,
+    String? approvedEndAt,
+    String? reason,
   }) =>
       _guard(
         () => _remoteDataSource.decideExtension(
@@ -244,6 +336,8 @@ class MachineryBookingRepositoryImpl implements MachineryBookingRepository {
           expectedVersion: expectedVersion,
           decision: decision,
           idempotencyKey: idempotencyKey,
+          approvedEndAt: approvedEndAt,
+          reason: reason,
         ),
       );
 
@@ -252,9 +346,11 @@ class MachineryBookingRepositoryImpl implements MachineryBookingRepository {
     String allocationId, {
     required int expectedVersion,
     required String idempotencyKey,
+    String? workFinishedAt,
     String? description,
     num? workQuantity,
     String? workQuantityUnit,
+    List<String>? photoDocumentIds,
     String? remarks,
   }) =>
       _guard(
@@ -262,9 +358,37 @@ class MachineryBookingRepositoryImpl implements MachineryBookingRepository {
           allocationId,
           expectedVersion: expectedVersion,
           idempotencyKey: idempotencyKey,
+          workFinishedAt: workFinishedAt,
           description: description,
           workQuantity: workQuantity,
           workQuantityUnit: workQuantityUnit,
+          photoDocumentIds: photoDocumentIds,
+          remarks: remarks,
+        ),
+      );
+
+  @override
+  Future<Result<MachineryAllocationRecord>> submitAllocationReturn(
+    String allocationId, {
+    required int expectedVersion,
+    required String idempotencyKey,
+    String? returnedAt,
+    Map<String, dynamic>? returnLocation,
+    String? conditionObservations,
+    Map<String, dynamic>? damage,
+    List<String>? photoDocumentIds,
+    String? remarks,
+  }) =>
+      _guard(
+        () => _remoteDataSource.submitAllocationReturn(
+          allocationId,
+          expectedVersion: expectedVersion,
+          idempotencyKey: idempotencyKey,
+          returnedAt: returnedAt,
+          returnLocation: returnLocation,
+          conditionObservations: conditionObservations,
+          damage: damage,
+          photoDocumentIds: photoDocumentIds,
           remarks: remarks,
         ),
       );
@@ -275,6 +399,9 @@ class MachineryBookingRepositoryImpl implements MachineryBookingRepository {
     required int expectedVersion,
     required String idempotencyKey,
     String? conditionObservations,
+    Map<String, dynamic>? damage,
+    List<String>? photoDocumentIds,
+    String? remarks,
   }) =>
       _guard(
         () => _remoteDataSource.confirmReturn(
@@ -282,6 +409,65 @@ class MachineryBookingRepositoryImpl implements MachineryBookingRepository {
           expectedVersion: expectedVersion,
           idempotencyKey: idempotencyKey,
           conditionObservations: conditionObservations,
+          damage: damage,
+          photoDocumentIds: photoDocumentIds,
+          remarks: remarks,
+        ),
+      );
+
+  @override
+  Future<Result<List<CompletionReviewInboxItem>>> listCompletionReviews({
+    String? cursor,
+    int limit = 25,
+  }) =>
+      _guard(
+        () => _remoteDataSource.listCompletionReviews(
+          cursor: cursor,
+          limit: limit,
+        ),
+      );
+
+  @override
+  Future<Result<CompletionReviewSummary>> getCompletionReview(
+    String allocationId,
+  ) =>
+      _guard(() => _remoteDataSource.getCompletionReview(allocationId));
+
+  @override
+  Future<Result<Map<String, dynamic>>> submitCompletionReview(
+    String allocationId, {
+    required String reportId,
+    required int revision,
+    required String contentHash,
+    required String decision,
+    required String idempotencyKey,
+    String? remarks,
+  }) =>
+      _guard(
+        () => _remoteDataSource.submitCompletionReview(
+          allocationId,
+          reportId: reportId,
+          revision: revision,
+          contentHash: contentHash,
+          decision: decision,
+          idempotencyKey: idempotencyKey,
+          remarks: remarks,
+        ),
+      );
+
+  @override
+  Future<Result<Map<String, dynamic>>> resolveCompletionDispute(
+    String allocationId, {
+    required String decision,
+    required String remarks,
+    required String idempotencyKey,
+  }) =>
+      _guard(
+        () => _remoteDataSource.resolveCompletionDispute(
+          allocationId,
+          decision: decision,
+          remarks: remarks,
+          idempotencyKey: idempotencyKey,
         ),
       );
 
@@ -314,6 +500,46 @@ class MachineryBookingRepositoryImpl implements MachineryBookingRepository {
           expectedVersion: expectedVersion,
           reason: reason,
           idempotencyKey: idempotencyKey,
+        ),
+      );
+
+  @override
+  Future<Result<Map<String, dynamic>>> getEvidenceReport(
+    String allocationId, {
+    required String reportKind,
+  }) =>
+      _guard(
+        () => _remoteDataSource.getEvidenceReport(
+          allocationId,
+          reportKind: reportKind,
+        ),
+      );
+
+  @override
+  Future<Result<Map<String, dynamic>>> saveEvidenceReportDraft(
+    String allocationId, {
+    required String reportKind,
+    required Map<String, dynamic> payload,
+  }) =>
+      _guard(
+        () => _remoteDataSource.saveEvidenceReportDraft(
+          allocationId,
+          reportKind: reportKind,
+          payload: payload,
+        ),
+      );
+
+  @override
+  Future<Result<Map<String, dynamic>>> submitEvidenceReport(
+    String allocationId, {
+    required String reportKind,
+    required Map<String, dynamic> payload,
+  }) =>
+      _guard(
+        () => _remoteDataSource.submitEvidenceReport(
+          allocationId,
+          reportKind: reportKind,
+          payload: payload,
         ),
       );
 

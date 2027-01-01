@@ -68,6 +68,12 @@ abstract final class OperationKeys {
   static const String machineryOperatorUpdate = 'MACHINERY_OPERATOR_UPDATE';
   static const String machineryOperatorHistoryView =
       'MACHINERY_OPERATOR_HISTORY_VIEW';
+  static const String machineryOperatorSensitiveDocumentView =
+      'MACHINERY_OPERATOR_SENSITIVE_DOCUMENT_VIEW';
+  static const String machineryOperatorSiteSuspend =
+      'MACHINERY_OPERATOR_SITE_SUSPEND';
+  static const String machineryOperatorSiteReinstate =
+      'MACHINERY_OPERATOR_SITE_REINSTATE';
 }
 
 abstract final class PermissionKeys {

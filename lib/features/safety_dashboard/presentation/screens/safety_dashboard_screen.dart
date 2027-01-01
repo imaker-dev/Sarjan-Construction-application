@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sarjan_construction/core/widgets/app_shimmer.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
@@ -75,9 +76,23 @@ class _SafetyDashboardScreenState extends State<SafetyDashboardScreen> {
                       const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
                       if (state.isLoading && state.attendanceOverview == null)
-                        const SliverFillRemaining(
-                          child: Center(
-                            child: CircularProgressIndicator(),
+                        const SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Column(
+                              children: [
+                                AppShimmerGrid(itemCount: 4),
+                                SizedBox(height: 16),
+                                AppShimmerList(
+                                  shrinkWrap: true,
+                                  physics: NeverScrollableScrollPhysics(),
+                                  padding: EdgeInsets.zero,
+                                  itemCount: 3,
+                                  showAvatar: true,
+                                  lines: 2,
+                                ),
+                              ],
+                            ),
                           ),
                         )
                       else ...[
@@ -215,7 +230,7 @@ class _SeparateScreenTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+          color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: theme.colorScheme.outline.withValues(alpha: 0.15),

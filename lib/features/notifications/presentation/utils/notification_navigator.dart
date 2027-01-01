@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
 import 'package:sarjan_construction/features/leave/presentation/screens/leave_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/completion_review_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_booking_detail_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_booking_inbox_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_details_screen.dart';
@@ -296,6 +297,46 @@ class NotificationNavigator {
             ),
           );
         }
+      }
+      return;
+    }
+
+    if (rType == 'MACHINE_ALLOCATION' ||
+        rType == 'MACHINERY_ALLOCATION' ||
+        rType == 'ALLOCATION' ||
+        eType.startsWith('MACHINE_ALLOCATION_') ||
+        eType.startsWith('MACHINERY_ALLOCATION_') ||
+        eType.startsWith('MACHINERY_COMPLETION_') ||
+        eType.startsWith('COMPLETION_REVIEW_') ||
+        eType.contains('WORK_REPORT') ||
+        eType.contains('COMPLETION_REPORT')) {
+      if (rId.isNotEmpty) {
+        final isReviewerSide =
+            eType.contains('COMPLETION_REPORT_SUBMITTED') ||
+            eType.contains('COMPLETION_REVIEW') ||
+            eType.contains('EXTENSION_APPROVED') ||
+            eType.contains('EXTENSION_REJECTED') ||
+            eType.contains('EXTENSION_DECIDED') ||
+            eType.contains('WORK_STARTED') ||
+            eType.contains('WORK_FINISHED');
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => CompletionReviewScreen(
+              allocationId: rId,
+              siteId: '',
+              isReviewer: isReviewerSide,
+              allowDisputeResolve: !isReviewerSide,
+            ),
+          ),
+        );
+      } else {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const MachineryAvailabilityHomeScreen(
+              initialTab: 2,
+            ),
+          ),
+        );
       }
       return;
     }

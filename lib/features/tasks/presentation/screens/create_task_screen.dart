@@ -125,6 +125,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
           padding: EdgeInsets.all(SizeUtil.getDynamicSpacing(context, 16)),
           child: Form(
             key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -11,6 +11,8 @@ import 'package:sarjan_construction/features/machinery/domain/repositories/machi
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_booking_bloc.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_booking_event.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_booking_state.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/allocation_evidence_report_screen.dart';
+import 'package:sarjan_construction/features/machinery/presentation/screens/completion_review_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/widgets/machinery_booking_action_sheets.dart';
 import 'package:sarjan_construction/features/machinery/presentation/widgets/machinery_image_widget.dart';
 
@@ -34,6 +36,8 @@ class _MachineBookingDetailScreenState
   late final MachineryBookingBloc _bloc;
   bool _isMachineExpanded = false;
   String? _activeActionKey;
+  final Set<String> _submittedPreWorkAllocIds = {};
+  final Set<String> _submittedCompletionAllocIds = {};
 
   @override
   void initState() {
@@ -60,7 +64,7 @@ class _MachineBookingDetailScreenState
     final d = dt.day.toString().padLeft(2, '0');
     final hh = dt.hour.toString().padLeft(2, '0');
     final mm = dt.minute.toString().padLeft(2, '0');
-    return '$y-$m-$d $hh:$mm';
+    return '$d/$m/$y $hh:$mm';
   }
 
   Color _requestStatusColor(MachineryRequestStatus status) {
@@ -213,11 +217,65 @@ class _MachineBookingDetailScreenState
     }
   }
 
+  Future<void> _handleStartWork(
+    MachineryBookingRequestItem request,
+    MachineryAllocationRecord alloc,
+    bool preWorkDone,
+  ) async {
+    if (!preWorkDone) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please submit the Pre-Work Evidence Report before starting work.',
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    String? selectedOperatorId;
+    final hasAssignedOperator =
+        (alloc.operatorEmployeeId != null &&
+            alloc.operatorEmployeeId!.trim().isNotEmpty) ||
+        alloc.operatorState?.toUpperCase() == 'ASSIGNED';
+    final needsOperator = !hasAssignedOperator || alloc.operatorPending;
+    if (needsOperator) {
+      selectedOperatorId = await showSelectOperatorSheet(
+        context,
+        siteId: request.siteId,
+      );
+      if (selectedOperatorId == null || !mounted) return;
+    }
+
+    await _showOptionalRemarksDialog(
+      title: 'Start Machine Work',
+      label: 'Remarks (optional)',
+      confirmLabel: 'Start Work',
+      onConfirm: (remarks) {
+        setState(() => _activeActionKey = 'start_work');
+        _bloc.add(
+          StartAllocationWorkRequested(
+            allocationId: alloc.id,
+            requestId: request.id,
+            expectedVersion: alloc.version,
+            remarks: remarks,
+            operatorEmployeeId: selectedOperatorId,
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _showFinishWorkDialog(
     MachineryBookingRequestItem request,
     MachineryAllocationRecord allocation,
   ) async {
-    final result = await showFinishWorkSheet(context, request: request);
+    final result = await showFinishWorkSheet(
+      context,
+      request: request,
+      allocation: allocation,
+    );
     if (result != null && mounted) {
       setState(() => _activeActionKey = 'finish_work');
       _bloc.add(
@@ -225,9 +283,11 @@ class _MachineBookingDetailScreenState
           allocationId: allocation.id,
           requestId: request.id,
           expectedVersion: allocation.version,
+          workFinishedAt: result.workFinishedAt,
           description: result.description,
           workQuantity: result.workQuantity,
           workQuantityUnit: result.workQuantityUnit,
+          photoDocumentIds: result.photoDocumentIds,
           remarks: result.remarks,
         ),
       );
@@ -276,74 +336,6 @@ class _MachineBookingDetailScreenState
               ),
             );
           },
-        );
-        addBtn(
-          actionKey: 'accept',
-          label: 'Accept Request',
-          icon: Icons.check_circle_outline_rounded,
-          backgroundColor: AppPalette.success,
-          onPressed: () => _showAcceptDialog(request),
-        );
-        addBtn(
-          actionKey: 'hold',
-          label: 'Put On Hold',
-          icon: Icons.pause_circle_outline_rounded,
-          backgroundColor: Colors.orange,
-          outlined: true,
-          onPressed: () => _showHoldDialog(request),
-        );
-        addBtn(
-          actionKey: 'clarification',
-          label: 'Ask Clarification',
-          icon: Icons.help_outline_rounded,
-          outlined: true,
-          onPressed: () => _showMinLengthReasonDialog(
-            title: 'Ask Clarification',
-            label: 'Question (min 10 chars)',
-            hint: 'Enter clarification question for requester...',
-            confirmLabel: 'Send',
-            onConfirm: (q) {
-              setState(() => _activeActionKey = 'clarification');
-              _bloc.add(
-                AskBookingClarificationRequested(
-                  requestId: request.id,
-                  expectedVersion: request.version,
-                  question: q,
-                ),
-              );
-            },
-          ),
-        );
-        addBtn(
-          actionKey: 'alternative',
-          label: 'Propose Alternative',
-          icon: Icons.swap_horiz_rounded,
-          outlined: true,
-          onPressed: () => _showAlternativeDialog(request),
-        );
-        addBtn(
-          actionKey: 'reject',
-          label: 'Reject Request',
-          icon: Icons.cancel_outlined,
-          backgroundColor: AppPalette.danger,
-          outlined: true,
-          onPressed: () => _showMinLengthReasonDialog(
-            title: 'Reject Request',
-            label: 'Rejection Reason (min 10 chars)',
-            hint: 'Provide reason for rejection...',
-            confirmLabel: 'Reject',
-            confirmColor: AppPalette.danger,
-            onConfirm: (reason) {
-              setState(() => _activeActionKey = 'reject');
-              _bloc.add(
-                RejectBookingRequestRequested(
-                  requestId: request.id,
-                  expectedVersion: request.version,
-                  reason: reason,
-                ),
-              );
-            },
-          ),
         );
         break;
 
@@ -542,12 +534,79 @@ class _MachineBookingDetailScreenState
         if (alloc != null) {
           switch (alloc.status) {
             case MachineryAllocationStatus.reserved:
+              final preWorkDone = request.preWorkAccepted ||
+                  alloc.preWorkReportSubmitted ||
+                  _submittedPreWorkAllocIds.contains(alloc.id);
+              if (!preWorkDone) {
+                addBtn(
+                  actionKey: 'pre_work_report',
+                  label: 'Pre-Work Evidence Report',
+                  icon: Icons.fact_check_outlined,
+                  backgroundColor: Colors.teal,
+                  onPressed: () async {
+                    final submitted = await Navigator.push<bool>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => AllocationEvidenceReportScreen(
+                          allocation: alloc,
+                          siteId: request.siteId,
+                          isCompletion: false,
+                          hasHourMeter: request.machine?.hasHourMeter,
+                          hasOdometer: request.machine?.hasOdometer,
+                        ),
+                      ),
+                    );
+                    if (submitted == true && mounted) {
+                      setState(() => _submittedPreWorkAllocIds.add(alloc.id));
+                      _bloc.add(
+                        LoadMachineryBookingDetailRequested(request.id),
+                      );
+                    }
+                  },
+                );
+              }
+              if (preWorkDone) {
+                addBtn(
+                  actionKey: 'start_work',
+                  label: 'Start Work',
+                  icon: Icons.play_circle_outline_rounded,
+                  backgroundColor: AppPalette.success,
+                  onPressed: () =>
+                      _handleStartWork(request, alloc, preWorkDone),
+                );
+              }
               addBtn(
                 actionKey: 'handover',
                 label: 'Handover Machine',
                 icon: Icons.handshake_outlined,
                 backgroundColor: Colors.teal,
                 onPressed: () => _showHandoverDialog(request, alloc),
+              );
+              addBtn(
+                actionKey: 'reschedule',
+                label: 'Reschedule',
+                icon: Icons.event_repeat_rounded,
+                backgroundColor: Colors.indigo,
+                outlined: true,
+                onPressed: () async {
+                  final res = await showRescheduleBookingSheet(
+                    context,
+                    allocation: alloc,
+                  );
+                  if (res != null && mounted) {
+                    setState(() => _activeActionKey = 'reschedule');
+                    _bloc.add(
+                      RescheduleAllocationRequested(
+                        allocationId: alloc.id,
+                        requestId: request.id,
+                        expectedVersion: alloc.version,
+                        newStartAt: res.newStartAt,
+                        newEndAt: res.newEndAt,
+                        reason: res.reason,
+                      ),
+                    );
+                  }
+                },
               );
               addBtn(
                 actionKey: 'release',
@@ -602,27 +661,45 @@ class _MachineBookingDetailScreenState
               break;
 
             case MachineryAllocationStatus.handedOver:
+              final preWorkDone = request.preWorkAccepted ||
+                  alloc.preWorkReportSubmitted ||
+                  _submittedPreWorkAllocIds.contains(alloc.id);
+              if (!preWorkDone) {
+                addBtn(
+                  actionKey: 'pre_work_report',
+                  label: 'Pre-Work Evidence Report',
+                  icon: Icons.fact_check_outlined,
+                  backgroundColor: Colors.teal,
+                  onPressed: () async {
+                    final submitted = await Navigator.push<bool>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => AllocationEvidenceReportScreen(
+                          allocation: alloc,
+                          siteId: request.siteId,
+                          isCompletion: false,
+                          hasHourMeter: request.machine?.hasHourMeter,
+                          hasOdometer: request.machine?.hasOdometer,
+                        ),
+                      ),
+                    );
+                    if (submitted == true && mounted) {
+                      setState(() => _submittedPreWorkAllocIds.add(alloc.id));
+                      _bloc.add(
+                        LoadMachineryBookingDetailRequested(request.id),
+                      );
+                    }
+                  },
+                );
+              }
               addBtn(
                 actionKey: 'start_work',
                 label: 'Start Work',
                 icon: Icons.play_circle_outline_rounded,
-                backgroundColor: AppPalette.success,
-                onPressed: () => _showOptionalRemarksDialog(
-                  title: 'Start Machine Work',
-                  label: 'Remarks (optional)',
-                  confirmLabel: 'Start Work',
-                  onConfirm: (remarks) {
-                    setState(() => _activeActionKey = 'start_work');
-                    _bloc.add(
-                      StartAllocationWorkRequested(
-                        allocationId: alloc.id,
-                        requestId: request.id,
-                        expectedVersion: alloc.version,
-                        remarks: remarks,
-                      ),
-                    );
-                  },
-                ),
+                backgroundColor:
+                    preWorkDone ? AppPalette.success : Colors.grey,
+                outlined: !preWorkDone,
+                onPressed: () => _handleStartWork(request, alloc, preWorkDone),
               );
               break;
 
@@ -634,16 +711,29 @@ class _MachineBookingDetailScreenState
                   label: 'Approve Extension',
                   icon: Icons.more_time_rounded,
                   backgroundColor: AppPalette.success,
-                  onPressed: () {
-                    setState(() => _activeActionKey = 'ext_approve');
-                    _bloc.add(
-                      DecideAllocationExtensionRequested(
-                        allocationId: alloc.id,
-                        requestId: request.id,
-                        expectedVersion: alloc.version,
-                        decision: 'APPROVE',
-                      ),
+                  onPressed: () async {
+                    final res = await showDecideExtensionSheet(
+                      context,
+                      allocation: alloc,
+                      initialDecision: 'APPROVED',
                     );
+                    if (res != null && mounted) {
+                      setState(
+                        () => _activeActionKey = res.decision == 'APPROVED'
+                            ? 'ext_approve'
+                            : 'ext_reject',
+                      );
+                      _bloc.add(
+                        DecideAllocationExtensionRequested(
+                          allocationId: alloc.id,
+                          requestId: request.id,
+                          expectedVersion: alloc.version,
+                          decision: res.decision,
+                          approvedEndAt: res.approvedEndAt,
+                          reason: res.reason,
+                        ),
+                      );
+                    }
                   },
                 );
                 addBtn(
@@ -652,16 +742,29 @@ class _MachineBookingDetailScreenState
                   icon: Icons.event_busy_rounded,
                   backgroundColor: AppPalette.danger,
                   outlined: true,
-                  onPressed: () {
-                    setState(() => _activeActionKey = 'ext_reject');
-                    _bloc.add(
-                      DecideAllocationExtensionRequested(
-                        allocationId: alloc.id,
-                        requestId: request.id,
-                        expectedVersion: alloc.version,
-                        decision: 'REJECT',
-                      ),
+                  onPressed: () async {
+                    final res = await showDecideExtensionSheet(
+                      context,
+                      allocation: alloc,
+                      initialDecision: 'REJECTED',
                     );
+                    if (res != null && mounted) {
+                      setState(
+                        () => _activeActionKey = res.decision == 'APPROVED'
+                            ? 'ext_approve'
+                            : 'ext_reject',
+                      );
+                      _bloc.add(
+                        DecideAllocationExtensionRequested(
+                          allocationId: alloc.id,
+                          requestId: request.id,
+                          expectedVersion: alloc.version,
+                          decision: res.decision,
+                          approvedEndAt: res.approvedEndAt,
+                          reason: res.reason,
+                        ),
+                      );
+                    }
                   },
                 );
               }
@@ -673,39 +776,250 @@ class _MachineBookingDetailScreenState
                   backgroundColor: Colors.indigo,
                   onPressed: () => _showFinishWorkDialog(request, alloc),
                 );
-              }
-              if (alloc.custodyOpen) {
-                addBtn(
-                  actionKey: 'confirm_return',
-                  label: 'Confirm Return',
-                  icon: Icons.assignment_turned_in_outlined,
-                  backgroundColor: Colors.teal,
-                  onPressed: () => _showOptionalRemarksDialog(
-                    title: 'Confirm Machine Return',
-                    label: 'Condition Observations (optional)',
-                    confirmLabel: 'Confirm Return',
-                    onConfirm: (obs) {
-                      setState(() => _activeActionKey = 'confirm_return');
-                      _bloc.add(
-                        ConfirmAllocationReturnRequested(
-                          allocationId: alloc.id,
-                          requestId: request.id,
-                          expectedVersion: alloc.version,
-                          conditionObservations: obs,
+              } else {
+                final isReturnedForFix =
+                    alloc.completionReviewStatus == 'RETURNED';
+                final completionDone = !isReturnedForFix &&
+                    (alloc.completionReportSubmitted ||
+                        alloc.completionReviewStatus == 'PENDING_REVIEW' ||
+                        alloc.completionReviewStatus == 'ACCEPTED' ||
+                        _submittedCompletionAllocIds.contains(alloc.id));
+                if (completionDone) {
+                  addBtn(
+                    actionKey: 'completion_report',
+                    label: 'View Submitted Completion Report',
+                    icon: Icons.assignment_turned_in_outlined,
+                    backgroundColor: Colors.teal,
+                    outlined: true,
+                    onPressed: () async {
+                      await Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CompletionReviewScreen(
+                            allocationId: alloc.id,
+                            siteId: request.siteId,
+                            isReviewer: false,
+                            allowDisputeResolve: true,
+                          ),
                         ),
                       );
+                      if (mounted) {
+                        _bloc.add(
+                          LoadMachineryBookingDetailRequested(request.id),
+                        );
+                      }
                     },
-                  ),
+                  );
+                } else {
+                  addBtn(
+                    actionKey: 'completion_report',
+                    label: isReturnedForFix
+                        ? 'Revise & Resubmit Completion Report'
+                        : 'Completion Evidence Report',
+                    icon: Icons.assignment_turned_in_outlined,
+                    backgroundColor:
+                        isReturnedForFix ? Colors.orange : Colors.teal,
+                    onPressed: () async {
+                      final submitted = await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AllocationEvidenceReportScreen(
+                            allocation: alloc,
+                            siteId: request.siteId,
+                            isCompletion: true,
+                            hasHourMeter: request.machine?.hasHourMeter,
+                            hasOdometer: request.machine?.hasOdometer,
+                          ),
+                        ),
+                      );
+                      if (submitted == true && mounted) {
+                        setState(
+                          () => _submittedCompletionAllocIds.add(alloc.id),
+                        );
+                        _bloc.add(
+                          LoadMachineryBookingDetailRequested(request.id),
+                        );
+                      }
+                    },
+                  );
+                }
+                // Temporarily hidden: physical return flow is disabled for now.
+                // if (!alloc.returnPendingConfirmation &&
+                //     (alloc.returnedAt == null || alloc.returnedAt!.isEmpty)) {
+                //   addBtn(
+                //     actionKey: 'submit_return',
+                //     label: 'Submit Physical Return',
+                //     icon: Icons.assignment_return_outlined,
+                //     backgroundColor: Colors.teal,
+                //     onPressed: () async {
+                //       final res = await showReturnActionSheet(
+                //         context,
+                //         isConfirm: false,
+                //       );
+                //       if (res != null && mounted) {
+                //         setState(() => _activeActionKey = 'submit_return');
+                //         _bloc.add(
+                //           SubmitAllocationReturnRequested(
+                //             allocationId: alloc.id,
+                //             requestId: request.id,
+                //             expectedVersion: alloc.version,
+                //             returnedAt: res.returnedAt,
+                //             returnLocation: res.returnLocation,
+                //             conditionObservations: res.conditionObservations,
+                //             damage: res.damage,
+                //             remarks: res.remarks,
+                //           ),
+                //         );
+                //       }
+                //     },
+                //   );
+                // }
+              }
+              // Temporarily hidden: physical return confirmation is disabled for now.
+              // if (alloc.returnPendingConfirmation) {
+              //   addBtn(
+              //     actionKey: 'confirm_return',
+              //     label: 'Confirm Physical Return',
+              //     icon: Icons.verified_outlined,
+              //     backgroundColor: AppPalette.success,
+              //     onPressed: () async {
+              //       final res = await showReturnActionSheet(
+              //         context,
+              //         isConfirm: true,
+              //       );
+              //       if (res != null && mounted) {
+              //         setState(() => _activeActionKey = 'confirm_return');
+              //         _bloc.add(
+              //           ConfirmAllocationReturnRequested(
+              //             allocationId: alloc.id,
+              //             requestId: request.id,
+              //             expectedVersion: alloc.version,
+              //             conditionObservations: res.conditionObservations,
+              //             damage: res.damage,
+              //             remarks: res.remarks,
+              //           ),
+              //         );
+              //       }
+              //     },
+              //   );
+              // }
+              if (alloc.completionReviewStatus == 'DISPUTED') {
+                addBtn(
+                  actionKey: 'resolve_dispute',
+                  label: 'Resolve Dispute',
+                  icon: Icons.gavel_rounded,
+                  backgroundColor: Colors.indigo,
+                  onPressed: () async {
+                    final res = await showResolveDisputeSheet(context);
+                    if (res != null && mounted) {
+                      setState(() => _activeActionKey = 'resolve_dispute');
+                      _bloc.add(
+                        ResolveCompletionDisputeRequested(
+                          allocationId: alloc.id,
+                          requestId: request.id,
+                          decision: res.decision,
+                          remarks: res.remarks,
+                        ),
+                      );
+                    }
+                  },
                 );
               }
               break;
 
             case MachineryAllocationStatus.completed:
+              final needsCompletionSubmit =
+                  alloc.completionReviewStatus == 'RETURNED' ||
+                      ((alloc.completionReviewStatus == null ||
+                              alloc.completionReviewStatus == 'NONE') &&
+                          !alloc.completionReportSubmitted &&
+                          !_submittedCompletionAllocIds.contains(alloc.id));
+              if (needsCompletionSubmit) {
+                final isReturned =
+                    alloc.completionReviewStatus == 'RETURNED';
+                addBtn(
+                  actionKey: 'completion_report',
+                  label: isReturned
+                      ? 'Revise & Resubmit Completion Report'
+                      : 'Completion Evidence Report',
+                  icon: Icons.assignment_turned_in_outlined,
+                  backgroundColor: isReturned ? Colors.orange : Colors.teal,
+                  onPressed: () async {
+                    final submitted = await Navigator.push<bool>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => AllocationEvidenceReportScreen(
+                          allocation: alloc,
+                          siteId: request.siteId,
+                          isCompletion: true,
+                          hasHourMeter: request.machine?.hasHourMeter,
+                          hasOdometer: request.machine?.hasOdometer,
+                        ),
+                      ),
+                    );
+                    if (submitted == true && mounted) {
+                      setState(
+                        () => _submittedCompletionAllocIds.add(alloc.id),
+                      );
+                      _bloc.add(
+                        LoadMachineryBookingDetailRequested(request.id),
+                      );
+                    }
+                  },
+                );
+              }
+              if (alloc.completionReviewStatus == 'DISPUTED') {
+                addBtn(
+                  actionKey: 'resolve_dispute',
+                  label: 'Resolve Dispute',
+                  icon: Icons.gavel_rounded,
+                  backgroundColor: Colors.indigo,
+                  onPressed: () async {
+                    final res = await showResolveDisputeSheet(context);
+                    if (res != null && mounted) {
+                      setState(() => _activeActionKey = 'resolve_dispute');
+                      _bloc.add(
+                        ResolveCompletionDisputeRequested(
+                          allocationId: alloc.id,
+                          requestId: request.id,
+                          decision: res.decision,
+                          remarks: res.remarks,
+                        ),
+                      );
+                    }
+                  },
+                );
+              }
+              break;
+
             case MachineryAllocationStatus.released:
             case MachineryAllocationStatus.noShow:
             case MachineryAllocationStatus.cancelled:
               break;
           }
+          addBtn(
+            actionKey: 'view_review',
+            label: 'View Evidence & Closure',
+            icon: Icons.fact_check_outlined,
+            backgroundColor: Colors.blueGrey,
+            outlined: true,
+            onPressed: () async {
+              await Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CompletionReviewScreen(
+                    allocationId: alloc.id,
+                    siteId: request.siteId,
+                    isReviewer: false,
+                    allowDisputeResolve: true,
+                  ),
+                ),
+              );
+              if (mounted) {
+                _bloc.add(LoadMachineryBookingDetailRequested(request.id));
+              }
+            },
+          );
         }
         break;
 
@@ -768,7 +1082,15 @@ class _MachineBookingDetailScreenState
                   ),
                   if (request != null)
                     Text(
-                      'v${request.version} • ${request.status.label}',
+                      () {
+                        final alloc = request.allocation;
+                        final statusLabel = alloc != null && alloc.isClosureComplete
+                            ? 'Closed'
+                            : alloc != null && alloc.isWorkAccepted
+                                ? 'Work Accepted'
+                                : request.status.label;
+                        return 'v${request.version} • $statusLabel';
+                      }(),
                       style: TextStyle(
                         color: theme.colorScheme.onSurface.withValues(
                           alpha: 0.6,
@@ -842,7 +1164,11 @@ class _MachineBookingDetailScreenState
                           const SizedBox(height: 16),
                           AppSectionHeader(
                             title: 'Allocation & Custody',
-                            badge: request.allocation!.status.label,
+                            badge: request.allocation!.isClosureComplete
+                                ? 'Closed'
+                                : request.allocation!.isWorkAccepted
+                                    ? 'Work Accepted'
+                                    : request.allocation!.status.label,
                           ),
                           const SizedBox(height: 8),
                           _buildAllocationCard(
@@ -898,6 +1224,17 @@ class _MachineBookingDetailScreenState
                           ...state.history.map(
                                 (ev) => _buildEventTile(context, ev),
                           ),
+                        if (state.allocationHistory.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          AppSectionHeader(
+                            title: 'Allocation History',
+                            badge: '${state.allocationHistory.length}',
+                          ),
+                          const SizedBox(height: 8),
+                          ...state.allocationHistory.map(
+                            (ev) => _buildEventTile(context, ev),
+                          ),
+                        ],
                         const SizedBox(height: 24),
                       ],
                     ),
@@ -923,7 +1260,7 @@ class _MachineBookingDetailScreenState
     final machine = request.machine;
 
     final decoration = BoxDecoration(
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+      color: Theme.of(context).cardColor,
       borderRadius: BorderRadius.circular(16),
       border: Border.all(
         color: primary.withValues(alpha: isDark ? 0.35 : 0.25),
@@ -981,6 +1318,29 @@ class _MachineBookingDetailScreenState
                       ),
                     ),
                   ),
+                  if (request.allocation != null &&
+                      (request.allocation!.isClosureComplete ||
+                          request.allocation!.isWorkAccepted))
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppPalette.success.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        request.allocation!.isClosureComplete
+                            ? 'Closed'
+                            : 'Work Accepted',
+                        style: const TextStyle(
+                          color: AppPalette.success,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -1361,9 +1721,70 @@ class _MachineBookingDetailScreenState
       BuildContext context,
       MachineryAllocationRecord alloc,
       ) {
+    final reviewStatus = (alloc.completionReviewStatus ?? 'NONE').toUpperCase();
+    String? bannerText;
+    Color? bannerColor;
+    if (alloc.isClosureComplete) {
+      bannerText = 'Work accepted & booking closed.';
+      bannerColor = AppPalette.success;
+    } else if (alloc.isWorkAccepted) {
+      bannerText = 'Work accepted & closed by requester.';
+      bannerColor = AppPalette.success;
+    } else if (reviewStatus == 'PENDING_REVIEW') {
+      bannerText =
+          'Completion report submitted — waiting for requester review.';
+      bannerColor = Colors.indigo;
+    } else if (reviewStatus == 'RETURNED') {
+      bannerText =
+          'Completion report returned for correction — please revise & resubmit.';
+      bannerColor = Colors.orange;
+    } else if (reviewStatus == 'DISPUTED') {
+      bannerText = 'Dispute opened — independent resolution required.';
+      bannerColor = AppPalette.danger;
+    }
+
+    Color reviewColor = Colors.blueGrey;
+    if (reviewStatus == 'ACCEPTED') {
+      reviewColor = AppPalette.success;
+    } else if (reviewStatus == 'RETURNED') {
+      reviewColor = Colors.orange;
+    } else if (reviewStatus == 'DISPUTED') {
+      reviewColor = AppPalette.danger;
+    } else if (reviewStatus == 'PENDING_REVIEW') {
+      reviewColor = Colors.indigo;
+    }
+
+    final closureText = alloc.isClosureComplete
+        ? 'Closed'
+        : alloc.isWorkAccepted
+            ? 'Work Accepted'
+            : 'Pending';
+    final closureColor = (alloc.isClosureComplete || alloc.isWorkAccepted)
+        ? AppPalette.success
+        : Colors.orange;
+
     return _buildInfoCard(
       context,
       children: [
+        if (bannerText != null && bannerColor != null)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: bannerColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: bannerColor.withValues(alpha: 0.35)),
+            ),
+            child: Text(
+              bannerText,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: bannerColor,
+              ),
+            ),
+          ),
         _buildInfoRow('Allocation Code', alloc.code, isBold: true),
         _buildInfoRow('Status', alloc.status.label, isBold: true),
         _buildInfoRow(
@@ -1371,7 +1792,45 @@ class _MachineBookingDetailScreenState
           alloc.custodyOpen ? 'Open' : 'Closed',
         ),
         if (alloc.operatorState != null && alloc.operatorState!.isNotEmpty)
-          _buildInfoRow('Operator State', alloc.operatorState!),
+          _buildInfoRow(
+            'Operator State',
+            _formatReadableLabel(alloc.operatorState!),
+          ),
+        if (alloc.operatorName != null && alloc.operatorName!.isNotEmpty)
+          _buildInfoRow(
+            'Operator',
+            alloc.operatorCode != null && alloc.operatorCode!.isNotEmpty
+                ? '${alloc.operatorName} (${alloc.operatorCode})'
+                : alloc.operatorName!,
+          ),
+        if (alloc.overdue)
+          _buildInfoRow(
+            'Schedule Status',
+            'Overdue',
+            isBold: true,
+            valueColor: AppPalette.danger,
+          ),
+        if (alloc.completionReviewStatus != null &&
+            alloc.completionReviewStatus!.isNotEmpty &&
+            reviewStatus != 'NONE')
+          _buildInfoRow(
+            'Completion Review',
+            _formatReadableLabel(alloc.completionReviewStatus!),
+            isBold: true,
+            valueColor: reviewColor,
+          ),
+        if (alloc.workAcceptedAt != null)
+          _buildInfoRow(
+            'Work Accepted',
+            _formatDateTime(alloc.workAcceptedAt),
+            valueColor: AppPalette.success,
+          ),
+        _buildInfoRow(
+          'Closure',
+          closureText,
+          isBold: true,
+          valueColor: closureColor,
+        ),
         if (alloc.reservedStartAt != null)
           _buildInfoRow(
             'Reserved Start',
@@ -1446,7 +1905,7 @@ class _MachineBookingDetailScreenState
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.15),
@@ -1509,7 +1968,7 @@ class _MachineBookingDetailScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.15),
@@ -1519,7 +1978,12 @@ class _MachineBookingDetailScreenState
     );
   }
 
-  Widget _buildInfoRow(String label, String value, {bool isBold = false}) {
+  Widget _buildInfoRow(
+    String label,
+    String value, {
+    bool isBold = false,
+    Color? valueColor,
+  }) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1541,6 +2005,7 @@ class _MachineBookingDetailScreenState
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
+                color: valueColor,
               ),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,

@@ -33,6 +33,19 @@ class AppTheme {
       colorScheme: colorScheme,
       textTheme: _compactTextTheme(ThemeData.light().textTheme),
       scaffoldBackgroundColor: const Color(0xFFF9FAFB),
+      cardColor: Colors.white,
+      dividerColor: const Color(0xFFE5E7EB),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.65),
+          ),
+        ),
+      ),
       extensions: const [AppSemanticColors.light],
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.white,
@@ -40,6 +53,17 @@ class AppTheme {
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: theme.primary),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.white,
+        modalBackgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        dragHandleColor: Color(0xFFD1D5DB),
+        dragHandleSize: Size(42, 4.5),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: Colors.white,
@@ -72,6 +96,10 @@ class AppTheme {
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppPalette.danger),
         ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppPalette.danger, width: 2),
+        ),
         hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -102,6 +130,19 @@ class AppTheme {
       colorScheme: colorScheme,
       textTheme: _compactTextTheme(ThemeData.dark().textTheme),
       scaffoldBackgroundColor: AppPalette.darkBackground,
+      cardColor: AppPalette.darkCard,
+      dividerColor: const Color(0xFF334155),
+      cardTheme: CardThemeData(
+        color: AppPalette.darkCard,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+          ),
+        ),
+      ),
       extensions: const [AppSemanticColors.dark],
       dialogTheme: const DialogThemeData(
         backgroundColor: AppPalette.darkDialog,
@@ -111,6 +152,17 @@ class AppTheme {
         foregroundColor: AppPalette.darkForeground,
         elevation: 0,
         centerTitle: true,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppPalette.darkSheet,
+        modalBackgroundColor: AppPalette.darkSheet,
+        surfaceTintColor: Colors.transparent,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        dragHandleColor: Color(0xFF475569),
+        dragHandleSize: Size(42, 4.5),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: const Color(0xFF161F2E),
@@ -142,6 +194,10 @@ class AppTheme {
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppPalette.danger),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppPalette.danger, width: 2),
         ),
         hintStyle: const TextStyle(color: AppPalette.darkMuted, fontSize: 13),
       ),
