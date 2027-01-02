@@ -6,6 +6,7 @@ import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/features/attendance/presentation/screens/attendance_screen.dart';
 import 'package:sarjan_construction/features/attendance/presentation/screens/daily_reports_screen.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:sarjan_construction/features/auth/presentation/bloc/auth_state.dart';
 import 'package:sarjan_construction/features/auth/presentation/screens/login_screen.dart';
 import 'package:sarjan_construction/features/auth/presentation/screens/mfa_otp_screen.dart';
 import 'package:sarjan_construction/features/auth/presentation/screens/verify_employee_screen.dart';
@@ -35,29 +36,37 @@ class AppRouter {
     final refreshListenable = _GoRouterRefreshStream(authBloc.stream);
 
     return GoRouter(
-      initialLocation: '/login',
+      initialLocation: '/splash',
       debugLogDiagnostics: false,
       refreshListenable: refreshListenable,
       redirect: (context, state) {
         final authState = authBloc.state;
         final location = state.uri.path;
 
+        final isSplashRoute = location == '/splash';
         final isPublicAuthRoute = location == '/login' ||
             location == '/mfa-verify' ||
             location == '/verify-employee';
+
+        // While persisted session is being restored on app restart, stay on
+        // the splash screen instead of flashing the login page.
+        if (authState.status == AuthStatus.initial) {
+          if (location == '/verify-employee') return null;
+          return isSplashRoute ? null : '/splash';
+        }
 
         if (authState.isMfaRequired) {
           return location == '/mfa-verify' ? null : '/mfa-verify';
         }
 
         if (authState.isAuthenticated) {
-          if (isPublicAuthRoute) {
+          if (isSplashRoute || isPublicAuthRoute) {
             return '/main';
           }
           return null;
         }
 
-        if (!isPublicAuthRoute) {
+        if (isSplashRoute || !isPublicAuthRoute) {
           return '/login';
         }
 
@@ -68,6 +77,10 @@ class AppRouter {
         return null;
       },
       routes: [
+        GoRoute(
+          path: '/splash',
+          builder: (context, state) => const _AuthSplashScreen(),
+        ),
         GoRoute(
           path: '/login',
           builder: (context, state) => const LoginScreen(),
@@ -155,6 +168,23 @@ class AppRouter {
       errorBuilder: (context, state) => Scaffold(
         body: Center(
           child: Text(AppStrings.routeNotFound(state.uri.path)),
+        ),
+      ),
+    );
+  }
+}
+
+class _AuthSplashScreen extends StatelessWidget {
+  const _AuthSplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF191234),
+      body: SizedBox.expand(
+        child: Image.asset(
+          'assets/images/splash_screen.jpg',
+          fit: BoxFit.cover,
         ),
       ),
     );

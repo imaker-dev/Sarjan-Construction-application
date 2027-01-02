@@ -117,6 +117,13 @@ abstract class MachineryBookingRepository {
     String allocationId,
   );
 
+  Future<Result<List<MachineryAllocationRecord>>> listAllocations({
+    String? machineId,
+    String? siteId,
+    String? status,
+    int limit = 50,
+  });
+
   Future<Result<List<MachineryBookingHistoryEvent>>> getAllocationHistory(
     String allocationId,
   );

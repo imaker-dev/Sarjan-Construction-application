@@ -23,8 +23,8 @@ class WorkforceStrings {
 
   static const String manualAttendance = 'Manual Attendance Entry';
 
-  static const String attendanceDashboard = 'Attendance & TVT Dashboard';
-  static const String btnScanQrTvt = 'Scan QR TVT';
+  static const String attendanceDashboard = 'Attendance & TBT Dashboard';
+  static const String btnScanQrTvt = 'Scan QR TBT';
   static const String btnManualEntry = 'Manual Entry';
 
   static const String deactivateLabourCard = 'Deactivate Labour Card';
@@ -59,9 +59,9 @@ class WorkforceStrings {
   static const String submit = 'Submit';
   static const String confirm = 'Confirm';
 
-  static const String todaySTvtConfiguration = "TODAY'S TVT CONFIGURATION";
+  static const String todaySTvtConfiguration = "TODAY'S TBT CONFIGURATION";
   static const String cycleActive = 'CYCLE ACTIVE';
-  static const String tvtBriefing0800AmReminder0745Am = 'TVT Briefing: 08:00 AM (Reminder: 07:45 AM)';
+  static const String tvtBriefing0800AmReminder0745Am = 'TBT Briefing: 08:00 AM (Reminder: 07:45 AM)';
   static const String businessDayCycle0800AmTo0800AmNextDayNau = 'Business Day Cycle: 08:00 AM to 08:00 AM next day\nAutomatic Checkout Rule: Morning shift closes at 05:00 PM';
   static const String workforceAttendanceIndicators = 'Workforce Attendance Indicators';
   static const String attendanceControlReviewSubModules = 'Attendance Control & Review Sub-Modules';
@@ -73,7 +73,7 @@ class WorkforceStrings {
   static const String issuedPersonalProtectiveEquipmentPpe = 'Issued Personal Protective Equipment (PPE)';
   static const String requestAttendanceCorrection = 'Request Attendance Correction';
   static const String originalRecordImmutableAudit = 'ORIGINAL RECORD (IMMUTABLE AUDIT)';
-  static const String onTimeTvtAttendance = 'On-time TVT Attendance';
+  static const String onTimeTvtAttendance = 'On-time TBT Attendance';
   static const String presentManualEntry = 'Present (Manual Entry)';
   static const String halfDayEntry = 'Half Day Entry';
   static const String overtimeShiftCheckIn = 'Overtime Shift Check-in';
@@ -88,22 +88,22 @@ class WorkforceStrings {
   static const String enforcedBoundary250mPiApprovalMandatory = 'Enforced boundary: 250m • PI Approval Mandatory';
   static const String geofenceRadius250Meters = 'GEOFENCE RADIUS: 250 METERS';
   static const String centerTowerBSiteMainGateAttendanceOutsid = 'Center: Tower B Site Main Gate • Attendance outside radius is blocked unless PI approves a scoped exception.';
-  static const String automatic7DayTvtAbsenceRule = 'Automatic 7-Day TVT Absence Rule';
-  static const String labourMissingTvtAttendanceFor7Consecutiv = 'Labour missing TVT attendance for 7 consecutive business days are flagged for automatic site deactivation. If they return, they must undergo authorized Re-onboarding rather than creating a duplicate identity.';
+  static const String automatic7DayTvtAbsenceRule = 'Automatic 7-Day TBT Absence Rule';
+  static const String labourMissingTvtAttendanceFor7Consecutiv = 'Labour missing TBT attendance for 7 consecutive business days are flagged for automatic site deactivation. If they return, they must undergo authorized Re-onboarding rather than creating a duplicate identity.';
   static const String noWorkersCurrentlyExceeding7DayAbsenceTh = 'No workers currently exceeding 7-day absence threshold';
   static const String labourCardExportedForDigitalVerification = 'Labour Card exported for digital verification!';
-  static const String thisDigitalLabourCardIsCryptographically = 'This digital labour card is cryptographically generated and authorized by Sarjan Construction Safety & Control Department. It serves as site entry authorization and TVT identification token.';
+  static const String thisDigitalLabourCardIsCryptographically = 'This digital labour card is cryptographically generated and authorized by Sarjan Construction Safety & Control Department. It serves as site entry authorization and TBT identification token.';
   static const String sarjanConstruction = 'SARJAN CONSTRUCTION';
   static const String safetyControlDeptErp = 'Safety & Control Dept. | ERP';
   static const String scanForAttendanceVerification = 'SCAN FOR ATTENDANCE & VERIFICATION';
   static const String emergencyCompliance = 'EMERGENCY & COMPLIANCE';
   static const String rulesOfSiteEntry = 'RULES OF SITE ENTRY:';
-  static const String txt1WearMandatoryPpeAtAllTimesN2MustAtte = '1. Wear mandatory PPE at all times.\n2. Must attend Daily TVT briefing at 8:00 AM.\n3. Report lost card immediately to Safety Officer.\n4. Non-transferable identity credential.';
+  static const String txt1WearMandatoryPpeAtAllTimesN2MustAtte = '1. Wear mandatory PPE at all times.\n2. Must attend Daily TBT briefing at 8:00 AM.\n3. Report lost card immediately to Safety Officer.\n4. Non-transferable identity credential.';
   static const String propertyOfSarjanConstructionErpReturnIfF = 'Property of iMaker CMS • Return if found';
   static const String noLabourRecordsMatchYourSearchCriteria = 'No labour records match your search criteria';
   static const String active = 'ACTIVE';
-  static const String txt7DayConsecutiveTvtAbsenceWatch = '7-Day Consecutive TVT Absence Watch';
-  static const String tvt = 'TVT';
+  static const String txt7DayConsecutiveTvtAbsenceWatch = '7-Day Consecutive TBT Absence Watch';
+  static const String tvt = 'TBT';
   static const String tapToCorrect = 'Tap to correct';
   static const String sarjanSkyriseTowerTowerBGeofenceOk = 'Sarjan Skyrise Tower - Tower B (Geofence OK)';
   static const String alignWorkerLabourCardQrCodeWithinFrame = 'Align Worker Labour Card QR code within frame';
@@ -111,7 +111,7 @@ class WorkforceStrings {
   static const String pleaseEnterWorkerFullName = 'Please enter worker full name';
   static const String registrationSuccessful = 'Registration Successful';
   static const String statusActiveVerified = 'Status: ACTIVE & VERIFIED';
-  static const String digitalLabourCardHasBeenGeneratedWorkerI = 'Digital Labour Card has been generated. Worker is ready for TVT check-in.';
+  static const String digitalLabourCardHasBeenGeneratedWorkerI = 'Digital Labour Card has been generated. Worker is ready for TBT check-in.';
   static const String apexInfraBuildcon = 'Apex Infra Buildcon';
   static const String sarjanSteelWorks = 'Sarjan Steel Works';
   static const String mehsanaScaffoldingServices = 'Mehsana Scaffolding Services';
@@ -147,17 +147,17 @@ class WorkforceStrings {
   static const String labourCardStatus = 'Labour Card Status';
   static const String applyFilters = 'Apply Filters';
 
-  static const String scanTvtQr = 'Scan TVT QR';
+  static const String scanTvtQr = 'Scan TBT QR';
   static const String totalActiveLabour = 'Total Active Labour';
-  static const String tvtPresent = 'TVT Present';
+  static const String tvtPresent = 'TBT Present';
   static const String attendancePending = 'Attendance Pending';
   static const String absentUnrecorded = 'Absent / Unrecorded';
-  static const String txtLateTvtCheckIn = 'Late TVT Check-in';
+  static const String txtLateTvtCheckIn = 'Late TBT Check-in';
   static const String checkoutPending = 'Checkout Pending';
   static const String attendanceDetailsCorrections = 'Attendance Details & Corrections';
   static const String automaticCheckoutMonitoring = 'Automatic Checkout Monitoring';
   static const String scheduledShifts5Pm9Pm12Am6AmRules = 'Scheduled shifts: 5 PM, 9 PM, 12 AM, 6 AM rules';
-  static const String txt7DayTvtAbsenceWatch = '7-Day TVT Absence Watch';
+  static const String txt7DayTvtAbsenceWatch = '7-Day TBT Absence Watch';
   static const String geofenceExceptionsRadius = 'Geofence Exceptions & Radius';
   static const String reasonForDeactivation = 'Reason for Deactivation';
   static const String eGDisciplinaryContractEndedSafetyViolation = 'e.g. Disciplinary, Contract ended, Safety violation';
@@ -201,8 +201,8 @@ class WorkforceStrings {
   static const String orEnterLabourIdEGLbr1001 = 'Or enter Labour ID (e.g. LBR-1001)';
   static const String attendanceAlreadyRecorded = 'Attendance Already Recorded';
   static const String validAttendanceVerification = 'Valid Attendance Verification';
-  static const String recordSecondaryTvtCheckIn = 'Record Secondary TVT Check-in';
-  static const String confirmTvtCheckIn = 'Confirm TVT Check-in';
+  static const String recordSecondaryTvtCheckIn = 'Record Secondary TBT Check-in';
+  static const String confirmTvtCheckIn = 'Confirm TBT Check-in';
   static const String txt19950515 = '1995-05-15';
   static const String male = 'Male';
   static const String b = 'B+';
@@ -265,14 +265,14 @@ class WorkforceStrings {
   static const String joiningDate = 'Joining Date';
   static const String assignedSupervisor = 'Assigned Supervisor';
   static const String todayAttendanceStatus = 'Today Attendance Status';
-  static const String lastTvtSessionTime = 'Last TVT Session Time';
+  static const String lastTvtSessionTime = 'Last TBT Session Time';
   static const String consecutiveAbsences = 'Consecutive Absences';
   static const String insideSiteBoundaryRadius50m = 'Inside Site Boundary (Radius: 50m)';
   static const String safetyInduction = 'Safety Induction';
   static const String medicalExaminationDate = 'Medical Examination Date';
   static const String medicalCertificateValidUntil = 'Medical Certificate Valid Until';
   static const String geofenceVerification = 'Geofence Verification';
-  static const String txtDefaultTvtWindow = 'Default TVT Window';
+  static const String txtDefaultTvtWindow = 'Default TBT Window';
   static const String approving = 'Approving';
   static const String rejecting = 'Rejecting';
   static const String eGVerifiedWithSiteSupervisorLog = 'e.g. Verified with site supervisor log';
@@ -285,7 +285,7 @@ class WorkforceStrings {
   static const String eGUnverifiedOffsitePresence = 'e.g. Unverified offsite presence';
   static const String approvedByProjectInCharge = 'Approved by Project In-charge';
   static const String rejectedByPi = 'Rejected by PI';
-  static const String lastRecordedTvt = 'Last Recorded TVT';
+  static const String lastRecordedTvt = 'Last Recorded TBT';
   static const String assignedSite = 'Assigned Site';
   static const String completedValidated = 'Completed & Validated';
   static const String pending = 'Pending';

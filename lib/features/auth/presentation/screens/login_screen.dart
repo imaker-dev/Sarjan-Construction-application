@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
@@ -184,10 +185,26 @@ class _LoginScreenState extends State<LoginScreen> {
                             children: [
                               const SizedBox(height: 12),
                               Center(
-                                child: Icon(
-                                  Icons.apartment_rounded,
-                                  size: 62,
-                                  color: theme.colorScheme.primary,
+                                child: Container(
+                                  width: 78,
+                                  height: 78,
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(20),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: theme.colorScheme.primary
+                                            .withValues(alpha: 0.22),
+                                        blurRadius: 16,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
+                                  ),
+                                  child: SvgPicture.asset(
+                                    'assets/images/logo-icon.svg',
+                                    fit: BoxFit.contain,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 12),

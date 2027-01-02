@@ -27,6 +27,8 @@ class _FuelFillDetailScreenState extends State<FuelFillDetailScreen> {
   final _fuelRepo = ServiceLocator.instance.get<MachineryFuelRepository>();
   late FuelFillRecord _record;
   FuelFillRecord? _issue;
+  FuelVoucher? _voucher;
+  String? _voucherError;
   bool _loadingIssue = false;
 
   @override
@@ -46,17 +48,28 @@ class _FuelFillDetailScreenState extends State<FuelFillDetailScreen> {
     final issueFuture = hasIssue
         ? _fuelRepo.getIssue(_record.issueId)
         : Future.value(null);
+    final voucherFuture = hasIssue
+        ? _fuelRepo.getIssueVoucher(_record.issueId)
+        : Future.value(null);
     final fillsFuture = hasMachine
         ? _fuelRepo.getMachineFills(machineId)
         : Future.value(null);
 
     final issueRes = await issueFuture;
+    final voucherRes = await voucherFuture;
     final fillsRes = await fillsFuture;
     if (!mounted) return;
 
     setState(() {
       _loadingIssue = false;
       issueRes?.fold((_) {}, (issue) => _issue = issue);
+      voucherRes?.fold(
+        (failure) => _voucherError = failure.message,
+        (voucher) {
+          _voucher = voucher;
+          _voucherError = null;
+        },
+      );
       fillsRes?.fold((_) {}, (fills) {
         for (final item in fills) {
           if ((_record.id.isNotEmpty && item.id == _record.id) ||
@@ -136,22 +149,94 @@ class _FuelFillDetailScreenState extends State<FuelFillDetailScreen> {
           ),
     ];
 
+    final primary = theme.colorScheme.primary;
+    final topPad = MediaQuery.paddingOf(context).top;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(voucherNo.isNotEmpty ? voucherNo : 'Fuel Fill Details'),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: _loadingIssue ? null : _fetchIssueDetail,
+      body: Column(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: primary,
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(22),
+              ),
+            ),
+            padding: EdgeInsets.fromLTRB(14, topPad + 8, 14, 14),
+            child: Row(
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => Navigator.of(context).maybePop(),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                      size: 19,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        voucherNo.isNotEmpty ? voucherNo : 'Fuel Fill Details',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          height: 1.15,
+                        ),
+                      ),
+                      if (machineLabel.isNotEmpty)
+                        Text(
+                          machineLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            fontSize: 11,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: _loadingIssue ? null : _fetchIssueDetail,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.refresh_rounded,
+                      color: Colors.white,
+                      size: 19,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _fetchIssueDetail,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _fetchIssueDetail,
+              child: ListView(
+                padding: const EdgeInsets.all(14),
+                children: [
             if (_loadingIssue)
               const Padding(
                 padding: EdgeInsets.only(bottom: 10),
@@ -172,12 +257,12 @@ class _FuelFillDetailScreenState extends State<FuelFillDetailScreen> {
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          color: AppPalette.primary.withValues(alpha: 0.12),
+                          color: primary.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.local_gas_station_rounded,
-                          color: AppPalette.primary,
+                          color: primary,
                           size: 26,
                         ),
                       ),
@@ -307,6 +392,162 @@ class _FuelFillDetailScreenState extends State<FuelFillDetailScreen> {
               ),
             ],
 
+            // Fuel Issue Voucher Card (GET /issues/:issueId/voucher)
+            if (_record.issueId.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              const _SectionTitle(title: 'Fuel Issue Voucher'),
+              const SizedBox(height: 6),
+              _SectionCard(
+                isDark: isDark,
+                child: _loadingIssue && _voucher == null
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 14),
+                        child: Center(
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      )
+                    : _voucher != null
+                        ? Column(
+                            children: [
+                              _DetailRow(
+                                label: 'Voucher No.',
+                                value: _voucher!.voucherNumber.isNotEmpty
+                                    ? _voucher!.voucherNumber
+                                    : voucherNo,
+                              ),
+                              if (_voucher!.status?.isNotEmpty ?? false)
+                                _DetailRow(
+                                  label: 'Status',
+                                  value: _formatWords(_voucher!.status),
+                                ),
+                              _DetailRow(
+                                label: 'Quantity',
+                                value: '${_voucher!.quantityLitres} L',
+                              ),
+                              if (_voucher!.dispensedAt?.isNotEmpty ?? false)
+                                _DetailRow(
+                                  label: 'Dispensed At',
+                                  value: AppDateFormatter.formatDateTimeFromIso(
+                                    _voucher!.dispensedAt,
+                                  ),
+                                ),
+                              if ((_voucher!.storageName ??
+                                          _voucher!.storageCode) !=
+                                      null)
+                                _DetailRow(
+                                  label: 'Storage Tank',
+                                  value: [
+                                    _voucher!.storageCode,
+                                    _voucher!.storageName,
+                                  ]
+                                      .where((e) => (e ?? '').isNotEmpty)
+                                      .join(' • '),
+                                ),
+                              if ((_voucher!.machineCode ??
+                                          _voucher!.machineName) !=
+                                      null)
+                                _DetailRow(
+                                  label: 'Machine',
+                                  value: [
+                                    _voucher!.machineCode,
+                                    _voucher!.machineName,
+                                  ]
+                                      .where((e) => (e ?? '').isNotEmpty)
+                                      .join(' • '),
+                                ),
+                              if (_voucher!.recipientName?.isNotEmpty ?? false)
+                                _DetailRow(
+                                  label: 'Recipient',
+                                  value: _voucher!.recipientName!,
+                                ),
+                              if (_voucher!.operatorName?.isNotEmpty ?? false)
+                                _DetailRow(
+                                  label: 'Operator',
+                                  value: _voucher!.operatorName!,
+                                ),
+                              if (_voucher!.slipVoucherNumber?.isNotEmpty ??
+                                  false)
+                                _DetailRow(
+                                  label: 'Slip No.',
+                                  value: _voucher!.slipVoucherNumber!,
+                                ),
+                              if (_voucher!.pumpReference?.isNotEmpty ?? false)
+                                _DetailRow(
+                                  label: 'Pump Ref',
+                                  value: _voucher!.pumpReference!,
+                                ),
+                              if (_voucher!.totalizerOpeningLitres != null ||
+                                  _voucher!.totalizerClosingLitres != null)
+                                _DetailRow(
+                                  label: 'Totalizer',
+                                  value:
+                                      '${_voucher!.totalizerOpeningLitres ?? '-'} → ${_voucher!.totalizerClosingLitres ?? '-'} L',
+                                ),
+                              if (_voucher!.acknowledgement?.isNotEmpty ??
+                                  false)
+                                _DetailRow(
+                                  label: 'Acknowledgement',
+                                  value: _formatWords(
+                                    _voucher!.acknowledgement,
+                                  ),
+                                ),
+                              if (_voucher!.acknowledgedQuantityLitres != null)
+                                _DetailRow(
+                                  label: 'Ack Quantity',
+                                  value:
+                                      '${_voucher!.acknowledgedQuantityLitres} L',
+                                ),
+                              if (_voucher!.acknowledgedAt?.isNotEmpty ?? false)
+                                _DetailRow(
+                                  label: 'Acknowledged At',
+                                  value: AppDateFormatter.formatDateTimeFromIso(
+                                    _voucher!.acknowledgedAt,
+                                  ),
+                                ),
+                              if (_voucher!.ackNote?.isNotEmpty ?? false)
+                                _DetailRow(
+                                  label: 'Ack Note',
+                                  value: _voucher!.ackNote!,
+                                ),
+                              if (_voucher!.directIssueReason?.isNotEmpty ??
+                                  false)
+                                _DetailRow(
+                                  label: 'Reason',
+                                  value: _voucher!.directIssueReason!,
+                                ),
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              const Icon(
+                                Icons.receipt_long_outlined,
+                                size: 18,
+                                color: AppPalette.danger,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _voucherError ??
+                                      'Unable to load voucher details.',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppPalette.danger,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _fetchIssueDetail,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+              ),
+            ],
+
             // General info
             const SizedBox(height: 14),
             const _SectionTitle(title: 'Fill Details'),
@@ -394,6 +635,9 @@ class _FuelFillDetailScreenState extends State<FuelFillDetailScreen> {
             const SizedBox(height: 24),
           ],
         ),
+      ),
+          ),
+        ],
       ),
     );
   }

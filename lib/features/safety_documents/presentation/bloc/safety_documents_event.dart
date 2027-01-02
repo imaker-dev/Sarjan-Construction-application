@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/enums/document_enums.dart';
+import 'package:sarjan_construction/features/safety_documents/domain/models/safety_record_models.dart';
 
 abstract class SafetyDocumentsEvent extends Equatable {
   const SafetyDocumentsEvent();
@@ -151,4 +152,101 @@ class LoadSafetyRecordsCalendarEvent extends SafetyDocumentsEvent {
         cursor,
         limit,
       ];
+}
+
+class LoadSafetyRecordsEvent extends SafetyDocumentsEvent {
+  final String? siteId;
+  final String? status;
+  final String? workDateFrom;
+  final String? workDateTo;
+  final bool silent;
+
+  const LoadSafetyRecordsEvent({
+    this.siteId,
+    this.status,
+    this.workDateFrom,
+    this.workDateTo,
+    this.silent = false,
+  });
+
+  @override
+  List<Object?> get props => [siteId, status, workDateFrom, workDateTo, silent];
+}
+
+class LoadSubmittableRecordTypesEvent extends SafetyDocumentsEvent {
+  final String siteId;
+
+  const LoadSubmittableRecordTypesEvent({required this.siteId});
+
+  @override
+  List<Object?> get props => [siteId];
+}
+
+class CreateSafetyRecordEvent extends SafetyDocumentsEvent {
+  final CreateSafetyRecordRequest request;
+  final bool submitImmediately;
+
+  const CreateSafetyRecordEvent({
+    required this.request,
+    this.submitImmediately = false,
+  });
+
+  @override
+  List<Object?> get props => [request, submitImmediately];
+}
+
+class UpdateSafetyRecordEvent extends SafetyDocumentsEvent {
+  final String recordId;
+  final UpdateSafetyRecordRequest request;
+  final bool submitAfterUpdate;
+  final bool isResubmit;
+
+  const UpdateSafetyRecordEvent({
+    required this.recordId,
+    required this.request,
+    this.submitAfterUpdate = false,
+    this.isResubmit = false,
+  });
+
+  @override
+  List<Object?> get props => [
+        recordId,
+        request,
+        submitAfterUpdate,
+        isResubmit,
+      ];
+}
+
+class SubmitSafetyRecordEvent extends SafetyDocumentsEvent {
+  final String recordId;
+  final int expectedVersion;
+  final bool isResubmit;
+
+  const SubmitSafetyRecordEvent({
+    required this.recordId,
+    required this.expectedVersion,
+    this.isResubmit = false,
+  });
+
+  @override
+  List<Object?> get props => [recordId, expectedVersion, isResubmit];
+}
+
+class AttachSafetyRecordDocumentsEvent extends SafetyDocumentsEvent {
+  final String recordId;
+  final List<String> documentIds;
+  final int expectedVersion;
+
+  const AttachSafetyRecordDocumentsEvent({
+    required this.recordId,
+    required this.documentIds,
+    required this.expectedVersion,
+  });
+
+  @override
+  List<Object?> get props => [recordId, documentIds, expectedVersion];
+}
+
+class ClearSafetyRecordActionEvent extends SafetyDocumentsEvent {
+  const ClearSafetyRecordActionEvent();
 }

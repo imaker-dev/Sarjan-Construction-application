@@ -214,6 +214,9 @@ class LabourContractor extends Equatable {
   final int version;
   final int? onboardingPendingCount;
   final List<OnboardingMissingItem> onboardingMissing;
+  final int activeWorkersCount;
+  final int presentTodayCount;
+  final int absentTodayCount;
 
   const LabourContractor({
     required this.id,
@@ -253,12 +256,18 @@ class LabourContractor extends Equatable {
     this.version = 0,
     this.onboardingPendingCount,
     this.onboardingMissing = const [],
+    this.activeWorkersCount = 0,
+    this.presentTodayCount = 0,
+    this.absentTodayCount = 0,
   });
 
   factory LabourContractor.fromJson(Map<String, dynamic> json) {
     final rawTrades = json['tradeCategories'] as List<dynamic>? ?? const [];
     final rawSites = json['siteIds'] as List<dynamic>? ?? const [];
     final rawMissing = json['onboardingMissing'] as List<dynamic>? ?? const [];
+    final att = json['todayAttendance'] is Map<String, dynamic>
+        ? json['todayAttendance'] as Map<String, dynamic>
+        : const <String, dynamic>{};
     return LabourContractor(
       id: (json['id'] ?? '').toString(),
       code: (json['code'] ?? '').toString(),
@@ -301,6 +310,9 @@ class LabourContractor extends Equatable {
           .whereType<Map<String, dynamic>>()
           .map(OnboardingMissingItem.fromJson)
           .toList(),
+      activeWorkersCount: (att['activeWorkersCount'] as num?)?.toInt() ?? 0,
+      presentTodayCount: (att['presentTodayCount'] as num?)?.toInt() ?? 0,
+      absentTodayCount: (att['absentTodayCount'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -343,6 +355,9 @@ class LabourContractor extends Equatable {
         version,
         onboardingPendingCount,
         onboardingMissing,
+        activeWorkersCount,
+        presentTodayCount,
+        absentTodayCount,
       ];
 }
 
@@ -597,6 +612,14 @@ class LabourRecord extends Equatable {
   final String? currentEngagementId;
   final String? photoDocumentId;
   final String? photoUrl;
+  final String? fitnessStatus;
+  final String? fitnessUntil;
+  final String? safetyInductionAt;
+  final String? ppeIssuedAt;
+  final String? todayAttendanceStatus;
+  final String? todayAttendanceSessionStatus;
+  final String? todayAttendancePunchInAt;
+  final String? todayAttendancePunchOutAt;
   final int? onboardingPendingCount;
   final List<OnboardingMissingItem> onboardingMissing;
   final int version;
@@ -627,6 +650,14 @@ class LabourRecord extends Equatable {
     this.currentEngagementId,
     this.photoDocumentId,
     this.photoUrl,
+    this.fitnessStatus,
+    this.fitnessUntil,
+    this.safetyInductionAt,
+    this.ppeIssuedAt,
+    this.todayAttendanceStatus,
+    this.todayAttendanceSessionStatus,
+    this.todayAttendancePunchInAt,
+    this.todayAttendancePunchOutAt,
     this.onboardingPendingCount,
     this.onboardingMissing = const [],
     this.version = 0,
@@ -639,6 +670,7 @@ class LabourRecord extends Equatable {
     final site = json['site'] as Map<String, dynamic>?;
     final department = json['department'] as Map<String, dynamic>?;
     final sensitive = json['sensitive'] as Map<String, dynamic>?;
+    final todayAttendance = json['todayAttendance'] as Map<String, dynamic>?;
     final profileMap =
         (json['profile'] ?? sensitive?['profile']) as Map<String, dynamic>?;
     final engagementsList = json['engagements'] as List<dynamic>?;
@@ -737,6 +769,20 @@ class LabourRecord extends Equatable {
           ?.toString(),
       photoUrl: (json['photoUrl'] ?? employee?['photoUrl'] ?? card?['photoUrl'])
           ?.toString(),
+      fitnessStatus:
+          (json['fitnessStatus'] ?? currentEng?['fitnessStatus'])?.toString(),
+      fitnessUntil:
+          (json['fitnessUntil'] ?? currentEng?['fitnessUntil'])?.toString(),
+      safetyInductionAt:
+          (json['safetyInductionAt'] ?? currentEng?['safetyInductionAt'])
+              ?.toString(),
+      ppeIssuedAt:
+          (json['ppeIssuedAt'] ?? currentEng?['ppeIssuedAt'])?.toString(),
+      todayAttendanceStatus: todayAttendance?['status']?.toString(),
+      todayAttendanceSessionStatus:
+          todayAttendance?['sessionStatus']?.toString(),
+      todayAttendancePunchInAt: todayAttendance?['punchInAt']?.toString(),
+      todayAttendancePunchOutAt: todayAttendance?['punchOutAt']?.toString(),
       onboardingPendingCount:
           (json['onboardingPendingCount'] as num?)?.toInt(),
       onboardingMissing: (json['onboardingMissing'] as List<dynamic>? ?? const [])
@@ -774,6 +820,14 @@ class LabourRecord extends Equatable {
         currentEngagementId,
         photoDocumentId,
         photoUrl,
+        fitnessStatus,
+        fitnessUntil,
+        safetyInductionAt,
+        ppeIssuedAt,
+        todayAttendanceStatus,
+        todayAttendanceSessionStatus,
+        todayAttendancePunchInAt,
+        todayAttendancePunchOutAt,
         onboardingPendingCount,
         onboardingMissing,
         version,
@@ -1210,6 +1264,9 @@ class ContractorDocument extends Equatable {
   final String? downloadUrl;
   final String? createdAt;
   final bool isLatest;
+  final String? verificationStatus;
+  final String? rejectionReason;
+  final int? version;
 
   const ContractorDocument({
     required this.id,
@@ -1225,6 +1282,9 @@ class ContractorDocument extends Equatable {
     this.downloadUrl,
     this.createdAt,
     this.isLatest = true,
+    this.verificationStatus,
+    this.rejectionReason,
+    this.version,
   });
 
   bool get isImage =>
@@ -1252,6 +1312,9 @@ class ContractorDocument extends Equatable {
       downloadUrl: json['downloadUrl']?.toString(),
       createdAt: json['createdAt']?.toString(),
       isLatest: json['isLatest'] as bool? ?? true,
+      verificationStatus: json['verificationStatus']?.toString(),
+      rejectionReason: json['rejectionReason']?.toString(),
+      version: (json['version'] as num?)?.toInt(),
     );
   }
 
@@ -1270,6 +1333,9 @@ class ContractorDocument extends Equatable {
         downloadUrl,
         createdAt,
         isLatest,
+        verificationStatus,
+        rejectionReason,
+        version,
       ];
 }
 

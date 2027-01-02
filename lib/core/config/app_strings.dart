@@ -7,6 +7,7 @@ class AppStrings {
   static const String navSafety = 'Safety';
   static const String navTasks = 'Tasks';
   static const String navDocuments = 'Documents';
+  static const String navRecords = 'Records';
   static const String navAvailability = 'Availability';
   static const String navMore = 'More';
   static const String navSettings = 'Settings';
@@ -35,7 +36,7 @@ class AppStrings {
 
   static const String workforceManagement = 'Workforce Management';
   static const String labourRegister = 'Labour Register';
-  static const String attendanceAndTvt = 'Attendance & TVT';
+  static const String attendanceAndTvt = 'Attendance & TBT';
   static const String sevenDayAbsenceWatch = '7-Day Absence Watch';
   static const String digitalLabourCard = 'Digital Labour Card';
   static const String labourCard = 'Labour Card';
@@ -87,7 +88,7 @@ class AppStrings {
       'Search by ID, Title, Site, Area, Engineer...';
 
   static const String screenIdSafety006 = 'SAFETY-006';
-  static const String attendanceDashboardTitle = 'Attendance & TVT Dashboard';
+  static const String attendanceDashboardTitle = 'Attendance & TBT Dashboard';
   static const String screenIdSafety010 = 'SAFETY-010';
   static const String attendanceCorrectionTitle =
       'Attendance Details & Correction';

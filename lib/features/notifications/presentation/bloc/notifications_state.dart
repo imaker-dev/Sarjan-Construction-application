@@ -8,7 +8,7 @@ class NotificationsState extends Equatable {
     this.unreadCount = 0,
     this.isLoading = false,
     this.isLoadingMore = false,
-    this.unreadOnly = false,
+    this.unreadOnly = true,
     this.isSocketConnected = false,
     this.latestIncoming,
     this.errorMessage,

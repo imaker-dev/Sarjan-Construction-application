@@ -166,66 +166,99 @@ class _AttendanceViewState extends State<_AttendanceView>
         return Column(
           children: [
             Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
               decoration: BoxDecoration(
                 color: theme.colorScheme.surface,
                 border: Border(
                   bottom: BorderSide(
-                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+                    color:
+                        theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
                   ),
                 ),
               ),
-              child: TabBar(
-                controller: _tabController,
-                isScrollable: false,
-                tabAlignment: TabAlignment.fill,
-                dividerColor: Colors.transparent,
-                indicatorSize: TabBarIndicatorSize.tab,
-                indicator: BoxDecoration(
-                  color: theme.colorScheme.primary,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                labelColor: Colors.white,
-                unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
-                labelStyle: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-                labelPadding: EdgeInsets.zero,
-                tabs: const [
-                  Tab(
-                    height: 38,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.access_time_rounded, size: 17),
-                        SizedBox(width: 6),
-                        Text(AttendanceStrings.tabPunch),
-                      ],
+              child: AnimatedBuilder(
+                animation: _tabController,
+                builder: (context, _) {
+                  final activeIndex = _tabController.index;
+                  final tabs = <(IconData, String)>[
+                    (Icons.access_time_rounded, AttendanceStrings.tabPunch),
+                    (
+                      Icons.calendar_today_outlined,
+                      AttendanceStrings.tabHistory,
                     ),
-                  ),
-                  Tab(
-                    height: 38,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.calendar_today_outlined, size: 16),
-                        SizedBox(width: 6),
-                        Text(AttendanceStrings.tabHistory),
+                    (Icons.bar_chart_rounded, AttendanceStrings.tabSummary),
+                  ];
+                  return Row(
+                    children: [
+                      for (var i = 0; i < tabs.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(24),
+                            onTap: () => _tabController.animateTo(i),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: activeIndex == i
+                                    ? theme.colorScheme.primary
+                                    : theme.cardColor,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: activeIndex == i
+                                      ? theme.colorScheme.primary
+                                      : theme.colorScheme.outlineVariant
+                                          .withValues(alpha: 0.65),
+                                ),
+                                boxShadow: activeIndex == i
+                                    ? [
+                                        BoxShadow(
+                                          color: theme.colorScheme.primary
+                                              .withValues(alpha: 0.24),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              alignment: Alignment.center,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    tabs[i].$1,
+                                    size: 16,
+                                    color: activeIndex == i
+                                        ? Colors.white
+                                        : theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      tabs[i].$2,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style:
+                                          theme.textTheme.labelLarge?.copyWith(
+                                        fontSize: 12.5,
+                                        fontWeight: activeIndex == i
+                                            ? FontWeight.w700
+                                            : FontWeight.w600,
+                                        color: activeIndex == i
+                                            ? Colors.white
+                                            : theme.colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
-                    ),
-                  ),
-                  Tab(
-                    height: 38,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.bar_chart_rounded, size: 17),
-                        SizedBox(width: 6),
-                        Text(AttendanceStrings.tabSummary),
-                      ],
-                    ),
-                  ),
-                ],
+                    ],
+                  );
+                },
               ),
             ),
             Expanded(
@@ -329,6 +362,15 @@ class _PunchTabState extends State<_PunchTab> {
     final activeBreak = active?.activeBreak;
     final isOnBreak = _isOnBreakFromActivity(state);
 
+    final user = context.select((AuthBloc b) => b.state.user);
+    final isDark = theme.brightness == Brightness.dark;
+    final semantic = context.semanticColors;
+    final isPunchedIn = active != null;
+    final accent = isPunchedIn
+        ? (isOnBreak ? semantic.warning : semantic.success)
+        : theme.colorScheme.primary;
+    final todaySession = active ?? state.lastCompletedSession;
+
     return RefreshIndicator(
       onRefresh: () async {
         context.read<AttendanceBloc>().add(
@@ -342,12 +384,28 @@ class _PunchTabState extends State<_PunchTab> {
             );
       },
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
         children: [
           if (state.isLoadingSites) ...[
             const LinearProgressIndicator(minHeight: 3),
             const SizedBox(height: 12),
           ],
+          _AttendanceHeroCard(
+            userName: user?.name.trim().isNotEmpty == true
+                ? user!.name.trim()
+                : 'Employee',
+            subtitle: [
+              if (user?.designation?.trim().isNotEmpty == true)
+                user!.designation!.trim()
+              else if (user?.roleName?.trim().isNotEmpty == true)
+                user!.roleName!.trim()
+              else if (user?.role.trim().isNotEmpty == true)
+                user!.role.trim(),
+              if (user?.employeeCode?.trim().isNotEmpty == true)
+                '(${user!.employeeCode!.trim()})',
+            ].join(' '),
+          ),
+          const SizedBox(height: 14),
           if (state.isLoading)
             const Center(
               child: Padding(
@@ -356,65 +414,129 @@ class _PunchTabState extends State<_PunchTab> {
               ),
             )
           else ...[
-            _StatusBannerCard(
-              active: active,
-              activeBreak: activeBreak,
-              workElapsed: active != null
-                  ? _formatDuration(active.netWorkedDuration())
-                  : '00:00:00',
-              breakElapsed: active != null
-                  ? _formatDuration(active.activeBreakDuration())
-                  : '00:00:00',
-            ),
-            if (policy != null) ...[
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: _InfoTileCard(
-                      icon: Icons.verified_user_outlined,
-                      title: 'Attendance Policy',
-                      subtitle: policy.name,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _InfoTileCard(
-                      icon: Icons.coffee_outlined,
-                      title: 'Break Limit',
-                      subtitle: policy.isDynamicBreak
-                          ? 'Up to ${policy.maxDynamicBreakMins} minutes'
-                          : '${policy.fixedBreakMins} min fixed',
-                    ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 22, 16, 18),
+              decoration: BoxDecoration(
+                color: theme.cardColor,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: theme.colorScheme.outlineVariant
+                      .withValues(alpha: isDark ? 0.45 : 0.6),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
                   ),
                 ],
               ),
-            ],
-            const SizedBox(height: 18),
-            if (active == null)
-              AppButton(
-                text: AttendanceStrings.punchIn,
-                icon: Icons.login_rounded,
-                isLoading: state.isSubmitting,
-                onPressed: () {
-                  context
-                      .read<AttendanceBloc>()
-                      .add(const PunchInRequested());
-                },
-              )
-            else
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 112,
+                      height: 112,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: accent.withValues(alpha: isDark ? 0.10 : 0.06),
+                      ),
+                      alignment: Alignment.center,
+                      child: Container(
+                        width: 82,
+                        height: 82,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: accent.withValues(alpha: isDark ? 0.20 : 0.13),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          isPunchedIn
+                              ? (isOnBreak
+                                  ? Icons.pause_rounded
+                                  : Icons.fingerprint_rounded)
+                              : Icons.fingerprint_rounded,
+                          size: 46,
+                          color: accent,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+                  const SizedBox(height: 14),
+                  Text(
+                    isPunchedIn
+                        ? (isOnBreak ? 'On Break' : 'Punched In')
+                        : 'Not Punched In',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  if (isPunchedIn) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      isOnBreak
+                          ? _formatDuration(active.activeBreakDuration())
+                          : _formatDuration(active.netWorkedDuration()),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: accent,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 4),
+                  Text(
+                    isOnBreak
+                        ? 'Work paused at ${_formatDuration(active!.netWorkedDuration())}'
+                        : (active?.punchInAt != null
+                            ? 'Started at ${DateFormat.jm().format(active!.punchInAt!.toLocal())} • Working duration'
+                            : 'Tap the button below to start your shift'),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  if (active == null)
+                    SizedBox(
+                      height: 50,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: theme.colorScheme.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(28),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onPressed: state.isSubmitting
+                            ? null
+                            : () {
+                                context
+                                    .read<AttendanceBloc>()
+                                    .add(const PunchInRequested());
+                              },
+                        icon: state.isSubmitting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.login_rounded, size: 20),
+                        label: const Text(AttendanceStrings.punchIn),
+                      ),
+                    )
+                  else ...[
                     if (!isOnBreak) ...[
                       Text(
                         'Start a Break',
@@ -429,7 +551,7 @@ class _PunchTabState extends State<_PunchTab> {
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Row(
                         children: [
                           for (var i = 0; i < _breakTypes.length; i++) ...[
@@ -458,8 +580,8 @@ class _PunchTabState extends State<_PunchTab> {
                         text: AttendanceStrings.startBreak,
                         isOutlined: true,
                         icon: Icons.play_circle_outline_rounded,
-                        isLoading:
-                            state.isSubmitting && _pendingAction == 'break_start',
+                        isLoading: state.isSubmitting &&
+                            _pendingAction == 'break_start',
                         onPressed: state.isSubmitting
                             ? null
                             : () {
@@ -488,11 +610,11 @@ class _PunchTabState extends State<_PunchTab> {
                                     );
                               },
                       ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     AppButton(
                       text: AttendanceStrings.punchOut,
                       icon: Icons.logout_rounded,
-                      backgroundColor: context.semanticColors.danger,
+                      backgroundColor: semantic.danger,
                       isLoading:
                           state.isSubmitting && _pendingAction == 'punch_out',
                       onPressed: state.isSubmitting
@@ -505,15 +627,47 @@ class _PunchTabState extends State<_PunchTab> {
                             },
                     ),
                   ],
-                ),
+                ],
               ),
+            ),
+            if (policy != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _InfoTileCard(
+                      icon: Icons.verified_user_outlined,
+                      title: 'Attendance Policy',
+                      subtitle: policy.name,
+                      showChevron: true,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _InfoTileCard(
+                      icon: Icons.coffee_outlined,
+                      title: 'Break Limit',
+                      subtitle: policy.isDynamicBreak
+                          ? 'Up to ${policy.maxDynamicBreakMins} min'
+                          : '${policy.fixedBreakMins} min (Fixed)',
+                      showChevron: true,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
           if (state.weeklyProgress != null) ...[
-            const SizedBox(height: 18),
+            const SizedBox(height: 12),
             _WeeklyProgressCard(progress: state.weeklyProgress!),
           ],
+          const SizedBox(height: 12),
+          _TodayStatusGridCard(
+            session: todaySession,
+            activeBreak: activeBreak,
+          ),
           if (state.activityLog.isNotEmpty || active != null) ...[
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
             _TodaysActivityCard(
               activityLog: state.activityLog,
               fallbackSession: active,
@@ -527,6 +681,198 @@ class _PunchTabState extends State<_PunchTab> {
   }
 }
 
+class _AttendanceHeroCard extends StatelessWidget {
+  final String userName;
+  final String subtitle;
+
+  const _AttendanceHeroCard({
+    required this.userName,
+    required this.subtitle,
+  });
+
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good Morning,';
+    if (hour < 17) return 'Good Afternoon,';
+    return 'Good Evening,';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
+    final secondary = theme.colorScheme.secondary;
+    final heroBase = isDark
+        ? Color.alphaBlend(primary.withValues(alpha: 0.14), theme.cardColor)
+        : Color.alphaBlend(primary.withValues(alpha: 0.08), Colors.white);
+
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 118),
+      decoration: BoxDecoration(
+        color: heroBase,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: primary.withValues(alpha: isDark ? 0.24 : 0.16),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(19),
+        child: Stack(
+          children: [
+            Positioned(
+              top: 0,
+              bottom: 0,
+              right: 0,
+              width: 245,
+              child: Opacity(
+                opacity: isDark ? 0.50 : 0.94,
+                child: Image.asset(
+                  'assets/images/attendance_hero_banner.jpg',
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0.92, 0.25),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      heroBase,
+                      heroBase.withValues(alpha: isDark ? 0.95 : 0.96),
+                      heroBase.withValues(alpha: isDark ? 0.62 : 0.42),
+                      Colors.transparent,
+                    ],
+                    stops: const [0.0, 0.40, 0.62, 0.84],
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _AttendanceHeroWavePainter(
+                  primary: primary,
+                  secondary: secondary,
+                  isDark: isDark,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 130, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _greeting(),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.78),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    userName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? Colors.white : primary,
+                    ),
+                  ),
+                  if (subtitle.trim().isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AttendanceHeroWavePainter extends CustomPainter {
+  final Color primary;
+  final Color secondary;
+  final bool isDark;
+
+  const _AttendanceHeroWavePainter({
+    required this.primary,
+    required this.secondary,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final backWave = Path()
+      ..moveTo(w * 0.25, h)
+      ..quadraticBezierTo(w * 0.58, h * 0.74, w, h * 0.78)
+      ..lineTo(w, h)
+      ..close();
+    canvas.drawPath(
+      backWave,
+      Paint()..color = secondary.withValues(alpha: isDark ? 0.28 : 0.22),
+    );
+
+    final frontWave = Path()
+      ..moveTo(0, h * 0.90)
+      ..quadraticBezierTo(w * 0.30, h * 0.99, w * 0.58, h * 0.88)
+      ..quadraticBezierTo(w * 0.82, h * 0.80, w, h * 0.88)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      frontWave,
+      Paint()..color = primary.withValues(alpha: isDark ? 0.58 : 0.42),
+    );
+
+    final accentStripe = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w * 0.14, 0)
+      ..quadraticBezierTo(w * 0.04, h * 0.38, 0, h * 0.62)
+      ..close();
+    canvas.drawPath(
+      accentStripe,
+      Paint()..color = primary.withValues(alpha: isDark ? 0.18 : 0.12),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AttendanceHeroWavePainter oldDelegate) {
+    return oldDelegate.primary != primary ||
+        oldDelegate.secondary != secondary ||
+        oldDelegate.isDark != isDark;
+  }
+}
+
 class _WeeklyProgressCard extends StatelessWidget {
   final WeeklyProgress progress;
 
@@ -535,56 +881,316 @@ class _WeeklyProgressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
     final ratio = progress.targetWeeklyHours > 0
         ? (progress.completedWeeklyHours / progress.targetWeeklyHours)
             .clamp(0.0, 1.0)
         : 0.0;
+    final percent = (ratio * 100).round();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AppSectionHeader(
-          title: AttendanceStrings.weeklyProgressTitle,
-          trailing: AppStatusChip(
-            label: progress.status,
-            color: theme.colorScheme.primary,
-          ),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.45 : 0.6),
         ),
-        const SizedBox(height: 6),
-        AppCard(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: ratio,
-                  minHeight: 7,
+              Icon(Icons.bar_chart_rounded, size: 19, color: primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  AttendanceStrings.weeklyProgressTitle,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '${progress.completedWeeklyHours.toStringAsFixed(1)}h / ${progress.targetWeeklyHours.toStringAsFixed(1)}h',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: isDark ? 0.2 : 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${progress.remainingWorkDaysInWeek} Work Days Left',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: primary,
                   ),
-                  Text(
-                    '${progress.remainingWorkDaysInWeek} work days left',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${progress.completedWeeklyHours.toStringAsFixed(1)} h / ${progress.targetWeeklyHours.toStringAsFixed(1)} h',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                '$percent%',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: primary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 9,
+              backgroundColor:
+                  theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
+              valueColor: AlwaysStoppedAnimation<Color>(primary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TodayStatusGridCard extends StatelessWidget {
+  final AttendanceSession? session;
+  final AttendanceBreak? activeBreak;
+
+  const _TodayStatusGridCard({
+    required this.session,
+    required this.activeBreak,
+  });
+
+  String _formatMins(int mins) {
+    if (mins <= 0) return '--';
+    final h = mins ~/ 60;
+    final m = mins % 60;
+    if (h == 0) return '${m}m';
+    return '${h}h ${m}m';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
+    final todayLabel = DateFormat('EEE, d MMM yyyy').format(DateTime.now());
+
+    final inText = session?.punchInAt != null
+        ? DateFormat.jm().format(session!.punchInAt!.toLocal())
+        : '--';
+    final outText = session?.punchOutAt != null
+        ? DateFormat.jm().format(session!.punchOutAt!.toLocal())
+        : '--';
+
+    int workedMins = 0;
+    int breakMins = 0;
+    if (session != null) {
+      if (session!.netDurationMins != null && session!.netDurationMins! > 0) {
+        workedMins = session!.netDurationMins!;
+      } else if (session!.punchInAt != null) {
+        workedMins = session!.netWorkedDuration().inMinutes;
+      }
+
+      if (session!.breakDurationMins != null &&
+          session!.breakDurationMins! > 0) {
+        breakMins = session!.breakDurationMins!;
+      } else if (session!.breaks.isNotEmpty) {
+        for (final b in session!.breaks) {
+          if (b.durationMins != null) {
+            breakMins += b.durationMins!;
+          } else if (b.startedAt != null) {
+            final end = b.endedAt ?? DateTime.now();
+            final d = end.toUtc().difference(b.startedAt!.toUtc()).inMinutes;
+            if (d > 0) breakMins += d;
+          }
+        }
+      }
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.45 : 0.6),
         ),
-      ],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.event_note_outlined, size: 19, color: primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  "Today's Status",
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppPalette.info.withValues(alpha: isDark ? 0.2 : 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.calendar_today_outlined,
+                      size: 12,
+                      color: AppPalette.info,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      todayLabel,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppPalette.info,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _TodayMiniTile(
+                  icon: Icons.login_rounded,
+                  label: 'In Time',
+                  value: inText,
+                  tint: AppPalette.success,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _TodayMiniTile(
+                  icon: Icons.logout_rounded,
+                  label: 'Out Time',
+                  value: outText,
+                  tint: AppPalette.danger,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _TodayMiniTile(
+                  icon: Icons.access_time_rounded,
+                  label: 'Worked',
+                  value: _formatMins(workedMins),
+                  tint: primary,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _TodayMiniTile(
+                  icon: Icons.coffee_outlined,
+                  label: 'Break',
+                  value: _formatMins(breakMins),
+                  tint: AppPalette.warning,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TodayMiniTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color tint;
+
+  const _TodayMiniTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.tint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: isDark ? 0.14 : 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: tint.withValues(alpha: isDark ? 0.28 : 0.16),
+        ),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 18, color: tint),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w500,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -863,181 +1469,39 @@ class _TodaysActivityCardState extends State<_TodaysActivityCard> {
   }
 }
 
-class _StatusBannerCard extends StatelessWidget {
-  final AttendanceSession? active;
-  final AttendanceBreak? activeBreak;
-  final String workElapsed;
-  final String breakElapsed;
-
-  const _StatusBannerCard({
-    required this.active,
-    required this.activeBreak,
-    required this.workElapsed,
-    required this.breakElapsed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final semantic = context.semanticColors;
-    final isPunchedIn = active != null;
-    final isOnBreak = activeBreak != null;
-    final accent = isPunchedIn
-        ? (isOnBreak ? semantic.warning : semantic.success)
-        : theme.colorScheme.onSurfaceVariant;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: isPunchedIn
-            ? LinearGradient(
-                colors: [
-                  accent.withValues(alpha: 0.14),
-                  accent.withValues(alpha: 0.05),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              )
-            : null,
-        color: isPunchedIn ? null : theme.colorScheme.surface,
-        border: Border.all(
-          color: isPunchedIn
-              ? accent.withValues(alpha: 0.3)
-              : theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: isPunchedIn
-                  ? accent
-                  : theme.colorScheme.surfaceContainerHighest,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              isPunchedIn
-                  ? (isOnBreak ? Icons.pause_rounded : Icons.check_rounded)
-                  : Icons.access_time_rounded,
-              color: isPunchedIn ? Colors.white : accent,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text.rich(
-                  TextSpan(
-                    text: isPunchedIn ? 'You are ' : 'Not Punched In',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                    children: isPunchedIn
-                        ? [
-                            TextSpan(
-                              text: isOnBreak ? 'On Break' : 'Punched In',
-                              style: TextStyle(
-                                color: accent,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ]
-                        : null,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  isOnBreak
-                      ? 'Work paused at $workElapsed'
-                      : (active?.punchInAt != null
-                          ? 'Started at ${DateFormat.jm().format(active!.punchInAt!.toLocal())} • Working duration'
-                          : 'Tap Punch In to start your shift'),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (isPunchedIn) ...[
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: accent,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        isOnBreak ? 'Break' : 'Active',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: accent,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  isOnBreak ? breakElapsed : workElapsed,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: accent,
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 class _InfoTileCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+  final bool showChevron;
 
   const _InfoTileCard({
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.showChevron = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.45 : 0.6),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.14 : 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -1045,7 +1509,9 @@ class _InfoTileCard extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.1),
+              color: theme.colorScheme.primary.withValues(
+                alpha: isDark ? 0.2 : 0.1,
+              ),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, size: 19, color: theme.colorScheme.primary),
@@ -1060,7 +1526,8 @@ class _InfoTileCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -1069,12 +1536,19 @@ class _InfoTileCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 11,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
+          if (showChevron)
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
         ],
       ),
     );
@@ -1266,9 +1740,9 @@ class _HistoryTab extends StatelessWidget {
         ],
         AppSectionHeader(
           title: 'Sessions',
-          badge: '${state.sessions.length}',
+          badge: '${state.sessions.length} Sessions',
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         if (state.isLoading && state.sessions.isEmpty)
           const Center(
             child: Padding(
@@ -1287,10 +1761,11 @@ class _HistoryTab extends StatelessWidget {
           )
         else ...[
           for (var index = 0; index < state.sessions.length; index++) ...[
-            if (index > 0) const SizedBox(height: 8),
+            if (index > 0) const SizedBox(height: 10),
             Builder(
               builder: (context) {
                 final s = state.sessions[index];
+                final isDark = theme.brightness == Brightness.dark;
                 final inTime = s.punchInAt != null
                     ? DateFormat.jm().format(s.punchInAt!.toLocal())
                     : '--';
@@ -1301,36 +1776,66 @@ class _HistoryTab extends StatelessWidget {
                     ? AppPalette.success
                     : (s.isFlagged ? AppPalette.danger : AppPalette.info);
 
-                return AppCard(
+                return Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
-                    vertical: 10,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.cardColor,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: theme.colorScheme.outlineVariant
+                          .withValues(alpha: isDark ? 0.45 : 0.6),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color:
+                            Colors.black.withValues(alpha: isDark ? 0.14 : 0.03),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(
+                            alpha: isDark ? 0.2 : 0.12,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          s.status == 'COMPLETED'
+                              ? Icons.login_rounded
+                              : (s.isFlagged
+                                  ? Icons.flag_outlined
+                                  : Icons.timelapse_rounded),
+                          size: 20,
+                          color: statusColor,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                Text(
-                                  s.businessDate,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                AppStatusChip(
-                                  label: s.status,
-                                  color: statusColor,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
                             Text(
-                              '$inTime → $outTime',
+                              '$inTime – $outTime',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              s.totalPUnits != null
+                                  ? '${s.businessDate} • Units: ${s.totalPUnits} P • OT: ${s.overtimeHours ?? 0} h'
+                                  : s.businessDate,
                               style: theme.textTheme.bodySmall?.copyWith(
+                                fontSize: 11,
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
@@ -1354,11 +1859,6 @@ class _HistoryTab extends StatelessWidget {
                                 ),
                               ),
                             ],
-                            if (s.totalPUnits != null)
-                              Text(
-                                'Units: ${s.totalPUnits} P · OT: ${s.overtimeHours ?? 0}h',
-                                style: theme.textTheme.labelSmall,
-                              ),
                             if (s.isFlagged && s.flagReason != null)
                               Text(
                                 'Flag: ${s.flagReason}',
@@ -1369,13 +1869,24 @@ class _HistoryTab extends StatelessWidget {
                           ],
                         ),
                       ),
-                      OperationGate(
-                        permission: 'ATTENDANCE_MANAGE',
-                        child: IconButton(
-                          tooltip: 'Regularize',
-                          icon: const Icon(Icons.edit_note_rounded),
-                          onPressed: () => _showRegularizeDialog(context, s),
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          AppStatusChip(
+                            label: s.status,
+                            color: statusColor,
+                          ),
+                          OperationGate(
+                            permission: 'ATTENDANCE_MANAGE',
+                            child: IconButton(
+                              tooltip: 'Regularize',
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.edit_note_rounded, size: 20),
+                              onPressed: () =>
+                                  _showRegularizeDialog(context, s),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -2066,16 +2577,30 @@ class _LegendLetterItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          letter,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            color: color,
+        Container(
+          width: 20,
+          height: 20,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            letter,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
           ),
         ),
         const SizedBox(width: 5),
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+        ),
       ],
     );
   }
@@ -2458,80 +2983,44 @@ class _SiteSummaryTabState extends State<_SiteSummaryTab> {
           ),
           const SizedBox(height: 14),
           if (summary != null) ...[
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+            Row(
+              children: [
+                Expanded(
+                  child: _SummaryGridTile(
+                    icon: Icons.groups_rounded,
+                    label: 'Workers',
+                    value: '${summary.totalWorkers}',
+                    color: AppPalette.info,
+                  ),
                 ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color:
-                              theme.colorScheme.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          Icons.groups_rounded,
-                          color: theme.colorScheme.primary,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Workers',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            Text(
-                              '${summary.totalWorkers}',
-                              style: theme.textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _SummaryGridTile(
+                    icon: Icons.check_circle_rounded,
+                    label: 'Completed',
+                    value: '${summary.completedSessions}',
+                    color: AppPalette.success,
                   ),
-                  const Divider(height: 22),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _SummaryMiniStat(
-                          label: 'In Progress',
-                          value: '${summary.inProgressSessions}',
-                          icon: Icons.play_circle_outline_rounded,
-                          color: AppPalette.warning,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _SummaryMiniStat(
-                          label: 'Completed',
-                          value: '${summary.completedSessions}',
-                          icon: Icons.check_circle_outline_rounded,
-                          color: AppPalette.success,
-                        ),
-                      ),
-                    ],
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _SummaryGridTile(
+                    icon: Icons.play_circle_fill_rounded,
+                    label: 'Active',
+                    value: '${summary.inProgressSessions}',
+                    color: AppPalette.warning,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _SummaryGridTile(
+                    icon: Icons.event_busy_rounded,
+                    label: 'Leave',
+                    value: '${summary.totalApprovedLeaves}',
+                    color: const Color(0xFF7C3AED),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             Row(
@@ -2541,18 +3030,38 @@ class _SiteSummaryTabState extends State<_SiteSummaryTab> {
                     label: 'Total P-Units',
                     value: summary.totalTotalPUnits.toStringAsFixed(1),
                     icon: Icons.calculate_outlined,
+                    accentColor: theme.colorScheme.primary,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: _MetricCard(
                     label: 'OT Hours',
-                    value: summary.totalOvertimeHours.toStringAsFixed(1),
+                    value: '${summary.totalOvertimeHours.toStringAsFixed(1)} h',
                     icon: Icons.more_time_rounded,
+                    accentColor: const Color(0xFF7C3AED),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _MetricCard(
+                    label: 'Sessions',
+                    value: '${summary.totalSessions}',
+                    icon: Icons.trending_up_rounded,
+                    accentColor: AppPalette.success,
                   ),
                 ),
               ],
             ),
+            if (summary.autoClosedSessions > 0) ...[
+              const SizedBox(height: 12),
+              _SummaryMiniStat(
+                label: 'Auto-closed sessions',
+                value: '${summary.autoClosedSessions}',
+                icon: Icons.auto_mode_rounded,
+                color: AppPalette.danger,
+              ),
+            ],
           ] else if (!state.isLoading)
             Container(
               padding: const EdgeInsets.all(24),
@@ -2639,52 +3148,111 @@ class _SummaryMiniStat extends StatelessWidget {
   }
 }
 
-class _MetricCard extends StatelessWidget {
+class _SummaryGridTile extends StatelessWidget {
+  final IconData icon;
   final String label;
   final String value;
-  final IconData icon;
+  final Color color;
 
-  const _MetricCard({
+  const _SummaryGridTile({
+    required this.icon,
     required this.label,
     required this.value,
-    required this.icon,
+    required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: color.withValues(alpha: isDark ? 0.16 : 0.08),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+          color: color.withValues(alpha: isDark ? 0.30 : 0.16),
+        ),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 22, color: color),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color? accentColor;
+
+  const _MetricCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final color = accentColor ?? theme.colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.14 : 0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: color.withValues(alpha: isDark ? 0.28 : 0.16),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  label,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          Icon(icon, size: 18, color: color),
           const SizedBox(height: 8),
           Text(
-            value,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.primary,
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
             ),
           ),
         ],

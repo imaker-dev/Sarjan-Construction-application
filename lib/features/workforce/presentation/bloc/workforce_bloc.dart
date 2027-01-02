@@ -13,6 +13,55 @@ import 'package:sarjan_construction/features/workforce/presentation/bloc/workfor
 class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
   final WorkforceRepository repository;
   final LabourOnboardingRepository? apiRepository;
+  int _labourRequestSeq = 0;
+  List<Labour> _lastUnfilteredLabours = const [];
+  String? _lastUnfilteredFilterKey;
+  int _lastUnfilteredPage = 1;
+  int _lastUnfilteredTotalPages = 1;
+  int _lastUnfilteredTotalCount = 0;
+  bool _lastUnfilteredHasNextPage = false;
+
+  String _currentFilterKey({
+    String? siteId,
+    String? status,
+    String? source,
+    String? contractor,
+    List<String>? contractorIds,
+    String? skill,
+    bool onlyIncomplete = false,
+  }) {
+    final ids = List<String>.from(contractorIds ?? const [])..sort();
+    return [
+      siteId ?? '',
+      status ?? 'ACTIVE',
+      source ?? '',
+      contractor ?? '',
+      ids.join(','),
+      skill ?? '',
+      onlyIncomplete ? '1' : '0',
+    ].join('|');
+  }
+
+  String? _resolveApiStatus({
+    String? statusFilter,
+    LabourCardStatus? status,
+  }) {
+    if (statusFilter == 'All') return null;
+    if (statusFilter != null && statusFilter.isNotEmpty) return statusFilter;
+    if (status != null) return status.name.toUpperCase();
+    return 'ACTIVE';
+  }
+
+  List<Labour> _dedupeLabours(List<Labour> items) {
+    final seen = <String>{};
+    final result = <Labour>[];
+    for (final item in items) {
+      if (seen.add(item.id)) {
+        result.add(item);
+      }
+    }
+    return result;
+  }
 
   WorkforceBloc({
     required this.repository,
@@ -148,11 +197,26 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
       ),
       assignedSupervisor: fallback?.assignedSupervisor ?? '',
       cardStatus: resolvedCardStatus,
-      inductionStatus: fallback?.inductionStatus ?? InductionStatus.pending,
-      medicalStatus: fallback?.medicalStatus ?? MedicalStatus.pendingReview,
-      attendanceStatus:
-          fallback?.attendanceStatus ?? LabourAttendanceStatus.notRecorded,
-      ppeCompliance: fallback?.ppeCompliance ?? false,
+      inductionStatus: (record.safetyInductionAt != null &&
+              record.safetyInductionAt!.trim().isNotEmpty)
+          ? InductionStatus.completed
+          : (fallback?.inductionStatus ?? InductionStatus.pending),
+      medicalStatus: _resolveMedicalStatus(
+        record.fitnessStatus,
+        record.fitnessUntil,
+        fallback?.medicalStatus,
+      ),
+      medicalValidUntil: pick(
+        record.fitnessUntil?.split('T').first,
+        fallback?.medicalValidUntil,
+      ),
+      attendanceStatus: _resolveAttendanceStatus(
+        record.todayAttendanceStatus,
+        fallback?.attendanceStatus,
+      ),
+      ppeCompliance: record.ppeIssuedAt != null
+          ? record.ppeIssuedAt!.trim().isNotEmpty
+          : (fallback?.ppeCompliance ?? false),
       photoDocumentId: record.photoDocumentId ??
           activeCard?.photoDocumentId ??
           fallback?.photoDocumentId,
@@ -167,6 +231,58 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
   }
 
   Labour _mapRecordToLabour(LabourRecord record) => mapRecordToLabour(record);
+
+  static MedicalStatus _resolveMedicalStatus(
+    String? fitnessStatus,
+    String? fitnessUntil,
+    MedicalStatus? fallback,
+  ) {
+    final status = (fitnessStatus ?? '').trim().toUpperCase();
+    if (status == 'FIT' || status == 'VALID' || status == 'CLEARED') {
+      final untilRaw = (fitnessUntil ?? '').trim().split('T').first;
+      if (untilRaw.isNotEmpty) {
+        final until = DateTime.tryParse(untilRaw);
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+        if (until != null && until.isBefore(today)) {
+          return MedicalStatus.expired;
+        }
+      }
+      return MedicalStatus.valid;
+    }
+    if (status == 'UNFIT' || status == 'EXPIRED') {
+      return MedicalStatus.expired;
+    }
+    return fallback ?? MedicalStatus.pendingReview;
+  }
+
+  static LabourAttendanceStatus _resolveAttendanceStatus(
+    String? rawStatus,
+    LabourAttendanceStatus? fallback,
+  ) {
+    final upper = (rawStatus ?? '').trim().toUpperCase();
+    if (upper == 'PRESENT') return LabourAttendanceStatus.present;
+    if (upper == 'ABSENT') return LabourAttendanceStatus.absent;
+    return fallback ?? LabourAttendanceStatus.notRecorded;
+  }
+
+  List<Labour> _applyAttendanceFilter(
+    List<Labour> items,
+    String? attendanceFilter,
+  ) {
+    final upper = (attendanceFilter ?? '').trim().toUpperCase();
+    if (upper == 'PRESENT') {
+      return items
+          .where((l) => l.attendanceStatus == LabourAttendanceStatus.present)
+          .toList();
+    }
+    if (upper == 'ABSENT') {
+      return items
+          .where((l) => l.attendanceStatus == LabourAttendanceStatus.absent)
+          .toList();
+    }
+    return items;
+  }
 
   Future<List<LabourRecord>> _enrichRecordsWithDetails(
     LabourOnboardingRepository api,
@@ -268,7 +384,11 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
       ));
       return;
     }
-    emit(state.copyWith(status: WorkforceStatus.loading));
+    final seq = ++_labourRequestSeq;
+    emit(state.copyWith(
+      status: WorkforceStatus.loading,
+      isLoadingMoreLabours: false,
+    ));
     try {
       var sites = state.sites;
       var departments = state.eligibleDepartments;
@@ -305,28 +425,35 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
           contractors,
           state.selectedContractor,
         );
+        final apiStatus = _resolveApiStatus(
+          statusFilter: state.selectedStatusFilter,
+          status: state.selectedStatus,
+        );
+        final apiSource = state.selectedContractor == 'INDIVIDUAL'
+            ? 'INDIVIDUAL'
+            : (state.selectedSource == 'All' ? null : state.selectedSource);
+        final trimmedQuery = state.searchQuery.trim();
         final page = await api.listLabours(
-          siteId: state.selectedSiteId,
-          status: state.selectedStatusFilter ??
-              (state.selectedStatus == null
-                  ? 'ACTIVE'
-                  : state.selectedStatus!.name.toUpperCase()),
-          source: state.selectedContractor == 'INDIVIDUAL'
-              ? 'INDIVIDUAL'
-              : state.selectedSource,
+          siteId: state.selectedSiteId == 'All' ? null : state.selectedSiteId,
+          status: apiStatus,
+          source: apiSource,
           contractorId: contractorId,
           contractorIds: state.selectedContractorIds,
-          q: state.searchQuery.isEmpty ? null : state.searchQuery,
+          q: trimmedQuery.isEmpty ? null : trimmedQuery,
           skillCategory:
               state.selectedSkill == 'All' ? null : state.selectedSkill,
           onlyIncomplete: state.onlyIncompleteLabours ? true : null,
           page: 1,
           limit: 5,
         );
+        if (seq != _labourRequestSeq || emit.isDone) return;
         final enriched = await _enrichRecordsWithDetails(api, page.items);
-        labours = _sortLaboursList(
-          enriched.map(_mapRecordToLabour).toList(),
-          state.labourSortBy,
+        if (seq != _labourRequestSeq || emit.isDone) return;
+        labours = _dedupeLabours(
+          _sortLaboursList(
+            enriched.map(_mapRecordToLabour).toList(),
+            state.labourSortBy,
+          ),
         );
         pageNo = page.pagination?.page ?? 1;
         totalPages = page.pagination?.totalPages ?? 1;
@@ -334,9 +461,26 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
         hasNext = page.pagination?.hasNextPage ?? false;
         filtersMeta = page.filters ?? filtersMeta;
         labourSummary = page.summary ?? labourSummary;
+        if (trimmedQuery.isEmpty) {
+          _lastUnfilteredLabours = labours;
+          _lastUnfilteredFilterKey = _currentFilterKey(
+            siteId: state.selectedSiteId == 'All' ? null : state.selectedSiteId,
+            status: apiStatus,
+            source: apiSource,
+            contractor: state.selectedContractor,
+            contractorIds: state.selectedContractorIds,
+            skill: state.selectedSkill == 'All' ? null : state.selectedSkill,
+            onlyIncomplete: state.onlyIncompleteLabours,
+          );
+          _lastUnfilteredPage = pageNo;
+          _lastUnfilteredTotalPages = totalPages;
+          _lastUnfilteredTotalCount = totalCount;
+          _lastUnfilteredHasNextPage = hasNext;
+        }
       } else {
         labours = const [];
       }
+      if (seq != _labourRequestSeq || emit.isDone) return;
       emit(state.copyWith(
         status: WorkforceStatus.success,
         labours: labours,
@@ -345,6 +489,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
         labourTotalPages: totalPages,
         labourTotalCount: totalCount,
         labourHasNextPage: hasNext,
+        isLoadingMoreLabours: false,
         labourFiltersMeta: filtersMeta,
         labourSummary: labourSummary,
         sites: sites,
@@ -357,10 +502,12 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
         geofenceExceptions: const [],
       ));
     } on ForbiddenException catch (_) {
+      if (seq != _labourRequestSeq || emit.isDone) return;
       emit(state.copyWith(
         status: WorkforceStatus.success,
         labours: const [],
         allLabours: const [],
+        isLoadingMoreLabours: false,
         attendanceEntries: const [],
         sevenDayAbsenceList: const [],
         corrections: const [],
@@ -369,8 +516,10 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
         errorMessage: WorkforceStrings.directoryPermissionDenied,
       ));
     } catch (e) {
+      if (seq != _labourRequestSeq || emit.isDone) return;
       emit(state.copyWith(
         status: WorkforceStatus.failure,
+        isLoadingMoreLabours: false,
         attendanceEntries: const [],
         sevenDayAbsenceList: const [],
         corrections: const [],
@@ -386,48 +535,104 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     Emitter<WorkforceState> emit,
   ) async {
     if (apiRepository != null) {
-      emit(state.copyWith(searchQuery: event.query));
+      final seq = ++_labourRequestSeq;
+      final trimmed = event.query.trim();
+      final apiStatus = _resolveApiStatus(
+        statusFilter: state.selectedStatusFilter,
+        status: state.selectedStatus,
+      );
+      final apiSource = state.selectedContractor == 'INDIVIDUAL'
+          ? 'INDIVIDUAL'
+          : (state.selectedSource == 'All' ? null : state.selectedSource);
+      final filterKey = _currentFilterKey(
+        siteId: state.selectedSiteId == 'All' ? null : state.selectedSiteId,
+        status: apiStatus,
+        source: apiSource,
+        contractor: state.selectedContractor,
+        contractorIds: state.selectedContractorIds,
+        skill: state.selectedSkill == 'All' ? null : state.selectedSkill,
+        onlyIncomplete: state.onlyIncompleteLabours,
+      );
+
+      // Immediately restore cached unfiltered list when query is cleared so
+      // stale search results never linger on screen.
+      if (trimmed.isEmpty &&
+          _lastUnfilteredFilterKey == filterKey &&
+          _lastUnfilteredLabours.isNotEmpty) {
+        emit(state.copyWith(
+          searchQuery: '',
+          labours: _lastUnfilteredLabours,
+          allLabours: _lastUnfilteredLabours,
+          labourPage: _lastUnfilteredPage,
+          labourTotalPages: _lastUnfilteredTotalPages,
+          labourTotalCount: _lastUnfilteredTotalCount,
+          labourHasNextPage: _lastUnfilteredHasNextPage,
+          isLoadingMoreLabours: false,
+        ));
+      } else {
+        emit(state.copyWith(
+          searchQuery: event.query,
+          isLoadingMoreLabours: false,
+        ));
+      }
       try {
         final contractorId = _resolveContractorIdByName(
           state.contractors,
           state.selectedContractor,
         );
         final page = await apiRepository!.listLabours(
-          siteId: state.selectedSiteId,
-          status: state.selectedStatusFilter ??
-              (state.selectedStatus == null
-                  ? 'ACTIVE'
-                  : state.selectedStatus!.name.toUpperCase()),
-          source: state.selectedContractor == 'INDIVIDUAL'
-              ? 'INDIVIDUAL'
-              : state.selectedSource,
+          siteId: state.selectedSiteId == 'All' ? null : state.selectedSiteId,
+          status: apiStatus,
+          source: apiSource,
           contractorId: contractorId,
           contractorIds: state.selectedContractorIds,
-          q: event.query.trim().isEmpty ? null : event.query.trim(),
+          q: trimmed.isEmpty ? null : trimmed,
           skillCategory:
               state.selectedSkill == 'All' ? null : state.selectedSkill,
           onlyIncomplete: state.onlyIncompleteLabours ? true : null,
           page: 1,
           limit: 5,
         );
+        if (seq != _labourRequestSeq || emit.isDone) return;
         final enriched =
             await _enrichRecordsWithDetails(apiRepository!, page.items);
-        final mapped = _sortLaboursList(
-          enriched.map(_mapRecordToLabour).toList(),
-          state.labourSortBy,
+        if (seq != _labourRequestSeq || emit.isDone) return;
+        final mapped = _dedupeLabours(
+          _sortLaboursList(
+            enriched.map(_mapRecordToLabour).toList(),
+            state.labourSortBy,
+          ),
         );
+        final pageNo = page.pagination?.page ?? 1;
+        final totalPages = page.pagination?.totalPages ?? 1;
+        final totalCount = page.pagination?.total ?? mapped.length;
+        final hasNext = page.pagination?.hasNextPage ?? false;
+        if (trimmed.isEmpty) {
+          _lastUnfilteredLabours = mapped;
+          _lastUnfilteredFilterKey = filterKey;
+          _lastUnfilteredPage = pageNo;
+          _lastUnfilteredTotalPages = totalPages;
+          _lastUnfilteredTotalCount = totalCount;
+          _lastUnfilteredHasNextPage = hasNext;
+        }
         emit(state.copyWith(
+          searchQuery: event.query,
           labours: mapped,
           allLabours: mapped,
-          labourPage: page.pagination?.page ?? 1,
-          labourTotalPages: page.pagination?.totalPages ?? 1,
-          labourTotalCount: page.pagination?.total ?? mapped.length,
-          labourHasNextPage: page.pagination?.hasNextPage ?? false,
+          labourPage: pageNo,
+          labourTotalPages: totalPages,
+          labourTotalCount: totalCount,
+          labourHasNextPage: hasNext,
+          isLoadingMoreLabours: false,
           labourFiltersMeta: page.filters ?? state.labourFiltersMeta,
-          labourSummary: page.summary ?? state.labourSummary,
+          labourSummary: state.labourSummary ?? page.summary,
         ));
       } catch (e) {
-        emit(state.copyWith(errorMessage: '$e'));
+        if (seq != _labourRequestSeq || emit.isDone) return;
+        emit(state.copyWith(
+          isLoadingMoreLabours: false,
+          errorMessage: '$e',
+        ));
       }
       return;
     }
@@ -466,6 +671,7 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     Emitter<WorkforceState> emit,
   ) async {
     if (apiRepository != null) {
+      final seq = ++_labourRequestSeq;
       final effectiveContractorIds =
           event.contractorIds ?? state.selectedContractorIds;
       final effectiveSource = event.source ?? state.selectedSource;
@@ -473,24 +679,32 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
       final effectiveIncomplete =
           event.onlyIncomplete ?? state.onlyIncompleteLabours;
       final effectiveSort = event.sortBy ?? state.labourSortBy;
-      final effectiveStatusFilter = event.statusFilter == 'All'
+      final effectiveStatusFilter =
+          event.statusFilter ?? state.selectedStatusFilter;
+      final effectiveAttendanceFilter = event.attendanceFilter == 'All'
           ? null
-          : (event.statusFilter ?? state.selectedStatusFilter);
+          : (event.attendanceFilter ?? state.selectedAttendanceFilter);
+      final apiStatusParam = _resolveApiStatus(
+        statusFilter: effectiveStatusFilter,
+        status: event.status,
+      );
 
       emit(state.copyWith(
         selectedContractor: event.contractor,
         selectedContractorIds: effectiveContractorIds,
         selectedSkill: event.skill,
         selectedStatus: event.status,
-        selectedStatusFilter: event.statusFilter,
+        selectedStatusFilter: effectiveStatusFilter,
+        selectedAttendanceFilter: event.attendanceFilter,
         selectedSource: event.source,
         selectedSiteId: event.siteId,
         onlyIncompleteLabours: effectiveIncomplete,
         labourSortBy: effectiveSort,
+        isLoadingMoreLabours: false,
         clearSelectedContractor: event.contractor == 'All',
         clearSelectedSkill: event.skill == 'All',
         clearSelectedStatus: event.status == null,
-        clearSelectedStatusFilter: event.statusFilter == 'All',
+        clearSelectedAttendanceFilter: event.attendanceFilter == 'All',
         clearSelectedSource: event.source == 'All',
         clearSelectedSiteId: event.siteId == 'All',
       ));
@@ -502,41 +716,72 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
         final apiSource = event.contractor == 'INDIVIDUAL'
             ? 'INDIVIDUAL'
             : (effectiveSource == 'All' ? null : effectiveSource);
+        final trimmedQuery = state.searchQuery.trim();
         final page = await apiRepository!.listLabours(
           siteId: effectiveSiteId == 'All' ? null : effectiveSiteId,
-          status: effectiveStatusFilter ??
-              (event.status == null
-                  ? 'ACTIVE'
-                  : event.status!.name.toUpperCase()),
+          status: apiStatusParam,
           source: apiSource,
           contractorId: contractorId,
           contractorIds: effectiveContractorIds,
           tradeCategory: event.tradeCategory,
-          q: state.searchQuery.trim().isEmpty ? null : state.searchQuery.trim(),
+          q: trimmedQuery.isEmpty ? null : trimmedQuery,
           skillCategory:
               (event.skill == null || event.skill == 'All') ? null : event.skill,
           onlyIncomplete: effectiveIncomplete ? true : null,
           page: 1,
-          limit: 5,
+          limit: effectiveAttendanceFilter != null ? 50 : 5,
         );
+        if (seq != _labourRequestSeq || emit.isDone) return;
         final enriched =
             await _enrichRecordsWithDetails(apiRepository!, page.items);
-        final mapped = _sortLaboursList(
-          enriched.map(_mapRecordToLabour).toList(),
-          effectiveSort,
+        if (seq != _labourRequestSeq || emit.isDone) return;
+        final mappedAll = _dedupeLabours(
+          _sortLaboursList(
+            enriched.map(_mapRecordToLabour).toList(),
+            effectiveSort,
+          ),
         );
+        final filtered =
+            _applyAttendanceFilter(mappedAll, effectiveAttendanceFilter);
+        final pageNo = page.pagination?.page ?? 1;
+        final totalPages = page.pagination?.totalPages ?? 1;
+        final totalCount = page.pagination?.total ?? mappedAll.length;
+        final hasNext = page.pagination?.hasNextPage ?? false;
+        if (trimmedQuery.isEmpty && effectiveAttendanceFilter == null) {
+          _lastUnfilteredLabours = mappedAll;
+          _lastUnfilteredFilterKey = _currentFilterKey(
+            siteId: effectiveSiteId == 'All' ? null : effectiveSiteId,
+            status: apiStatusParam,
+            source: apiSource,
+            contractor: event.contractor,
+            contractorIds: effectiveContractorIds,
+            skill: (event.skill == null || event.skill == 'All')
+                ? null
+                : event.skill,
+            onlyIncomplete: effectiveIncomplete,
+          );
+          _lastUnfilteredPage = pageNo;
+          _lastUnfilteredTotalPages = totalPages;
+          _lastUnfilteredTotalCount = totalCount;
+          _lastUnfilteredHasNextPage = hasNext;
+        }
         emit(state.copyWith(
-          allLabours: mapped,
-          labours: mapped,
-          labourPage: page.pagination?.page ?? 1,
-          labourTotalPages: page.pagination?.totalPages ?? 1,
-          labourTotalCount: page.pagination?.total ?? mapped.length,
-          labourHasNextPage: page.pagination?.hasNextPage ?? false,
+          allLabours: mappedAll,
+          labours: filtered,
+          labourPage: pageNo,
+          labourTotalPages: totalPages,
+          labourTotalCount: totalCount,
+          labourHasNextPage: hasNext,
+          isLoadingMoreLabours: false,
           labourFiltersMeta: page.filters ?? state.labourFiltersMeta,
-          labourSummary: page.summary ?? state.labourSummary,
+          labourSummary: state.labourSummary ?? page.summary,
         ));
       } catch (e) {
-        emit(state.copyWith(errorMessage: '$e'));
+        if (seq != _labourRequestSeq || emit.isDone) return;
+        emit(state.copyWith(
+          isLoadingMoreLabours: false,
+          errorMessage: '$e',
+        ));
       }
       return;
     }
@@ -579,9 +824,13 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
     Emitter<WorkforceState> emit,
   ) async {
     final api = apiRepository;
-    if (api == null || state.isLoadingMoreLabours || !state.labourHasNextPage) {
+    if (api == null ||
+        state.isLoadingMoreLabours ||
+        !state.labourHasNextPage ||
+        state.status == WorkforceStatus.loading) {
       return;
     }
+    final seq = _labourRequestSeq;
     emit(state.copyWith(isLoadingMoreLabours: true));
     try {
       final nextPage = state.labourPage + 1;
@@ -589,41 +838,70 @@ class WorkforceBloc extends Bloc<WorkforceEvent, WorkforceState> {
         state.contractors,
         state.selectedContractor,
       );
+      final apiStatus = _resolveApiStatus(
+        statusFilter: state.selectedStatusFilter,
+        status: state.selectedStatus,
+      );
+      final apiSource = state.selectedContractor == 'INDIVIDUAL'
+          ? 'INDIVIDUAL'
+          : (state.selectedSource == 'All' ? null : state.selectedSource);
+      final trimmedQuery = state.searchQuery.trim();
       final page = await api.listLabours(
         siteId: state.selectedSiteId == 'All' ? null : state.selectedSiteId,
-        status: state.selectedStatusFilter ??
-            (state.selectedStatus == null
-                ? 'ACTIVE'
-                : state.selectedStatus!.name.toUpperCase()),
-        source: state.selectedContractor == 'INDIVIDUAL'
-            ? 'INDIVIDUAL'
-            : (state.selectedSource == 'All' ? null : state.selectedSource),
+        status: apiStatus,
+        source: apiSource,
         contractorId: contractorId,
         contractorIds: state.selectedContractorIds,
-        q: state.searchQuery.trim().isEmpty ? null : state.searchQuery.trim(),
+        q: trimmedQuery.isEmpty ? null : trimmedQuery,
         skillCategory:
             state.selectedSkill == 'All' ? null : state.selectedSkill,
         onlyIncomplete: state.onlyIncompleteLabours ? true : null,
         page: nextPage,
         limit: 5,
       );
+      if (seq != _labourRequestSeq || emit.isDone) return;
       final enriched = await _enrichRecordsWithDetails(api, page.items);
-      final appended = [
-        ...state.labours,
+      if (seq != _labourRequestSeq || emit.isDone) return;
+      final appendedAll = _dedupeLabours([
+        ...state.allLabours,
         ...enriched.map(_mapRecordToLabour),
-      ];
-      final sorted = _sortLaboursList(appended, state.labourSortBy);
+      ]);
+      final filtered = _applyAttendanceFilter(
+        appendedAll,
+        state.selectedAttendanceFilter,
+      );
+      final pageNo = page.pagination?.page ?? nextPage;
+      final totalPages = page.pagination?.totalPages ?? state.labourTotalPages;
+      final totalCount = page.pagination?.total ?? appendedAll.length;
+      final hasNext = page.pagination?.hasNextPage ?? false;
+      if (trimmedQuery.isEmpty && state.selectedAttendanceFilter == null) {
+        _lastUnfilteredLabours = appendedAll;
+        _lastUnfilteredFilterKey = _currentFilterKey(
+          siteId: state.selectedSiteId == 'All' ? null : state.selectedSiteId,
+          status: apiStatus,
+          source: apiSource,
+          contractor: state.selectedContractor,
+          contractorIds: state.selectedContractorIds,
+          skill: state.selectedSkill == 'All' ? null : state.selectedSkill,
+          onlyIncomplete: state.onlyIncompleteLabours,
+        );
+        _lastUnfilteredPage = pageNo;
+        _lastUnfilteredTotalPages = totalPages;
+        _lastUnfilteredTotalCount = totalCount;
+        _lastUnfilteredHasNextPage = hasNext;
+      }
       emit(state.copyWith(
-        labours: sorted,
-        allLabours: sorted,
-        labourPage: page.pagination?.page ?? nextPage,
-        labourTotalPages: page.pagination?.totalPages ?? state.labourTotalPages,
-        labourTotalCount: page.pagination?.total ?? sorted.length,
-        labourHasNextPage: page.pagination?.hasNextPage ?? false,
-        labourSummary: page.summary ?? state.labourSummary,
+        labours: filtered,
+        allLabours: appendedAll,
+        labourPage: pageNo,
+        labourTotalPages: totalPages,
+        labourTotalCount: totalCount,
+        labourHasNextPage: hasNext,
+        labourSummary: state.labourSummary ?? page.summary,
         isLoadingMoreLabours: false,
       ));
     } catch (e) {
+      if (seq != _labourRequestSeq || emit.isDone) return;
       emit(state.copyWith(
         isLoadingMoreLabours: false,
         errorMessage: '$e',

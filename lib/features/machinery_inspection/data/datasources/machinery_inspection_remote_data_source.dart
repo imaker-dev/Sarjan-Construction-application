@@ -92,6 +92,15 @@ abstract class MachineryInspectionRemoteDataSource {
 
   Future<Map<String, dynamic>> getMachineReadinessPreview(String machineId);
 
+  Future<Map<String, dynamic>> createExternalExamination(
+    String machineId,
+    Map<String, dynamic> payload,
+  );
+
+  Future<List<Map<String, dynamic>>> listExternalExaminations(
+    String machineId,
+  );
+
   Future<MachineDamageReportItem> reportMachineDamage(
     String machineId,
     Map<String, dynamic> payload,
@@ -111,7 +120,10 @@ abstract class MachineryInspectionRemoteDataSource {
     required String idempotencyKey,
   });
 
-  Future<List<MachineSafetyHoldItem>> listMachineHolds(String machineId);
+  Future<List<MachineSafetyHoldItem>> listMachineHolds(
+    String machineId, {
+    int? limit,
+  });
 
   Future<UploadedMediaFile> uploadPhoto({
     required String filePath,
@@ -555,6 +567,32 @@ class MachineryInspectionRemoteDataSourceImpl
   }
 
   @override
+  Future<Map<String, dynamic>> createExternalExamination(
+    String machineId,
+    Map<String, dynamic> payload,
+  ) async {
+    final res = await _apiClient.post(
+      '${AppUrls.machines}/$machineId/external-examinations',
+      body: payload,
+    );
+    final decoded = jsonDecode(res.body);
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listExternalExaminations(
+    String machineId,
+  ) async {
+    final res = await _apiClient.get(
+      '${AppUrls.machines}/$machineId/external-examinations',
+    );
+    final decoded = jsonDecode(res.body);
+    final primary = _extractList(decoded, 'externalExaminations');
+    if (primary.isNotEmpty) return primary;
+    return _extractList(decoded, 'examinations');
+  }
+
+  @override
   Future<MachineDamageReportItem> reportMachineDamage(
     String machineId,
     Map<String, dynamic> payload,
@@ -612,9 +650,15 @@ class MachineryInspectionRemoteDataSourceImpl
   }
 
   @override
-  Future<List<MachineSafetyHoldItem>> listMachineHolds(String machineId) async {
+  Future<List<MachineSafetyHoldItem>> listMachineHolds(
+    String machineId, {
+    int? limit,
+  }) async {
     final res = await _apiClient.get(
       '${AppUrls.machineryInspection}/machines/$machineId/holds',
+      queryParameters: {
+        if (limit != null) 'limit': limit.clamp(1, 100).toString(),
+      },
     );
     return _extractList(
       jsonDecode(res.body),

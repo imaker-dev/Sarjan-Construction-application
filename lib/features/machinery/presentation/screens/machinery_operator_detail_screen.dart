@@ -311,53 +311,164 @@ class _MachineryOperatorDetailScreenState
   Widget build(BuildContext context) {
     final op = _operator;
     final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final topPad = MediaQuery.paddingOf(context).top;
+    final subtitle = op == null
+        ? null
+        : [
+            if (op.employeeCode?.isNotEmpty ?? false) op.employeeCode!,
+            op.eligibility.label,
+          ].join(' • ');
 
     return DefaultTabController(
       length: 3,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(op?.displayName ?? 'Operator Details'),
-          actions: [
-            IconButton(
-              onPressed: _isLoading ? null : _loadAll,
-              icon: const Icon(Icons.refresh),
-              tooltip: 'Refresh',
-            ),
-          ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Profile'),
-              Tab(text: 'History'),
-              Tab(text: 'Work Summary'),
-            ],
-          ),
-        ),
-        body: _isLoading && op == null
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null && op == null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(_error!, textAlign: TextAlign.center),
-                          const SizedBox(height: 12),
-                          ElevatedButton(
-                            onPressed: _loadAll,
-                            child: const Text('Retry'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : TabBarView(
+        body: Column(
+          children: [
+            // Cohesive curved primary header matching Machine Details & Booking Detail.
+            Container(
+              decoration: BoxDecoration(
+                color: primary,
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(22),
+                ),
+              ),
+              padding: EdgeInsets.fromLTRB(14, topPad + 8, 14, 14),
+              child: Column(
+                children: [
+                  Row(
                     children: [
-                      _buildProfileTab(theme, op!),
-                      _buildHistoryTab(theme),
-                      _buildWorkSummaryTab(theme),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => Navigator.of(context).maybePop(),
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.arrow_back_rounded,
+                            color: Colors.white,
+                            size: 19,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              op?.displayName ?? 'Operator Details',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w800,
+                                height: 1.15,
+                              ),
+                            ),
+                            if (subtitle != null && subtitle.isNotEmpty)
+                              Text(
+                                subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  fontSize: 11,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: _isLoading ? null : _loadAll,
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.refresh_rounded,
+                            color: Colors.white,
+                            size: 19,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  Container(
+                    height: 38,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: TabBar(
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      dividerColor: Colors.transparent,
+                      indicator: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      labelColor: primary,
+                      unselectedLabelColor: Colors.white,
+                      labelPadding: EdgeInsets.zero,
+                      labelStyle: const TextStyle(
+                        fontSize: 11.8,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      unselectedLabelStyle: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      tabs: const [
+                        Tab(text: 'Profile'),
+                        Tab(text: 'History'),
+                        Tab(text: 'Work Summary'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _isLoading && op == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null && op == null
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(_error!, textAlign: TextAlign.center),
+                                const SizedBox(height: 12),
+                                ElevatedButton(
+                                  onPressed: _loadAll,
+                                  child: const Text('Retry'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : TabBarView(
+                          children: [
+                            _buildProfileTab(theme, op!),
+                            _buildHistoryTab(theme),
+                            _buildWorkSummaryTab(theme),
+                          ],
+                        ),
+            ),
+          ],
+        ),
       ),
     );
   }

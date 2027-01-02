@@ -14,12 +14,15 @@ import 'package:sarjan_construction/features/leave/data/datasources/leave_remote
 import 'package:sarjan_construction/features/leave/data/repositories/leave_repository_impl.dart';
 import 'package:sarjan_construction/features/leave/domain/repositories/leave_repository.dart';
 import 'package:sarjan_construction/features/machinery/data/datasources/machinery_booking_remote_data_source.dart';
+import 'package:sarjan_construction/features/machinery/data/datasources/machinery_dashboard_remote_data_source.dart';
 import 'package:sarjan_construction/features/machinery/data/datasources/machinery_fuel_remote_data_source.dart';
 import 'package:sarjan_construction/features/machinery/data/datasources/machinery_remote_data_source.dart';
 import 'package:sarjan_construction/features/machinery/data/repositories/machinery_booking_repository_impl.dart';
+import 'package:sarjan_construction/features/machinery/data/repositories/machinery_dashboard_repository_impl.dart';
 import 'package:sarjan_construction/features/machinery/data/repositories/machinery_fuel_repository_impl.dart';
 import 'package:sarjan_construction/features/machinery/data/repositories/machinery_onboarding_repository_impl.dart';
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_booking_repository.dart';
+import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_dashboard_repository.dart';
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_fuel_repository.dart';
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
 import 'package:sarjan_construction/features/machinery_inspection/data/datasources/machinery_inspection_remote_data_source.dart';
@@ -240,6 +243,16 @@ Future<void> configureDependencies({
   sl.registerLazySingleton<MachineryFuelRepository>(
     () => MachineryFuelRepositoryImpl(
       remoteDataSource: sl.get<MachineryFuelRemoteDataSource>(),
+    ),
+  );
+  sl.registerLazySingleton<MachineryDashboardRemoteDataSource>(
+    () => MachineryDashboardRemoteDataSourceImpl(
+      apiClient: sl.get<ApiClient>(),
+    ),
+  );
+  sl.registerLazySingleton<MachineryDashboardRepository>(
+    () => MachineryDashboardRepositoryImpl(
+      remoteDataSource: sl.get<MachineryDashboardRemoteDataSource>(),
     ),
   );
 }

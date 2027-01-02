@@ -1878,9 +1878,7 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final cardBg = theme.brightness == Brightness.dark
-        ? Colors.black
-        : Colors.white;
+    final cardBg = theme.cardColor;
     final busy = _saving || _submitting;
     final canSave = !busy && _canSaveDraft;
     final canSubmit = !busy && _canSubmitReport;
@@ -3240,9 +3238,7 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
   Widget _buildReportSummaryCard(ThemeData theme, ColorScheme cs) {
     final df = DateFormat('dd MMM yyyy, hh:mm a');
     final task = widget.task;
-    final cardBg = theme.brightness == Brightness.dark
-        ? Colors.black
-        : Colors.white;
+    final cardBg = theme.cardColor;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(12),
@@ -3449,11 +3445,11 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
     IconData? icon,
   }) {
     final tone = color ?? cs.onSurfaceVariant;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: isDark ? Colors.black : Colors.white,
+        color: theme.cardColor,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color ?? cs.outlineVariant),
       ),
@@ -3512,9 +3508,7 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
     ColorScheme cs,
     String instructions,
   ) {
-    final cardBg = theme.brightness == Brightness.dark
-        ? Colors.black
-        : Colors.white;
+    final cardBg = theme.cardColor;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(12),
@@ -3567,9 +3561,7 @@ class _InspectionChecklistScreenState extends State<InspectionChecklistScreen> {
     final progress = total == 0 ? 1.0 : validCount / total;
     final allReady = _canSubmitReport;
     final tone = allReady ? AppPalette.success : cs.primary;
-    final cardBg = theme.brightness == Brightness.dark
-        ? Colors.black
-        : Colors.white;
+    final cardBg = theme.cardColor;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),

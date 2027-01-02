@@ -1,4 +1,6 @@
+import 'dart:typed_data';
 import 'package:sarjan_construction/features/auth/domain/models/auth_models.dart';
+import 'package:sarjan_construction/features/auth/domain/models/my_document.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 
 sealed class AuthAttemptResult {
@@ -66,4 +68,21 @@ abstract class AuthRepository {
     String? issueDate,
     String? expiryDate,
   });
+
+  Future<MyDocument> uploadMyDocument({
+    required String filePath,
+    required String documentType,
+    String? title,
+    String? documentNumber,
+    String? issuingAuthority,
+    String? issueDate,
+    String? expiryDate,
+  });
+
+  Future<List<MyDocument>> listMyDocuments({
+    String? documentType,
+    String? verificationStatus,
+  });
+
+  Future<Uint8List> downloadMyDocument(String docId);
 }

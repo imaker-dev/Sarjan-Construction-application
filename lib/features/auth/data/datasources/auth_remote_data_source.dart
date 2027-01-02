@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:sarjan_construction/core/config/app_urls.dart';
 import 'package:sarjan_construction/core/network/api_client.dart';
 import 'package:sarjan_construction/features/auth/domain/models/auth_models.dart';
+import 'package:sarjan_construction/features/auth/domain/models/my_document.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 
 abstract class AuthRemoteDataSource {
@@ -48,6 +50,23 @@ abstract class AuthRemoteDataSource {
     String? issueDate,
     String? expiryDate,
   });
+
+  Future<MyDocument> uploadMyDocument({
+    required String filePath,
+    required String documentType,
+    String? title,
+    String? documentNumber,
+    String? issuingAuthority,
+    String? issueDate,
+    String? expiryDate,
+  });
+
+  Future<List<MyDocument>> listMyDocuments({
+    String? documentType,
+    String? verificationStatus,
+  });
+
+  Future<Uint8List> downloadMyDocument(String docId);
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -216,5 +235,87 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     if (response.body.trim().isEmpty) return const {};
     final decoded = jsonDecode(response.body);
     return decoded is Map<String, dynamic> ? decoded : const {};
+  }
+
+  @override
+  Future<MyDocument> uploadMyDocument({
+    required String filePath,
+    required String documentType,
+    String? title,
+    String? documentNumber,
+    String? issuingAuthority,
+    String? issueDate,
+    String? expiryDate,
+  }) async {
+    final fields = <String, String>{
+      'documentType': documentType,
+    };
+    if (title != null && title.trim().isNotEmpty) {
+      fields['title'] = title.trim();
+    }
+    if (documentNumber != null && documentNumber.trim().isNotEmpty) {
+      fields['documentNumber'] = documentNumber.trim();
+    }
+    if (issuingAuthority != null && issuingAuthority.trim().isNotEmpty) {
+      fields['issuingAuthority'] = issuingAuthority.trim();
+    }
+    if (issueDate != null && issueDate.trim().isNotEmpty) {
+      fields['issueDate'] = issueDate.trim();
+    }
+    if (expiryDate != null && expiryDate.trim().isNotEmpty) {
+      fields['expiryDate'] = expiryDate.trim();
+    }
+    final response = await _apiClient.postMultipart(
+      '${AppUrls.myDocuments}/upload',
+      fields: fields,
+      fileField: 'file',
+      filePath: filePath,
+    );
+    final decoded = jsonDecode(response.body);
+    if (decoded is Map<String, dynamic>) {
+      return MyDocument.fromJson(decoded);
+    }
+    return MyDocument(
+      id: '',
+      documentType: documentType,
+      title: title?.trim() ?? documentType,
+    );
+  }
+
+  @override
+  Future<List<MyDocument>> listMyDocuments({
+    String? documentType,
+    String? verificationStatus,
+  }) async {
+    final response = await _apiClient.get(
+      AppUrls.myDocuments,
+      queryParameters: {
+        if (documentType != null && documentType.trim().isNotEmpty)
+          'documentType': documentType.trim(),
+        if (verificationStatus != null && verificationStatus.trim().isNotEmpty)
+          'verificationStatus': verificationStatus.trim(),
+      },
+    );
+    final decoded = jsonDecode(response.body);
+    final List<dynamic> list;
+    if (decoded is List) {
+      list = decoded;
+    } else if (decoded is Map<String, dynamic> && decoded['items'] is List) {
+      list = decoded['items'] as List;
+    } else {
+      list = const [];
+    }
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(MyDocument.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<Uint8List> downloadMyDocument(String docId) async {
+    final response = await _apiClient.get(
+      '${AppUrls.myDocuments}/$docId/download',
+    );
+    return response.bodyBytes;
   }
 }

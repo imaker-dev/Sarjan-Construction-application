@@ -79,7 +79,7 @@ class NotificationNavigator {
                 id: rId,
                 title: (title != null && title.isNotEmpty)
                     ? title
-                    : 'TVT Session',
+                    : 'TBT Session',
               ),
             ),
           ),
@@ -230,7 +230,7 @@ class NotificationNavigator {
       } else {
         navigator.push(
           MaterialPageRoute<void>(
-            builder: (_) => const MachineryInspectionHomeScreen(initialTab: 1),
+            builder: (_) => const MachineryInspectionHomeScreen(initialTab: 0),
           ),
         );
       }

@@ -16,6 +16,15 @@ class RefreshSafetyDashboard extends SafetyDashboardEvent {
   const RefreshSafetyDashboard();
 }
 
+class SelectDashboardSite extends SafetyDashboardEvent {
+  final String siteId;
+
+  const SelectDashboardSite(this.siteId);
+
+  @override
+  List<Object?> get props => [siteId];
+}
+
 class SafetyFilterUpdated extends SafetyDashboardEvent {
   final SafetyFilterState filter;
 

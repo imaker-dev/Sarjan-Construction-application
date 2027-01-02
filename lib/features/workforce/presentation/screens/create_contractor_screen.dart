@@ -307,39 +307,75 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
     required List<Widget> children,
   }) {
     final theme = Theme.of(context);
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: theme.colorScheme.outline.withValues(alpha: 0.16),
+    final isDark = theme.brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(
+            alpha: isDark ? 0.35 : 0.42,
+          ),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.035),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 18, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withValues(
+                    alpha: isDark ? 0.22 : 0.12,
                   ),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-              ],
+                child: Icon(icon, size: 15, color: theme.colorScheme.primary),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Divider(
+            height: 1,
+            color: theme.colorScheme.outlineVariant.withValues(
+              alpha: isDark ? 0.25 : 0.35,
             ),
-            const SizedBox(height: 14),
-            ...children,
-          ],
-        ),
+          ),
+          const SizedBox(height: 10),
+          ...children,
+        ],
       ),
     );
+  }
+
+  String _humanize(String raw) {
+    final cleaned = raw.trim();
+    if (cleaned.isEmpty) return cleaned;
+    return cleaned
+        .split('_')
+        .where((p) => p.isNotEmpty)
+        .map((p) => '${p[0].toUpperCase()}${p.substring(1).toLowerCase()}')
+        .join(' ');
   }
 
   Widget _field(
@@ -360,7 +396,7 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
             ? (v) => AppValidators.requiredField(v, label: label)
             : null);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 8),
       child: TextFormField(
         controller: ctrl,
         readOnly: readOnly,
@@ -376,6 +412,8 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
           helperText: helperText,
           suffixIcon: suffixIcon,
           isDense: true,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
         ),
         validator: effectiveValidator,
@@ -426,23 +464,133 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
       },
       builder: (context, state) {
         final isSaving = state.isSubmittingOnboarding;
+        final theme = Theme.of(context);
+        final isDark = theme.brightness == Brightness.dark;
+        final primary = theme.colorScheme.primary;
+        final topPad = MediaQuery.paddingOf(context).top;
         final parentContractors =
             state.contractors.where((c) => c.type == 'CONTRACTOR').toList();
 
         return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              _isEdit ? 'Edit Contractor' : WorkforceStrings.newContractorTitle,
+          bottomNavigationBar: Container(
+            decoration: BoxDecoration(
+              color: theme.cardColor,
+              border: Border(
+                top: BorderSide(
+                  color: theme.colorScheme.outlineVariant.withValues(
+                    alpha: isDark ? 0.3 : 0.45,
+                  ),
+                ),
+              ),
             ),
-            centerTitle: true,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                child: SizedBox(
+                  height: 44,
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    onPressed: isSaving ? null : () => _submit(state.sites),
+                    child: isSaving
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            _isEdit
+                                ? WorkforceStrings.save
+                                : WorkforceStrings.createAction,
+                          ),
+                  ),
+                ),
+              ),
+            ),
           ),
-          body: SafeArea(
-            child: Form(
-              key: _formKey,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
+          body: Column(
+            children: [
+              // Primary header bar with curved bottom
+              Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: primary,
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(22),
+                  ),
+                ),
+                padding: EdgeInsets.fromLTRB(14, topPad + 6, 14, 10),
+                child: Row(
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: Colors.white,
+                          size: 19,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _isEdit
+                                ? 'Edit Contractor'
+                                : WorkforceStrings.newContractorTitle,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              height: 1.15,
+                            ),
+                          ),
+                          Text(
+                            _isEdit
+                                ? 'Update contractor profile & compliance'
+                                : 'Register contractor & compliance details',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Form(
+                  key: _formKey,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+                    children: [
                   _sectionCard(
                     icon: Icons.business_outlined,
                     title: 'Basic Information',
@@ -465,11 +613,11 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
                         items: const [
                           DropdownMenuItem(
                             value: 'CONTRACTOR',
-                            child: Text('CONTRACTOR'),
+                            child: Text('Contractor'),
                           ),
                           DropdownMenuItem(
                             value: 'SUBCONTRACTOR',
-                            child: Text('SUBCONTRACTOR'),
+                            child: Text('Subcontractor'),
                           ),
                         ],
                         onChanged: _isEdit
@@ -521,11 +669,11 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
                           items: const [
                             DropdownMenuItem(
                               value: 'ACTIVE',
-                              child: Text('ACTIVE'),
+                              child: Text('Active'),
                             ),
                             DropdownMenuItem(
                               value: 'INACTIVE',
-                              child: Text('INACTIVE'),
+                              child: Text('Inactive'),
                             ),
                           ],
                           onChanged: (v) {
@@ -586,7 +734,7 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
                         children: _tradeOptions.map((trade) {
                           final selected = _selectedTrades.contains(trade);
                           return FilterChip(
-                            label: Text(trade),
+                            label: Text(_humanize(trade)),
                             selected: selected,
                             onSelected: (val) {
                               setState(() {
@@ -767,33 +915,13 @@ class _CreateContractorScreenState extends State<CreateContractorScreen> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  SizedBox(
-                    height: 50,
-                    child: FilledButton(
-                      onPressed:
-                          isSaving ? null : () => _submit(state.sites),
-                      child: isSaving
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(
-                              _isEdit
-                                  ? WorkforceStrings.save
-                                  : WorkforceStrings.createAction,
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
                 ],
               ),
             ),
           ),
-        );
+        ],
+      ),
+    );
       },
     );
   }

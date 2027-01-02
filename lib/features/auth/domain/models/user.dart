@@ -187,6 +187,8 @@ class AuthUser extends Equatable {
   final String? contactPhone;
   final String? contactEmail;
   final String? joiningDate;
+  final String? photoDocumentId;
+  final String? photoUrl;
   final String? headOfficeId;
   final String? headOfficeName;
   final String? siteId;
@@ -227,6 +229,8 @@ class AuthUser extends Equatable {
     this.contactPhone,
     this.contactEmail,
     this.joiningDate,
+    this.photoDocumentId,
+    this.photoUrl,
     this.headOfficeId,
     this.headOfficeName,
     this.siteId,
@@ -269,6 +273,8 @@ class AuthUser extends Equatable {
       contactPhone = null,
       contactEmail = null,
       joiningDate = null,
+      photoDocumentId = null,
+      photoUrl = null,
       headOfficeId = null,
       headOfficeName = null,
       siteId = null,
@@ -494,6 +500,8 @@ class AuthUser extends Equatable {
     String? contactPhone,
     String? contactEmail,
     String? joiningDate,
+    String? photoDocumentId,
+    String? photoUrl,
     String? headOfficeId,
     String? headOfficeName,
     String? siteId,
@@ -534,6 +542,8 @@ class AuthUser extends Equatable {
       contactPhone: contactPhone ?? this.contactPhone,
       contactEmail: contactEmail ?? this.contactEmail,
       joiningDate: joiningDate ?? this.joiningDate,
+      photoDocumentId: photoDocumentId ?? this.photoDocumentId,
+      photoUrl: photoUrl ?? this.photoUrl,
       headOfficeId: headOfficeId ?? this.headOfficeId,
       headOfficeName: headOfficeName ?? this.headOfficeName,
       siteId: siteId ?? this.siteId,
@@ -574,6 +584,8 @@ class AuthUser extends Equatable {
     'contactPhone': contactPhone,
     'contactEmail': contactEmail,
     'joiningDate': joiningDate,
+    'photoDocumentId': photoDocumentId,
+    'photoUrl': photoUrl,
     'companyId': companyId,
     'companyCode': companyCode,
     'companyName': companyName,
@@ -789,6 +801,10 @@ class AuthUser extends Equatable {
       contactPhone: json['contactPhone']?.toString(),
       contactEmail: json['contactEmail']?.toString(),
       joiningDate: json['joiningDate']?.toString(),
+      photoDocumentId:
+          (json['photoDocumentId'] ?? employeeMap?['photoDocumentId'])
+              ?.toString(),
+      photoUrl: (json['photoUrl'] ?? employeeMap?['photoUrl'])?.toString(),
       companyId: (companyMap?['id'] ?? json['companyId'] ?? '').toString(),
       companyCode: (companyMap?['code'] ?? json['companyCode'])?.toString(),
       companyName:
@@ -860,6 +876,8 @@ class AuthUser extends Equatable {
     operations,
     companyId,
     companyName,
+    photoDocumentId,
+    photoUrl,
     isCompanyScoped,
     mfaEnabled,
     mfaType,

@@ -245,463 +245,700 @@ class _TvtSessionDetailScreenState extends State<TvtSessionDetailScreen> {
               .map((r) => r.employeeId)
               .toList();
 
+          final primary = theme.colorScheme.primary;
+          final isDark = theme.brightness == Brightness.dark;
+          final topPad = MediaQuery.paddingOf(context).top;
+
           return Scaffold(
-            appBar: AppBar(
-              title: Text(
-                session.title,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              actions: [
-                Center(
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: sColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      session.status.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: sColor,
-                      ),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: TvtStrings.refresh,
-                  icon: const Icon(Icons.refresh_rounded, size: 20),
-                  onPressed: isBusy
-                      ? null
-                      : () => _tvtBloc?.add(
-                            LoadTvtSessionDetailEvent(
-                              session.id,
-                              rosterStatusFilter: state.rosterStatusFilter,
-                            ),
-                          ),
-                ),
-              ],
-            ),
             body: Column(
               children: [
-                if (isBusy) const LinearProgressIndicator(minHeight: 2.5),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+                Container(height: topPad, color: primary),
+                // Curved primary header
+                Container(
+                  width: double.infinity,
+                  color: primary,
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+                  child: Row(
                     children: [
-                      if (!session.isCancelled) ...[
-                        _buildCompactStepBar(theme, session),
-                        const SizedBox(height: 8),
-                      ],
-                      Card(
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(
-                            color: theme.colorScheme.outline
-                                .withValues(alpha: 0.16),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(11),
+                        onTap: () => Navigator.of(context).maybePop(),
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: const Icon(
+                            Icons.arrow_back_rounded,
+                            color: Colors.white,
+                            size: 19,
                           ),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (session.topic != null &&
-                                  session.topic!.isNotEmpty) ...[
-                                Text(
-                                  session.topic!,
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                              ],
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              session.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                height: 1.15,
+                              ),
+                            ),
+                            if ([
+                              if (session.localDate != null) session.localDate!,
+                              if (timeRange.isNotEmpty) timeRange,
+                            ].isNotEmpty)
                               Text(
                                 [
                                   if (session.localDate != null)
                                     session.localDate!,
                                   if (timeRange.isNotEmpty) timeRange,
-                                  if (session.meetingPoint != null &&
-                                      session.meetingPoint!.isNotEmpty)
-                                    session.meetingPoint!,
                                 ].join(' • '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: theme.colorScheme.onSurfaceVariant,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white.withValues(alpha: 0.85),
                                 ),
                               ),
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    vertical: 8, horizontal: 4),
-                                decoration: BoxDecoration(
-                                  color: theme
-                                      .colorScheme.surfaceContainerHighest
-                                      .withValues(alpha: 0.35),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  children: [
-                                    _statCell(
-                                      theme,
-                                      TvtStrings.expected,
-                                      '${session.expectedCount}',
-                                      theme.colorScheme.primary,
-                                    ),
-                                    _statCell(
-                                      theme,
-                                      TvtStrings.presentCode,
-                                      '$presentCount',
-                                      AppPalette.success,
-                                    ),
-                                    _statCell(
-                                      theme,
-                                      TvtStrings.absentCode,
-                                      '$absentCount',
-                                      AppPalette.danger,
-                                    ),
-                                    _statCell(
-                                      theme,
-                                      TvtStrings.unmarked,
-                                      '$pendingCount',
-                                      AppPalette.warning,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              if (session.isScheduled)
-                                SizedBox(
-                                  width: double.infinity,
-                                  height: 40,
-                                  child: FilledButton.icon(
-                                    onPressed: isBusy
-                                        ? null
-                                        : () => _tvtBloc?.add(
-                                              StartTvtSessionEvent(
-                                                  session.id, session.version),
-                                            ),
-                                    icon: const Icon(Icons.play_arrow_rounded,
-                                        size: 18),
-                                    label: const Text(TvtStrings.startSession),
-                                  ),
-                                ),
-                              if (session.isOpen)
-                                Row(
-                                  children: [
-                                    if (session.allowsQr)
-                                      Expanded(
-                                        child: SizedBox(
-                                          height: 38,
-                                          child: FilledButton.icon(
-                                            onPressed: isBusy
-                                                ? null
-                                                : () => _openQrScannerSheet(
-                                                    session.id),
-                                            icon: const Icon(
-                                                Icons.qr_code_scanner_rounded,
-                                                size: 17),
-                                            label: const Text(TvtStrings.scanQr,
-                                                style: TextStyle(fontSize: 12)),
-                                          ),
-                                        ),
-                                      ),
-                                    if (session.allowsQr)
-                                      const SizedBox(width: 8),
-                                    Expanded(
-                                      child: SizedBox(
-                                        height: 38,
-                                        child: OutlinedButton.icon(
-                                          onPressed: isBusy
-                                              ? null
-                                              : () =>
-                                                  _confirmCloseSession(session),
-                                          icon: const Icon(
-                                              Icons.lock_outline_rounded,
-                                              size: 17),
-                                          label: const Text(
-                                              TvtStrings.finishAndClose,
-                                              style: TextStyle(fontSize: 12)),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          session.status.toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: sColor,
                           ),
                         ),
                       ),
-                      if (state.lastQrOutcome != null) ...[
-                        const SizedBox(height: 8),
-                        _buildQrOutcomeBanner(state.lastQrOutcome!),
-                      ],
-                      const SizedBox(height: 10),
-                      Card(
-                        elevation: 0,
-                        clipBehavior: Clip.antiAlias,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(
-                            color: theme.colorScheme.outline
-                                .withValues(alpha: 0.16),
+                      const SizedBox(width: 6),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(11),
+                        onTap: isBusy
+                            ? null
+                            : () => _tvtBloc?.add(
+                                  LoadTvtSessionDetailEvent(
+                                    session.id,
+                                    rosterStatusFilter:
+                                        state.rosterStatusFilter,
+                                  ),
+                                ),
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: const Icon(
+                            Icons.refresh_rounded,
+                            color: Colors.white,
+                            size: 19,
                           ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Padding(
-                              padding:
-                                  const EdgeInsets.fromLTRB(12, 10, 12, 8),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                      ),
+                    ],
+                  ),
+                ),
+                if (isBusy) const LinearProgressIndicator(minHeight: 2.5),
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      // Overlapping 4-column KPI strip
+                      Stack(
+                        children: [
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: 28,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: primary,
+                                borderRadius: const BorderRadius.vertical(
+                                  bottom: Radius.circular(22),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 10,
+                                horizontal: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: theme.cardColor,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: theme.colorScheme.outlineVariant
+                                      .withValues(alpha: isDark ? 0.38 : 0.42),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                      alpha: isDark ? 0.24 : 0.06,
+                                    ),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
                                 children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          '${TvtStrings.workers} (${filteredRoster.length})',
-                                          style: const TextStyle(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                      if (session.isOpen &&
-                                          session.allowsManual &&
-                                          unmarkedVisibleIds.isNotEmpty)
-                                        TextButton(
-                                          style: TextButton.styleFrom(
-                                            visualDensity: VisualDensity.compact,
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 8),
-                                          ),
-                                          onPressed: isBusy
-                                              ? null
-                                              : () {
-                                                  setState(() {
-                                                    final allSelected =
-                                                        unmarkedVisibleIds.every(
-                                                            _selectedEmployeeIds
-                                                                .contains);
-                                                    if (allSelected) {
-                                                      _selectedEmployeeIds
-                                                          .removeAll(
-                                                              unmarkedVisibleIds);
-                                                    } else {
-                                                      _selectedEmployeeIds
-                                                          .addAll(
-                                                              unmarkedVisibleIds);
-                                                    }
-                                                  });
-                                                },
-                                          child: Text(
-                                            unmarkedVisibleIds.every(
-                                                    _selectedEmployeeIds
-                                                        .contains)
-                                                ? TvtStrings.clearSelection
-                                                : '${TvtStrings.selectAllUnmarked} (${unmarkedVisibleIds.length})',
-                                            style:
-                                                const TextStyle(fontSize: 11.5),
-                                          ),
-                                        ),
-                                    ],
+                                  _statCell(
+                                    theme,
+                                    TvtStrings.expected,
+                                    '${session.expectedCount}',
+                                    primary,
                                   ),
-                                  const SizedBox(height: 6),
-                                  TextField(
-                                    controller: _rosterSearchCtrl,
-                                    onChanged: (_) => setState(() {}),
-                                    style: const TextStyle(fontSize: 12.5),
-                                    decoration: InputDecoration(
-                                      hintText: TvtStrings.searchWorkerHint,
-                                      prefixIcon: const Icon(
-                                          Icons.search_rounded,
-                                          size: 17),
-                                      suffixIcon:
-                                          _rosterSearchCtrl.text.isNotEmpty
-                                              ? IconButton(
-                                                  icon: const Icon(
-                                                      Icons.clear_rounded,
-                                                      size: 16),
-                                                  onPressed: () {
-                                                    _rosterSearchCtrl.clear();
-                                                    setState(() {});
-                                                  },
-                                                )
-                                              : null,
-                                      isDense: true,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                              horizontal: 10, vertical: 8),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    ),
+                                  _statCell(
+                                    theme,
+                                    TvtStrings.presentCode,
+                                    '$presentCount',
+                                    AppPalette.success,
                                   ),
-                                  const SizedBox(height: 6),
-                                  SizedBox(
-                                    height: 30,
-                                    child: ListView(
-                                      scrollDirection: Axis.horizontal,
-                                      children: [
-                                        TvtStrings.all,
-                                        'PENDING',
-                                        'PRESENT',
-                                        'ABSENT',
-                                      ].map((st) {
-                                        return Padding(
-                                          padding:
-                                              const EdgeInsets.only(right: 6),
-                                          child: ChoiceChip(
-                                            visualDensity:
-                                                VisualDensity.compact,
-                                            label: Text(
-                                              st == 'PENDING'
-                                                  ? TvtStrings.unmarked
-                                                  : st,
-                                              style: const TextStyle(
-                                                  fontSize: 10.5),
-                                            ),
-                                            selected:
-                                                (state.rosterStatusFilter ??
-                                                        TvtStrings.all) ==
-                                                    st,
-                                            onSelected: (_) {
-                                              _tvtBloc?.add(
-                                                LoadTvtSessionDetailEvent(
-                                                  session.id,
-                                                  rosterStatusFilter: st,
-                                                ),
-                                              );
-                                            },
-                                          ),
-                                        );
-                                      }).toList(),
-                                    ),
+                                  _statCell(
+                                    theme,
+                                    TvtStrings.absentCode,
+                                    '$absentCount',
+                                    AppPalette.danger,
+                                  ),
+                                  _statCell(
+                                    theme,
+                                    TvtStrings.unmarked,
+                                    '$pendingCount',
+                                    AppPalette.warning,
                                   ),
                                 ],
                               ),
                             ),
-                            const Divider(height: 1),
-                            if (filteredRoster.isEmpty)
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 20),
-                                child: Center(
-                                  child: Text(
-                                    TvtStrings.noWorkersFound,
-                                    style: TextStyle(fontSize: 12),
-                                  ),
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+                        child: Column(
+                          children: [
+                            if (!session.isCancelled) ...[
+                              _buildCompactStepBar(theme, session),
+                              const SizedBox(height: 10),
+                            ],
+                            // Session details & actions card
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: theme.cardColor,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: theme.colorScheme.outlineVariant
+                                      .withValues(alpha: isDark ? 0.38 : 0.42),
                                 ),
-                              )
-                            else
-                              ListView.separated(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: filteredRoster.length,
-                                separatorBuilder: (_, __) =>
-                                    const Divider(height: 1),
-                                itemBuilder: (_, idx) {
-                                  final item = filteredRoster[idx];
-                                  final canSelect = session.isOpen &&
-                                      session.allowsManual &&
-                                      item.isPending;
-                                  final isSelected = _selectedEmployeeIds
-                                      .contains(item.employeeId);
-                                  final badgeColor = item.isPresent
-                                      ? AppPalette.success
-                                      : item.isAbsent
-                                          ? AppPalette.danger
-                                          : theme.colorScheme.onSurfaceVariant;
-                                  return InkWell(
-                                    onTap: canSelect && !isBusy
-                                        ? () => _toggleEmployeeSelection(
-                                            item.employeeId)
-                                        : null,
-                                    child: Container(
-                                      color: isSelected
-                                          ? theme.colorScheme.primary
-                                              .withValues(alpha: 0.08)
-                                          : null,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 9,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                      alpha: isDark ? 0.20 : 0.045,
+                                    ),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (session.topic != null &&
+                                      session.topic!.isNotEmpty) ...[
+                                    Text(
+                                      session.topic!,
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w800,
                                       ),
-                                      child: Row(
-                                        children: [
-                                          if (canSelect)
-                                            Icon(
-                                              isSelected
-                                                  ? Icons.check_circle_rounded
-                                                  : Icons
-                                                      .radio_button_unchecked_rounded,
-                                              size: 20,
-                                              color: isSelected
-                                                  ? theme.colorScheme.primary
-                                                  : theme.colorScheme
-                                                      .onSurfaceVariant,
-                                            )
-                                          else
-                                            CircleAvatar(
-                                              radius: 13,
-                                              backgroundColor: badgeColor
-                                                  .withValues(alpha: 0.12),
-                                              child: Text(
-                                                item.displayCode.isEmpty
-                                                    ? '—'
-                                                    : item.displayCode,
-                                                style: TextStyle(
-                                                  fontSize: 10.5,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: badgeColor,
+                                    ),
+                                    const SizedBox(height: 4),
+                                  ],
+                                  if (session.meetingPoint != null &&
+                                      session.meetingPoint!.isNotEmpty) ...[
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.location_on_outlined,
+                                          size: 14,
+                                          color: theme
+                                              .colorScheme.onSurfaceVariant,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Expanded(
+                                          child: Text(
+                                            session.meetingPoint!,
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              color: theme
+                                                  .colorScheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                  ],
+                                  if (session.isScheduled)
+                                    SizedBox(
+                                      width: double.infinity,
+                                      height: 42,
+                                      child: FilledButton.icon(
+                                        style: FilledButton.styleFrom(
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                        ),
+                                        onPressed: isBusy
+                                            ? null
+                                            : () => _tvtBloc?.add(
+                                                  StartTvtSessionEvent(
+                                                    session.id,
+                                                    session.version,
+                                                  ),
+                                                ),
+                                        icon: const Icon(
+                                          Icons.play_arrow_rounded,
+                                          size: 19,
+                                        ),
+                                        label: const Text(
+                                          TvtStrings.startSession,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (session.isOpen)
+                                    Row(
+                                      children: [
+                                        if (session.allowsQr)
+                                          Expanded(
+                                            child: SizedBox(
+                                              height: 40,
+                                              child: FilledButton.icon(
+                                                style: FilledButton.styleFrom(
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          12,
+                                                        ),
+                                                  ),
+                                                ),
+                                                onPressed: isBusy
+                                                    ? null
+                                                    : () => _openQrScannerSheet(
+                                                          session.id,
+                                                        ),
+                                                icon: const Icon(
+                                                  Icons.qr_code_scanner_rounded,
+                                                  size: 17,
+                                                ),
+                                                label: const Text(
+                                                  TvtStrings.scanQr,
+                                                  style: TextStyle(
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  item.displayName,
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.w600,
-                                                    fontSize: 13,
+                                          ),
+                                        if (session.allowsQr)
+                                          const SizedBox(width: 8),
+                                        Expanded(
+                                          child: SizedBox(
+                                            height: 40,
+                                            child: OutlinedButton.icon(
+                                              style: OutlinedButton.styleFrom(
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                              onPressed: isBusy
+                                                  ? null
+                                                  : () => _confirmCloseSession(
+                                                        session,
+                                                      ),
+                                              icon: const Icon(
+                                                Icons.lock_outline_rounded,
+                                                size: 17,
+                                              ),
+                                              label: const Text(
+                                                TvtStrings.finishAndClose,
+                                                style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                ],
+                              ),
+                            ),
+                            if (state.lastQrOutcome != null) ...[
+                              const SizedBox(height: 8),
+                              _buildQrOutcomeBanner(state.lastQrOutcome!),
+                            ],
+                            const SizedBox(height: 10),
+                            // Workers card
+                            Container(
+                              clipBehavior: Clip.antiAlias,
+                              decoration: BoxDecoration(
+                                color: theme.cardColor,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: theme.colorScheme.outlineVariant
+                                      .withValues(alpha: isDark ? 0.38 : 0.42),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                      alpha: isDark ? 0.20 : 0.045,
+                                    ),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      12,
+                                      10,
+                                      12,
+                                      8,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                '${TvtStrings.workers} (${filteredRoster.length})',
+                                                style: const TextStyle(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                            if (session.isOpen &&
+                                                session.allowsManual &&
+                                                unmarkedVisibleIds.isNotEmpty)
+                                              TextButton(
+                                                style: TextButton.styleFrom(
+                                                  visualDensity:
+                                                      VisualDensity.compact,
+                                                  padding:
+                                                      const EdgeInsets
+                                                          .symmetric(
+                                                    horizontal: 8,
                                                   ),
                                                 ),
-                                                Text(
-                                                  [
-                                                    if (item.employeeCode !=
-                                                            null &&
-                                                        item.employeeCode!
-                                                            .isNotEmpty)
-                                                      item.employeeCode!,
-                                                    if (!item.expected)
-                                                      TvtStrings.walkIn,
-                                                    if (item.markMethod !=
-                                                            null &&
-                                                        item.markMethod!
-                                                            .isNotEmpty)
-                                                      item.markMethod!,
-                                                  ].join(' • '),
-                                                  style: TextStyle(
-                                                    fontSize: 11,
-                                                    color: theme.colorScheme
-                                                        .onSurfaceVariant,
+                                                onPressed: isBusy
+                                                    ? null
+                                                    : () {
+                                                        setState(() {
+                                                          final allSelected =
+                                                              unmarkedVisibleIds
+                                                                  .every(
+                                                                    _selectedEmployeeIds
+                                                                        .contains,
+                                                                  );
+                                                          if (allSelected) {
+                                                            _selectedEmployeeIds
+                                                                .removeAll(
+                                                                  unmarkedVisibleIds,
+                                                                );
+                                                          } else {
+                                                            _selectedEmployeeIds
+                                                                .addAll(
+                                                                  unmarkedVisibleIds,
+                                                                );
+                                                          }
+                                                        });
+                                                      },
+                                                child: Text(
+                                                  unmarkedVisibleIds.every(
+                                                    _selectedEmployeeIds
+                                                        .contains,
+                                                  )
+                                                      ? TvtStrings
+                                                            .clearSelection
+                                                      : '${TvtStrings.selectAllUnmarked} (${unmarkedVisibleIds.length})',
+                                                  style: const TextStyle(
+                                                    fontSize: 11.5,
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 6),
+                                        TextField(
+                                          controller: _rosterSearchCtrl,
+                                          onChanged: (_) => setState(() {}),
+                                          style:
+                                              const TextStyle(fontSize: 12.5),
+                                          decoration: InputDecoration(
+                                            hintText:
+                                                TvtStrings.searchWorkerHint,
+                                            prefixIcon: const Icon(
+                                              Icons.search_rounded,
+                                              size: 17,
+                                            ),
+                                            suffixIcon:
+                                                _rosterSearchCtrl
+                                                    .text.isNotEmpty
+                                                ? IconButton(
+                                                    icon: const Icon(
+                                                      Icons.clear_rounded,
+                                                      size: 16,
+                                                    ),
+                                                    onPressed: () {
+                                                      _rosterSearchCtrl.clear();
+                                                      setState(() {});
+                                                    },
+                                                  )
+                                                : null,
+                                            isDense: true,
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 9,
+                                            ),
+                                            border: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        SizedBox(
+                                          height: 30,
+                                          child: ListView(
+                                            scrollDirection: Axis.horizontal,
+                                            children: [
+                                              TvtStrings.all,
+                                              'PENDING',
+                                              'PRESENT',
+                                              'ABSENT',
+                                            ].map((st) {
+                                              return Padding(
+                                                padding: const EdgeInsets.only(
+                                                  right: 6,
+                                                ),
+                                                child: ChoiceChip(
+                                                  visualDensity:
+                                                      VisualDensity.compact,
+                                                  label: Text(
+                                                    st == 'PENDING'
+                                                        ? TvtStrings.unmarked
+                                                        : st,
+                                                    style: const TextStyle(
+                                                      fontSize: 10.5,
+                                                    ),
+                                                  ),
+                                                  selected:
+                                                      (state.rosterStatusFilter ??
+                                                          TvtStrings.all) ==
+                                                      st,
+                                                  onSelected: (_) {
+                                                    _tvtBloc?.add(
+                                                      LoadTvtSessionDetailEvent(
+                                                        session.id,
+                                                        rosterStatusFilter: st,
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                              );
+                                            }).toList(),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Divider(height: 1),
+                                  if (filteredRoster.isEmpty)
+                                    const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: 20,
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          TvtStrings.noWorkersFound,
+                                          style: TextStyle(fontSize: 12),
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    ListView.separated(
+                                      shrinkWrap: true,
+                                      physics:
+                                          const NeverScrollableScrollPhysics(),
+                                      itemCount: filteredRoster.length,
+                                      separatorBuilder: (_, __) =>
+                                          const Divider(height: 1),
+                                      itemBuilder: (_, idx) {
+                                        final item = filteredRoster[idx];
+                                        final canSelect =
+                                            session.isOpen &&
+                                            session.allowsManual &&
+                                            item.isPending;
+                                        final isSelected = _selectedEmployeeIds
+                                            .contains(item.employeeId);
+                                        final badgeColor = item.isPresent
+                                            ? AppPalette.success
+                                            : item.isAbsent
+                                                ? AppPalette.danger
+                                                : theme.colorScheme
+                                                      .onSurfaceVariant;
+                                        return InkWell(
+                                          onTap: canSelect && !isBusy
+                                              ? () => _toggleEmployeeSelection(
+                                                    item.employeeId,
+                                                  )
+                                              : null,
+                                          child: Container(
+                                            color: isSelected
+                                                ? primary.withValues(
+                                                    alpha: 0.08,
+                                                  )
+                                                : null,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 9,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                if (canSelect)
+                                                  Icon(
+                                                    isSelected
+                                                        ? Icons
+                                                              .check_circle_rounded
+                                                        : Icons
+                                                              .radio_button_unchecked_rounded,
+                                                    size: 20,
+                                                    color: isSelected
+                                                        ? primary
+                                                        : theme
+                                                              .colorScheme
+                                                              .onSurfaceVariant,
+                                                  )
+                                                else
+                                                  Container(
+                                                    width: 28,
+                                                    height: 28,
+                                                    decoration: BoxDecoration(
+                                                      color: badgeColor
+                                                          .withValues(
+                                                            alpha: 0.12,
+                                                          ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            9,
+                                                          ),
+                                                    ),
+                                                    alignment: Alignment.center,
+                                                    child: Text(
+                                                      item.displayCode.isEmpty
+                                                          ? '—'
+                                                          : item.displayCode,
+                                                      style: TextStyle(
+                                                        fontSize: 10.5,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color: badgeColor,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                const SizedBox(width: 10),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        item.displayName,
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          fontSize: 13,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        [
+                                                          if (item.employeeCode !=
+                                                                  null &&
+                                                              item.employeeCode!
+                                                                  .isNotEmpty)
+                                                            item.employeeCode!,
+                                                          if (!item.expected)
+                                                            TvtStrings.walkIn,
+                                                          if (item.markMethod !=
+                                                                  null &&
+                                                              item.markMethod!
+                                                                  .isNotEmpty)
+                                                            item.markMethod!,
+                                                        ].join(' • '),
+                                                        style: TextStyle(
+                                                          fontSize: 11,
+                                                          color: theme
+                                                              .colorScheme
+                                                              .onSurfaceVariant,
+                                                        ),
+                                                      ),
+                                                    ],
                                                   ),
                                                 ),
                                               ],
                                             ),
                                           ),
-                                        ],
-                                      ),
+                                        );
+                                      },
                                     ),
-                                  );
-                                },
+                                ],
                               ),
+                            ),
                           ],
                         ),
                       ),

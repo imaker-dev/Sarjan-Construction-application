@@ -32,6 +32,7 @@ class FilterLabourEvent extends WorkforceEvent {
   final String? skill;
   final LabourCardStatus? status;
   final String? statusFilter;
+  final String? attendanceFilter;
   final String? source;
   final String? siteId;
   final bool? onlyIncomplete;
@@ -44,6 +45,7 @@ class FilterLabourEvent extends WorkforceEvent {
     this.skill,
     this.status,
     this.statusFilter,
+    this.attendanceFilter,
     this.source,
     this.siteId,
     this.onlyIncomplete,
@@ -58,6 +60,7 @@ class FilterLabourEvent extends WorkforceEvent {
         skill,
         status,
         statusFilter,
+        attendanceFilter,
         source,
         siteId,
         onlyIncomplete,

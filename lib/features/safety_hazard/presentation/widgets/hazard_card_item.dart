@@ -28,10 +28,8 @@ class HazardCardItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final dateFormat = DateFormat('dd MMM, hh:mm a');
 
     final severityColor = _severityColor(hazard.severity);
-    final statusColor = _statusColor(hazard.workflowStatus);
 
     final isCreator =
         currentUser == null ||
@@ -64,22 +62,46 @@ class HazardCardItem extends StatelessWidget {
         ? hazard.documentIds.first
         : (hazard.attachments.isNotEmpty ? hazard.attachments.first : null);
 
+    final dateShort = DateFormat('dd MMM').format(hazard.reportedAt);
+    final stageFilled = _stageCount(hazard.workflowStatus);
+    final barColor = hazard.workflowStatus == HazardWorkflowStatus.closed
+        ? AppPalette.success
+        : severityColor;
+    final subLine1 = '${hazard.displayCode} · ${hazard.displayStatusLabel}';
+    final metaLine = [
+      if (hazard.exactLocation.isNotEmpty) hazard.exactLocation,
+      hazard.category.label,
+    ].join(' · ');
+    final reporter = hazard.reportedBy.trim();
+    final assignee = (hazard.assignedSiteEngineer ?? '').trim();
+
+    final VoidCallback primaryAction = (canResolve && onResolveTap != null)
+        ? onResolveTap!
+        : (canVerify && onVerifyTap != null)
+            ? onVerifyTap!
+            : (onTrackResolutionTap ?? onTap);
+    final String primaryLabel = (canResolve && onResolveTap != null)
+        ? SafetyStrings.resolve
+        : (canVerify && onVerifyTap != null)
+            ? SafetyStrings.verify
+            : (onTrackResolutionTap != null
+                ? SafetyStrings.track
+                : SafetyStrings.viewDetails);
+
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4.5),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(14),
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: hazard.isOverdue
-              ? AppPalette.danger.withValues(alpha: 0.45)
-              : (Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7)),
-          width: hazard.isOverdue ? 1.4 : 1.0,
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.38 : 0.45),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2.5),
           ),
         ],
       ),
@@ -87,309 +109,305 @@ class HazardCardItem extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Compact header row
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.03)
-                      : Colors.grey.withValues(alpha: 0.04),
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(14),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        hazard.displayCode,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'monospace',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 11.5,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.8,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: severityColor.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: Text(
-                        hazard.severity.label.toUpperCase(),
-                        style: TextStyle(
-                          color: severityColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 9.5,
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        hazard.displayStatusLabel,
-                        style: TextStyle(
-                          color: statusColor,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Compact body: thumbnail + title/meta
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                child: Row(
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(11, 10, 11, 9),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top row: photo thumbnail (or icon box) + title/code/meta + severity pill
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (photoRef != null) ...[
-                      HazardDocumentImage(
-                        hazardId: hazard.id,
-                        documentIdOrUrl: photoRef,
-                        width: 66,
-                        height: 66,
-                        borderRadius: BorderRadius.circular(9),
+                    if (photoRef != null)
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: severityColor.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: HazardDocumentImage(
+                          hazardId: hazard.id,
+                          documentIdOrUrl: photoRef,
+                          width: 44,
+                          height: 44,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                      )
+                    else
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: severityColor.withValues(
+                            alpha: isDark ? 0.22 : 0.12,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          _categoryIcon(hazard.category, hazard.severity),
+                          size: 22,
+                          color: severityColor,
+                        ),
                       ),
-                      const SizedBox(width: 12),
-                    ],
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            hazard.title,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              height: 1.25,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 5),
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              Icon(
-                                Icons.category_outlined,
-                                size: 12,
-                                color: theme.colorScheme.primary,
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
+                              Expanded(
                                 child: Text(
-                                  hazard.category.label,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: theme.colorScheme.primary,
-                                  ),
+                                  hazard.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
                                 ),
                               ),
-                              if (hazard.exactLocation.isNotEmpty) ...[
-                                const Text(
-                                  ' • ',
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: severityColor.withValues(
+                                    alpha: isDark ? 0.24 : 0.13,
+                                  ),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  hazard.severity.label,
                                   style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: severityColor,
                                   ),
                                 ),
-                                Expanded(
-                                  child: Text(
-                                    hazard.exactLocation,
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      color: theme.colorScheme.onSurface
-                                          .withValues(alpha: 0.7),
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ],
                           ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.schedule_rounded,
-                                size: 12,
-                                color: Colors.grey,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                dateFormat.format(hazard.reportedAt),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              if (hazard.assignedSiteEngineer != null) ...[
-                                const Text(
-                                  ' • ',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    hazard.assignedSiteEngineer!,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppPalette.info,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ],
+                          const SizedBox(height: 2),
+                          Text(
+                            subLine1,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 1.5),
+                          Text(
+                            metaLine,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-              ),
 
-              // Compact action footer
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  border: Border(
-                    top: BorderSide(
-                      color: isDark
-                          ? Colors.white10
-                          : Colors.grey.withValues(alpha: 0.14),
-                    ),
-                  ),
-                ),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  reverse: true,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton.icon(
-                        onPressed: onTap,
-                        icon: const Icon(Icons.visibility_outlined, size: 14),
-                        label: const Text(
-                          SafetyStrings.viewDetails,
-                          style: TextStyle(fontSize: 11.5),
-                        ),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                const SizedBox(height: 8),
+
+                // Reporter & Assignee row
+                Row(
+                  children: [
+                    if (reporter.isNotEmpty)
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.person_outline_rounded,
+                              size: 13,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                'By: $reporter',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.8,
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      if (canResolve && onResolveTap != null)
-                        ElevatedButton.icon(
-                          onPressed: onResolveTap,
-                          icon: const Icon(Icons.engineering_rounded, size: 13),
-                          label: const Text(
-                            SafetyStrings.resolve,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.bold,
+                    if (reporter.isNotEmpty) const SizedBox(width: 8),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.assignment_ind_outlined,
+                            size: 13,
+                            color: assignee.isNotEmpty
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurfaceVariant
+                                    .withValues(alpha: 0.7),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              assignee.isNotEmpty
+                                  ? 'Assigned: $assignee'
+                                  : 'Unassigned',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.8,
+                                fontWeight: assignee.isNotEmpty
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: assignee.isNotEmpty
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.onSurfaceVariant
+                                        .withValues(alpha: 0.7),
+                              ),
                             ),
                           ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppPalette.info,
-                            foregroundColor: Colors.white,
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            elevation: 0,
-                          ),
-                        ),
-                      if (canVerify && onVerifyTap != null)
-                        ElevatedButton.icon(
-                          onPressed: onVerifyTap,
-                          icon: const Icon(Icons.fact_check_rounded, size: 13),
-                          label: const Text(
-                            SafetyStrings.verify,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppPalette.success,
-                            foregroundColor: Colors.white,
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            elevation: 0,
-                          ),
-                        ),
-                      if (!canVerify &&
-                          !canResolve &&
-                          onTrackResolutionTap != null)
-                        TextButton.icon(
-                          onPressed: onTrackResolutionTap,
-                          icon: const Icon(Icons.timeline_rounded, size: 14),
-                          label: const Text(
-                            SafetyStrings.track,
-                            style: TextStyle(fontSize: 11.5),
-                          ),
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                          ),
-                        ),
-                    ],
-                  ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+
+                const SizedBox(height: 7),
+
+                // 5-segment workflow progress bar
+                Row(
+                  children: [
+                    for (var i = 0; i < 5; i++) ...[
+                      if (i > 0) const SizedBox(width: 4),
+                      Expanded(
+                        child: Container(
+                          height: 3.5,
+                          decoration: BoxDecoration(
+                            color: i < stageFilled
+                                ? barColor
+                                : theme.colorScheme.outlineVariant
+                                    .withValues(alpha: isDark ? 0.35 : 0.55),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+
+                const SizedBox(height: 7),
+
+                // Bottom row: overdue/date + soft tinted action pill
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        hazard.isOverdue
+                            ? 'Overdue · $dateShort'
+                            : dateShort,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: hazard.isOverdue
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                          color: hazard.isOverdue
+                              ? AppPalette.danger
+                              : theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    InkWell(
+                      onTap: primaryAction,
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 5.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: isDark ? 0.22 : 0.10,
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              primaryLabel,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 3),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 13,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  int _stageCount(HazardWorkflowStatus status) {
+    switch (status) {
+      case HazardWorkflowStatus.draft:
+      case HazardWorkflowStatus.reported:
+        return 1;
+      case HazardWorkflowStatus.assigned:
+        return 2;
+      case HazardWorkflowStatus.correctionRequired:
+        return 3;
+      case HazardWorkflowStatus.resolutionSubmitted:
+      case HazardWorkflowStatus.underVerification:
+      case HazardWorkflowStatus.escalated:
+        return 4;
+      case HazardWorkflowStatus.closed:
+        return 5;
+    }
+  }
+
+  IconData _categoryIcon(HazardCategory category, HazardSeverity severity) {
+    if (severity == HazardSeverity.critical) return Icons.warning_amber_rounded;
+    final label = category.label.toUpperCase();
+    if (label.contains('ELECTR')) return Icons.bolt_rounded;
+    if (label.contains('SCAFF') || label.contains('FALL')) {
+      return Icons.build_rounded;
+    }
+    if (label.contains('PPE')) return Icons.shield_outlined;
+    if (label.contains('FIRE')) return Icons.local_fire_department_rounded;
+    return Icons.health_and_safety_outlined;
   }
 
   Color _severityColor(HazardSeverity severity) {
@@ -402,27 +420,6 @@ class HazardCardItem extends StatelessWidget {
         return AppPalette.warning;
       case HazardSeverity.low:
         return AppPalette.info;
-    }
-  }
-
-  Color _statusColor(HazardWorkflowStatus status) {
-    switch (status) {
-      case HazardWorkflowStatus.draft:
-        return Colors.grey;
-      case HazardWorkflowStatus.reported:
-        return AppPalette.warning;
-      case HazardWorkflowStatus.assigned:
-        return AppPalette.info;
-      case HazardWorkflowStatus.resolutionSubmitted:
-        return const Color(0xFF8B5CF6);
-      case HazardWorkflowStatus.underVerification:
-        return const Color(0xFF8B5CF6);
-      case HazardWorkflowStatus.correctionRequired:
-        return AppPalette.danger;
-      case HazardWorkflowStatus.escalated:
-        return Colors.deepPurple;
-      case HazardWorkflowStatus.closed:
-        return AppPalette.success;
     }
   }
 }

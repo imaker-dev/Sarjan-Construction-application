@@ -73,146 +73,252 @@ class _ContractorDetailsScreenState extends State<ContractorDetailsScreen> {
         final isLoading = state.isLoadingContractorDetail ||
             state.isLoadingContractorDocuments ||
             state.isUploadingContractorDocument;
-        final pending =
-            detail.onboardingPendingCount ?? detail.onboardingMissing.length;
+        final uploadedDocTypes = state.contractorDocuments
+            .where((d) => d.isLatest)
+            .map((d) => d.documentType.toUpperCase().trim())
+            .toSet();
+        final remainingMissing = detail.onboardingMissing
+            .where((m) => !_isOnboardingItemUploaded(m.key, uploadedDocTypes))
+            .toList();
+        final pending = detail.onboardingMissing.isNotEmpty
+            ? remainingMissing.length
+            : (detail.onboardingPendingCount ?? 0);
+
+        final isActive = detail.status.toUpperCase() == 'ACTIVE';
+        final isDark = theme.brightness == Brightness.dark;
+        final primary = theme.colorScheme.primary;
+        final topPad = MediaQuery.paddingOf(context).top;
 
         return Scaffold(
-          appBar: AppBar(
-            title: Text(detail.name),
-            centerTitle: true,
-            actions: [
-              if (canManage)
-                IconButton(
-                  tooltip: 'Edit Contractor',
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            CreateContractorScreen(contractor: detail),
+          body: Column(
+            children: [
+              // Compact primary header bar
+              Container(
+                color: primary,
+                padding: EdgeInsets.fromLTRB(14, topPad + 6, 14, 8),
+                child: Row(
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: Colors.white,
+                          size: 19,
+                        ),
                       ),
-                    );
-                    if (mounted) {
-                      this.context.read<WorkforceBloc>().add(
-                            LoadContractorDetailApiEvent(detail.id),
-                          );
-                    }
-                  },
-                ),
-            ],
-          ),
-          body: SafeArea(
-            child: Column(
-              children: [
-                if (isLoading) const LinearProgressIndicator(minHeight: 3),
-                Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: () async {
-                      context
-                          .read<WorkforceBloc>()
-                          .add(LoadContractorDetailApiEvent(detail.id));
-                    },
-                    child: ListView(
-                      padding: const EdgeInsets.all(16),
-                      children: [
-                        _buildHeaderCard(theme, detail, pending),
-                        const SizedBox(height: 14),
-                        if (detail.onboardingMissing.isNotEmpty ||
-                            pending > 0) ...[
-                          _buildPendingBox(theme, detail, pending),
-                          const SizedBox(height: 14),
-                        ],
-                        _buildDocumentsSection(
-                          theme: theme,
-                          state: state,
-                          contractorId: detail.id,
-                          canUploadDoc: canUploadDoc,
-                        ),
-                        const SizedBox(height: 14),
-                        _sectionCard(
-                          theme: theme,
-                          icon: Icons.contact_phone_outlined,
-                          title: 'Contact & Address',
-                          rows: [
-                            _row('Contact Person', detail.contactName),
-                            _row('Phone', detail.contactPhone),
-                            _row('Email', detail.contactEmail),
-                            _row('Address', detail.address),
-                            _row(
-                              'City / State',
-                              [detail.city, detail.state]
-                                  .where((e) => e != null && e.isNotEmpty)
-                                  .join(', '),
-                            ),
-                            _row('Pincode', detail.pincode),
-                          ],
-                        ),
-                        _sectionCard(
-                          theme: theme,
-                          icon: Icons.verified_user_outlined,
-                          title: 'Compliance & Licences',
-                          rows: [
-                            _row('GST Number', detail.gstNumber),
-                            _row('PAN Number', detail.panNumber),
-                            _row('Labour Licence', detail.labourLicenceNo),
-                            _row(
-                              'Licence Valid Until',
-                              detail.labourLicenceValidUntil?.split('T').first,
-                            ),
-                            _row('PF Code', detail.pfCode),
-                            _row('ESIC Code', detail.esicCode),
-                            _row('WC Policy No', detail.wcPolicyNo),
-                            _row(
-                              'WC Valid Until',
-                              detail.wcPolicyValidUntil?.split('T').first,
-                            ),
-                          ],
-                        ),
-                        _sectionCard(
-                          theme: theme,
-                          icon: Icons.account_balance_outlined,
-                          title: 'Bank & Contract Terms',
-                          rows: [
-                            _row('Work Order Ref', detail.workOrderRef),
-                            _row(
-                              'Trades',
-                              detail.tradeCategories.isEmpty
-                                  ? null
-                                  : detail.tradeCategories.join(', '),
-                            ),
-                            _row(
-                              'Contract Period',
-                              [
-                                detail.contractStartDate?.split('T').first,
-                                detail.contractEndDate?.split('T').first,
-                              ]
-                                  .where((e) => e != null && e.isNotEmpty)
-                                  .join(' to '),
-                            ),
-                            _row('Contract Value', detail.contractValue),
-                            _row(
-                              'Approved Headcount',
-                              detail.approvedHeadcount?.toString(),
-                            ),
-                            _row('Bank Name', detail.bankName),
-                            _row('Account Name', detail.bankAccountName),
-                            _row('Account No', detail.bankAccountNo),
-                            _row('IFSC Code', detail.bankIfscCode),
-                            _row(
-                              'Payment Terms',
-                              detail.paymentTermsDays == null
-                                  ? null
-                                  : '${detail.paymentTermsDays} days',
-                            ),
-                          ],
-                        ),
-                      ],
                     ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        detail.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          height: 1.15,
+                        ),
+                      ),
+                    ),
+                    if (canManage) ...[
+                      const SizedBox(width: 8),
+                      Tooltip(
+                        message: 'Edit Contractor',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    CreateContractorScreen(contractor: detail),
+                              ),
+                            );
+                            if (mounted) {
+                              this.context.read<WorkforceBloc>().add(
+                                    LoadContractorDetailApiEvent(detail.id),
+                                  );
+                            }
+                          },
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.edit_outlined,
+                              color: Colors.white,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (isLoading) const LinearProgressIndicator(minHeight: 2.5),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    context
+                        .read<WorkforceBloc>()
+                        .add(LoadContractorDetailApiEvent(detail.id));
+                  },
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(bottom: 20),
+                    children: [
+                      // Curved backdrop behind compact floating summary card
+                      Stack(
+                        children: [
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: 34,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: primary,
+                                borderRadius: const BorderRadius.vertical(
+                                  bottom: Radius.circular(20),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 2, 14, 0),
+                            child: _buildHeaderCard(
+                              theme,
+                              isDark,
+                              detail,
+                              isActive,
+                              pending,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (remainingMissing.isNotEmpty ||
+                                pending > 0) ...[
+                              _buildPendingBox(
+                                theme,
+                                remainingMissing,
+                                pending,
+                              ),
+                              const SizedBox(height: 10),
+                            ],
+                            _buildDocumentsSection(
+                              theme: theme,
+                              state: state,
+                              contractorId: detail.id,
+                              canUploadDoc: canUploadDoc,
+                            ),
+                            const SizedBox(height: 10),
+                            _sectionCard(
+                              theme: theme,
+                              icon: Icons.contact_phone_outlined,
+                              title: 'Contact & Address',
+                              rows: [
+                                _row('Contact Person', detail.contactName),
+                                _row('Phone', detail.contactPhone),
+                                _row('Email', detail.contactEmail),
+                                _row('Address', detail.address),
+                                _row(
+                                  'City / State',
+                                  [detail.city, detail.state]
+                                      .where((e) => e != null && e.isNotEmpty)
+                                      .join(', '),
+                                ),
+                                _row('Pincode', detail.pincode),
+                              ],
+                            ),
+                            _sectionCard(
+                              theme: theme,
+                              icon: Icons.verified_user_outlined,
+                              title: 'Compliance & Licences',
+                              rows: [
+                                _row('GST Number', detail.gstNumber),
+                                _row('PAN Number', detail.panNumber),
+                                _row('Labour Licence', detail.labourLicenceNo),
+                                _row(
+                                  'Licence Valid Until',
+                                  detail.labourLicenceValidUntil
+                                      ?.split('T')
+                                      .first,
+                                ),
+                                _row('PF Code', detail.pfCode),
+                                _row('ESIC Code', detail.esicCode),
+                                _row('WC Policy No', detail.wcPolicyNo),
+                                _row(
+                                  'WC Valid Until',
+                                  detail.wcPolicyValidUntil?.split('T').first,
+                                ),
+                              ],
+                            ),
+                            _sectionCard(
+                              theme: theme,
+                              icon: Icons.account_balance_outlined,
+                              title: 'Bank & Contract Terms',
+                              rows: [
+                                _row('Work Order Ref', detail.workOrderRef),
+                                _row(
+                                  'Trades',
+                                  detail.tradeCategories.isEmpty
+                                      ? null
+                                      : detail.tradeCategories
+                                          .map(_humanize)
+                                          .join(', '),
+                                ),
+                                _row(
+                                  'Contract Period',
+                                  [
+                                    detail.contractStartDate?.split('T').first,
+                                    detail.contractEndDate?.split('T').first,
+                                  ]
+                                      .where((e) => e != null && e.isNotEmpty)
+                                      .join(' to '),
+                                ),
+                                _row('Contract Value', detail.contractValue),
+                                _row(
+                                  'Approved Headcount',
+                                  detail.approvedHeadcount?.toString(),
+                                ),
+                                _row('Bank Name', detail.bankName),
+                                _row('Account Name', detail.bankAccountName),
+                                _row('Account No', detail.bankAccountNo),
+                                _row('IFSC Code', detail.bankIfscCode),
+                                _row(
+                                  'Payment Terms',
+                                  detail.paymentTermsDays == null
+                                      ? null
+                                      : '${detail.paymentTermsDays} days',
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },
@@ -221,71 +327,161 @@ class _ContractorDetailsScreenState extends State<ContractorDetailsScreen> {
 
   Widget _buildHeaderCard(
     ThemeData theme,
+    bool isDark,
     LabourContractor detail,
+    bool isActive,
     int pending,
   ) {
-    final isActive = detail.status.toUpperCase() == 'ACTIVE';
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: theme.colorScheme.outline.withValues(alpha: 0.16),
+    final statusColor = isActive ? AppPalette.success : AppPalette.danger;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(
+            alpha: isDark ? 0.35 : 0.42,
+          ),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 24,
-              backgroundColor:
-                  theme.colorScheme.primary.withValues(alpha: 0.12),
-              child: Icon(
-                Icons.business_rounded,
-                color: theme.colorScheme.primary,
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withValues(
+                alpha: isDark ? 0.22 : 0.11,
               ),
+              borderRadius: BorderRadius.circular(12),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    detail.name,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '${detail.code} • ${detail.type}',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
-                    ),
-                  ),
-                ],
-              ),
+            child: Icon(
+              Icons.business_rounded,
+              size: 21,
+              color: theme.colorScheme.primary,
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: (isActive ? AppPalette.success : AppPalette.danger)
-                    .withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                detail.status.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: isActive ? AppPalette.success : AppPalette.danger,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  detail.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: theme.colorScheme.onSurface,
+                  ),
                 ),
+                const SizedBox(height: 2),
+                Text(
+                  '${detail.code} • ${_humanize(detail.type)}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: isDark ? 0.24 : 0.13),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              _humanize(detail.status),
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: statusColor,
               ),
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _humanize(String raw) {
+    final cleaned = raw.trim();
+    if (cleaned.isEmpty) return cleaned;
+    return cleaned
+        .split('_')
+        .where((p) => p.isNotEmpty)
+        .map((p) => '${p[0].toUpperCase()}${p.substring(1).toLowerCase()}')
+        .join(' ');
+  }
+
+  bool _isOnboardingItemUploaded(String key, Set<String> uploadedTypes) {
+    final k = key.toUpperCase().trim();
+    if (uploadedTypes.contains(k)) return true;
+    switch (k) {
+      case 'GST_NUMBER':
+      case 'GST':
+      case 'GSTIN':
+        return uploadedTypes.contains('GST_CERTIFICATE');
+      case 'PAN_NUMBER':
+      case 'PAN':
+        return uploadedTypes.contains('PAN_CARD');
+      case 'LABOUR_LICENCE':
+        return uploadedTypes.contains('LABOUR_LICENCE');
+      case 'WC_POLICY':
+        return uploadedTypes.contains('WC_POLICY');
+      case 'BANK_DETAILS':
+      case 'BANK':
+        return uploadedTypes.contains('BANK_PROOF');
+      case 'PF_CODE':
+      case 'PF_REGISTRATION':
+        return uploadedTypes.contains('PF_REGISTRATION');
+      case 'ESIC_CODE':
+      case 'ESIC_REGISTRATION':
+        return uploadedTypes.contains('ESIC_REGISTRATION');
+      case 'WORK_ORDER':
+        return uploadedTypes.contains('WORK_ORDER');
+      default:
+        return false;
+    }
+  }
+
+  Widget _buildVerificationBadge(String? status) {
+    final s = (status ?? '').toUpperCase().trim();
+    if (s.isEmpty) return const SizedBox.shrink();
+    final Color color;
+    switch (s) {
+      case 'VERIFIED':
+      case 'APPROVED':
+        color = AppPalette.success;
+      case 'REJECTED':
+        color = AppPalette.danger;
+      case 'PENDING':
+      default:
+        color = AppPalette.warning;
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Text(
+        s,
+        style: TextStyle(
+          fontSize: 9,
+          fontWeight: FontWeight.w700,
+          color: color,
         ),
       ),
     );
@@ -293,7 +489,7 @@ class _ContractorDetailsScreenState extends State<ContractorDetailsScreen> {
 
   Widget _buildPendingBox(
     ThemeData theme,
-    LabourContractor detail,
+    List<OnboardingMissingItem> remainingMissing,
     int pending,
   ) {
     return Card(
@@ -329,13 +525,13 @@ class _ContractorDetailsScreenState extends State<ContractorDetailsScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            if (detail.onboardingMissing.isEmpty)
+            if (remainingMissing.isEmpty)
               Text(
                 '$pending onboarding item(s) still pending.',
                 style: const TextStyle(fontSize: 12.5),
               )
             else
-              ...detail.onboardingMissing.map(
+              ...remainingMissing.map(
                 (m) => Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Row(
@@ -462,18 +658,48 @@ class _ContractorDetailsScreenState extends State<ContractorDetailsScreen> {
                       color: theme.colorScheme.primary,
                     ),
                   ),
-                  title: Text(
-                    (doc.title != null && doc.title!.trim().isNotEmpty)
-                        ? doc.title!
-                        : ContractorDocument.formatType(doc.documentType),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
+                  title: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          (doc.title != null && doc.title!.trim().isNotEmpty)
+                              ? doc.title!
+                              : ContractorDocument.formatType(doc.documentType),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      if (doc.verificationStatus != null &&
+                          doc.verificationStatus!.trim().isNotEmpty) ...[
+                        const SizedBox(width: 6),
+                        _buildVerificationBadge(doc.verificationStatus),
+                      ],
+                    ],
                   ),
-                  subtitle: Text(
-                    subtitleParts.join(' • '),
-                    style: const TextStyle(fontSize: 11.5),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        subtitleParts.join(' • '),
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                      if (doc.rejectionReason != null &&
+                          doc.rejectionReason!.trim().isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            'Reason: ${doc.rejectionReason!.trim()}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppPalette.danger,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -518,11 +744,24 @@ class _ContractorDetailsScreenState extends State<ContractorDetailsScreen> {
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.history_rounded, size: 18),
-                    title: Text(
-                      (h.title != null && h.title!.trim().isNotEmpty)
-                          ? h.title!
-                          : ContractorDocument.formatType(h.documentType),
-                      style: const TextStyle(fontSize: 12.5),
+                    title: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            (h.title != null && h.title!.trim().isNotEmpty)
+                                ? h.title!
+                                : ContractorDocument.formatType(h.documentType),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                        ),
+                        if (h.verificationStatus != null &&
+                            h.verificationStatus!.trim().isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          _buildVerificationBadge(h.verificationStatus),
+                        ],
+                      ],
                     ),
                     subtitle: Text(
                       '${ContractorDocument.formatType(h.documentType)}${date.isNotEmpty ? ' • $date' : ''}',
@@ -552,61 +791,92 @@ class _ContractorDetailsScreenState extends State<ContractorDetailsScreen> {
   }) {
     final visibleRows = rows.where((r) => r is! SizedBox).toList();
     if (visibleRows.isEmpty) return const SizedBox.shrink();
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 14),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: theme.colorScheme.outline.withValues(alpha: 0.16),
+    final isDark = theme.brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(
+            alpha: isDark ? 0.35 : 0.42,
+          ),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.035),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 18, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withValues(
+                    alpha: isDark ? 0.22 : 0.11,
                   ),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-              ],
+                child: Icon(icon, size: 15, color: theme.colorScheme.primary),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Divider(
+            height: 1,
+            color: theme.colorScheme.outlineVariant.withValues(
+              alpha: isDark ? 0.25 : 0.35,
             ),
-            const SizedBox(height: 10),
-            ...visibleRows,
-          ],
-        ),
+          ),
+          const SizedBox(height: 8),
+          ...visibleRows,
+        ],
       ),
     );
   }
 
   Widget _row(String label, String? value) {
     if (value == null || value.trim().isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 130,
+            width: 122,
             child: Text(
               label,
-              style: TextStyle(fontSize: 12.5, color: Colors.grey[600]),
+              style: TextStyle(
+                fontSize: 12,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurface,
               ),
             ),
           ),

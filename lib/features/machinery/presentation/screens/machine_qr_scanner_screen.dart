@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
+import 'package:sarjan_construction/core/widgets/qr_scanner_overlay.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machine_api_models.dart';
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_onboarding_repository.dart';
 import 'package:sarjan_construction/features/machinery/presentation/bloc/machinery_fleet_bloc.dart';
@@ -164,54 +165,41 @@ class _MachineQrScannerScreenState extends State<MachineQrScannerScreen> {
         },
         builder: (context, state) {
           return Scaffold(
-            appBar: AppBar(
-              title: const Text('Scan Machine QR'),
-              actions: [
-                IconButton(
-                  tooltip: 'Toggle Flash',
-                  icon: Icon(
-                    _torchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
-                  ),
-                  onPressed: () async {
-                    await _cameraController.toggleTorch();
-                    if (mounted) setState(() => _torchOn = !_torchOn);
-                  },
-                ),
-              ],
-            ),
+            backgroundColor: Colors.black,
             body: Stack(
               children: [
                 MobileScanner(
                   controller: _cameraController,
                   onDetect: _onDetect,
                 ),
-                Center(
-                  child: Container(
-                    width: 240,
-                    height: 240,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AppPalette.primary, width: 2.5),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                ),
-                if (state.isScanning)
-                  Container(
-                    color: Colors.black54,
-                    child: const Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircularProgressIndicator(color: Colors.white),
-                          SizedBox(height: 12),
-                          Text(
-                            'Looking up machine...',
-                            style: TextStyle(color: Colors.white),
+                QrScannerOverlay(
+                  title: 'Scan Machine QR',
+                  hintText: "Place the machine's QR code inside the frame",
+                  torchOn: _torchOn,
+                  onBack: () => Navigator.of(context).maybePop(),
+                  onToggleTorch: () async {
+                    await _cameraController.toggleTorch();
+                    if (mounted) setState(() => _torchOn = !_torchOn);
+                  },
+                  loadingOverlay: state.isScanning
+                      ? Container(
+                          color: Colors.black54,
+                          child: const Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CircularProgressIndicator(color: Colors.white),
+                                SizedBox(height: 12),
+                                Text(
+                                  'Looking up machine...',
+                                  style: TextStyle(color: Colors.white),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
+                        )
+                      : null,
+                ),
               ],
             ),
           );

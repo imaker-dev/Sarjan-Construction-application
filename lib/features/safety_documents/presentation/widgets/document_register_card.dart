@@ -51,156 +51,141 @@ class DocumentRegisterCard extends StatelessWidget {
             : null);
     final sizeStr = _formatSize(document.sizeBytes);
 
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : Colors.grey.withValues(alpha: 0.2),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.38 : 0.45),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.045),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(13),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: iconColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      document.isPdf
-                          ? Icons.picture_as_pdf_rounded
-                          : (document.isImage
-                              ? Icons.image_rounded
-                              : Icons.description_rounded),
-                      size: 20,
-                      color: iconColor,
-                    ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: iconColor.withValues(alpha: isDark ? 0.22 : 0.11),
+                    borderRadius: BorderRadius.circular(13),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                document.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  height: 1.25,
-                                ),
+                  child: Icon(
+                    document.isPdf
+                        ? Icons.picture_as_pdf_rounded
+                        : (document.isImage
+                            ? Icons.image_outlined
+                            : Icons.description_outlined),
+                    size: 22,
+                    color: iconColor,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              document.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13.5,
+                                color: theme.colorScheme.onSurface,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: statusColor.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: statusColor.withValues(alpha: 0.45),
-                                ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(
+                                alpha: isDark ? 0.24 : 0.13,
                               ),
-                              child: Text(
-                                document.linkStatus.label,
-                                style: TextStyle(
-                                  color: statusColor,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              document.linkStatus.label,
+                              style: TextStyle(
+                                color: statusColor,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        [
+                          if (sizeStr.isNotEmpty) sizeStr,
+                          if (issueStr != null) issueStr,
+                          if (sizeStr.isEmpty &&
+                              issueStr == null &&
+                              (document.fileName ?? '').isNotEmpty)
+                            document.fileName!,
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontSize: 11.5,
                         ),
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 5,
+                        runSpacing: 4,
+                        children: [
+                          _miniTag(
+                            document.documentType.label,
+                            theme.colorScheme.primary,
+                          ),
+                          if (document.discipline != null)
                             _miniTag(
-                              document.documentType.label,
-                              theme.colorScheme.primary,
+                              document.discipline!.label,
+                              const Color(0xFF0284C7),
                             ),
-                            if (document.discipline != null)
-                              _miniTag(
-                                document.discipline!.label,
-                                const Color(0xFF0284C7),
-                              ),
-                            if ((document.revision ?? '').isNotEmpty)
-                              _miniTag(
-                                'Rev ${document.revision}',
-                                const Color(0xFF7C3AED),
-                              ),
-                            if ((document.documentNumber ?? '').isNotEmpty)
-                              _miniTag(
-                                '#${document.documentNumber}',
-                                Colors.teal,
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const Divider(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      [
-                        if ((document.fileName ?? '').isNotEmpty)
-                          document.fileName!,
-                        if (sizeStr.isNotEmpty) sizeStr,
-                      ].join(' • '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 11.5,
+                          if ((document.revision ?? '').isNotEmpty)
+                            _miniTag(
+                              'Rev ${document.revision}',
+                              const Color(0xFF7C3AED),
+                            ),
+                          if ((document.documentNumber ?? '').isNotEmpty)
+                            _miniTag(
+                              '#${document.documentNumber}',
+                              Colors.teal,
+                            ),
+                        ],
                       ),
-                    ),
+                    ],
                   ),
-                  if (issueStr != null) ...[
-                    const SizedBox(width: 8),
-                    Icon(
-                      Icons.calendar_today_outlined,
-                      size: 12,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      issueStr,
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -6,7 +6,6 @@ import 'package:uuid/uuid.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
-import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machinery_booking_models.dart'
     as mach_booking;
 import 'package:sarjan_construction/features/machinery/domain/repositories/machinery_booking_repository.dart';
@@ -572,17 +571,102 @@ class _MachineryRequestDetailScreenState
     final isPendingReview =
         alloc?.completionReviewStatus == 'PENDING_REVIEW';
 
+    final primary = theme.colorScheme.primary;
+    final topPad = MediaQuery.paddingOf(context).top;
+    final badgeLabel = alloc != null && alloc.isClosureComplete
+        ? 'Closed'
+        : alloc != null && alloc.isWorkAccepted
+        ? 'Work Accepted'
+        : req != null
+        ? formatApiLabel(req.status)
+        : null;
+
     return Scaffold(
-      appBar: AppCommonAppBar(
-        title: req?.code.isNotEmpty == true ? req!.code : 'Booking Request',
-        subtitle: req?.workTitle ?? 'Request Details',
-        badgeText: alloc != null && alloc.isClosureComplete
-            ? 'Closed'
-            : alloc != null && alloc.isWorkAccepted
-                ? 'Work Accepted'
-                : req != null
-                    ? formatApiLabel(req.status)
-                    : null,
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(topPad + 54),
+        child: Container(
+          decoration: BoxDecoration(
+            color: primary,
+            borderRadius: const BorderRadius.vertical(
+              bottom: Radius.circular(18),
+            ),
+          ),
+          padding: EdgeInsets.fromLTRB(14, topPad + 6, 14, 10),
+          child: Row(
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => Navigator.of(context).maybePop(),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: Colors.white,
+                    size: 19,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      req?.code.isNotEmpty == true
+                          ? req!.code
+                          : 'Booking Request',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 17.5,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        height: 1.15,
+                      ),
+                    ),
+                    Text(
+                      req?.workTitle ?? 'Request Details',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (badgeLabel != null) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    badgeLabel,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
       bottomNavigationBar: req != null && req.isDraft
           ? SafeArea(

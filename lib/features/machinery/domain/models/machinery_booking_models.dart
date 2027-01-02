@@ -75,6 +75,12 @@ class MachineryAllocationRecord extends Equatable {
   final String requestId;
   final String machineId;
   final String? siteId;
+  final String? workTitle;
+  final String? siteName;
+  final String? requestingDepartmentName;
+  final String? machineryDepartmentName;
+  final String? responsibleEmployeeName;
+  final String? responsibleEmployeeCode;
   final MachineryAllocationStatus status;
   final String? reservedStartAt;
   final String? reservedEndAt;
@@ -114,6 +120,12 @@ class MachineryAllocationRecord extends Equatable {
     required this.requestId,
     required this.machineId,
     this.siteId,
+    this.workTitle,
+    this.siteName,
+    this.requestingDepartmentName,
+    this.machineryDepartmentName,
+    this.responsibleEmployeeName,
+    this.responsibleEmployeeCode,
     required this.status,
     this.reservedStartAt,
     this.reservedEndAt,
@@ -152,15 +164,43 @@ class MachineryAllocationRecord extends Equatable {
     final map = json['allocation'] is Map<String, dynamic>
         ? json['allocation'] as Map<String, dynamic>
         : json;
+    final reqMap = map['request'] is Map ? map['request'] as Map : null;
+    final siteMap = map['site'] is Map
+        ? map['site'] as Map
+        : (reqMap?['site'] is Map ? reqMap!['site'] as Map : null);
+    final reqDeptMap = map['requestingDepartment'] is Map
+        ? map['requestingDepartment'] as Map
+        : (reqMap?['requestingDepartment'] is Map
+            ? reqMap!['requestingDepartment'] as Map
+            : null);
+    final machDeptMap = map['machineryDepartment'] is Map
+        ? map['machineryDepartment'] as Map
+        : (reqMap?['machineryDepartment'] is Map
+            ? reqMap!['machineryDepartment'] as Map
+            : null);
+    final respEmpMap = map['responsibleEmployee'] is Map
+        ? map['responsibleEmployee'] as Map
+        : (reqMap?['responsibleEmployee'] is Map
+            ? reqMap!['responsibleEmployee'] as Map
+            : null);
     return MachineryAllocationRecord(
       id: (map['id'] ?? '').toString(),
       code: (map['code'] ?? '').toString(),
-      requestId: (map['requestId'] ?? '').toString(),
+      requestId: (map['requestId'] ?? reqMap?['id'] ?? '').toString(),
       machineId: (map['machineId'] ?? '').toString(),
-      siteId: map['siteId']?.toString() ??
-          (map['site'] is Map
-              ? (map['site'] as Map)['id']?.toString()
-              : null),
+      siteId: map['siteId']?.toString() ?? siteMap?['id']?.toString(),
+      workTitle: (map['workTitle'] ?? reqMap?['workTitle'])?.toString(),
+      siteName: (map['siteName'] ?? siteMap?['name'])?.toString(),
+      requestingDepartmentName:
+          (map['requestingDepartmentName'] ?? reqDeptMap?['name'])?.toString(),
+      machineryDepartmentName:
+          (map['machineryDepartmentName'] ?? machDeptMap?['name'])?.toString(),
+      responsibleEmployeeName:
+          (map['responsibleEmployeeName'] ?? respEmpMap?['displayName'])
+              ?.toString(),
+      responsibleEmployeeCode:
+          (map['responsibleEmployeeCode'] ?? respEmpMap?['employeeCode'])
+              ?.toString(),
       status: MachineryAllocationStatus.fromApi(map['status']?.toString()),
       reservedStartAt: map['reservedStartAt']?.toString(),
       reservedEndAt: map['reservedEndAt']?.toString(),

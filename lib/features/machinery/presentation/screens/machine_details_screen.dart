@@ -23,6 +23,7 @@ import 'package:sarjan_construction/features/machinery/presentation/screens/digi
 import 'package:sarjan_construction/features/machinery/presentation/screens/fuel_fill_detail_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/widgets/fuel_issue_actions_sheet.dart';
 import 'package:sarjan_construction/features/machinery/presentation/widgets/machine_document_preview.dart';
+import 'package:sarjan_construction/features/machinery/presentation/widgets/machine_schedule_and_health_tabs.dart';
 import 'package:sarjan_construction/features/machinery/presentation/widgets/machinery_image_widget.dart';
 
 class MachineDetailsScreen extends StatefulWidget {
@@ -114,98 +115,201 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
         },
         builder: (context, state) {
           final machine = state.machine ?? widget.initialRecord;
+          final primary = theme.colorScheme.primary;
+          final topPad = MediaQuery.paddingOf(context).top;
 
           return DefaultTabController(
-            length: 2,
+            length: 5,
             child: Scaffold(
-              appBar: AppBar(
-                title: Column(
-                  children: [
-                    Text(
-                      machine?.code.isNotEmpty == true
-                          ? machine!.code
-                          : 'Machine Details',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'monospace',
-                        fontSize: 16,
+              body: Column(
+                children: [
+                  // Cohesive curved primary header matching Fuel / Inspections / Records.
+                  Container(
+                    decoration: BoxDecoration(
+                      color: primary,
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(22),
                       ),
                     ),
-                    if (machine != null)
-                      Text(
-                        'v${machine.version} • ${machine.status.label}',
-                        style: TextStyle(
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.6,
-                          ),
-                          fontSize: 10.5,
-                        ),
-                      ),
-                  ],
-                ),
-                centerTitle: true,
-                bottom: machine == null
-                    ? null
-                    : const TabBar(
-                        tabs: [
-                          Tab(text: 'Details'),
-                          Tab(text: 'Fuel History'),
-                        ],
-                      ),
-                actions: [
-                  if (machine != null &&
-                      machine.status == MachineStatus.registered)
-                    IconButton(
-                      tooltip: 'Digital Machine Card',
-                      icon: const Icon(Icons.badge_outlined),
-                      onPressed: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => DigitalMachineCardScreen(
-                              machine: machine,
-                              initialCard: state.qrCard,
-                            ),
-                          ),
-                        );
-                        if (mounted) {
-                          _bloc.add(LoadMachineDetailRequested(machine.id));
-                        }
-                      },
-                    ),
-                  IconButton(
-                    tooltip: 'Refresh',
-                    icon: const Icon(Icons.refresh_rounded),
-                    onPressed: () {
-                      _bloc.add(LoadMachineDetailRequested(widget.machineId));
-                      setState(() => _fuelRefreshSeed++);
-                    },
-                  ),
-                ],
-              ),
-              body: state.isLoadingDetail && machine == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : machine == null
-                  ? Center(
-                      child: CommonEmptyState(
-                        icon: Icons.precision_manufacturing_outlined,
-                        title: 'Machine Not Found',
-                        message:
-                            state.errorMessage ??
-                            'Unable to load machine details.',
-                      ),
-                    )
-                  : TabBarView(
+                    padding: EdgeInsets.fromLTRB(14, topPad + 8, 14, 14),
+                    child: Column(
                       children: [
-                        RefreshIndicator(
-                          onRefresh: () async => _bloc.add(
-                            LoadMachineDetailRequested(widget.machineId),
-                          ),
-                          child: ListView(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: context.w(4),
-                              vertical: 12,
+                        Row(
+                          children: [
+                            InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () => Navigator.of(context).maybePop(),
+                              child: Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.arrow_back_rounded,
+                                  color: Colors.white,
+                                  size: 19,
+                                ),
+                              ),
                             ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    machine?.code.isNotEmpty == true
+                                        ? machine!.code
+                                        : 'Machine Details',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 17,
+                                      height: 1.15,
+                                    ),
+                                  ),
+                                  if (machine != null)
+                                    Text(
+                                      'v${machine.version} • ${machine.status.label}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.85),
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            if (machine != null &&
+                                machine.status == MachineStatus.registered) ...[
+                              InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () async {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          DigitalMachineCardScreen(
+                                        machine: machine,
+                                        initialCard: state.qrCard,
+                                      ),
+                                    ),
+                                  );
+                                  if (mounted) {
+                                    _bloc.add(
+                                      LoadMachineDetailRequested(machine.id),
+                                    );
+                                  }
+                                },
+                                child: Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Icon(
+                                    Icons.badge_outlined,
+                                    color: Colors.white,
+                                    size: 19,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () {
+                                _bloc.add(
+                                  LoadMachineDetailRequested(widget.machineId),
+                                );
+                                setState(() => _fuelRefreshSeed++);
+                              },
+                              child: Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.refresh_rounded,
+                                  color: Colors.white,
+                                  size: 19,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (machine != null) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            height: 38,
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: TabBar(
+                              indicatorSize: TabBarIndicatorSize.tab,
+                              dividerColor: Colors.transparent,
+                              indicator: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              labelColor: primary,
+                              unselectedLabelColor: Colors.white,
+                              labelPadding: EdgeInsets.zero,
+                              labelStyle: const TextStyle(
+                                fontSize: 11.8,
+                                fontWeight: FontWeight.w800,
+                              ),
+                              unselectedLabelStyle: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              tabs: const [
+                                Tab(text: 'Details'),
+                                Tab(text: 'Fuel'),
+                                Tab(text: 'Schedule'),
+                                Tab(text: 'Health'),
+                                Tab(text: 'Holds'),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: state.isLoadingDetail && machine == null
+                        ? const Center(child: CircularProgressIndicator())
+                        : machine == null
+                        ? Center(
+                            child: CommonEmptyState(
+                              icon: Icons.precision_manufacturing_outlined,
+                              title: 'Machine Not Found',
+                              message:
+                                  state.errorMessage ??
+                                  'Unable to load machine details.',
+                            ),
+                          )
+                        : TabBarView(
                             children: [
+                              RefreshIndicator(
+                                onRefresh: () async => _bloc.add(
+                                  LoadMachineDetailRequested(widget.machineId),
+                                ),
+                                child: ListView(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: context.w(4),
+                                    vertical: 12,
+                                  ),
+                                  children: [
                         _buildHeaderCard(context, machine, isDark),
                         if (machine.isReturned &&
                             (machine.returnReason?.isNotEmpty ?? false)) ...[
@@ -560,6 +664,12 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                     machine: machine,
                     refreshSeed: _fuelRefreshSeed,
                   ),
+                  MachineScheduleBookingsTab(machine: machine),
+                  MachineHealthReadinessTab(machine: machine),
+                  MachineHoldsDamageTab(machine: machine),
+                ],
+              ),
+                  ),
                 ],
               ),
             ),
@@ -575,95 +685,203 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
     bool isDark,
   ) {
     final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
     final statusColor = _statusColor(machine.status);
     final photoUrl = machine.primaryPhotoUrl;
+    final hasCapacity = (machine.capacityValue?.isNotEmpty ?? false) &&
+        (machine.capacityUnit?.isNotEmpty ?? false);
+    final hasPower = (machine.ratedPowerValue?.isNotEmpty ?? false) &&
+        (machine.ratedPowerUnit?.isNotEmpty ?? false);
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: theme.cardColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.45 : 0.65),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          MachineryImageThumbnail(
-            imagePath: photoUrl ?? '',
-            width: 60,
-            height: 60,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              MachineryImageThumbnail(
+                imagePath: photoUrl ?? '',
+                width: 62,
+                height: 62,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        machine.status.label,
-                        style: TextStyle(
-                          color: statusColor,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 5,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(7),
+                          ),
+                          child: Text(
+                            machine.status.label,
+                            style: TextStyle(
+                              color: statusColor,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(7),
+                          ),
+                          child: Text(
+                            machine.ownershipType.label,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      machine.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.grey.shade800
-                            : Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        machine.ownershipType.label,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        if (machine.manufacturer.isNotEmpty)
+                          machine.manufacturer,
+                        if (machine.model.isNotEmpty) machine.model,
+                        if (machine.subcategory?.isNotEmpty ?? false)
+                          machine.subcategory!,
+                      ].join(' • '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  machine.name,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${machine.manufacturer} • ${machine.model}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _miniHeroStat(
+                theme,
+                'Energy',
+                machine.energyType.label,
+                AppPalette.info,
+              ),
+              const SizedBox(width: 6),
+              _miniHeroStat(
+                theme,
+                'Capacity',
+                hasCapacity
+                    ? '${machine.capacityValue} ${machine.capacityUnit}'
+                    : '—',
+                AppPalette.success,
+              ),
+              const SizedBox(width: 6),
+              _miniHeroStat(
+                theme,
+                'Power',
+                hasPower
+                    ? '${machine.ratedPowerValue} ${machine.ratedPowerUnit}'
+                    : '—',
+                AppPalette.warning,
+              ),
+              const SizedBox(width: 6),
+              _miniHeroStat(
+                theme,
+                'Year',
+                machine.manufacturingYear != null
+                    ? '${machine.manufacturingYear}'
+                    : '—',
+                primary,
+              ),
+            ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _miniHeroStat(
+    ThemeData theme,
+    String label,
+    String value,
+    Color color,
+  ) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 1),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -971,83 +1189,122 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
   }
 
   Widget _buildSubmissionTile(BuildContext context, MachineSubmission sub) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final color = _outcomeColor(sub.outcome);
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12),
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.15),
+          color: color.withValues(alpha: isDark ? 0.35 : 0.25),
         ),
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Revision #${sub.revision}',
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  sub.outcome.label,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                  ),
-                ),
-              ),
-            ],
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            alignment: Alignment.center,
+            child: Icon(Icons.fact_check_outlined, size: 17, color: color),
           ),
-          if (sub.submittedAt != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Submitted: ${sub.submittedAt}',
-              style: const TextStyle(fontSize: 11, color: Colors.grey),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Revision #${sub.revision}',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        sub.outcome.label,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (sub.submittedAt != null &&
+                    sub.submittedAt!.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    'Submitted: ${AppDateFormatter.formatDateTimeFromIso(sub.submittedAt)}',
+                    style: TextStyle(
+                      fontSize: 10.8,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                if (sub.reason != null && sub.reason!.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    'Remarks: ${sub.reason}',
+                    style: const TextStyle(fontSize: 11.2),
+                  ),
+                ],
+              ],
             ),
-          ],
-          if (sub.reason != null && sub.reason!.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Remarks: ${sub.reason}',
-              style: const TextStyle(fontSize: 11.5),
-            ),
-          ],
+          ),
         ],
       ),
     );
   }
 
   Widget _buildEventTile(BuildContext context, MachineLifecycleEvent ev) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12),
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(13),
         border: Border.all(
-          color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.15),
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.45 : 0.6),
         ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.history_rounded, size: 18, color: Colors.blueGrey),
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            alignment: Alignment.center,
+            child: Icon(Icons.history_rounded, size: 16, color: primary),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -1057,17 +1314,24 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
                   ev.displayTitle,
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                if (ev.message != null && ev.message!.isNotEmpty)
-                  Text(ev.message!, style: const TextStyle(fontSize: 11.5)),
+                if (ev.message != null && ev.message!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(ev.message!, style: const TextStyle(fontSize: 11.2)),
+                ],
+                const SizedBox(height: 2),
                 Text(
                   [
                     if (ev.actorName != null) ev.actorName!,
-                    if (ev.createdAt.isNotEmpty) ev.createdAt,
+                    if (ev.createdAt.isNotEmpty)
+                      AppDateFormatter.formatDateTimeFromIso(ev.createdAt),
                   ].join(' • '),
-                  style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                  style: TextStyle(
+                    fontSize: 10.2,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -1081,17 +1345,31 @@ class _MachineDetailsScreenState extends State<MachineDetailsScreen> {
     BuildContext context, {
     required List<Widget> children,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12),
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.15),
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.45 : 0.65),
         ),
       ),
-      child: Column(children: children),
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            children[i],
+            if (i < children.length - 1)
+              Divider(
+                height: 1,
+                color: theme.colorScheme.outlineVariant
+                    .withValues(alpha: isDark ? 0.25 : 0.4),
+              ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -1280,31 +1558,93 @@ class _MachineFuelHistoryTabState extends State<_MachineFuelHistoryTab> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppPalette.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Total Fills: ${state.machineFills.length}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      Text(
-                        'Total Dispensed: $totalLitres L',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: AppPalette.primary,
+                Builder(
+                  builder: (ctx) {
+                    final t = Theme.of(ctx);
+                    final p = t.colorScheme.primary;
+                    final dark = t.brightness == Brightness.dark;
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: p.withValues(alpha: dark ? 0.16 : 0.08),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: p.withValues(alpha: 0.24),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Total Fills',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: t.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${state.machineFills.length}',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    color: p,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppPalette.success
+                                  .withValues(alpha: dark ? 0.16 : 0.08),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color:
+                                    AppPalette.success.withValues(alpha: 0.24),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Total Dispensed',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: t.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '$totalLitres L',
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppPalette.success,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 12),
                 if (state.isLoadingFills)
@@ -1368,36 +1708,76 @@ class _FuelHistoryCard extends StatelessWidget {
         record.workLocationText!,
     ];
 
+    final primary = theme.colorScheme.primary;
+    final refCode = record.voucherNumber.isNotEmpty
+        ? record.voucherNumber
+        : record.issueCode;
+    final storageLabel = [
+      if (record.storageCode?.isNotEmpty ?? false) record.storageCode!,
+      if (record.storageName?.isNotEmpty ?? false) record.storageName!,
+    ].join(' • ');
+    final photoCount = record.photoDocumentIds.length +
+        record.dispenserPhotoDocumentIds.length +
+        (record.hourMeterPhotoDocumentId != null ? 1 : 0) +
+        (record.odometerPhotoDocumentId != null ? 1 : 0) +
+        (record.fullTankEvidenceDocumentId != null ? 1 : 0);
+    final noteText = (record.directIssueReason?.trim().isNotEmpty ?? false)
+        ? record.directIssueReason!.trim()
+        : (record.remarks?.trim().isNotEmpty ?? false)
+            ? record.remarks!.trim()
+            : null;
+    final metaChips = <Widget>[
+      if (record.sourceType?.isNotEmpty ?? false)
+        _FuelChip(
+          label: record.sourceType!.replaceAll('_', ' '),
+          color: AppPalette.info,
+        ),
+      if (record.fullTankIndicator)
+        const _FuelChip(label: 'Full Tank', color: AppPalette.success),
+      if (record.hourMeterReading != null)
+        _FuelChip(label: 'Hr: ${record.hourMeterReading}', color: muted),
+      if (record.odometerReading != null)
+        _FuelChip(label: 'Odo: ${record.odometerReading}', color: muted),
+      if (record.pumpReference?.isNotEmpty ?? false)
+        _FuelChip(label: 'Pump: ${record.pumpReference}', color: muted),
+      if (record.slipVoucherNumber?.isNotEmpty ?? false)
+        _FuelChip(label: 'Slip: ${record.slipVoucherNumber}', color: muted),
+      if (photoCount > 0)
+        _FuelChip(label: '$photoCount photo(s)', color: primary),
+    ];
+
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: theme.cardColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.45 : 0.7),
         ),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppPalette.primary.withValues(alpha: 0.12),
+                  color: primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.local_gas_station_rounded,
-                  color: AppPalette.primary,
+                  color: primary,
                   size: 20,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1411,51 +1791,124 @@ class _FuelHistoryCard extends StatelessWidget {
                             fontSize: 15.5,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 7),
                         if (record.fuelType != null &&
                             record.fuelType!.isNotEmpty)
                           _FuelChip(
                             label: record.fuelType!,
-                            color: AppPalette.primary,
+                            color: primary,
                           ),
                         if (record.hasAcknowledgement) ...[
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 5),
                           _FuelChip(
                             label: record.acknowledgement.label,
                             color: ackColor,
                           ),
                         ],
+                        const Spacer(),
+                        if (record.status.isNotEmpty)
+                          _FuelChip(
+                            label: record.status,
+                            color: record.status.toUpperCase() == 'POSTED'
+                                ? AppPalette.success
+                                : AppPalette.warning,
+                          ),
                       ],
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(
-                      subtitleParts.join(' • '),
-                      style: TextStyle(fontSize: 12, color: muted),
+                      [
+                        if (refCode.isNotEmpty) refCode,
+                        ...subtitleParts,
+                      ].join(' • '),
+                      style: TextStyle(fontSize: 11.5, color: muted),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    if (record.hourMeterReading != null ||
-                        record.odometerReading != null) ...[
-                      const SizedBox(height: 3),
+                    if (storageLabel.isNotEmpty ||
+                        (record.recipientName?.isNotEmpty ?? false)) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          if (storageLabel.isNotEmpty) ...[
+                            Icon(
+                              Icons.oil_barrel_outlined,
+                              size: 13,
+                              color: muted,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                storageLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (storageLabel.isNotEmpty &&
+                              (record.recipientName?.isNotEmpty ?? false))
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 5),
+                              child: Text('•', style: TextStyle(color: muted)),
+                            ),
+                          if (record.recipientName?.isNotEmpty ?? false) ...[
+                            Icon(
+                              Icons.person_outline_rounded,
+                              size: 13,
+                              color: muted,
+                            ),
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                record.recipientName!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                    if (noteText != null) ...[
+                      const SizedBox(height: 4),
                       Text(
-                        [
-                          if (record.hourMeterReading != null)
-                            'Hr: ${record.hourMeterReading}',
-                          if (record.odometerReading != null)
-                            'Odo: ${record.odometerReading}',
-                        ].join(' • '),
+                        noteText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 10.8,
+                          fontStyle: FontStyle.italic,
                           color: muted,
                         ),
+                      ),
+                    ],
+                    if (metaChips.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 5,
+                        runSpacing: 5,
+                        children: metaChips,
                       ),
                     ],
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
-              Icon(Icons.chevron_right_rounded, color: muted),
+              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Icon(Icons.chevron_right_rounded, color: muted, size: 20),
+              ),
             ],
           ),
         ),

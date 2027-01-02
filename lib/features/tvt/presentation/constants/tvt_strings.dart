@@ -1,12 +1,12 @@
 class TvtStrings {
   const TvtStrings._();
 
-  static const String tvtSessions = 'TVT Sessions';
+  static const String tvtSessions = 'TBT Sessions';
   static const String today = 'Today';
   static const String all = 'All';
-  static const String refreshTvtSessions = 'Refresh TVT Sessions';
+  static const String refreshTvtSessions = 'Refresh TBT Sessions';
   static const String refresh = 'Refresh';
-  static const String noTvtSessionsFound = 'No TVT sessions found.';
+  static const String noTvtSessionsFound = 'No TBT sessions found.';
   static const String allTvtSessions = 'All Sessions';
 
   static const String workers = 'Workers';

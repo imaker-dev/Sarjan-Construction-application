@@ -3,8 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
+import 'package:sarjan_construction/core/widgets/pinned_segment_header_delegate.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
-import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/core/widgets/realtime_notification_listener.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/machinery/domain/models/machinery_booking_models.dart'
@@ -48,6 +48,11 @@ class _MachineryAvailabilityHomeScreenState
   bool _availableOnly = false;
   bool _slotSearchMode = false;
   bool _showDepartmentRequests = false;
+  String _availabilityKpiFilter = 'TOTAL';
+  int? _cachedReqTotal;
+  int? _cachedReqAccepted;
+  int? _cachedReqDraft;
+  int? _cachedReqSubmitted;
   DateTime? _availFrom;
   DateTime? _availTo;
   String? _selectedCategoryId;
@@ -99,6 +104,7 @@ class _MachineryAvailabilityHomeScreenState
 
   void _onTabChanged() {
     if (_tabController.indexIsChanging) return;
+    setState(() {});
     _loadForTab(_tabController.index);
   }
 
@@ -499,25 +505,191 @@ class _MachineryAvailabilityHomeScreenState
             }
           },
           builder: (context, state) {
+            final theme = Theme.of(context);
+            final primary = theme.colorScheme.primary;
+            final topPad = MediaQuery.paddingOf(context).top;
+            final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
             return Scaffold(
-              appBar: AppCommonAppBar(
-                title: 'Machinery Availability',
-                subtitle: 'Check Availability & Book Equipment',
-                bottom: TabBar(
-                  controller: _tabController,
-                  tabs: const [
-                    Tab(text: 'Availability'),
-                    Tab(text: 'My Bookings'),
-                    Tab(text: 'Reviews'),
-                  ],
-                ),
-              ),
-              body: TabBarView(
-                controller: _tabController,
+              floatingActionButtonLocation:
+                  FloatingActionButtonLocation.centerFloat,
+              floatingActionButton: (_tabController.index == 1 && !keyboardOpen)
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: primary,
+                            foregroundColor: Colors.white,
+                            elevation: 4,
+                            shadowColor: primary.withValues(alpha: 0.35),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          onPressed: () async {
+                            final created = await Navigator.of(context)
+                                .push<MachineryRequestItem>(
+                                  MaterialPageRoute<MachineryRequestItem>(
+                                    builder: (_) => MachineryBookingFormScreen(
+                                      siteId: siteId,
+                                      initialCategoryId: _selectedCategoryId,
+                                      initialDepartmentId:
+                                          _selectedDepartmentId,
+                                    ),
+                                  ),
+                                );
+                            if (created != null && mounted) {
+                              _reloadBookings(state.requestStatusFilter);
+                            }
+                          },
+                          icon: const Icon(Icons.add_rounded, size: 22),
+                          label: const Text('New booking request'),
+                        ),
+                      ),
+                    )
+                  : null,
+              body: Column(
                 children: [
-                  _buildAvailabilityTab(state, siteId),
-                  _buildBookingsTab(state, siteId),
-                  _buildReviewsTab(),
+                  Container(height: topPad, color: primary),
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: () async {
+                        if (_tabController.index == 0) {
+                          _reloadAvailability();
+                        } else if (_tabController.index == 1) {
+                          _reloadBookings(state.requestStatusFilter);
+                        } else {
+                          await _loadPendingReviews();
+                        }
+                      },
+                      child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: Container(
+                              width: double.infinity,
+                              color: primary,
+                              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Machinery Availability',
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                      height: 1.15,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Check availability & book equipment',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color:
+                                          Colors.white.withValues(alpha: 0.85),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          SliverPersistentHeader(
+                            pinned: true,
+                            delegate: PinnedSegmentHeaderDelegate(
+                              height: 60,
+                              backgroundColor: primary,
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: AnimatedBuilder(
+                                    animation: _tabController,
+                                    builder: (context, _) {
+                                      final activeIndex = _tabController.index;
+                                      const tabs = [
+                                        'Availability',
+                                        'My Bookings',
+                                        'Reviews',
+                                      ];
+                                      return Row(
+                                        children: [
+                                          for (var i = 0; i < tabs.length; i++)
+                                            Expanded(
+                                              child: InkWell(
+                                                borderRadius:
+                                                    BorderRadius.circular(11),
+                                                onTap: () =>
+                                                    _tabController.animateTo(i),
+                                                child: AnimatedContainer(
+                                                  duration: const Duration(
+                                                    milliseconds: 180,
+                                                  ),
+                                                  height: 36,
+                                                  decoration: BoxDecoration(
+                                                    color: activeIndex == i
+                                                        ? Colors.white
+                                                        : Colors.transparent,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      11,
+                                                    ),
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  child: Text(
+                                                    tabs[i],
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 12.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: activeIndex == i
+                                                          ? primary
+                                                          : Colors.white,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (_tabController.index == 0)
+                            ..._buildAvailabilitySlivers(state, siteId)
+                          else if (_tabController.index == 1)
+                            SliverFillRemaining(
+                              hasScrollBody: true,
+                              child: _buildBookingsTab(state, siteId),
+                            )
+                          else
+                            SliverFillRemaining(
+                              hasScrollBody: true,
+                              child: _buildReviewsTab(),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             );
@@ -527,38 +699,193 @@ class _MachineryAvailabilityHomeScreenState
     );
   }
 
-  Widget _buildAvailabilityTab(MachineryBookingState state, String? siteId) {
+  List<Widget> _buildAvailabilitySlivers(
+    MachineryBookingState state,
+    String? siteId,
+  ) {
     final df = DateFormat('dd MMM, hh:mm a');
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-          child: TextField(
-            controller: _searchCtrl,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _reloadAvailability(),
-            decoration: InputDecoration(
-              hintText: 'Search by machine code or name...',
-              prefixIcon: const Icon(Icons.search, size: 20),
-              isDense: true,
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.arrow_forward_rounded, size: 20),
-                onPressed: _reloadAvailability,
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
+    final totalCount = state.availabilityItems.length;
+    bool isAwaiting(String s) =>
+        s == 'RESERVED_NOW' ||
+        s == 'HANDED_OVER' ||
+        s == 'IN_USE' ||
+        s == 'AWAITING_RETURN_CONFIRM';
+    bool isNotReady(String s) =>
+        s == 'LATE_RETURN' ||
+        s == 'SAFETY_HOLD' ||
+        s == 'NOT_READY' ||
+        s == 'UNAVAILABLE';
+    final availCount = state.availabilityItems
+        .where((i) => i.availabilityNow == 'AVAILABLE')
+        .length;
+    final awaitingCount = state.availabilityItems
+        .where((i) => isAwaiting(i.availabilityNow))
+        .length;
+    final notReadyCount = state.availabilityItems
+        .where((i) => isNotReady(i.availabilityNow))
+        .length;
+    final displayedItems = switch (_availabilityKpiFilter) {
+      'AVAILABLE' => state.availabilityItems
+          .where((i) => i.availabilityNow == 'AVAILABLE')
+          .toList(),
+      'AWAITING' => state.availabilityItems
+          .where((i) => isAwaiting(i.availabilityNow))
+          .toList(),
+      'NOT_READY' => state.availabilityItems
+          .where((i) => isNotReady(i.availabilityNow))
+          .toList(),
+      _ => state.availabilityItems,
+    };
+
+    return [
+      // Curved primary backdrop straddling halfway behind 4 KPI cards
+      SliverToBoxAdapter(
+        child: Stack(
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 42,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: primary,
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(24),
+                  ),
+                ),
               ),
-              border: const OutlineInputBorder(),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 2, 14, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _AvailKpiCard(
+                      icon: Icons.format_list_bulleted_rounded,
+                      count: '$totalCount',
+                      label: 'Total',
+                      color: primary,
+                      isSelected: _availabilityKpiFilter == 'TOTAL',
+                      onTap: () =>
+                          setState(() => _availabilityKpiFilter = 'TOTAL'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _AvailKpiCard(
+                      icon: Icons.check_rounded,
+                      count: '$availCount',
+                      label: 'Available',
+                      color: AppPalette.success,
+                      isSelected: _availabilityKpiFilter == 'AVAILABLE',
+                      onTap: () =>
+                          setState(() => _availabilityKpiFilter = 'AVAILABLE'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _AvailKpiCard(
+                      icon: Icons.schedule_rounded,
+                      count: '$awaitingCount',
+                      label: 'Awaiting',
+                      color: AppPalette.warning,
+                      isSelected: _availabilityKpiFilter == 'AWAITING',
+                      onTap: () =>
+                          setState(() => _availabilityKpiFilter = 'AWAITING'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _AvailKpiCard(
+                      icon: Icons.close_rounded,
+                      count: '$notReadyCount',
+                      label: 'Not ready',
+                      color: AppPalette.danger,
+                      isSelected: _availabilityKpiFilter == 'NOT_READY',
+                      onTap: () =>
+                          setState(() => _availabilityKpiFilter = 'NOT_READY'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      SliverPersistentHeader(
+        pinned: true,
+        delegate: PinnedSegmentHeaderDelegate(
+          height: 66,
+          backgroundColor: theme.scaffoldBackgroundColor,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: theme.cardColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: theme.colorScheme.outlineVariant.withValues(
+                          alpha: isDark ? 0.45 : 0.6,
+                        ),
+                      ),
+                    ),
+                    child: TextField(
+                      controller: _searchCtrl,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) => _reloadAvailability(),
+                      decoration: const InputDecoration(
+                        hintText: 'Search machine code or name',
+                        border: InputBorder.none,
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: _reloadAvailability,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: primary,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-        SingleChildScrollView(
+      ),
+      SliverToBoxAdapter(
+        child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
           child: Row(
             children: [
-              FilterChip(
-                label: const Text('Slot Search'),
+              _pillToggleChip(
+                label: 'Slot search',
                 selected: _slotSearchMode,
-                avatar: const Icon(Icons.manage_search_rounded, size: 16),
-                onSelected: (val) async {
+                onTap: () async {
+                  final val = !_slotSearchMode;
                   if (val && (_availFrom == null || _availTo == null)) {
                     final now = DateTime.now();
                     final start = DateTime(
@@ -579,58 +906,47 @@ class _MachineryAvailabilityHomeScreenState
                   }
                   _reloadAvailability();
                 },
-                visualDensity: VisualDensity.compact,
               ),
               const SizedBox(width: 8),
-              FilterChip(
-                label: const Text('Available Only'),
+              _pillToggleChip(
+                label: 'Available only',
                 selected: _availableOnly,
-                onSelected: (val) {
-                  setState(() => _availableOnly = val);
+                onTap: () {
+                  setState(() => _availableOnly = !_availableOnly);
                   _reloadAvailability();
                 },
-                visualDensity: VisualDensity.compact,
               ),
               const SizedBox(width: 8),
-              ActionChip(
-                avatar: const Icon(Icons.category_outlined, size: 16),
-                label: Text(
-                  _selectedCategoryId != null
-                      ? (_categories
-                                .where((c) => c.id == _selectedCategoryId)
-                                .firstOrNull
-                                ?.name ??
-                            'Category')
-                      : 'All Categories',
-                ),
-                onPressed: _pickCategoryFilter,
-                visualDensity: VisualDensity.compact,
+              _pillToggleChip(
+                label: _selectedCategoryId != null
+                    ? (_categories
+                              .where((c) => c.id == _selectedCategoryId)
+                              .firstOrNull
+                              ?.name ??
+                          'Category')
+                    : 'All categories',
+                selected: _selectedCategoryId != null,
+                onTap: _pickCategoryFilter,
               ),
               if (_departments.isNotEmpty) ...[
                 const SizedBox(width: 8),
-                ActionChip(
-                  avatar: const Icon(Icons.apartment_outlined, size: 16),
-                  label: Text(
-                    _departments
-                            .where((d) => d.id == _selectedDepartmentId)
-                            .firstOrNull
-                            ?.name ??
-                        'Department',
-                  ),
-                  onPressed: _pickDepartmentFilter,
-                  visualDensity: VisualDensity.compact,
+                _pillToggleChip(
+                  label: _departments
+                          .where((d) => d.id == _selectedDepartmentId)
+                          .firstOrNull
+                          ?.name ??
+                      'Department',
+                  selected: _selectedDepartmentId != null,
+                  onTap: _pickDepartmentFilter,
                 ),
               ],
               const SizedBox(width: 8),
-              ActionChip(
-                avatar: const Icon(Icons.date_range_rounded, size: 16),
-                label: Text(
-                  _availFrom != null && _availTo != null
-                      ? '${DateFormat('dd MMM').format(_availFrom!)} – ${DateFormat('dd MMM').format(_availTo!)}'
-                      : 'Select Window',
-                ),
-                onPressed: _pickAvailabilityWindow,
-                visualDensity: VisualDensity.compact,
+              _pillToggleChip(
+                label: _availFrom != null && _availTo != null
+                    ? '${DateFormat('dd MMM').format(_availFrom!)} – ${DateFormat('dd MMM').format(_availTo!)}'
+                    : 'Select window',
+                selected: _availFrom != null && _availTo != null,
+                onTap: _pickAvailabilityWindow,
               ),
               if (_availFrom != null)
                 IconButton(
@@ -647,34 +963,38 @@ class _MachineryAvailabilityHomeScreenState
             ],
           ),
         ),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: () async => _reloadAvailability(),
-            child: _slotSearchMode
-                ? _buildSlotSearchList(state, siteId, df)
-                : state.isLoadingAvailability && state.availabilityItems.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : state.availabilityItems.isEmpty
-                ? ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(32),
-                    children: const [
-                      SizedBox(height: 48),
-                      Center(
-                        child: Text(
-                          'No machines match the availability filter',
-                        ),
-                      ),
-                    ],
-                  )
-                : ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
-                    itemCount:
-                        state.availabilityItems.length +
-                        (state.availabilityNextCursor != null ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index >= state.availabilityItems.length) {
+      ),
+      if (_slotSearchMode)
+        SliverFillRemaining(
+          hasScrollBody: true,
+          child: _buildSlotSearchList(state, siteId, df),
+        )
+      else if (state.isLoadingAvailability && state.availabilityItems.isEmpty)
+        const SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(child: CircularProgressIndicator()),
+        )
+      else if (displayedItems.isEmpty)
+        const SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: EdgeInsets.all(32),
+            child: Center(
+              child: Text('No machines match the availability filter'),
+            ),
+          ),
+        )
+      else
+        SliverPadding(
+          padding: const EdgeInsets.all(16),
+          sliver: SliverList.builder(
+            itemCount: displayedItems.length +
+                (_availabilityKpiFilter == 'TOTAL' &&
+                        state.availabilityNextCursor != null
+                    ? 1
+                    : 0),
+            itemBuilder: (context, index) {
+                      if (index >= displayedItems.length) {
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           child: Center(
@@ -695,29 +1015,39 @@ class _MachineryAvailabilityHomeScreenState
                           ),
                         );
                       }
-                      final item = state.availabilityItems[index];
+                      final item = displayedItems[index];
                       final m = item.machine;
                       final statusColor = _availabilityStatusColor(
                         item.availabilityNow,
                       );
                       final theme = Theme.of(context);
-                      final cardBg = theme.brightness == Brightness.dark
-                          ? Colors.black
-                          : Colors.white;
+                      final isDark = theme.brightness == Brightness.dark;
+                      final cardBg = theme.cardColor;
                       return StaggerListRow(
                         index: index,
-                        child: Card(
-                          elevation: 0,
-                          color: cardBg,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            side: BorderSide(
-                              color: theme.colorScheme.outlineVariant,
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          decoration: BoxDecoration(
+                            color: cardBg,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: theme.colorScheme.outlineVariant
+                                  .withValues(alpha: isDark ? 0.38 : 0.45),
                             ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(
+                                  alpha: isDark ? 0.18 : 0.038,
+                                ),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
                           ),
-                          margin: const EdgeInsets.only(bottom: 10),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
                             onTap: () {
                               Navigator.of(context).push(
                                 MaterialPageRoute<void>(
@@ -736,7 +1066,7 @@ class _MachineryAvailabilityHomeScreenState
                               );
                             },
                             child: Padding(
-                              padding: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -747,10 +1077,10 @@ class _MachineryAvailabilityHomeScreenState
                                       MachinePhotoThumb(
                                         photoDocumentId: m.photoDocumentId,
                                         siteId: m.siteId ?? siteId,
-                                        size: 72,
-                                        borderRadius: 10,
+                                        size: 62,
+                                        borderRadius: 12,
                                       ),
-                                      const SizedBox(width: 12),
+                                      const SizedBox(width: 11),
                                       Expanded(
                                         child: Column(
                                           crossAxisAlignment:
@@ -758,40 +1088,46 @@ class _MachineryAvailabilityHomeScreenState
                                           children: [
                                             Row(
                                               crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
+                                                  CrossAxisAlignment.center,
                                               children: [
                                                 Expanded(
                                                   child: Text(
-                                                    '${m.name} (${m.code})',
-                                                    style: theme
-                                                        .textTheme
-                                                        .titleSmall
-                                                        ?.copyWith(
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                        ),
+                                                    m.name,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 14,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: theme.colorScheme
+                                                          .onSurface,
+                                                    ),
                                                   ),
                                                 ),
                                                 const SizedBox(width: 6),
                                                 Container(
                                                   padding:
                                                       const EdgeInsets.symmetric(
-                                                        horizontal: 7,
-                                                        vertical: 3,
+                                                        horizontal: 8,
+                                                        vertical: 2.5,
                                                       ),
                                                   decoration: BoxDecoration(
-                                                    color: cardBg,
+                                                    color: statusColor
+                                                        .withValues(
+                                                      alpha:
+                                                          isDark ? 0.24 : 0.13,
+                                                    ),
                                                     borderRadius:
                                                         BorderRadius.circular(
-                                                          6,
+                                                          20,
                                                         ),
-                                                    border: Border.all(
-                                                      color: statusColor,
-                                                    ),
                                                   ),
                                                   child: Text(
-                                                    formatApiLabel(
-                                                      item.availabilityNow,
+                                                    _titleCase(
+                                                      formatApiLabel(
+                                                        item.availabilityNow,
+                                                      ),
                                                     ),
                                                     style: TextStyle(
                                                       fontSize: 10,
@@ -803,41 +1139,52 @@ class _MachineryAvailabilityHomeScreenState
                                                 ),
                                               ],
                                             ),
-                                            if (m.categoryName != null &&
-                                                m.categoryName!.isNotEmpty) ...[
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                [
+                                            const SizedBox(height: 1.5),
+                                            Text(
+                                              [
+                                                m.code,
+                                                if (m.categoryName != null &&
+                                                    m.categoryName!.isNotEmpty)
                                                   m.categoryName!,
-                                                  if (m.subcategory != null &&
-                                                      m.subcategory!.isNotEmpty)
-                                                    m.subcategory!,
-                                                ].join(' • '),
-                                                style: theme.textTheme.bodySmall
-                                                    ?.copyWith(
-                                                      color: theme
-                                                          .colorScheme
-                                                          .onSurfaceVariant,
-                                                    ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
+                                                if (m.subcategory != null &&
+                                                    m.subcategory!.isNotEmpty)
+                                                  m.subcategory!,
+                                              ].join(' • '),
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w600,
+                                                color:
+                                                    theme.colorScheme.primary,
                                               ),
-                                            ],
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
                                             if (item.site != null &&
                                                 item.site!.name.isNotEmpty) ...[
-                                              const SizedBox(height: 3),
-                                              Text(
-                                                item.site!.name,
-                                                style: theme
-                                                    .textTheme
-                                                    .labelSmall
-                                                    ?.copyWith(
-                                                      color: theme
-                                                          .colorScheme
-                                                          .onSurfaceVariant,
+                                              const SizedBox(height: 2),
+                                              Row(
+                                                children: [
+                                                  Icon(
+                                                    Icons.location_on_outlined,
+                                                    size: 12.5,
+                                                    color: theme.colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
+                                                  const SizedBox(width: 3),
+                                                  Expanded(
+                                                    child: Text(
+                                                      item.site!.name,
+                                                      style: TextStyle(
+                                                        fontSize: 11,
+                                                        color: theme.colorScheme
+                                                            .onSurfaceVariant,
+                                                      ),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
                                                     ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                ],
                                               ),
                                             ],
                                           ],
@@ -845,34 +1192,44 @@ class _MachineryAvailabilityHomeScreenState
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 8),
+                                  const SizedBox(height: 7),
                                   Wrap(
-                                    spacing: 6,
-                                    runSpacing: 6,
+                                    spacing: 5,
+                                    runSpacing: 5,
                                     children: [
                                       if (m.ownershipType != null)
                                         _availBadge(
                                           theme,
                                           cardBg,
-                                          formatApiLabel(m.ownershipType),
+                                          _titleCase(
+                                            formatApiLabel(m.ownershipType),
+                                          ),
                                         ),
                                       if (m.condition != null)
                                         _availBadge(
                                           theme,
                                           cardBg,
-                                          'Cond: ${formatApiLabel(m.condition)}',
+                                          'Cond: ${_titleCase(formatApiLabel(m.condition))}',
                                         ),
                                       if (m.registrationStatus != null)
                                         _availBadge(
                                           theme,
                                           cardBg,
-                                          formatApiLabel(m.registrationStatus),
+                                          _titleCase(
+                                            formatApiLabel(
+                                              m.registrationStatus,
+                                            ),
+                                          ),
                                         ),
                                       if (item.readiness != null)
                                         _availBadge(
                                           theme,
                                           cardBg,
-                                          'Readiness: ${formatApiLabel(item.readiness!.state)}',
+                                          _titleCase(
+                                            formatApiLabel(
+                                              item.readiness!.state,
+                                            ),
+                                          ),
                                           borderColor:
                                               item.readiness!.state == 'READY'
                                               ? AppPalette.success
@@ -882,14 +1239,14 @@ class _MachineryAvailabilityHomeScreenState
                                         _availBadge(
                                           theme,
                                           cardBg,
-                                          '${item.openMaintenanceEpisodes} Maintenance',
+                                          '${item.openMaintenanceEpisodes} Maint.',
                                           borderColor: AppPalette.warning,
                                         ),
                                       ...item.flags.map(
                                         (f) => _availBadge(
                                           theme,
                                           cardBg,
-                                          formatApiLabel(f),
+                                          _titleCase(formatApiLabel(f)),
                                         ),
                                       ),
                                     ],
@@ -899,7 +1256,7 @@ class _MachineryAvailabilityHomeScreenState
                                           .readiness!
                                           .blockerCodes
                                           .isNotEmpty) ...[
-                                    const SizedBox(height: 6),
+                                    const SizedBox(height: 5),
                                     Text(
                                       'Blockers: ${item.readiness!.blockerCodes.map(formatApiLabel).join(', ')}',
                                       style: theme.textTheme.labelSmall
@@ -907,7 +1264,7 @@ class _MachineryAvailabilityHomeScreenState
                                     ),
                                   ],
                                   if (item.expectedReleaseAt != null) ...[
-                                    const SizedBox(height: 4),
+                                    const SizedBox(height: 3),
                                     Text(
                                       'Est. next available: ${df.format(item.expectedReleaseAt!.toLocal())}',
                                       style: theme.textTheme.labelSmall,
@@ -917,18 +1274,20 @@ class _MachineryAvailabilityHomeScreenState
                               ),
                             ),
                           ),
+                          ),
                         ),
                       );
                     },
                   ),
-          ),
         ),
-      ],
-    );
+      ];
   }
 
   Widget _buildBookingsTab(MachineryBookingState state, String? siteId) {
     final df = DateFormat('dd MMM, hh:mm a');
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
     const statuses = <String?>[
       null,
       'DRAFT',
@@ -937,79 +1296,147 @@ class _MachineryAvailabilityHomeScreenState
       'ACCEPTED',
       'REJECTED',
     ];
+    if (state.requestStatusFilter == null && !state.isLoadingRequests) {
+      _cachedReqTotal = state.requests.length;
+      _cachedReqAccepted =
+          state.requests.where((r) => r.status == 'ACCEPTED').length;
+      _cachedReqDraft = state.requests.where((r) => r.status == 'DRAFT').length;
+      _cachedReqSubmitted =
+          state.requests.where((r) => r.status == 'SUBMITTED').length;
+    }
+    final totalReq = _cachedReqTotal ?? state.requests.length;
+    final acceptedReq = _cachedReqAccepted ??
+        state.requests.where((r) => r.status == 'ACCEPTED').length;
+    final draftReq = _cachedReqDraft ??
+        state.requests.where((r) => r.status == 'DRAFT').length;
+    final submittedReq = _cachedReqSubmitted ??
+        state.requests.where((r) => r.status == 'SUBMITTED').length;
+
     return Column(
       children: [
+        // Curved primary backdrop straddling halfway behind 4 KPI cards
+        Stack(
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 42,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: primary,
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(24),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 2, 14, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _AvailKpiCard(
+                      icon: Icons.format_list_bulleted_rounded,
+                      count: '$totalReq',
+                      label: 'Total',
+                      color: primary,
+                      isSelected: state.requestStatusFilter == null,
+                      onTap: () => _reloadBookings(null),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _AvailKpiCard(
+                      icon: Icons.check_rounded,
+                      count: '$acceptedReq',
+                      label: 'Accepted',
+                      color: AppPalette.success,
+                      isSelected: state.requestStatusFilter == 'ACCEPTED',
+                      onTap: () => _reloadBookings('ACCEPTED'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _AvailKpiCard(
+                      icon: Icons.description_outlined,
+                      count: '$draftReq',
+                      label: 'Draft',
+                      color: theme.colorScheme.onSurfaceVariant,
+                      isSelected: state.requestStatusFilter == 'DRAFT',
+                      onTap: () => _reloadBookings('DRAFT'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _AvailKpiCard(
+                      icon: Icons.send_outlined,
+                      count: '$submittedReq',
+                      label: 'Submitted',
+                      color: AppPalette.info,
+                      isSelected: state.requestStatusFilter == 'SUBMITTED',
+                      onTap: () => _reloadBookings('SUBMITTED'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
           child: Row(
             children: [
-              ChoiceChip(
-                label: const Text('My Requests'),
+              _pillToggleChip(
+                label: 'My requests',
                 selected: !_showDepartmentRequests,
-                onSelected: (_) {
+                onTap: () {
                   if (!_showDepartmentRequests) return;
-                  setState(() => _showDepartmentRequests = false);
+                  setState(() {
+                    _showDepartmentRequests = false;
+                    _cachedReqTotal = null;
+                    _cachedReqAccepted = null;
+                    _cachedReqDraft = null;
+                    _cachedReqSubmitted = null;
+                  });
                   _reloadBookings(state.requestStatusFilter);
                 },
-                visualDensity: VisualDensity.compact,
               ),
               const SizedBox(width: 8),
-              ChoiceChip(
-                label: const Text('Department'),
+              _pillToggleChip(
+                label: 'Department',
                 selected: _showDepartmentRequests,
-                onSelected: (_) {
+                onTap: () {
                   if (_showDepartmentRequests) return;
-                  setState(() => _showDepartmentRequests = true);
+                  setState(() {
+                    _showDepartmentRequests = true;
+                    _cachedReqTotal = null;
+                    _cachedReqAccepted = null;
+                    _cachedReqDraft = null;
+                    _cachedReqSubmitted = null;
+                  });
                   _reloadBookings(state.requestStatusFilter);
                 },
-                visualDensity: VisualDensity.compact,
               ),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: statuses.map((s) {
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text(s != null ? formatApiLabel(s) : 'All'),
-                          selected: state.requestStatusFilter == s,
-                          onSelected: (_) => _reloadBookings(s),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      );
-                    }).toList(),
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: statuses.map((s) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _pillToggleChip(
+                    label: s != null ? formatApiLabel(s) : 'All',
+                    selected: state.requestStatusFilter == s,
+                    onTap: () => _reloadBookings(s),
                   ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton.tonalIcon(
-                onPressed: () async {
-                  final created = await Navigator.of(context)
-                      .push<MachineryRequestItem>(
-                        MaterialPageRoute<MachineryRequestItem>(
-                          builder: (_) => MachineryBookingFormScreen(
-                            siteId: siteId,
-                            initialCategoryId: _selectedCategoryId,
-                            initialDepartmentId: _selectedDepartmentId,
-                          ),
-                        ),
-                      );
-                  if (created != null && mounted) {
-                    _reloadBookings(state.requestStatusFilter);
-                  }
-                },
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('New'),
-              ),
-            ],
+                );
+              }).toList(),
+            ),
           ),
         ),
         Expanded(
@@ -1028,7 +1455,7 @@ class _MachineryAvailabilityHomeScreenState
                   )
                 : ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(14, 6, 14, 92),
                     itemCount:
                         state.requests.length +
                         (state.requestsNextCursor != null ? 1 : 0),
@@ -1052,169 +1479,218 @@ class _MachineryAvailabilityHomeScreenState
                       }
                       final req = state.requests[index];
                       final statusColor = _requestStatusColor(req.status);
-                      return Card(
+                      return Container(
                         margin: const EdgeInsets.only(bottom: 10),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () async {
-                            await Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => MachineryRequestDetailScreen(
-                                  requestId: req.id,
-                                  initialRequest: req,
-                                ),
+                        decoration: BoxDecoration(
+                          color: theme.cardColor,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant
+                                .withValues(alpha: isDark ? 0.38 : 0.45),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(
+                                alpha: isDark ? 0.20 : 0.045,
                               ),
-                            );
-                            if (mounted) {
-                              _bookingBloc.add(
-                                LoadMachineryRequestsEvent(
-                                  siteId: siteId,
-                                  status: state.requestStatusFilter,
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => MachineryRequestDetailScreen(
+                                    requestId: req.id,
+                                    initialRequest: req,
+                                  ),
                                 ),
                               );
-                            }
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: statusColor.withValues(
-                                          alpha: 0.12,
-                                        ),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        formatApiLabel(req.status),
-                                        style: TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: statusColor,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      req.code,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.labelMedium,
-                                    ),
-                                    const Spacer(),
-                                    Text(
-                                      formatApiLabel(req.priority),
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.labelSmall,
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  req.workTitle,
-                                  style: Theme.of(context).textTheme.titleSmall
-                                      ?.copyWith(fontWeight: FontWeight.w700),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  [
-                                    if (req.machine != null)
-                                      req.machine!.name
-                                    else if (req.category != null)
-                                      req.category!.name
-                                    else
-                                      formatApiLabel(req.selectionMode),
-                                    formatApiLabel(req.purpose),
-                                  ].join(' • '),
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                if (req.requestedStartAt != null &&
-                                    req.requestedEndAt != null) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '${df.format(req.requestedStartAt!.toLocal())} → ${df.format(req.requestedEndAt!.toLocal())}',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
-                                        ),
+                              if (mounted) {
+                                _bookingBloc.add(
+                                  LoadMachineryRequestsEvent(
+                                    siteId: siteId,
+                                    status: state.requestStatusFilter,
                                   ),
-                                ],
-                                if (req.isDraft) ...[
-                                  const SizedBox(height: 8),
+                                );
+                              }
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
-                                      OutlinedButton(
-                                        onPressed: state.isSubmitting
-                                            ? null
-                                            : () async {
-                                                final updated =
-                                                    await Navigator.of(
-                                                      context,
-                                                    ).push<
-                                                      MachineryRequestItem
-                                                    >(
-                                                      MaterialPageRoute<
-                                                        MachineryRequestItem
-                                                      >(
-                                                        builder: (_) =>
-                                                            MachineryBookingFormScreen(
-                                                              existingRequest:
-                                                                  req,
-                                                            ),
-                                                      ),
-                                                    );
-                                                if (updated != null &&
-                                                    mounted) {
-                                                  _bookingBloc.add(
-                                                    LoadMachineryRequestsEvent(
-                                                      siteId: siteId,
-                                                      status: state
-                                                          .requestStatusFilter,
-                                                    ),
-                                                  );
-                                                }
-                                              },
-                                        child: const Text('Edit'),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: statusColor.withValues(
+                                            alpha: isDark ? 0.24 : 0.13,
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(20),
+                                        ),
+                                        child: Text(
+                                          formatApiLabel(req.status),
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: statusColor,
+                                          ),
+                                        ),
                                       ),
                                       const SizedBox(width: 8),
-                                      FilledButton(
-                                        onPressed: state.isSubmitting
-                                            ? null
-                                            : () => _bookingBloc.add(
-                                                SubmitMachineryRequestEvent(
-                                                  requestId: req.id,
-                                                  expectedVersion: req.version,
-                                                ),
-                                              ),
-                                        child: state.isSubmitting
-                                            ? const SizedBox(
-                                                width: 14,
-                                                height: 14,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      color: Colors.white,
-                                                    ),
-                                              )
-                                            : const Text('Submit'),
+                                      Text(
+                                        req.code,
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: primary,
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 9,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: theme.colorScheme
+                                              .surfaceContainerHighest
+                                              .withValues(
+                                            alpha: isDark ? 0.45 : 0.65,
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(20),
+                                        ),
+                                        child: Text(
+                                          formatApiLabel(req.priority),
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: theme.colorScheme.onSurface,
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    req.workTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: theme.colorScheme.onSurface,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2.5),
+                                  Text(
+                                    [
+                                      if (req.machine != null)
+                                        req.machine!.name
+                                      else if (req.category != null)
+                                        req.category!.name
+                                      else
+                                        formatApiLabel(req.selectionMode),
+                                      formatApiLabel(req.purpose),
+                                    ].join(' • '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color:
+                                          theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  if (req.requestedStartAt != null &&
+                                      req.requestedEndAt != null) ...[
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      '${df.format(req.requestedStartAt!.toLocal())} → ${df.format(req.requestedEndAt!.toLocal())}',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: theme.colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  ],
+                                  if (req.isDraft) ...[
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.end,
+                                      children: [
+                                        OutlinedButton(
+                                          onPressed: state.isSubmitting
+                                              ? null
+                                              : () async {
+                                                  final updated =
+                                                      await Navigator.of(
+                                                        context,
+                                                      ).push<
+                                                        MachineryRequestItem
+                                                      >(
+                                                        MaterialPageRoute<
+                                                          MachineryRequestItem
+                                                        >(
+                                                          builder: (_) =>
+                                                              MachineryBookingFormScreen(
+                                                                existingRequest:
+                                                                    req,
+                                                              ),
+                                                        ),
+                                                      );
+                                                  if (updated != null &&
+                                                      mounted) {
+                                                    _bookingBloc.add(
+                                                      LoadMachineryRequestsEvent(
+                                                        siteId: siteId,
+                                                        status: state
+                                                            .requestStatusFilter,
+                                                      ),
+                                                    );
+                                                  }
+                                                },
+                                          child: const Text('Edit'),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        FilledButton(
+                                          onPressed: state.isSubmitting
+                                              ? null
+                                              : () => _bookingBloc.add(
+                                                  SubmitMachineryRequestEvent(
+                                                    requestId: req.id,
+                                                    expectedVersion:
+                                                        req.version,
+                                                  ),
+                                                ),
+                                          child: state.isSubmitting
+                                              ? const SizedBox(
+                                                  width: 14,
+                                                  height: 14,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                        color: Colors.white,
+                                                      ),
+                                                )
+                                              : const Text('Submit'),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -1354,27 +1830,76 @@ class _MachineryAvailabilityHomeScreenState
     );
   }
 
+  Widget _pillToggleChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return InkWell(
+      borderRadius: BorderRadius.circular(24),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? theme.colorScheme.primary : theme.cardColor,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: selected
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outlineVariant
+                    .withValues(alpha: isDark ? 0.45 : 0.65),
+          ),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: selected ? Colors.white : theme.colorScheme.onSurface,
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _titleCase(String raw) {
+    final cleaned = raw.trim();
+    if (cleaned.isEmpty) return cleaned;
+    return cleaned
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .map((p) => '${p[0].toUpperCase()}${p.substring(1).toLowerCase()}')
+        .join(' ');
+  }
+
   Widget _availBadge(
     ThemeData theme,
     Color cardBg,
     String text, {
     Color? borderColor,
   }) {
+    final isDark = theme.brightness == Brightness.dark;
     final tone = borderColor ?? theme.colorScheme.onSurfaceVariant;
+    final bg = borderColor != null
+        ? borderColor.withValues(alpha: isDark ? 0.22 : 0.12)
+        : theme.colorScheme.surfaceContainerHighest
+              .withValues(alpha: isDark ? 0.42 : 0.6);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
       decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(
-          color: borderColor ?? theme.colorScheme.outlineVariant,
-        ),
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         text,
         style: TextStyle(
           fontSize: 10,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           color: tone,
         ),
       ),
@@ -1497,6 +2022,100 @@ class _MachineryAvailabilityHomeScreenState
                         );
                       },
                     ),
+    );
+  }
+}
+
+class _AvailKpiCard extends StatelessWidget {
+  final IconData icon;
+  final String count;
+  final String label;
+  final Color color;
+  final bool isSelected;
+  final VoidCallback? onTap;
+
+  const _AvailKpiCard({
+    required this.icon,
+    required this.count,
+    required this.label,
+    required this.color,
+    this.isSelected = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return Material(
+      color: isSelected
+          ? Color.alphaBlend(
+              color.withValues(alpha: isDark ? 0.18 : 0.08),
+              theme.cardColor,
+            )
+          : theme.cardColor,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected
+                  ? color
+                  : theme.colorScheme.outlineVariant
+                      .withValues(alpha: isDark ? 0.45 : 0.45),
+              width: isSelected ? 1.6 : 1.0,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.06),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: isDark ? 0.24 : 0.12),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(icon, size: 16, color: color),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                count,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: isSelected ? color : theme.colorScheme.onSurface,
+                  height: 1.05,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color:
+                      isSelected ? color : theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

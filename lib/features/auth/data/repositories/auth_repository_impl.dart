@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sarjan_construction/core/config/app_constants.dart';
 import 'package:sarjan_construction/core/storage/secure_storage_service.dart';
 import 'package:sarjan_construction/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:sarjan_construction/features/auth/domain/models/auth_models.dart';
+import 'package:sarjan_construction/features/auth/domain/models/my_document.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 
@@ -184,4 +186,36 @@ class AuthRepositoryImpl implements AuthRepository {
     issueDate: issueDate,
     expiryDate: expiryDate,
   );
+
+  @override
+  Future<MyDocument> uploadMyDocument({
+    required String filePath,
+    required String documentType,
+    String? title,
+    String? documentNumber,
+    String? issuingAuthority,
+    String? issueDate,
+    String? expiryDate,
+  }) => _remoteDataSource.uploadMyDocument(
+    filePath: filePath,
+    documentType: documentType,
+    title: title,
+    documentNumber: documentNumber,
+    issuingAuthority: issuingAuthority,
+    issueDate: issueDate,
+    expiryDate: expiryDate,
+  );
+
+  @override
+  Future<List<MyDocument>> listMyDocuments({
+    String? documentType,
+    String? verificationStatus,
+  }) => _remoteDataSource.listMyDocuments(
+    documentType: documentType,
+    verificationStatus: verificationStatus,
+  );
+
+  @override
+  Future<Uint8List> downloadMyDocument(String docId) =>
+      _remoteDataSource.downloadMyDocument(docId);
 }

@@ -351,13 +351,14 @@ class ApiClient {
   /// Sends a `multipart/form-data` POST request with [fields] and one [filePath].
   Future<http.Response> postMultipart(
     String path, {
+    Map<String, dynamic>? queryParameters,
     Map<String, String> fields = const {},
     required String fileField,
     required String filePath,
     bool skipAuth = false,
     String? companyIdOverride,
   }) {
-    final uri = _resolveUri(path);
+    final uri = _resolveUri(path, queryParameters);
     return _sendWithRetry(
       (headers) async {
         final request = http.MultipartRequest('POST', uri);

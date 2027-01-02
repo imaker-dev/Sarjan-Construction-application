@@ -42,6 +42,20 @@ abstract class MachineryFuelRemoteDataSource {
 
   Future<FuelVoucher> getIssueVoucher(String issueId);
 
+  Future<FuelLedgerPage> getStorageLedger(
+    String storageId, {
+    int limit = 200,
+    String? cursor,
+  });
+
+  Future<FuelLedgerEntry> getLedgerEntry(String entryId);
+
+  Future<FuelStorageSummary> getStorageSummary(
+    String storageId, {
+    required String from,
+    required String to,
+  });
+
   Future<List<FuelRequestRecord>> listRequests({
     String? siteId,
     String? storageId,
@@ -324,6 +338,62 @@ class MachineryFuelRemoteDataSourceImpl
       '${AppUrls.machineryFuel}/issues/$issueId/voucher',
     );
     return FuelVoucher.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  @override
+  Future<FuelLedgerPage> getStorageLedger(
+    String storageId, {
+    int limit = 200,
+    String? cursor,
+  }) async {
+    final res = await _apiClient.get(
+      '${AppUrls.machineryFuel}/storages/$storageId/ledger',
+      queryParameters: {
+        'limit': limit.clamp(1, 200),
+        if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+      },
+    );
+    final decoded = jsonDecode(res.body);
+    final rawList = _extractList(decoded, const ['items', 'entries', 'data']);
+    final nextCursor = decoded is Map<String, dynamic>
+        ? decoded['nextCursor']?.toString()
+        : null;
+    return FuelLedgerPage(
+      items: rawList
+          .whereType<Map<String, dynamic>>()
+          .map(FuelLedgerEntry.fromJson)
+          .toList(),
+      nextCursor:
+          (nextCursor != null && nextCursor.isNotEmpty) ? nextCursor : null,
+    );
+  }
+
+  @override
+  Future<FuelLedgerEntry> getLedgerEntry(String entryId) async {
+    final res = await _apiClient.get(
+      '${AppUrls.machineryFuel}/ledger-entries/$entryId',
+    );
+    return FuelLedgerEntry.fromJson(
+      jsonDecode(res.body) as Map<String, dynamic>,
+    );
+  }
+
+  @override
+  Future<FuelStorageSummary> getStorageSummary(
+    String storageId, {
+    required String from,
+    required String to,
+  }) async {
+    final res = await _apiClient.get(
+      '${AppUrls.machineryFuel}/storages/$storageId/summary',
+      queryParameters: {
+        'from': from,
+        'to': to,
+      },
+    );
+    return FuelStorageSummary.fromJson(
+      jsonDecode(res.body) as Map<String, dynamic>,
+    );
   }
 
   @override

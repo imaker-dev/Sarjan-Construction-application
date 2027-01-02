@@ -4,13 +4,13 @@ class AppUrls {
   AppUrls._();
 
   static const String devBaseUrl =
-      'https://ambassador-tags-drives-determination.trycloudflare.com/api/v1';
+      'https://erp-backend-dev.imaker.in/api/v1';
 
   static const String stagingBaseUrl =
-      'https://ambassador-tags-drives-determination.trycloudflare.com/api/v1';
+      'https://erp-backend-dev.imaker.in/api/v1';
 
   static const String prodBaseUrl =
-      'https://ambassador-tags-drives-determination.trycloudflare.com/api/v1';
+      'https://erp-backend-dev.imaker.in/api/v1';
 
   static String get baseUrl => AppConfig.instance.apiBaseUrl;
 
@@ -19,6 +19,7 @@ class AppUrls {
   static const String refreshToken = '/auth/refresh';
   static const String changePassword = '/auth/change-password';
   static const String userProfile = '/auth/me';
+  static const String myDocuments = '/me/documents';
 
   static const String mfaVerify = '/auth/mfa/verify';
   static const String mfaSendOtp = '/auth/mfa/send-otp';
@@ -34,6 +35,9 @@ class AppUrls {
   static const String projects = '/org/projects';
   static const String employees = '/employees';
   static const String safetyRecords = '/safety/records';
+  static const String safetyRecordTypes = '/safety/record-types';
+  static const String safetyRecordTypesSubmittable =
+      '/safety/record-types/submittable';
   static const String departments = '/departments';
   static const String labours = '/labours';
   static const String laboursLookup = '/labours/lookup';
@@ -64,6 +68,20 @@ class AppUrls {
 
   static const String safetyHazards = '/safety/hazards';
   static const String safetyIncidents = '/safety/incidents';
+  static const String safetyDashboardOverview = '/safety/dashboard/overview';
+  static const String safetyDashboardWorkforce = '/safety/dashboard/workforce';
+  static const String safetyDashboardLabour = '/safety/dashboard/labour';
+  static const String safetyDashboardTvt = '/safety/dashboard/tvt';
+  static const String safetyDashboardHazards = '/safety/dashboard/hazards';
+  static const String safetyDashboardRecords = '/safety/dashboard/records';
+  static const String safetyDashboardDocuments = '/safety/dashboard/documents';
+  static const String safetyDashboardInspections =
+      '/safety/dashboard/inspections';
+  static const String safetyDashboardActions = '/safety/dashboard/actions';
+  static const String safetyDashboardActivity = '/safety/dashboard/activity';
+  static const String safetyDashboardUpcoming = '/safety/dashboard/upcoming';
+  static const String safetyDashboardFilterOptions =
+      '/safety/dashboard/filter-options';
   static const String mediaUpload = '/media/upload';
 
   static const String machines = '/machines';
@@ -83,6 +101,24 @@ class AppUrls {
   static const String machineryFuel = '/machinery/fuel';
   static const String machineryScheduleSearch = '/machinery/schedule/search';
   static const String machineryScheduleWeek = '/machinery/schedule/week';
+  static const String machineryDashboardOverview =
+      '/machinery/dashboard/overview';
+  static const String machineryDashboardFleet = '/machinery/dashboard/fleet';
+  static const String machineryDashboardFleetMachines =
+      '/machinery/dashboard/fleet/machines';
+  static const String machineryDashboardBookings =
+      '/machinery/dashboard/bookings';
+  static const String machineryDashboardOperators =
+      '/machinery/dashboard/operators';
+  static const String machineryDashboardInspections =
+      '/machinery/dashboard/inspections';
+  static const String machineryDashboardFuel = '/machinery/dashboard/fuel';
+  static const String machineryDashboardActionRequired =
+      '/machinery/dashboard/action-required';
+  static const String machineryDashboardActivity =
+      '/machinery/dashboard/activity';
+  static const String machineryDashboardFilters =
+      '/machinery/dashboard/filters';
 
   static const String privacyPolicy = 'https://sarjanconstruction.com/privacy';
   static const String termsOfService = 'https://sarjanconstruction.com/terms';

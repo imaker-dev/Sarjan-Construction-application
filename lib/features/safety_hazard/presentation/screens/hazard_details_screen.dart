@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/config/app_strings.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
-import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
@@ -45,7 +44,9 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
       length: 2,
       vsync: this,
       initialIndex: widget.initialTab,
-    );
+    )..addListener(() {
+        if (mounted) setState(() {});
+      });
     context.read<HazardBloc>()
       ..add(SelectHazard(widget.hazardId))
       ..add(LoadDetailHazardLifecycle(widget.hazardId));
@@ -349,51 +350,13 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                       currentUser.roleType == UserRole.safetyManager ||
                       currentUser.roleType == UserRole.admin);
 
+              final primary = theme.colorScheme.primary;
+              final topPad = MediaQuery.paddingOf(context).top;
+              final timelineCount = state.detailLifecycleItems.isNotEmpty
+                  ? state.detailLifecycleItems.length
+                  : hazard.timeline.length;
+
               return Scaffold(
-                appBar: AppCommonAppBar(
-                  title: hazard.displayCode,
-                  subtitle: hazard.category.label,
-                  badgeText: AppStrings.screenIdSafety025,
-                  isMonospaceTitle: true,
-                  actions: [
-                    if (hazard.apiStatus.toUpperCase() == 'OPEN' && isCreator)
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined),
-                        tooltip: 'Edit Hazard',
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  ReportHazardScreen(editingHazard: hazard),
-                            ),
-                          );
-                        },
-                      ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.campaign_outlined,
-                        color: AppPalette.danger,
-                      ),
-                      tooltip: SafetyHazardStrings.escalateHazard,
-                      onPressed: () =>
-                          _showEscalateDialog(context, hazard, currentUser),
-                    ),
-                  ],
-                  bottom: TabBar(
-                    controller: _tabController,
-                    tabs: [
-                      const Tab(
-                        icon: Icon(Icons.info_outline_rounded, size: 18),
-                        text: SafetyHazardStrings.hazardDetails8Sections,
-                      ),
-                      Tab(
-                        icon: const Icon(Icons.timeline_rounded, size: 18),
-                        text:
-                            'Activity Timeline (${state.detailLifecycleItems.isNotEmpty ? state.detailLifecycleItems.length : hazard.timeline.length})',
-                      ),
-                    ],
-                  ),
-                ),
                 bottomNavigationBar: _buildBottomActionBar(
                   context: context,
                   hazard: hazard,
@@ -405,6 +368,191 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                 ),
                 body: Column(
                   children: [
+                    // Compact curved primary header with segmented pill tabs
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: primary,
+                        borderRadius: const BorderRadius.vertical(
+                          bottom: Radius.circular(20),
+                        ),
+                      ),
+                      padding: EdgeInsets.fromLTRB(14, topPad + 6, 14, 10),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () => Navigator.of(context).maybePop(),
+                                child: Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color:
+                                        Colors.black.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Icon(
+                                    Icons.arrow_back_rounded,
+                                    color: Colors.white,
+                                    size: 19,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      hazard.displayCode,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 17.5,
+                                        fontWeight: FontWeight.w800,
+                                        fontFamily: 'monospace',
+                                        color: Colors.white,
+                                        height: 1.15,
+                                      ),
+                                    ),
+                                    Text(
+                                      hazard.category.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                        color: Colors.white
+                                            .withValues(alpha: 0.85),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (hazard.apiStatus.toUpperCase() == 'OPEN' &&
+                                  isCreator) ...[
+                                const SizedBox(width: 6),
+                                Tooltip(
+                                  message: 'Edit Hazard',
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(10),
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => ReportHazardScreen(
+                                            editingHazard: hazard,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    child: Container(
+                                      width: 36,
+                                      height: 36,
+                                      decoration: BoxDecoration(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.16),
+                                        borderRadius:
+                                            BorderRadius.circular(10),
+                                      ),
+                                      child: const Icon(
+                                        Icons.edit_outlined,
+                                        color: Colors.white,
+                                        size: 18,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: 6),
+                              Tooltip(
+                                message: SafetyHazardStrings.escalateHazard,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(10),
+                                  onTap: () => _showEscalateDialog(
+                                    context,
+                                    hazard,
+                                    currentUser,
+                                  ),
+                                  child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Icon(
+                                      Icons.campaign_outlined,
+                                      color: Colors.white,
+                                      size: 19,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: AnimatedBuilder(
+                              animation: _tabController,
+                              builder: (context, _) {
+                                final tabs = [
+                                  'Details',
+                                  'Timeline ($timelineCount)',
+                                ];
+                                return Row(
+                                  children: [
+                                    for (var i = 0; i < tabs.length; i++)
+                                      Expanded(
+                                        child: InkWell(
+                                          borderRadius:
+                                              BorderRadius.circular(9),
+                                          onTap: () =>
+                                              _tabController.animateTo(i),
+                                          child: AnimatedContainer(
+                                            duration: const Duration(
+                                              milliseconds: 160,
+                                            ),
+                                            height: 32,
+                                            decoration: BoxDecoration(
+                                              color: _tabController.index == i
+                                                  ? Colors.white
+                                                  : Colors.transparent,
+                                              borderRadius:
+                                                  BorderRadius.circular(9),
+                                            ),
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              tabs[i],
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: _tabController.index == i
+                                                    ? primary
+                                                    : Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     if (state.status == HazardStatus.loading)
                       const LinearProgressIndicator(minHeight: 2),
                     Expanded(
@@ -421,7 +569,12 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                             },
                             child: ListView(
                               physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.fromLTRB(
+                                12,
+                                10,
+                                12,
+                                16,
+                              ),
                               children: [
                                 _buildTopStatusBanner(
                                   hazard,
@@ -430,7 +583,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                                   isDark,
                                 ),
 
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 10),
 
                                 _buildSectionCard(
                                   title:
@@ -1463,35 +1616,57 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     final isDark = theme.brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(14),
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.7),
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.35 : 0.42),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.035),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: theme.colorScheme.primary),
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary
+                      .withValues(alpha: isDark ? 0.22 : 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 15, color: theme.colorScheme.primary),
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.bold,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          const Divider(height: 1),
-          const SizedBox(height: 10),
+          Divider(
+            height: 1,
+            color: theme.colorScheme.outlineVariant
+                .withValues(alpha: isDark ? 0.25 : 0.35),
+          ),
+          const SizedBox(height: 8),
           ...children,
         ],
       ),
@@ -1507,15 +1682,18 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
     bool isMonospace = false,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 2.5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 130,
+            width: 118,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
+              style: TextStyle(
+                fontSize: 11.5,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Expanded(
@@ -1527,12 +1705,12 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                     ),
                     decoration: BoxDecoration(
                       color: badgeColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       value,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: badgeColor,
                       ),
@@ -1544,7 +1722,7 @@ class _HazardDetailsScreenState extends State<HazardDetailsScreen>
                         child: Text(
                           value,
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                             fontFamily: isMonospace ? 'monospace' : null,
                             color: textColor,

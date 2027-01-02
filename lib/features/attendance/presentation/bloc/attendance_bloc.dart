@@ -468,7 +468,7 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
       emit(state.copyWith(
         isSubmitting: false,
         tvtSessions: [created, ...state.tvtSessions],
-        successMessage: 'TVT briefing recorded.',
+        successMessage: 'TBT briefing recorded.',
       ));
     } catch (e) {
       emit(state.copyWith(

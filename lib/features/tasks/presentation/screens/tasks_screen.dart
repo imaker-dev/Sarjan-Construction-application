@@ -425,29 +425,39 @@ class _TasksScreenState extends State<TasksScreen> with SingleTickerProviderStat
   }
 
   Widget _buildTaskCard(BuildContext context, SafetyTask task, ThemeData theme, bool isDark) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
+        border: Border.all(
           color: task.isOverdue
-              ? AppPalette.danger.withValues(alpha: 0.5)
-              : theme.dividerColor.withValues(alpha: 0.2),
+              ? AppPalette.danger.withValues(alpha: 0.45)
+              : theme.colorScheme.outlineVariant
+                  .withValues(alpha: isDark ? 0.45 : 0.6),
+          width: task.isOverdue ? 1.3 : 1.0,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.14 : 0.025),
+            blurRadius: 6,
+            offset: const Offset(0, 1.5),
+          ),
+        ],
       ),
-      color: isDark ? AppPalette.darkBackground : theme.colorScheme.surface,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(
-              builder: (ctx) => ActionDetailsScreen(taskId: task.id),
-            ),
-          );
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(14),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (ctx) => ActionDetailsScreen(taskId: task.id),
+              ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -618,6 +628,7 @@ class _TasksScreenState extends State<TasksScreen> with SingleTickerProviderStat
             ],
           ),
         ),
+      ),
       ),
     );
   }

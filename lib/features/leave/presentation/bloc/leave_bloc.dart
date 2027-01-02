@@ -69,12 +69,17 @@ class LeaveBloc extends Bloc<LeaveEvent, LeaveState> {
         employeeId: _lastEmployeeId,
         year: year,
       );
+      final typesFuture = _repository
+          .getLeaveTypes(status: 'ACTIVE')
+          .catchError((_) => state.leaveTypes);
       final requests = await requestsFuture;
       final balances = await balancesFuture;
+      final leaveTypes = await typesFuture;
       emit(state.copyWith(
         isLoading: false,
         requests: requests,
         balances: balances,
+        leaveTypes: leaveTypes,
       ));
     } catch (e) {
       emit(state.copyWith(

@@ -313,7 +313,7 @@ class SafetyStrings {
   static const String directRootCause1 = 'Direct Root Cause *';
   static const String eGInadequateCutResistantLevel5GlovesProvid = 'e.g. Inadequate cut-resistant Level 5 gloves provided by sub-contractor.';
   static const String contributingFactorsEnvironment = 'Contributing Factors & Environment';
-  static const String eGPoorLightingInBayWorkerFatiguedLackOfMor = 'e.g. Poor lighting in bay, worker fatigued, lack of morning TVT briefing.';
+  static const String eGPoorLightingInBayWorkerFatiguedLackOfMor = 'e.g. Poor lighting in bay, worker fatigued, lack of morning TBT briefing.';
   static const String correctiveActionCapaReference = 'Corrective Action (CAPA) Reference';
   static const String eGAct20260105 = 'e.g. ACT-2026-0105';
   static const String allCorrectiveMeasuresVerifiedAndClosed = 'All corrective measures verified and closed.';

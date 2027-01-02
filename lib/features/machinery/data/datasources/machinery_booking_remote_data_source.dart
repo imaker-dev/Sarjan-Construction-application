@@ -115,6 +115,13 @@ abstract class MachineryBookingRemoteDataSource {
 
   Future<MachineryAllocationRecord> getAllocationDetail(String allocationId);
 
+  Future<List<MachineryAllocationRecord>> listAllocations({
+    String? machineId,
+    String? siteId,
+    String? status,
+    int limit = 50,
+  });
+
   Future<List<MachineryBookingHistoryEvent>> getAllocationHistory(
     String allocationId,
   );
@@ -585,6 +592,30 @@ class MachineryBookingRemoteDataSourceImpl
     return MachineryAllocationRecord.fromJson(
       jsonDecode(res.body) as Map<String, dynamic>,
     );
+  }
+
+  @override
+  Future<List<MachineryAllocationRecord>> listAllocations({
+    String? machineId,
+    String? siteId,
+    String? status,
+    int limit = 50,
+  }) async {
+    final res = await _apiClient.get(
+      AppUrls.machineryAllocations,
+      queryParameters: {
+        if (machineId != null && machineId.isNotEmpty) 'machineId': machineId,
+        if (siteId != null && siteId.isNotEmpty) 'siteId': siteId,
+        if (status != null && status.isNotEmpty) 'status': status,
+        'limit': limit.clamp(1, 100).toString(),
+      },
+    );
+    final decoded = jsonDecode(res.body);
+    final raw = _extractList(decoded, const ['items', 'allocations', 'data']);
+    return raw
+        .whereType<Map<String, dynamic>>()
+        .map(MachineryAllocationRecord.fromJson)
+        .toList();
   }
 
   @override

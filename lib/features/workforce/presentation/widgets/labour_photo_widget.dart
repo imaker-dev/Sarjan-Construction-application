@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/config/app_constants.dart';
 import 'package:sarjan_construction/core/config/app_urls.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
+import 'package:sarjan_construction/core/services/app_image_cache_service.dart';
 import 'package:sarjan_construction/core/storage/secure_storage_service.dart';
 import 'package:sarjan_construction/core/widgets/app_cached_image.dart';
 
@@ -88,7 +89,7 @@ class LabourPhotoAvatar extends StatefulWidget {
 
 class _LabourPhotoAvatarState extends State<LabourPhotoAvatar> {
   Future<Map<String, String>?>? _headersFuture;
-  String? _lastResolvedUrl;
+  String? _lastCacheKey;
 
   @override
   void initState() {
@@ -106,9 +107,20 @@ class _LabourPhotoAvatarState extends State<LabourPhotoAvatar> {
 
   void _syncHeadersFuture() {
     final resolved = resolveLabourPhotoUrl(widget.photoUrl);
-    if (resolved != _lastResolvedUrl) {
-      _lastResolvedUrl = resolved;
-      _headersFuture = resolved == null ? null : _loadImageAuthHeaders(resolved);
+    if (resolved == null) {
+      _lastCacheKey = null;
+      _headersFuture = null;
+      return;
+    }
+    final cacheKey = AppImageCacheService.instance.cacheKeyForUrl(resolved);
+    if (cacheKey != _lastCacheKey) {
+      _lastCacheKey = cacheKey;
+      // Only fetch auth headers if image isn't already in memory cache.
+      if (AppImageCacheService.instance.getFromMemory(resolved) != null) {
+        _headersFuture = null;
+      } else {
+        _headersFuture = _loadImageAuthHeaders(resolved);
+      }
     }
   }
 
@@ -144,31 +156,47 @@ class _LabourPhotoAvatarState extends State<LabourPhotoAvatar> {
         errorBuilder: (_, __, ___) => fallback,
       );
     } else if (resolvedUrl != null) {
-      content = FutureBuilder<Map<String, String>?>(
-        future: _headersFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return fallback;
-          }
-          return AppCachedImage(imageUrl: 
-            resolvedUrl,
-            key: ValueKey(resolvedUrl),
-            headers: snapshot.data,
-            width: w,
-            height: h,
-            fit: BoxFit.cover,
-            alignment: Alignment.center,
-            loadingBuilder: (context, child, progress) {
-              if (progress == null) return child;
+      final memoryHit = AppImageCacheService.instance.getFromMemory(resolvedUrl);
+      if (memoryHit != null && memoryHit.isNotEmpty) {
+        content = Image.memory(
+          memoryHit,
+          width: w,
+          height: h,
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+          gaplessPlayback: true,
+          errorBuilder: (_, __, ___) => fallback,
+        );
+      } else {
+        final cacheKey = AppImageCacheService.instance.cacheKeyForUrl(resolvedUrl);
+        content = FutureBuilder<Map<String, String>?>(
+          future: _headersFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
               return fallback;
-            },
-            errorBuilder: (_, error, __) {
-              debugPrint('LabourPhotoAvatar failed to load $resolvedUrl: $error');
-              return fallback;
-            },
-          );
-        },
-      );
+            }
+            return AppCachedImage(
+              imageUrl: resolvedUrl,
+              key: ValueKey(cacheKey),
+              headers: snapshot.data,
+              width: w,
+              height: h,
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+              loadingBuilder: (context, child, progress) {
+                if (progress == null) return child;
+                return fallback;
+              },
+              errorBuilder: (_, error, __) {
+                debugPrint(
+                  'LabourPhotoAvatar failed to load $resolvedUrl: $error',
+                );
+                return fallback;
+              },
+            );
+          },
+        );
+      }
     } else {
       content = fallback;
     }

@@ -72,18 +72,50 @@ class MediaUploadService {
     if (client == null) {
       throw StateError('API client is not initialized.');
     }
+    final trimmedSiteId = siteId?.trim();
+    final trimmedProjectId = projectId?.trim();
+    final queryParameters = <String, dynamic>{
+      if (trimmedSiteId != null && trimmedSiteId.isNotEmpty)
+        'siteId': trimmedSiteId,
+    };
     final fields = <String, String>{
-      if (siteId != null && siteId.trim().isNotEmpty) 'siteId': siteId.trim(),
-      if (projectId != null && projectId.trim().isNotEmpty)
-        'projectId': projectId.trim(),
+      if (trimmedSiteId != null && trimmedSiteId.isNotEmpty)
+        'siteId': trimmedSiteId,
+      if (trimmedProjectId != null && trimmedProjectId.isNotEmpty)
+        'projectId': trimmedProjectId,
     };
     final res = await client.postMultipart(
       AppUrls.mediaUpload,
+      queryParameters: queryParameters.isNotEmpty ? queryParameters : null,
       fields: fields,
       fileField: 'file',
       filePath: filePath,
     );
     final decoded = jsonDecode(res.body) as Map<String, dynamic>;
     return UploadedMediaFile.fromJson(decoded, localPath: filePath);
+  }
+
+  /// Uploads a safety evidence file (JPEG/PNG/WEBP/GIF/PDF, max 10 MB) using
+  /// `POST /api/v1/media/upload?siteId={siteId}` and returns the uploaded file metadata.
+  Future<UploadedMediaFile> uploadSafetyEvidence({
+    required String filePath,
+    required String siteId,
+  }) async {
+    final client = _apiClient;
+    if (client == null) {
+      throw StateError('API client is not initialized.');
+    }
+    final res = await client.postMultipart(
+      AppUrls.mediaUpload,
+      queryParameters: {'siteId': siteId.trim()},
+      fields: const {},
+      fileField: 'file',
+      filePath: filePath,
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final data = decoded['data'] is Map<String, dynamic>
+        ? decoded['data'] as Map<String, dynamic>
+        : decoded;
+    return UploadedMediaFile.fromJson(data, localPath: filePath);
   }
 }

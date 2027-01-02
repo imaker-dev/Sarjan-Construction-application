@@ -131,7 +131,7 @@ class TvtBloc extends Bloc<TvtEvent, TvtState> {
         repo,
         event.sessionId,
         emit,
-        successMessage: 'TVT session started.',
+        successMessage: 'TBT session started.',
       );
     } catch (e) {
       emit(state.copyWith(
@@ -157,7 +157,7 @@ class TvtBloc extends Bloc<TvtEvent, TvtState> {
         repo,
         event.sessionId,
         emit,
-        successMessage: 'TVT session closed.',
+        successMessage: 'TBT session closed.',
       );
     } catch (e) {
       emit(state.copyWith(

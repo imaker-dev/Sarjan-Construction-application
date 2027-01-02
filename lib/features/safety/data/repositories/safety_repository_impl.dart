@@ -38,7 +38,7 @@ class SafetyRepositoryImpl implements SafetyRepository {
       rootCause:
           'Inadequate cut-resistant Level 5 gloves provided by sub-contractor for wire tying.',
       contributingFactors:
-          'Subcontractor supervisor failed to conduct pre-shift PPE verification during TVT.',
+          'Subcontractor supervisor failed to conduct pre-shift PPE verification during TBT.',
       correctiveActionReference: 'ACT-2026-0105',
       closureStatus: IncidentClosureStatus.underReview,
       auditTrail: [

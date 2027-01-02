@@ -42,6 +42,20 @@ abstract class MachineryFuelRepository {
 
   Future<Result<FuelVoucher>> getIssueVoucher(String issueId);
 
+  Future<Result<FuelLedgerPage>> getStorageLedger(
+    String storageId, {
+    int limit = 200,
+    String? cursor,
+  });
+
+  Future<Result<FuelLedgerEntry>> getLedgerEntry(String entryId);
+
+  Future<Result<FuelStorageSummary>> getStorageSummary(
+    String storageId, {
+    required String from,
+    required String to,
+  });
+
   Future<Result<List<FuelRequestRecord>>> listRequests({
     String? siteId,
     String? storageId,

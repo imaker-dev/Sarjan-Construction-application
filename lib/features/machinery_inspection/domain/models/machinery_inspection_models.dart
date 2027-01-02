@@ -15,6 +15,8 @@ class InspectionMachineSummary extends Equatable {
   final int? manufacturingYear;
   final String? serialNumber;
   final String? registrationNumber;
+  final String? engineNumber;
+  final String? chassisNumber;
   final String? ownershipType;
   final String? energyType;
   final String? initialCondition;
@@ -23,6 +25,17 @@ class InspectionMachineSummary extends Equatable {
   final String? ratedPowerValue;
   final String? ratedPowerUnit;
   final String? tankCapacityLitres;
+  final bool? hasHourMeter;
+  final bool? hasOdometer;
+  final String? initialHourMeterReading;
+  final String? initialOdometerReading;
+  final DateTime? readingAt;
+  final DateTime? receivedAt;
+  final String? receiptSource;
+  final String? registerState;
+  final String? observedDamage;
+  final String? conditionRemarks;
+  final String? description;
   final String? workArea;
   final String? zone;
   final String? storageLocation;
@@ -43,6 +56,8 @@ class InspectionMachineSummary extends Equatable {
     this.manufacturingYear,
     this.serialNumber,
     this.registrationNumber,
+    this.engineNumber,
+    this.chassisNumber,
     this.ownershipType,
     this.energyType,
     this.initialCondition,
@@ -51,6 +66,17 @@ class InspectionMachineSummary extends Equatable {
     this.ratedPowerValue,
     this.ratedPowerUnit,
     this.tankCapacityLitres,
+    this.hasHourMeter,
+    this.hasOdometer,
+    this.initialHourMeterReading,
+    this.initialOdometerReading,
+    this.readingAt,
+    this.receivedAt,
+    this.receiptSource,
+    this.registerState,
+    this.observedDamage,
+    this.conditionRemarks,
+    this.description,
     this.workArea,
     this.zone,
     this.storageLocation,
@@ -83,6 +109,8 @@ class InspectionMachineSummary extends Equatable {
       manufacturingYear: (json['manufacturingYear'] as num?)?.toInt(),
       serialNumber: json['serialNumber']?.toString(),
       registrationNumber: json['registrationNumber']?.toString(),
+      engineNumber: json['engineNumber']?.toString(),
+      chassisNumber: json['chassisNumber']?.toString(),
       ownershipType: json['ownershipType']?.toString(),
       energyType: json['energyType']?.toString(),
       initialCondition: json['initialCondition']?.toString(),
@@ -91,6 +119,21 @@ class InspectionMachineSummary extends Equatable {
       ratedPowerValue: json['ratedPowerValue']?.toString(),
       ratedPowerUnit: json['ratedPowerUnit']?.toString(),
       tankCapacityLitres: json['tankCapacityLitres']?.toString(),
+      hasHourMeter: json['hasHourMeter'] as bool?,
+      hasOdometer: json['hasOdometer'] as bool?,
+      initialHourMeterReading: json['initialHourMeterReading']?.toString(),
+      initialOdometerReading: json['initialOdometerReading']?.toString(),
+      readingAt: json['readingAt'] != null
+          ? DateTime.tryParse(json['readingAt'].toString())
+          : null,
+      receivedAt: json['receivedAt'] != null
+          ? DateTime.tryParse(json['receivedAt'].toString())
+          : null,
+      receiptSource: json['receiptSource']?.toString(),
+      registerState: json['registerState']?.toString(),
+      observedDamage: json['observedDamage']?.toString(),
+      conditionRemarks: json['conditionRemarks']?.toString(),
+      description: json['description']?.toString(),
       workArea: json['workArea']?.toString(),
       zone: json['zone']?.toString(),
       storageLocation: json['storageLocation']?.toString(),
@@ -114,6 +157,8 @@ class InspectionMachineSummary extends Equatable {
     manufacturingYear,
     serialNumber,
     registrationNumber,
+    engineNumber,
+    chassisNumber,
     ownershipType,
     energyType,
     initialCondition,
@@ -122,6 +167,17 @@ class InspectionMachineSummary extends Equatable {
     ratedPowerValue,
     ratedPowerUnit,
     tankCapacityLitres,
+    hasHourMeter,
+    hasOdometer,
+    initialHourMeterReading,
+    initialOdometerReading,
+    readingAt,
+    receivedAt,
+    receiptSource,
+    registerState,
+    observedDamage,
+    conditionRemarks,
+    description,
     workArea,
     zone,
     storageLocation,

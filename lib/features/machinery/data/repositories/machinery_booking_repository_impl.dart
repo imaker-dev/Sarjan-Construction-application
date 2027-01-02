@@ -278,6 +278,22 @@ class MachineryBookingRepositoryImpl implements MachineryBookingRepository {
       _guard(() => _remoteDataSource.getAllocationDetail(allocationId));
 
   @override
+  Future<Result<List<MachineryAllocationRecord>>> listAllocations({
+    String? machineId,
+    String? siteId,
+    String? status,
+    int limit = 50,
+  }) =>
+      _guard(
+        () => _remoteDataSource.listAllocations(
+          machineId: machineId,
+          siteId: siteId,
+          status: status,
+          limit: limit,
+        ),
+      );
+
+  @override
   Future<Result<List<MachineryBookingHistoryEvent>>> getAllocationHistory(
     String allocationId,
   ) =>

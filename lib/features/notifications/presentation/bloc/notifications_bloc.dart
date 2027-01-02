@@ -26,6 +26,7 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     on<LoadNotificationsRequested>(_onLoadRequested);
     on<LoadMoreNotificationsRequested>(_onLoadMoreRequested);
     on<MarkNotificationReadRequested>(_onMarkReadRequested);
+    on<MarkAllNotificationsReadRequested>(_onMarkAllReadRequested);
     on<ClearLatestNotificationBanner>(_onClearLatestBanner);
     on<_NotificationSocketFrameReceived>(_onSocketFrameReceived);
     on<_NotificationSocketClosed>(_onSocketClosed);
@@ -78,10 +79,9 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     LoadNotificationsRequested event,
     Emitter<NotificationsState> emit,
   ) async {
-    final targetUnreadOnly = event.unreadOnly ?? state.unreadOnly;
     await _fetchInboxAndCount(
       emit,
-      unreadOnly: targetUnreadOnly,
+      unreadOnly: true,
       silent: event.silent,
     );
   }
@@ -173,6 +173,39 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
       emit(state.copyWith(unreadCount: count));
     } catch (error) {
       debugPrint('Failed to mark notification read: $error');
+    }
+  }
+
+  Future<void> _onMarkAllReadRequested(
+    MarkAllNotificationsReadRequested event,
+    Emitter<NotificationsState> emit,
+  ) async {
+    final unreadIds = state.items
+        .where((item) => item.isUnread)
+        .map((item) => item.id)
+        .toList(growable: false);
+    if (unreadIds.isEmpty && state.unreadCount == 0) return;
+
+    emit(
+      state.copyWith(
+        items: const [],
+        unreadCount: 0,
+        clearNextCursor: true,
+        hasMore: false,
+      ),
+    );
+
+    try {
+      await Future.wait(
+        unreadIds.map((id) async {
+          try {
+            await _repository.markAsRead(id);
+          } catch (_) {}
+        }),
+      );
+      await _fetchInboxAndCount(emit, unreadOnly: true, silent: true);
+    } catch (error) {
+      debugPrint('Failed to mark all notifications read: $error');
     }
   }
 

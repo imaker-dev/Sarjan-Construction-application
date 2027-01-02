@@ -6,7 +6,7 @@ import 'package:sarjan_construction/features/safety_documents/domain/models/safe
 import 'package:sarjan_construction/features/safety_documents/presentation/bloc/safety_documents_bloc.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/constants/safety_documents_strings.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_details_screen.dart';
-import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_upload_screen.dart';
+import 'package:sarjan_construction/features/safety_documents/presentation/screens/safety_record_form_screen.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/widgets/document_register_card.dart';
 
 class DayDocumentsListScreen extends StatelessWidget {
@@ -40,24 +40,23 @@ class DayDocumentsListScreen extends StatelessWidget {
       floatingActionButton: canUpload && scopeId.isNotEmpty
           ? FloatingActionButton.extended(
               onPressed: () async {
-                final uploaded = await Navigator.of(context).push<bool>(
-                  MaterialPageRoute<bool>(
+                final created = await Navigator.of(context).push<dynamic>(
+                  MaterialPageRoute<dynamic>(
                     builder: (_) => BlocProvider<SafetyDocumentsBloc>.value(
                       value: bloc,
-                      child: DocumentUploadScreen(
-                        scopeType: scopeType,
-                        scopeId: scopeId,
-                        initialIssueDate: date,
+                      child: SafetyRecordFormScreen(
+                        siteId: scopeId,
+                        initialWorkDate: date,
                       ),
                     ),
                   ),
                 );
-                if (uploaded == true && context.mounted) {
+                if (created != null && context.mounted) {
                   Navigator.of(context).pop(true);
                 }
               },
-              icon: const Icon(Icons.upload_file_rounded),
-              label: const Text(SafetyDocumentsStrings.uploadDocument),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('New Record'),
             )
           : null,
       body: documents.isEmpty

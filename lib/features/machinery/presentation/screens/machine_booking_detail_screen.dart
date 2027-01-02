@@ -1065,87 +1065,148 @@ class _MachineBookingDetailScreenState
         },
         builder: (context, state) {
           final request = state.selectedRequest ?? widget.initialItem;
+          final primary = theme.colorScheme.primary;
+          final topPad = MediaQuery.paddingOf(context).top;
+          final statusSubtitle = request == null
+              ? null
+              : () {
+                  final alloc = request.allocation;
+                  final statusLabel = alloc != null && alloc.isClosureComplete
+                      ? 'Closed'
+                      : alloc != null && alloc.isWorkAccepted
+                          ? 'Work Accepted'
+                          : request.status.label;
+                  return 'v${request.version} • $statusLabel';
+                }();
 
           return Scaffold(
-            appBar: AppBar(
-              title: Column(
-                children: [
-                  Text(
-                    request?.code.isNotEmpty == true
-                        ? request!.code
-                        : 'Booking Details',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'monospace',
-                      fontSize: 16,
+            body: Column(
+              children: [
+                // Cohesive curved primary header matching Machine Details & Fuel Detail.
+                Container(
+                  decoration: BoxDecoration(
+                    color: primary,
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(22),
                     ),
                   ),
-                  if (request != null)
-                    Text(
-                      () {
-                        final alloc = request.allocation;
-                        final statusLabel = alloc != null && alloc.isClosureComplete
-                            ? 'Closed'
-                            : alloc != null && alloc.isWorkAccepted
-                                ? 'Work Accepted'
-                                : request.status.label;
-                        return 'v${request.version} • $statusLabel';
-                      }(),
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.6,
+                  padding: EdgeInsets.fromLTRB(14, topPad + 8, 14, 14),
+                  child: Row(
+                    children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => Navigator.of(context).maybePop(),
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.arrow_back_rounded,
+                            color: Colors.white,
+                            size: 19,
+                          ),
                         ),
-                        fontSize: 10.5,
                       ),
-                    ),
-                ],
-              ),
-              centerTitle: true,
-              actions: [
-                IconButton(
-                  tooltip: 'Refresh',
-                  icon: const Icon(Icons.refresh_rounded),
-                  onPressed: state.isLoadingDetail
-                      ? null
-                      : () => _bloc.add(
-                    LoadMachineryBookingDetailRequested(
-                      widget.requestId,
-                    ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              request?.code.isNotEmpty == true
+                                  ? request!.code
+                                  : 'Booking Details',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 17,
+                                height: 1.15,
+                              ),
+                            ),
+                            if (statusSubtitle != null)
+                              Text(
+                                statusSubtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  fontSize: 11,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: state.isLoadingDetail
+                            ? null
+                            : () => _bloc.add(
+                                  LoadMachineryBookingDetailRequested(
+                                    widget.requestId,
+                                  ),
+                                ),
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.refresh_rounded,
+                            color: Colors.white,
+                            size: 19,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-            body: state.isLoadingDetail && request == null
-                ? const Center(child: CircularProgressIndicator())
-                : request == null
-                ? Center(
-              child: CommonEmptyState(
-                icon: Icons.assignment_outlined,
-                title: 'Request Not Found',
-                message: state.errorMessage ??
-                    'Unable to load booking request details.',
-              ),
-            )
-                : Column(
-              children: [
-                if (state.isLoadingDetail || state.isActing)
-                  const LinearProgressIndicator(minHeight: 2),
                 Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: () async {
-                      _bloc.add(
-                        LoadMachineryBookingDetailRequested(
-                          widget.requestId,
-                        ),
-                      );
-                    },
-                    child: ListView(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: context.w(4),
-                        vertical: 12,
-                      ),
-                      children: [
+                  child: state.isLoadingDetail && request == null
+                      ? const Center(child: CircularProgressIndicator())
+                      : request == null
+                          ? Center(
+                              child: CommonEmptyState(
+                                icon: Icons.assignment_outlined,
+                                title: 'Request Not Found',
+                                message: state.errorMessage ??
+                                    'Unable to load booking request details.',
+                              ),
+                            )
+                          : Column(
+                              children: [
+                                if (state.isLoadingDetail || state.isActing)
+                                  const LinearProgressIndicator(minHeight: 2),
+                                Expanded(
+                                  child: RefreshIndicator(
+                                    onRefresh: () async {
+                                      _bloc.add(
+                                        LoadMachineryBookingDetailRequested(
+                                          widget.requestId,
+                                        ),
+                                      );
+                                    },
+                                    child: ListView(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: context.w(4),
+                                        vertical: 12,
+                                      ),
+                                      children: [
                         _buildHeaderCard(context, request, isDark),
+                        if (request.allocation != null) ...[
+                          const SizedBox(height: 12),
+                          _buildLifecycleStepper(
+                            context,
+                            request.allocation!,
+                            isDark,
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         const AppSectionHeader(
                           title: 'Machine & Schedule',
@@ -1227,7 +1288,7 @@ class _MachineBookingDetailScreenState
                         if (state.allocationHistory.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           AppSectionHeader(
-                            title: 'Allocation History',
+                            title: 'Activity Log',
                             badge: '${state.allocationHistory.length}',
                           ),
                           const SizedBox(height: 8),
@@ -1239,6 +1300,9 @@ class _MachineBookingDetailScreenState
                       ],
                     ),
                   ),
+                ),
+              ],
+            ),
                 ),
               ],
             ),
@@ -1841,6 +1905,17 @@ class _MachineBookingDetailScreenState
             'Reserved End',
             _formatDateTime(alloc.reservedEndAt),
           ),
+        if (alloc.bufferBeforeMinutes != null ||
+            alloc.bufferAfterMinutes != null)
+          _buildInfoRow(
+            'Prep & Cleanup Buffer (Before / After)',
+            '${alloc.bufferBeforeMinutes ?? 0} min / ${alloc.bufferAfterMinutes ?? 0} min',
+          ),
+        if (alloc.effectiveStartAt != null || alloc.effectiveEndAt != null)
+          _buildInfoRow(
+            'Blocked Window (Incl. Buffer)',
+            '${_formatDateTime(alloc.effectiveStartAt)} → ${_formatDateTime(alloc.effectiveEndAt)}',
+          ),
         if (alloc.requestedEndAtExtension != null)
           _buildInfoRow(
             'Extension Requested',
@@ -1872,6 +1947,127 @@ class _MachineBookingDetailScreenState
     );
   }
 
+  Widget _buildLifecycleStepper(
+    BuildContext context,
+    MachineryAllocationRecord alloc,
+    bool isDark,
+  ) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    const steps = [
+      'Reserved',
+      'Handed Over',
+      'In Use',
+      'Work Finished',
+      'Return Submitted',
+      'Completed',
+    ];
+
+    int activeStep;
+    if (alloc.isClosureComplete ||
+        alloc.status == MachineryAllocationStatus.released) {
+      activeStep = 5;
+    } else if (alloc.returnedAt != null && alloc.returnedAt!.isNotEmpty) {
+      activeStep = 4;
+    } else if (alloc.workFinishedAt != null &&
+        alloc.workFinishedAt!.isNotEmpty) {
+      activeStep = 3;
+    } else if (alloc.status == MachineryAllocationStatus.inUse ||
+        (alloc.workStartedAt != null && alloc.workStartedAt!.isNotEmpty)) {
+      activeStep = 2;
+    } else if (alloc.status == MachineryAllocationStatus.handedOver ||
+        (alloc.handoverAt != null && alloc.handoverAt!.isNotEmpty)) {
+      activeStep = 1;
+    } else {
+      activeStep = 0;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.4 : 0.6),
+        ),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < steps.length; i++) ...[
+              Builder(
+                builder: (_) {
+                  final isCurrent = i == activeStep;
+                  final isDone = i < activeStep;
+                  final circleColor = isCurrent || isDone
+                      ? primary
+                      : theme.colorScheme.surfaceContainerHighest;
+                  final textColor = isCurrent
+                      ? primary
+                      : isDone
+                          ? theme.colorScheme.onSurface
+                          : theme.colorScheme.onSurfaceVariant;
+                  return Row(
+                    children: [
+                      Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: circleColor,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: isDone
+                            ? const Icon(
+                                Icons.check_rounded,
+                                size: 13,
+                                color: Colors.white,
+                              )
+                            : Text(
+                                '${i + 1}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: isCurrent
+                                      ? Colors.white
+                                      : theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        steps[i],
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: isCurrent || isDone
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                          color: textColor,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              if (i < steps.length - 1)
+                Container(
+                  width: 18,
+                  height: 1.5,
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                  color: i < activeStep
+                      ? primary
+                      : theme.colorScheme.outlineVariant
+                          .withValues(alpha: 0.55),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   String _formatReadableLabel(String raw) {
     final words = raw
         .trim()
@@ -1887,7 +2083,9 @@ class _MachineBookingDetailScreenState
       BuildContext context,
       MachineryBookingHistoryEvent ev,
       ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
     final fromLabel =
         ev.fromStatus != null ? _formatReadableLabel(ev.fromStatus!) : 'Start';
     final toLabel =
@@ -1905,16 +2103,26 @@ class _MachineBookingDetailScreenState
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12),
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.15),
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.45 : 0.6),
         ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.history_rounded, size: 18, color: Colors.blueGrey),
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            alignment: Alignment.center,
+            child: Icon(Icons.history_rounded, size: 16, color: primary),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -1929,28 +2137,44 @@ class _MachineBookingDetailScreenState
                       _formatReadableLabel(ev.eventType),
                       style: const TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     if (transition != null)
-                      Text(
-                        transition,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.primary,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Text(
+                          transition,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: primary,
+                          ),
                         ),
                       ),
                   ],
                 ),
-                if (ev.message != null && ev.message!.isNotEmpty)
-                  Text(ev.message!, style: const TextStyle(fontSize: 11.5)),
+                if (ev.message != null && ev.message!.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(ev.message!, style: const TextStyle(fontSize: 11.2)),
+                ],
+                const SizedBox(height: 3),
                 Text(
                   [
                     if (actorLabel != null) actorLabel,
                     if (ev.createdAt.isNotEmpty) _formatDateTime(ev.createdAt),
                   ].join(' • '),
-                  style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                  style: TextStyle(
+                    fontSize: 10.3,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -1964,17 +2188,31 @@ class _MachineBookingDetailScreenState
       BuildContext context, {
         required List<Widget> children,
       }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12),
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? Colors.white12 : Colors.grey.withValues(alpha: 0.15),
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.45 : 0.65),
         ),
       ),
-      child: Column(children: children),
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            children[i],
+            if (i < children.length - 1)
+              Divider(
+                height: 1,
+                color: theme.colorScheme.outlineVariant
+                    .withValues(alpha: isDark ? 0.25 : 0.4),
+              ),
+          ],
+        ],
+      ),
     );
   }
 

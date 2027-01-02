@@ -22,6 +22,7 @@ class WorkforceState extends Equatable {
   final String? selectedSkill;
   final LabourCardStatus? selectedStatus;
   final String? selectedStatusFilter;
+  final String? selectedAttendanceFilter;
   final String? selectedSource;
   final String? selectedSiteId;
   final bool onlyIncompleteLabours;
@@ -86,6 +87,7 @@ class WorkforceState extends Equatable {
     this.selectedSkill,
     this.selectedStatus,
     this.selectedStatusFilter,
+    this.selectedAttendanceFilter,
     this.selectedSource,
     this.selectedSiteId,
     this.onlyIncompleteLabours = false,
@@ -175,6 +177,7 @@ class WorkforceState extends Equatable {
     String? selectedSkill,
     LabourCardStatus? selectedStatus,
     String? selectedStatusFilter,
+    String? selectedAttendanceFilter,
     String? selectedSource,
     String? selectedSiteId,
     bool? onlyIncompleteLabours,
@@ -203,6 +206,7 @@ class WorkforceState extends Equatable {
     bool clearSelectedSkill = false,
     bool clearSelectedStatus = false,
     bool clearSelectedStatusFilter = false,
+    bool clearSelectedAttendanceFilter = false,
     bool clearSelectedSource = false,
     bool clearSelectedSiteId = false,
     bool clearContractorStatusFilter = false,
@@ -256,6 +260,9 @@ class WorkforceState extends Equatable {
       selectedStatusFilter: clearSelectedStatusFilter
           ? null
           : (selectedStatusFilter ?? this.selectedStatusFilter),
+      selectedAttendanceFilter: clearSelectedAttendanceFilter
+          ? null
+          : (selectedAttendanceFilter ?? this.selectedAttendanceFilter),
       selectedSource:
           clearSelectedSource ? null : (selectedSource ?? this.selectedSource),
       selectedSiteId:
@@ -345,6 +352,7 @@ class WorkforceState extends Equatable {
         selectedSkill,
         selectedStatus,
         selectedStatusFilter,
+        selectedAttendanceFilter,
         selectedSource,
         selectedSiteId,
         onlyIncompleteLabours,

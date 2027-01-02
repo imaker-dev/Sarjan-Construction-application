@@ -269,6 +269,7 @@ class FuelRequestRecord extends Equatable {
   final String purposeText;
   final String? neededByAt;
   final String status;
+  final String? requesterEmployeeId;
   final String? decisionNote;
   final int version;
 
@@ -288,6 +289,7 @@ class FuelRequestRecord extends Equatable {
     required this.purposeText,
     this.neededByAt,
     this.status = 'SUBMITTED',
+    this.requesterEmployeeId,
     this.decisionNote,
     this.version = 1,
   });
@@ -325,6 +327,7 @@ class FuelRequestRecord extends Equatable {
       purposeText: (map['purposeText'] ?? '').toString(),
       neededByAt: map['neededByAt']?.toString(),
       status: (map['status'] ?? 'SUBMITTED').toString().toUpperCase(),
+      requesterEmployeeId: map['requesterEmployeeId']?.toString(),
       decisionNote: map['decisionNote']?.toString(),
       version: (map['version'] as num?)?.toInt() ?? 1,
     );
@@ -766,27 +769,55 @@ class FuelReceiptRecord extends Equatable {
 class FuelVoucher extends Equatable {
   final String issueId;
   final String voucherNumber;
+  final String? issueCode;
+  final String? status;
   final String? dispensedAt;
   final num quantityLitres;
+  final String? storageCode;
   final String? storageName;
   final String? machineCode;
   final String? machineName;
   final String? recipientName;
+  final String? operatorName;
+  final String? slipVoucherNumber;
+  final String? pumpReference;
+  final num? totalizerOpeningLitres;
+  final num? totalizerClosingLitres;
+  final num? hourMeterReading;
+  final num? odometerReading;
   final String? acknowledgement;
+  final num? acknowledgedQuantityLitres;
+  final String? acknowledgedAt;
+  final String? ackNote;
   final String? directIssueReason;
+  final String? remarks;
   final Map<String, dynamic> raw;
 
   const FuelVoucher({
     required this.issueId,
     required this.voucherNumber,
+    this.issueCode,
+    this.status,
     this.dispensedAt,
     required this.quantityLitres,
+    this.storageCode,
     this.storageName,
     this.machineCode,
     this.machineName,
     this.recipientName,
+    this.operatorName,
+    this.slipVoucherNumber,
+    this.pumpReference,
+    this.totalizerOpeningLitres,
+    this.totalizerClosingLitres,
+    this.hourMeterReading,
+    this.odometerReading,
     this.acknowledgement,
+    this.acknowledgedQuantityLitres,
+    this.acknowledgedAt,
+    this.ackNote,
     this.directIssueReason,
+    this.remarks,
     this.raw = const {},
   });
 
@@ -794,28 +825,430 @@ class FuelVoucher extends Equatable {
     final map = json['voucher'] is Map<String, dynamic>
         ? json['voucher'] as Map<String, dynamic>
         : json;
+    final storage = map['storage'] is Map<String, dynamic>
+        ? map['storage'] as Map<String, dynamic>
+        : null;
+    final machine = map['machine'] is Map<String, dynamic>
+        ? map['machine'] as Map<String, dynamic>
+        : null;
+    final recipient = map['recipient'] is Map<String, dynamic>
+        ? map['recipient'] as Map<String, dynamic>
+        : null;
+    final operator = map['operator'] is Map<String, dynamic>
+        ? map['operator'] as Map<String, dynamic>
+        : null;
+    final fill = map['fill'] is Map<String, dynamic>
+        ? map['fill'] as Map<String, dynamic>
+        : null;
+
     return FuelVoucher(
       issueId: (map['issueId'] ?? map['id'] ?? '').toString(),
       voucherNumber:
           (map['voucherNumber'] ?? map['issueCode'] ?? '').toString(),
-      dispensedAt: map['dispensedAt']?.toString(),
-      quantityLitres: _toNum(map['quantityLitres']) ?? 0,
-      storageName:
-          (map['storageName'] ?? map['storage']?['name'])?.toString(),
-      machineCode:
-          (map['machineCode'] ?? map['machine']?['code'])?.toString(),
-      machineName:
-          (map['machineName'] ?? map['machine']?['name'])?.toString(),
-      recipientName:
-          (map['recipientName'] ?? map['recipientNameText'])?.toString(),
+      issueCode: map['issueCode']?.toString(),
+      status: map['status']?.toString(),
+      dispensedAt: (map['dispensedAt'] ?? fill?['dispensedAt'])?.toString(),
+      quantityLitres:
+          _toNum(map['quantityLitres'] ?? fill?['quantityLitres']) ?? 0,
+      storageCode: (map['storageCode'] ?? storage?['code'])?.toString(),
+      storageName: (map['storageName'] ?? storage?['name'])?.toString(),
+      machineCode: (map['machineCode'] ?? machine?['code'])?.toString(),
+      machineName: (map['machineName'] ?? machine?['name'])?.toString(),
+      recipientName: (map['recipientName'] ??
+              map['recipientNameText'] ??
+              recipient?['displayName'] ??
+              recipient?['name'])
+          ?.toString(),
+      operatorName: (map['operatorName'] ??
+              operator?['displayName'] ??
+              operator?['name'])
+          ?.toString(),
+      slipVoucherNumber:
+          (map['slipVoucherNumber'] ?? fill?['slipVoucherNumber'])?.toString(),
+      pumpReference:
+          (map['pumpReference'] ?? fill?['pumpReference'])?.toString(),
+      totalizerOpeningLitres: _toNum(
+        map['totalizerOpeningLitres'] ?? fill?['totalizerOpeningLitres'],
+      ),
+      totalizerClosingLitres: _toNum(
+        map['totalizerClosingLitres'] ?? fill?['totalizerClosingLitres'],
+      ),
+      hourMeterReading:
+          _toNum(map['hourMeterReading'] ?? fill?['hourMeterReading']),
+      odometerReading:
+          _toNum(map['odometerReading'] ?? fill?['odometerReading']),
       acknowledgement: map['acknowledgement']?.toString(),
-      directIssueReason: map['directIssueReason']?.toString(),
+      acknowledgedQuantityLitres: _toNum(map['acknowledgedQuantityLitres']),
+      acknowledgedAt: map['acknowledgedAt']?.toString(),
+      ackNote: (map['ackNote'] ?? map['acknowledgementNote'])?.toString(),
+      directIssueReason:
+          (map['directIssueReason'] ?? fill?['directIssueReason'])?.toString(),
+      remarks: (map['remarks'] ?? fill?['remarks'])?.toString(),
       raw: map,
     );
   }
 
   @override
-  List<Object?> get props => [issueId, voucherNumber, quantityLitres];
+  List<Object?> get props => [
+        issueId,
+        voucherNumber,
+        quantityLitres,
+        acknowledgement,
+        status,
+      ];
+}
+
+class FuelLedgerEntry extends Equatable {
+  final String id;
+  final String? entryCode;
+  final String? storageId;
+  final String? storageCode;
+  final String? storageName;
+  final String entryType;
+  final String direction; // 'IN', 'OUT', or ''
+  final num quantityInLitres;
+  final num quantityOutLitres;
+  final num quantityLitres;
+  final num? signedDeltaLitres;
+  final num? balanceBeforeLitres;
+  final num? balanceAfterLitres;
+  final int? ledgerVersion;
+  final int? postingSeq;
+  final String? occurredAt;
+  final String? postedAt;
+  final String? createdAt;
+  final String? machineId;
+  final String? issueId;
+  final String? receiptId;
+  final String? requestId;
+  final String? returnId;
+  final String? transferId;
+  final String? adjustmentId;
+  final String? countId;
+  final String? reversedByEntryId;
+  final String? reversalOfEntryId;
+  final String? referenceType;
+  final String? referenceId;
+  final String? referenceCode;
+  final String? reason;
+  final String? note;
+  final String? actorName;
+  final String? actorCode;
+  final List<String> evidenceDocumentIds;
+  final Map<String, dynamic> metaJson;
+  final Map<String, dynamic> raw;
+
+  const FuelLedgerEntry({
+    required this.id,
+    this.entryCode,
+    this.storageId,
+    this.storageCode,
+    this.storageName,
+    required this.entryType,
+    this.direction = '',
+    this.quantityInLitres = 0,
+    this.quantityOutLitres = 0,
+    this.quantityLitres = 0,
+    this.signedDeltaLitres,
+    this.balanceBeforeLitres,
+    this.balanceAfterLitres,
+    this.ledgerVersion,
+    this.postingSeq,
+    this.occurredAt,
+    this.postedAt,
+    this.createdAt,
+    this.machineId,
+    this.issueId,
+    this.receiptId,
+    this.requestId,
+    this.returnId,
+    this.transferId,
+    this.adjustmentId,
+    this.countId,
+    this.reversedByEntryId,
+    this.reversalOfEntryId,
+    this.referenceType,
+    this.referenceId,
+    this.referenceCode,
+    this.reason,
+    this.note,
+    this.actorName,
+    this.actorCode,
+    this.evidenceDocumentIds = const [],
+    this.metaJson = const {},
+    this.raw = const {},
+  });
+
+  bool get isInflow {
+    if (quantityInLitres > 0 && quantityOutLitres == 0) return true;
+    if (quantityOutLitres > 0 && quantityInLitres == 0) return false;
+    final dir = direction.toUpperCase();
+    if (dir == 'IN' || dir == 'CREDIT' || dir == 'INFLOW') return true;
+    if (dir == 'OUT' || dir == 'DEBIT' || dir == 'OUTFLOW') return false;
+    if (signedDeltaLitres != null) return signedDeltaLitres! >= 0;
+    final t = entryType.toUpperCase();
+    if (t.contains('ISSUE') ||
+        t.contains('TRANSFER_OUT') ||
+        t.contains('DISPATCH') ||
+        t.contains('OUT')) {
+      return false;
+    }
+    return true;
+  }
+
+  bool get isReversed =>
+      reversedByEntryId != null && reversedByEntryId!.isNotEmpty;
+
+  num get displayQuantity {
+    if (quantityInLitres > 0 && quantityOutLitres == 0) {
+      return quantityInLitres;
+    }
+    if (quantityOutLitres > 0 && quantityInLitres == 0) {
+      return quantityOutLitres;
+    }
+    if (signedDeltaLitres != null) return signedDeltaLitres!.abs();
+    return quantityLitres.abs();
+  }
+
+  factory FuelLedgerEntry.fromJson(Map<String, dynamic> json) {
+    final map = json['entry'] is Map<String, dynamic>
+        ? json['entry'] as Map<String, dynamic>
+        : (json['ledgerEntry'] is Map<String, dynamic>
+            ? json['ledgerEntry'] as Map<String, dynamic>
+            : json);
+    final storage = map['storage'] is Map<String, dynamic>
+        ? map['storage'] as Map<String, dynamic>
+        : null;
+    final actor = map['actor'] is Map<String, dynamic>
+        ? map['actor'] as Map<String, dynamic>
+        : (map['createdBy'] is Map<String, dynamic>
+            ? map['createdBy'] as Map<String, dynamic>
+            : null);
+
+    final qtyIn = _toNum(map['quantityInLitres']) ?? 0;
+    final qtyOut = _toNum(map['quantityOutLitres']) ?? 0;
+    final signed = _toNum(
+      map['signedQuantityLitres'] ??
+          map['deltaLitres'] ??
+          map['signedDeltaLitres'] ??
+          map['changeLitres'],
+    );
+    final qty = qtyIn > 0
+        ? qtyIn
+        : (qtyOut > 0
+            ? qtyOut
+            : (_toNum(
+                  map['quantityLitres'] ?? map['amountLitres'] ?? map['litres'],
+                ) ??
+                signed?.abs() ??
+                0));
+    final rawDir = (map['direction'] ?? map['flow'] ?? map['side'] ?? '')
+        .toString()
+        .toUpperCase();
+    final inferredDir = rawDir.isNotEmpty
+        ? rawDir
+        : (qtyIn > 0 && qtyOut == 0
+            ? 'IN'
+            : (qtyOut > 0 && qtyIn == 0
+                ? 'OUT'
+                : (signed != null ? (signed < 0 ? 'OUT' : 'IN') : '')));
+
+    final rawMeta = map['metaJson'];
+    final metaMap = rawMeta is Map<String, dynamic>
+        ? rawMeta
+        : const <String, dynamic>{};
+
+    return FuelLedgerEntry(
+      id: (map['id'] ?? map['entryId'] ?? '').toString(),
+      entryCode: map['entryCode']?.toString(),
+      storageId: (map['storageId'] ?? storage?['id'])?.toString(),
+      storageCode: (map['storageCode'] ?? storage?['code'])?.toString(),
+      storageName: (map['storageName'] ?? storage?['name'])?.toString(),
+      entryType: (map['entryType'] ?? map['type'] ?? 'MOVEMENT').toString(),
+      direction: inferredDir,
+      quantityInLitres: qtyIn,
+      quantityOutLitres: qtyOut,
+      quantityLitres: qty,
+      signedDeltaLitres: signed,
+      balanceBeforeLitres: _toNum(
+        map['balanceBeforeLitres'] ??
+            map['openingBalanceLitres'] ??
+            map['previousBalanceLitres'],
+      ),
+      balanceAfterLitres: _toNum(
+        map['balanceAfterLitres'] ??
+            map['runningBalanceLitres'] ??
+            map['closingBalanceLitres'] ??
+            map['postedBalanceAfterLitres'],
+      ),
+      ledgerVersion: (map['ledgerVersionAfter'] as num?)?.toInt() ??
+          (map['ledgerVersion'] as num?)?.toInt(),
+      postingSeq: (map['postingSeq'] as num?)?.toInt(),
+      occurredAt: (map['effectiveAt'] ??
+              map['occurredAt'] ??
+              map['postedAt'] ??
+              map['dispensedAt'] ??
+              map['deliveredAt'])
+          ?.toString(),
+      postedAt: map['postedAt']?.toString(),
+      createdAt: map['createdAt']?.toString(),
+      machineId: map['machineId']?.toString(),
+      issueId: map['issueId']?.toString(),
+      receiptId: map['receiptId']?.toString(),
+      requestId: map['requestId']?.toString(),
+      returnId: map['returnId']?.toString(),
+      transferId: map['transferId']?.toString(),
+      adjustmentId: map['adjustmentId']?.toString(),
+      countId: map['countId']?.toString(),
+      reversedByEntryId: map['reversedByEntryId']?.toString(),
+      reversalOfEntryId: map['reversalOfEntryId']?.toString(),
+      referenceType:
+          (map['referenceType'] ?? map['sourceType'] ?? map['refType'])
+              ?.toString(),
+      referenceId:
+          (map['referenceId'] ?? map['sourceId'] ?? map['refId'])?.toString(),
+      referenceCode: (map['entryCode'] ??
+              map['referenceCode'] ??
+              map['voucherNumber'] ??
+              map['issueCode'] ??
+              map['sourceCode'] ??
+              map['documentCode'])
+          ?.toString(),
+      reason: (map['reasonText'] ?? map['reason'] ?? map['directIssueReason'])
+          ?.toString(),
+      note: (map['note'] ?? map['remarks'] ?? map['description'])?.toString(),
+      actorName: (map['actorName'] ??
+              actor?['displayName'] ??
+              actor?['name'] ??
+              map['createdByName'])
+          ?.toString(),
+      actorCode: (map['actorCode'] ?? actor?['employeeCode'])?.toString(),
+      evidenceDocumentIds: _parseStringList(map['evidenceDocumentIds']),
+      metaJson: metaMap,
+      raw: map,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        id,
+        entryCode,
+        storageId,
+        entryType,
+        direction,
+        quantityInLitres,
+        quantityOutLitres,
+        quantityLitres,
+        balanceAfterLitres,
+        ledgerVersion,
+        postingSeq,
+        occurredAt,
+      ];
+}
+
+class FuelLedgerPage extends Equatable {
+  final List<FuelLedgerEntry> items;
+  final String? nextCursor;
+
+  const FuelLedgerPage({
+    required this.items,
+    this.nextCursor,
+  });
+
+  @override
+  List<Object?> get props => [items, nextCursor];
+}
+
+class FuelStorageSummaryByType extends Equatable {
+  final String type;
+  final int count;
+  final num totalIn;
+  final num totalOut;
+
+  const FuelStorageSummaryByType({
+    required this.type,
+    this.count = 0,
+    this.totalIn = 0,
+    this.totalOut = 0,
+  });
+
+  factory FuelStorageSummaryByType.fromJson(Map<String, dynamic> map) {
+    return FuelStorageSummaryByType(
+      type: (map['type'] ?? map['entryType'] ?? 'OTHER').toString(),
+      count: (map['count'] as num?)?.toInt() ?? 0,
+      totalIn: _toNum(map['totalIn'] ?? map['totalInLitres'] ?? map['inLitres']) ??
+          0,
+      totalOut: _toNum(
+            map['totalOut'] ?? map['totalOutLitres'] ?? map['outLitres'],
+          ) ??
+          0,
+    );
+  }
+
+  @override
+  List<Object?> get props => [type, count, totalIn, totalOut];
+}
+
+class FuelStorageSummary extends Equatable {
+  final String? from;
+  final String? to;
+  final num openingBalanceLitres;
+  final num closingBalanceLitres;
+  final num totalInLitres;
+  final num totalOutLitres;
+  final List<FuelStorageSummaryByType> byType;
+  final Map<String, dynamic> raw;
+
+  const FuelStorageSummary({
+    this.from,
+    this.to,
+    this.openingBalanceLitres = 0,
+    this.closingBalanceLitres = 0,
+    this.totalInLitres = 0,
+    this.totalOutLitres = 0,
+    this.byType = const [],
+    this.raw = const {},
+  });
+
+  factory FuelStorageSummary.fromJson(Map<String, dynamic> json) {
+    final map = json['summary'] is Map<String, dynamic>
+        ? json['summary'] as Map<String, dynamic>
+        : json;
+    final period = map['period'] is Map<String, dynamic>
+        ? map['period'] as Map<String, dynamic>
+        : null;
+    final rawByType = map['byType'] as List<dynamic>? ?? const [];
+    final byType = rawByType
+        .whereType<Map<String, dynamic>>()
+        .map(FuelStorageSummaryByType.fromJson)
+        .toList();
+    final computedIn = byType.fold<num>(0, (sum, e) => sum + e.totalIn);
+    final computedOut = byType.fold<num>(0, (sum, e) => sum + e.totalOut);
+
+    return FuelStorageSummary(
+      from: (map['from'] ?? period?['from'])?.toString(),
+      to: (map['to'] ?? period?['to'])?.toString(),
+      openingBalanceLitres: _toNum(map['openingBalanceLitres']) ?? 0,
+      closingBalanceLitres: _toNum(map['closingBalanceLitres']) ?? 0,
+      totalInLitres:
+          _toNum(map['totalInLitres'] ?? map['totalIn']) ?? computedIn,
+      totalOutLitres:
+          _toNum(map['totalOutLitres'] ?? map['totalOut']) ?? computedOut,
+      byType: byType,
+      raw: map,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        from,
+        to,
+        openingBalanceLitres,
+        closingBalanceLitres,
+        totalInLitres,
+        totalOutLitres,
+        byType,
+      ];
 }
 
 num? _toNum(dynamic value) {

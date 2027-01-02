@@ -41,6 +41,10 @@ class MarkNotificationReadRequested extends NotificationsEvent {
   List<Object?> get props => [notificationId];
 }
 
+class MarkAllNotificationsReadRequested extends NotificationsEvent {
+  const MarkAllNotificationsReadRequested();
+}
+
 class ClearLatestNotificationBanner extends NotificationsEvent {
   const ClearLatestNotificationBanner();
 }

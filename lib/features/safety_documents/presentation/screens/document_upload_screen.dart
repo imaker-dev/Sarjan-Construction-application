@@ -291,13 +291,13 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
                   enabled: !isBusy,
                   maxLength: 200,
                   decoration: const InputDecoration(
-                    labelText: SafetyDocumentsStrings.documentTitle,
+                    labelText: '${SafetyDocumentsStrings.documentTitle} *',
                     hintText: SafetyDocumentsStrings.documentTitleHint,
                     counterText: '',
                   ),
                   validator: (v) {
-                    if (_isEditing && (v == null || v.trim().isEmpty)) {
-                      return 'Title is required';
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Document title is required';
                     }
                     return null;
                   },

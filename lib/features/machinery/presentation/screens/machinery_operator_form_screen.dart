@@ -39,6 +39,7 @@ class _MachineryOperatorFormScreenState
   final _scrollController = ScrollController();
   final _uuid = const Uuid();
   late String _idempotencyKey;
+  int _currentStep = 0;
 
   // Managed fields
   final _displayNameController = TextEditingController();
@@ -490,21 +491,213 @@ class _MachineryOperatorFormScreenState
     super.dispose();
   }
 
+  void _goToStep(int step) {
+    final target = step.clamp(0, 2);
+    setState(() => _currentStep = target);
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  void _nextStep() {
+    if (_currentStep == 0) {
+      if (_displayNameController.text.trim().isEmpty) {
+        setState(() => _error = 'Full name is required before continuing.');
+        return;
+      }
+      setState(() => _error = null);
+      _goToStep(1);
+      return;
+    }
+    if (_currentStep == 1) {
+      if (!_isEdit &&
+          _sourceKind == OperatorSourceKind.contractorSupplied &&
+          (_selectedContractorId == null || _selectedContractorId!.isEmpty)) {
+        setState(() => _error = 'Please select a contractor before continuing.');
+        return;
+      }
+      setState(() => _error = null);
+      _goToStep(2);
+    }
+  }
+
+  Widget _buildStepIndicator(ThemeData theme, Color primary) {
+    const labels = ['Identity', 'Work', 'Contact & Docs'];
+    return Row(
+      children: [
+        for (var i = 0; i < labels.length; i++) ...[
+          Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => _goToStep(i),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        if (i > 0)
+                          Expanded(
+                            child: Container(
+                              height: 2,
+                              color: i <= _currentStep
+                                  ? Colors.white
+                                  : Colors.white.withValues(alpha: 0.3),
+                            ),
+                          ),
+                        Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: i <= _currentStep
+                                ? Colors.white
+                                : Colors.black.withValues(alpha: 0.2),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white
+                                  .withValues(alpha: i <= _currentStep ? 1 : 0.5),
+                              width: 1.5,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: i < _currentStep
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  size: 14,
+                                  color: primary,
+                                )
+                              : Text(
+                                  '${i + 1}',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: i == _currentStep
+                                        ? primary
+                                        : Colors.white,
+                                  ),
+                                ),
+                        ),
+                        if (i < labels.length - 1)
+                          Expanded(
+                            child: Container(
+                              height: 2,
+                              color: i < _currentStep
+                                  ? Colors.white
+                                  : Colors.white.withValues(alpha: 0.3),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      labels[i],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight:
+                            i == _currentStep ? FontWeight.w800 : FontWeight.w500,
+                        color: i <= _currentStep
+                            ? Colors.white
+                            : Colors.white.withValues(alpha: 0.72),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
+    final topPad = MediaQuery.paddingOf(context).top;
+    const stepTitles = [
+      'Personal & Photo',
+      'Engagement & Role',
+      'Contact, Address & Docs',
+    ];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _isEdit ? 'Edit Operator Profile' : 'Register Operator',
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-        ),
-        centerTitle: true,
-      ),
       body: Column(
         children: [
+          // Cohesive curved primary header with 3-step indicator matching Labour Registration.
+          Container(
+            decoration: BoxDecoration(
+              color: primary,
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(22),
+              ),
+            ),
+            padding: EdgeInsets.fromLTRB(14, topPad + 8, 14, 14),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: Colors.white,
+                          size: 19,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _isEdit
+                                ? 'Edit Operator Profile'
+                                : 'Register Operator',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16.5,
+                              height: 1.15,
+                            ),
+                          ),
+                          Text(
+                            'Step ${_currentStep + 1} of 3 • ${stepTitles[_currentStep]}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _buildStepIndicator(theme, primary),
+              ],
+            ),
+          ),
           if (_loadingOptions) const LinearProgressIndicator(minHeight: 2),
           Expanded(
             child: SingleChildScrollView(
@@ -539,86 +732,113 @@ class _MachineryOperatorFormScreenState
                       ),
                       const SizedBox(height: 12),
                     ],
-                    if (!_isEdit && _sites.isNotEmpty) ...[
-                      DropdownButtonFormField<String?>(
-                        isExpanded: true,
-                        initialValue: _sites.any((s) => s.id == _selectedSiteId)
-                            ? _selectedSiteId
-                            : null,
-                        decoration: const InputDecoration(
-                          labelText: 'Site *',
-                          border: OutlineInputBorder(),
-                        ),
-                        items: _sites
-                            .map(
-                              (s) => DropdownMenuItem<String?>(
-                                value: s.id,
-                                child: Text(
-                                  s.name,
-                                  overflow: TextOverflow.ellipsis,
+                    // STEP 1: Identity & Photo
+                    if (_currentStep == 0) ...[
+                      if (!_isEdit && _sites.isNotEmpty) ...[
+                        DropdownButtonFormField<String?>(
+                          isExpanded: true,
+                          initialValue:
+                              _sites.any((s) => s.id == _selectedSiteId)
+                                  ? _selectedSiteId
+                                  : null,
+                          decoration: const InputDecoration(
+                            labelText: 'Site *',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: _sites
+                              .map(
+                                (s) => DropdownMenuItem<String?>(
+                                  value: s.id,
+                                  child: Text(
+                                    s.name,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: _onSiteChanged,
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-                    TextFormField(
-                      controller: _displayNameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Full Name *',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (val) => (val == null || val.trim().isEmpty)
-                          ? 'Full name is required'
-                          : null,
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<OperatorEngagementType>(
-                      isExpanded: true,
-                      initialValue: _engagementType,
-                      decoration: const InputDecoration(
-                        labelText: 'Engagement Type *',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: OperatorEngagementType.values
-                          .map(
-                            (t) => DropdownMenuItem(
-                              value: t,
-                              child: Text(
-                                t.label,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          setState(() => _engagementType = val);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    if (!_isEdit) ...[
-                      DropdownButtonFormField<OperatorSourceKind>(
-                        isExpanded: true,
-                        initialValue: _sourceKind,
+                              )
+                              .toList(),
+                          onChanged: _onSiteChanged,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      TextFormField(
+                        controller: _displayNameController,
                         decoration: const InputDecoration(
-                          labelText: 'Source Kind *',
+                          labelText: 'Full Name *',
                           border: OutlineInputBorder(),
                         ),
-                        items: const [
-                          OperatorSourceKind.companyEmployed,
-                          OperatorSourceKind.independentHire,
-                          OperatorSourceKind.contractorSupplied,
-                          // OperatorSourceKind.machineSupplied,
-                        ]
+                        validator: (val) => (val == null || val.trim().isEmpty)
+                            ? 'Full name is required'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _dobController,
+                        readOnly: true,
+                        onTap: () =>
+                            _pickDate(_dobController, DateTime(1990, 1, 1)),
+                        decoration: const InputDecoration(
+                          labelText: 'Date of Birth (optional)',
+                          hintText: 'YYYY-MM-DD',
+                          suffixIcon: Icon(
+                            Icons.calendar_today_outlined,
+                            size: 18,
+                          ),
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _expStartController,
+                        readOnly: true,
+                        onTap: () => _pickDate(
+                          _expStartController,
+                          DateTime(DateTime.now().year - 3),
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Experience Start Date (optional)',
+                          hintText: 'YYYY-MM-DD',
+                          suffixIcon: Icon(
+                            Icons.calendar_today_outlined,
+                            size: 18,
+                          ),
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _buildUploadCard(
+                        context,
+                        isDark: isDark,
+                        title: 'Profile Photo (Document Upload)',
+                        uploading: _uploadingPhoto,
+                        docId: _profilePhotoDocumentId,
+                        fileName: _uploadedFileName,
+                        localPath: _profilePhotoLocalPath,
+                        networkUrl: _profilePhotoUrl,
+                        onCamera: () => _pickAndUploadPhoto(
+                          ImageSource.camera,
+                          isLicense: false,
+                        ),
+                        onGallery: () => _pickAndUploadPhoto(
+                          ImageSource.gallery,
+                          isLicense: false,
+                        ),
+                      ),
+                    ],
+                    // STEP 2: Work & Engagement
+                    if (_currentStep == 1) ...[
+                      DropdownButtonFormField<OperatorEngagementType>(
+                        isExpanded: true,
+                        initialValue: _engagementType,
+                        decoration: const InputDecoration(
+                          labelText: 'Engagement Type *',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: OperatorEngagementType.values
                             .map(
-                              (s) => DropdownMenuItem(
-                                value: s,
+                              (t) => DropdownMenuItem(
+                                value: t,
                                 child: Text(
-                                  s.label,
+                                  t.label,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -626,181 +846,147 @@ class _MachineryOperatorFormScreenState
                             .toList(),
                         onChanged: (val) {
                           if (val != null) {
-                            setState(() {
-                              _sourceKind = val;
-                              _selectedContractorId = null;
-                            });
+                            setState(() => _engagementType = val);
                           }
                         },
                       ),
                       const SizedBox(height: 12),
-                      if (_sourceKind == OperatorSourceKind.contractorSupplied)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: FormField<String?>(
-                            initialValue: _selectedContractorId,
-                            validator: (_) {
-                              if (_sourceKind ==
-                                      OperatorSourceKind.contractorSupplied &&
-                                  (_selectedContractorId == null ||
-                                      _selectedContractorId!.isEmpty)) {
-                                return 'Contractor is required';
-                              }
-                              return null;
-                            },
-                            builder: (state) {
-                              final selected = _contractors
-                                  .where((c) => c.id == _selectedContractorId)
-                                  .firstOrNull;
-                              final displayText = selected == null
-                                  ? widget.existingOperator?.currentEngagement
-                                      ?.contractorName
-                                  : (selected.code != null &&
-                                          selected.code!.isNotEmpty
-                                      ? '${selected.name} (${selected.code})'
-                                      : selected.name);
-                              return InkWell(
-                                onTap: () async {
-                                  final picked =
-                                      await AppBottomSheet.show<String>(
-                                    context,
-                                    builder: (_) => _SearchableContractorSheet(
-                                      contractors: _contractors,
-                                      selectedId: _selectedContractorId,
-                                      onRefreshed: (updated) {
-                                        if (mounted) {
-                                          setState(
-                                            () => _contractors = updated,
-                                          );
-                                        }
-                                      },
-                                    ),
-                                  );
-                                  if (picked != null && mounted) {
-                                    setState(
-                                      () => _selectedContractorId = picked,
-                                    );
-                                    state.didChange(picked);
-                                  }
-                                },
-                                child: InputDecorator(
-                                  decoration: InputDecoration(
-                                    labelText: 'Contractor *',
-                                    border: const OutlineInputBorder(),
-                                    errorText: state.errorText,
-                                    suffixIcon: const Icon(
-                                      Icons.search,
-                                      size: 20,
-                                    ),
-                                  ),
+                      if (!_isEdit) ...[
+                        DropdownButtonFormField<OperatorSourceKind>(
+                          isExpanded: true,
+                          initialValue: _sourceKind,
+                          decoration: const InputDecoration(
+                            labelText: 'Source Kind *',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: const [
+                            OperatorSourceKind.companyEmployed,
+                            OperatorSourceKind.independentHire,
+                            OperatorSourceKind.contractorSupplied,
+                          ]
+                              .map(
+                                (s) => DropdownMenuItem(
+                                  value: s,
                                   child: Text(
-                                    displayText ?? 'Tap to search contractor',
+                                    s.label,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: displayText == null
-                                          ? Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant
-                                          : null,
-                                    ),
                                   ),
                                 ),
-                              );
-                            },
+                              )
+                              .toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _sourceKind = val;
+                                _selectedContractorId = null;
+                              });
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        if (_sourceKind ==
+                            OperatorSourceKind.contractorSupplied)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: FormField<String?>(
+                              initialValue: _selectedContractorId,
+                              validator: (_) {
+                                if (_sourceKind ==
+                                        OperatorSourceKind.contractorSupplied &&
+                                    (_selectedContractorId == null ||
+                                        _selectedContractorId!.isEmpty)) {
+                                  return 'Contractor is required';
+                                }
+                                return null;
+                              },
+                              builder: (state) {
+                                final selected = _contractors
+                                    .where((c) => c.id == _selectedContractorId)
+                                    .firstOrNull;
+                                final displayText = selected == null
+                                    ? widget.existingOperator?.currentEngagement
+                                        ?.contractorName
+                                    : (selected.code != null &&
+                                            selected.code!.isNotEmpty
+                                        ? '${selected.name} (${selected.code})'
+                                        : selected.name);
+                                return InkWell(
+                                  onTap: () async {
+                                    final picked =
+                                        await AppBottomSheet.show<String>(
+                                      context,
+                                      builder: (_) =>
+                                          _SearchableContractorSheet(
+                                        contractors: _contractors,
+                                        selectedId: _selectedContractorId,
+                                        onRefreshed: (updated) {
+                                          if (mounted) {
+                                            setState(
+                                              () => _contractors = updated,
+                                            );
+                                          }
+                                        },
+                                      ),
+                                    );
+                                    if (picked != null && mounted) {
+                                      setState(
+                                        () => _selectedContractorId = picked,
+                                      );
+                                      state.didChange(picked);
+                                    }
+                                  },
+                                  child: InputDecorator(
+                                    decoration: InputDecoration(
+                                      labelText: 'Contractor *',
+                                      border: const OutlineInputBorder(),
+                                      errorText: state.errorText,
+                                      suffixIcon: const Icon(
+                                        Icons.search,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      displayText ?? 'Tap to search contractor',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: displayText == null
+                                            ? Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                    ],
-                    TextFormField(
-                      controller: _designationController,
-                      decoration: const InputDecoration(
-                        labelText: 'Designation (optional)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _tradeCategoryController,
-                      decoration: const InputDecoration(
-                        labelText: 'Trade Category (optional)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _joiningDateController,
-                      readOnly: true,
-                      onTap: () => _pickDate(
-                        _joiningDateController,
-                        DateTime.now(),
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Joining Date (optional)',
-                        hintText: 'YYYY-MM-DD',
-                        suffixIcon: Icon(
-                          Icons.calendar_today_outlined,
-                          size: 18,
-                        ),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _phoneController,
-                      keyboardType: TextInputType.phone,
-                      validator: (v) => AppValidators.phone(
-                        v,
-                        label: 'Contact phone',
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Contact Phone (optional)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      validator: (v) => AppValidators.email(
-                        v,
-                        label: 'Contact email',
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Contact Email (optional)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _emergencyNameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Emergency Contact Name',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _emergencyPhoneController,
-                      keyboardType: TextInputType.phone,
-                      validator: (v) => AppValidators.phone(
-                        v,
-                        label: 'Emergency contact phone',
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Emergency Contact Phone',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (!_isEdit) ...[
+                      ],
                       TextFormField(
-                        controller: _engStartController,
+                        controller: _designationController,
+                        decoration: const InputDecoration(
+                          labelText: 'Designation (optional)',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _tradeCategoryController,
+                        decoration: const InputDecoration(
+                          labelText: 'Trade Category (optional)',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _joiningDateController,
                         readOnly: true,
                         onTap: () => _pickDate(
-                          _engStartController,
+                          _joiningDateController,
                           DateTime.now(),
                         ),
                         decoration: const InputDecoration(
-                          labelText: 'Engagement Start Date (optional)',
+                          labelText: 'Joining Date (optional)',
                           hintText: 'YYYY-MM-DD',
                           suffixIcon: Icon(
                             Icons.calendar_today_outlined,
@@ -809,241 +995,300 @@ class _MachineryOperatorFormScreenState
                           border: OutlineInputBorder(),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _engEndController,
-                        readOnly: true,
-                        onTap: () => _pickDate(
-                          _engEndController,
-                          DateTime.now().add(const Duration(days: 180)),
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'Engagement End Date (optional)',
-                          hintText: 'YYYY-MM-DD',
-                          suffixIcon: Icon(
-                            Icons.calendar_today_outlined,
-                            size: 18,
+                      if (!_isEdit) ...[
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _engStartController,
+                          readOnly: true,
+                          onTap: () => _pickDate(
+                            _engStartController,
+                            DateTime.now(),
                           ),
-                          border: OutlineInputBorder(),
+                          decoration: const InputDecoration(
+                            labelText: 'Engagement Start Date (optional)',
+                            hintText: 'YYYY-MM-DD',
+                            suffixIcon: Icon(
+                              Icons.calendar_today_outlined,
+                              size: 18,
+                            ),
+                            border: OutlineInputBorder(),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _remarksController,
-                        decoration: const InputDecoration(
-                          labelText: 'Engagement Remarks (optional)',
-                          border: OutlineInputBorder(),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _engEndController,
+                          readOnly: true,
+                          onTap: () => _pickDate(
+                            _engEndController,
+                            DateTime.now().add(const Duration(days: 180)),
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Engagement End Date (optional)',
+                            hintText: 'YYYY-MM-DD',
+                            suffixIcon: Icon(
+                              Icons.calendar_today_outlined,
+                              size: 18,
+                            ),
+                            border: OutlineInputBorder(),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _remarksController,
+                          decoration: const InputDecoration(
+                            labelText: 'Engagement Remarks (optional)',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ],
                     ],
-                    TextFormField(
-                      controller: _dobController,
-                      readOnly: true,
-                      onTap: () =>
-                          _pickDate(_dobController, DateTime(1990, 1, 1)),
-                      decoration: const InputDecoration(
-                        labelText: 'Date of Birth (optional)',
-                        hintText: 'YYYY-MM-DD',
-                        suffixIcon: Icon(
-                          Icons.calendar_today_outlined,
-                          size: 18,
+                    // STEP 3: Contact, Address & Documents
+                    if (_currentStep == 2) ...[
+                      TextFormField(
+                        controller: _phoneController,
+                        keyboardType: TextInputType.phone,
+                        validator: (v) => AppValidators.phone(
+                          v,
+                          label: 'Contact phone',
                         ),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _expStartController,
-                      readOnly: true,
-                      onTap: () => _pickDate(
-                        _expStartController,
-                        DateTime(DateTime.now().year - 3),
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Experience Start Date (optional)',
-                        hintText: 'YYYY-MM-DD',
-                        suffixIcon: Icon(
-                          Icons.calendar_today_outlined,
-                          size: 18,
+                        decoration: const InputDecoration(
+                          labelText: 'Contact Phone (optional)',
+                          border: OutlineInputBorder(),
                         ),
-                        border: OutlineInputBorder(),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _currentAddrController,
-                      decoration: const InputDecoration(
-                        labelText: 'Current Address',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _permanentAddrController,
-                      decoration: const InputDecoration(
-                        labelText: 'Permanent Address',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _notesController,
-                      maxLines: 2,
-                      decoration: const InputDecoration(
-                        labelText: 'Notes (e.g. 5 yrs excavator experience)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _buildUploadCard(
-                      context,
-                      isDark: isDark,
-                      title: 'Profile Photo (Document Upload)',
-                      uploading: _uploadingPhoto,
-                      docId: _profilePhotoDocumentId,
-                      fileName: _uploadedFileName,
-                      localPath: _profilePhotoLocalPath,
-                      networkUrl: _profilePhotoUrl,
-                      onCamera: () => _pickAndUploadPhoto(
-                        ImageSource.camera,
-                        isLicense: false,
-                      ),
-                      onGallery: () => _pickAndUploadPhoto(
-                        ImageSource.gallery,
-                        isLicense: false,
-                      ),
-                    ),
-                    if (!_isEdit) ...[
                       const SizedBox(height: 12),
-                      _buildUploadCard(
-                        context,
-                        isDark: isDark,
-                        title: 'Operator Document (optional)',
-                        uploading: _uploadingLicense,
-                        docId: _licenseDocumentId,
-                        fileName: _licenseFileName,
-                        localPath: _licenseLocalPath,
-                        networkUrl: _licenseUrl,
-                        contentType: _licenseContentType,
-                        onCamera: () => _pickAndUploadPhoto(
-                          ImageSource.camera,
-                          isLicense: true,
+                      TextFormField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        validator: (v) => AppValidators.email(
+                          v,
+                          label: 'Contact email',
                         ),
-                        onGallery: () => _pickAndUploadPhoto(
-                          ImageSource.gallery,
-                          isLicense: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Contact Email (optional)',
+                          border: OutlineInputBorder(),
                         ),
-                        onPdf: _pickAndUploadPdfOrFile,
-                        extra: Column(
-                          children: [
-                            const SizedBox(height: 10),
-                            DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              initialValue: _documentType,
-                              decoration: const InputDecoration(
-                                labelText: 'Document Type',
-                                border: OutlineInputBorder(),
-                              ),
-                              items: _kOperatorDocTypes
-                                  .map(
-                                    (t) => DropdownMenuItem<String>(
-                                      value: t.$1,
-                                      child: Text(
-                                        t.$2,
-                                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _emergencyNameController,
+                        decoration: const InputDecoration(
+                          labelText: 'Emergency Contact Name',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _emergencyPhoneController,
+                        keyboardType: TextInputType.phone,
+                        validator: (v) => AppValidators.phone(
+                          v,
+                          label: 'Emergency contact phone',
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Emergency Contact Phone',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _currentAddrController,
+                        decoration: const InputDecoration(
+                          labelText: 'Current Address',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _permanentAddrController,
+                        decoration: const InputDecoration(
+                          labelText: 'Permanent Address',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _notesController,
+                        maxLines: 2,
+                        decoration: const InputDecoration(
+                          labelText: 'Notes (e.g. 5 yrs excavator experience)',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      if (!_isEdit) ...[
+                        const SizedBox(height: 12),
+                        _buildUploadCard(
+                          context,
+                          isDark: isDark,
+                          title: 'Operator Document (optional)',
+                          uploading: _uploadingLicense,
+                          docId: _licenseDocumentId,
+                          fileName: _licenseFileName,
+                          localPath: _licenseLocalPath,
+                          networkUrl: _licenseUrl,
+                          contentType: _licenseContentType,
+                          onCamera: () => _pickAndUploadPhoto(
+                            ImageSource.camera,
+                            isLicense: true,
+                          ),
+                          onGallery: () => _pickAndUploadPhoto(
+                            ImageSource.gallery,
+                            isLicense: true,
+                          ),
+                          onPdf: _pickAndUploadPdfOrFile,
+                          extra: Column(
+                            children: [
+                              const SizedBox(height: 10),
+                              DropdownButtonFormField<String>(
+                                isExpanded: true,
+                                initialValue: _documentType,
+                                decoration: const InputDecoration(
+                                  labelText: 'Document Type',
+                                  border: OutlineInputBorder(),
+                                ),
+                                items: _kOperatorDocTypes
+                                    .map(
+                                      (t) => DropdownMenuItem<String>(
+                                        value: t.$1,
+                                        child: Text(
+                                          t.$2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
                                       ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (val) {
-                                if (val != null) {
-                                  setState(() => _documentType = val);
-                                }
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            TextFormField(
-                              controller: _docTitleController,
-                              decoration: const InputDecoration(
-                                labelText: 'Document Title',
-                                border: OutlineInputBorder(),
+                                    )
+                                    .toList(),
+                                onChanged: (val) {
+                                  if (val != null) {
+                                    setState(() => _documentType = val);
+                                  }
+                                },
                               ),
-                            ),
-                            const SizedBox(height: 10),
-                            TextFormField(
-                              controller: _licenseNoController,
-                              decoration: const InputDecoration(
-                                labelText: 'Document Number',
-                                border: OutlineInputBorder(),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            TextFormField(
-                              controller: _licenseAuthorityController,
-                              decoration: const InputDecoration(
-                                labelText: 'Issuing Authority',
-                                border: OutlineInputBorder(),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            TextFormField(
-                              controller: _licenseIssueController,
-                              readOnly: true,
-                              onTap: () => _pickDate(
-                                _licenseIssueController,
-                                DateTime.now(),
-                              ),
-                              decoration: const InputDecoration(
-                                labelText: 'Issue Date',
-                                hintText: 'YYYY-MM-DD',
-                                suffixIcon: Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 18,
-                                ),
-                                border: OutlineInputBorder(),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            TextFormField(
-                              controller: _licenseExpiryController,
-                              readOnly: true,
-                              onTap: () => _pickDate(
-                                _licenseExpiryController,
-                                DateTime.now().add(
-                                  const Duration(days: 365 * 5),
+                              const SizedBox(height: 10),
+                              TextFormField(
+                                controller: _docTitleController,
+                                decoration: const InputDecoration(
+                                  labelText: 'Document Title',
+                                  border: OutlineInputBorder(),
                                 ),
                               ),
-                              decoration: const InputDecoration(
-                                labelText: 'Expiry Date',
-                                hintText: 'YYYY-MM-DD',
-                                suffixIcon: Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 18,
+                              const SizedBox(height: 10),
+                              TextFormField(
+                                controller: _licenseNoController,
+                                decoration: const InputDecoration(
+                                  labelText: 'Document Number',
+                                  border: OutlineInputBorder(),
                                 ),
-                                border: OutlineInputBorder(),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 10),
+                              TextFormField(
+                                controller: _licenseAuthorityController,
+                                decoration: const InputDecoration(
+                                  labelText: 'Issuing Authority',
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              TextFormField(
+                                controller: _licenseIssueController,
+                                readOnly: true,
+                                onTap: () => _pickDate(
+                                  _licenseIssueController,
+                                  DateTime.now(),
+                                ),
+                                decoration: const InputDecoration(
+                                  labelText: 'Issue Date',
+                                  hintText: 'YYYY-MM-DD',
+                                  suffixIcon: Icon(
+                                    Icons.calendar_today_outlined,
+                                    size: 18,
+                                  ),
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              TextFormField(
+                                controller: _licenseExpiryController,
+                                readOnly: true,
+                                onTap: () => _pickDate(
+                                  _licenseExpiryController,
+                                  DateTime.now().add(
+                                    const Duration(days: 365 * 5),
+                                  ),
+                                ),
+                                decoration: const InputDecoration(
+                                  labelText: 'Expiry Date',
+                                  hintText: 'YYYY-MM-DD',
+                                  suffixIcon: Icon(
+                                    Icons.calendar_today_outlined,
+                                    size: 18,
+                                  ),
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
+                      ],
                     ],
-                    const SizedBox(height: 20),
-                    AppButton(
-                      text: _isEdit ? 'Save Changes' : 'Create Operator',
-                      icon: _isEdit
-                          ? Icons.save_outlined
-                          : Icons.person_add_alt_1_rounded,
-                      isLoading: _submitting,
-                      onPressed:
-                          (_submitting || _uploadingPhoto || _uploadingLicense)
-                              ? null
-                              : _submit,
-                    ),
                     const SizedBox(height: 16),
                   ],
                 ),
               ),
+            ),
+          ),
+          // Sticky bottom Back / Next / Submit bar matching Labour Registration.
+          Container(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              10,
+              16,
+              MediaQuery.paddingOf(context).bottom + 12,
+            ),
+            decoration: BoxDecoration(
+              color: theme.cardColor,
+              border: Border(
+                top: BorderSide(
+                  color: theme.colorScheme.outlineVariant
+                      .withValues(alpha: isDark ? 0.35 : 0.55),
+                ),
+              ),
+            ),
+            child: Row(
+              children: [
+                if (_currentStep > 0) ...[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _submitting
+                          ? null
+                          : () => _goToStep(_currentStep - 1),
+                      icon: const Icon(Icons.arrow_back_rounded, size: 17),
+                      label: const Text('Back'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  flex: 2,
+                  child: _currentStep < 2
+                      ? AppButton(
+                          text: 'Next Step',
+                          icon: Icons.arrow_forward_rounded,
+                          onPressed: _nextStep,
+                        )
+                      : AppButton(
+                          text: _isEdit ? 'Save Changes' : 'Create Operator',
+                          icon: _isEdit
+                              ? Icons.save_outlined
+                              : Icons.person_add_alt_1_rounded,
+                          isLoading: _submitting,
+                          onPressed: (_submitting ||
+                                  _uploadingPhoto ||
+                                  _uploadingLicense)
+                              ? null
+                              : _submit,
+                        ),
+                ),
+              ],
             ),
           ),
         ],

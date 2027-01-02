@@ -104,6 +104,38 @@ class MachineryFuelRepositoryImpl implements MachineryFuelRepository {
       _guard(() => _remoteDataSource.getIssueVoucher(issueId));
 
   @override
+  Future<Result<FuelLedgerPage>> getStorageLedger(
+    String storageId, {
+    int limit = 200,
+    String? cursor,
+  }) =>
+      _guard(
+        () => _remoteDataSource.getStorageLedger(
+          storageId,
+          limit: limit,
+          cursor: cursor,
+        ),
+      );
+
+  @override
+  Future<Result<FuelLedgerEntry>> getLedgerEntry(String entryId) =>
+      _guard(() => _remoteDataSource.getLedgerEntry(entryId));
+
+  @override
+  Future<Result<FuelStorageSummary>> getStorageSummary(
+    String storageId, {
+    required String from,
+    required String to,
+  }) =>
+      _guard(
+        () => _remoteDataSource.getStorageSummary(
+          storageId,
+          from: from,
+          to: to,
+        ),
+      );
+
+  @override
   Future<Result<List<FuelFillRecord>>> getMachineFills(
     String machineId, {
     String? from,

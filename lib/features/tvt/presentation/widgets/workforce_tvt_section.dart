@@ -231,16 +231,60 @@ class _WorkforceTvtSectionState extends State<WorkforceTvtSection> {
     );
   }
 
+  String? _formatSessionDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final dt = DateTime.tryParse(raw.trim());
+    if (dt == null) return raw.trim();
+    return DateFormat('dd MMM yyyy').format(dt);
+  }
+
+  Widget _buildMetaChip({
+    required ThemeData theme,
+    required IconData icon,
+    required String label,
+    Color? color,
+  }) {
+    final fg = color ?? theme.colorScheme.onSurfaceVariant;
+    final bg = (color ?? theme.colorScheme.primary).withValues(alpha: 0.08);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11.5, color: fg),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.2,
+              fontWeight: FontWeight.w600,
+              color: fg,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSessionCard(ThemeData theme, ScheduledTvtSession session) {
     final sColor = _statusColor(theme, session.status);
+    final isDark = theme.brightness == Brightness.dark;
+    final formattedDate = _formatSessionDate(session.localDate);
     final timeRange = [session.startTime, session.endTime]
-        .where((e) => e != null && e.isNotEmpty)
+        .where((e) => e != null && e.trim().isNotEmpty)
         .join(' – ');
-    final subtitleParts = [
-      if (session.localDate != null) session.localDate!,
-      if (timeRange.isNotEmpty) timeRange,
-      '${session.expectedCount} ${TvtStrings.workers.toLowerCase()}',
-    ];
+    final trainer = session.trainerName?.trim();
+    final meetingPoint = session.meetingPoint?.trim();
+    final methodLabel = session.attendanceMethod.toUpperCase() == 'BOTH'
+        ? 'QR & Manual'
+        : session.attendanceMethod.toUpperCase();
+    final startModeLabel = session.startMode.toUpperCase() == 'AUTOMATIC'
+        ? 'Auto Start'
+        : 'Manual Start';
     final actionHint = session.isScheduled
         ? TvtStrings.tapToStart
         : session.isOpen
@@ -249,82 +293,252 @@ class _WorkforceTvtSectionState extends State<WorkforceTvtSection> {
                 ? TvtStrings.closedTapToView
                 : TvtStrings.cancelled;
 
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: theme.colorScheme.outline.withValues(alpha: 0.16),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: isDark ? 0.3 : 0.6),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => _openSessionDetail(session),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      session.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => _openSessionDetail(session),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: sColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        Icons.record_voice_over_rounded,
+                        size: 18,
+                        color: sColor,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: sColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(6),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  session.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 2.5),
+                                decoration: BoxDecoration(
+                                  color: sColor.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  session.status.toUpperCase(),
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: sColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (formattedDate != null ||
+                              timeRange.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 2,
+                              children: [
+                                if (formattedDate != null)
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.calendar_today_rounded,
+                                        size: 11.5,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        formattedDate,
+                                        style: TextStyle(
+                                          fontSize: 11.2,
+                                          fontWeight: FontWeight.w600,
+                                          color: theme.colorScheme.onSurface,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                if (timeRange.isNotEmpty)
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.schedule_rounded,
+                                        size: 12,
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        timeRange,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: theme
+                                              .colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                    child: Text(
-                      session.status.toUpperCase(),
+                  ],
+                ),
+                if ((trainer != null && trainer.isNotEmpty) ||
+                    (meetingPoint != null && meetingPoint.isNotEmpty)) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      if (trainer != null && trainer.isNotEmpty)
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.person_outline_rounded,
+                                size: 13.5,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  trainer,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.2,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (trainer != null &&
+                          trainer.isNotEmpty &&
+                          meetingPoint != null &&
+                          meetingPoint.isNotEmpty)
+                        const SizedBox(width: 8),
+                      if (meetingPoint != null && meetingPoint.isNotEmpty)
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.location_on_outlined,
+                                size: 13.5,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 3),
+                              Expanded(
+                                child: Text(
+                                  meetingPoint,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.2,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Divider(
+                  height: 1,
+                  color: theme.colorScheme.outlineVariant
+                      .withValues(alpha: isDark ? 0.25 : 0.45),
+                ),
+                const SizedBox(height: 7),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          _buildMetaChip(
+                            theme: theme,
+                            icon: Icons.groups_outlined,
+                            label: '${session.expectedCount} workers',
+                            color: theme.colorScheme.primary,
+                          ),
+                          _buildMetaChip(
+                            theme: theme,
+                            icon: Icons.qr_code_2_rounded,
+                            label: methodLabel,
+                          ),
+                          _buildMetaChip(
+                            theme: theme,
+                            icon: Icons.bolt_rounded,
+                            label: startModeLabel,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      actionHint,
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 10.8,
                         fontWeight: FontWeight.w700,
                         color: sColor,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      subtitleParts.join(' • '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    actionHint,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: sColor,
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  Icon(Icons.chevron_right_rounded, size: 16, color: sColor),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 1),
+                    Icon(Icons.chevron_right_rounded, size: 16, color: sColor),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

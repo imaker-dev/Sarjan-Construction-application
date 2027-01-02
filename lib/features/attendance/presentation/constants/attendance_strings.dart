@@ -27,15 +27,15 @@ class AttendanceStrings {
       'Tap Refresh Summary to load today’s site stats.';
   static String refreshSummary(String date) => 'Refresh Summary ($date)';
 
-  static const String recordSafetyTalk = 'Record Safety Talk (TVT)';
+  static const String recordSafetyTalk = 'Record Safety Talk (TBT)';
   static const String safetyTopicLabel = 'Safety Topic';
   static const String safetyTopicHint =
       'e.g. Working at heights — harness check';
   static const String remarksOptionalLabel = 'Remarks (optional)';
   static const String create = 'Create';
-  static const String loadTvts = 'Load TVTs';
-  static const String newTvt = 'New TVT';
-  static const String noTvtBriefings = 'No TVT briefings loaded for today.';
+  static const String loadTvts = 'Load TBTs';
+  static const String newTvt = 'New TBT';
+  static const String noTvtBriefings = 'No TBT briefings loaded for today.';
 
   static const String rejectDailyReport = 'Reject Daily Report';
   static const String rejectionReasonLabel = 'Rejection Reason';

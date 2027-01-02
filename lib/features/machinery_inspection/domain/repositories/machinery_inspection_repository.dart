@@ -87,6 +87,15 @@ abstract class MachineryInspectionRepository {
   Future<Map<String, dynamic>> getMachineReadiness(String machineId);
   Future<Map<String, dynamic>> getMachineReadinessPreview(String machineId);
 
+  Future<Map<String, dynamic>> createExternalExamination(
+    String machineId,
+    Map<String, dynamic> payload,
+  );
+
+  Future<List<Map<String, dynamic>>> listExternalExaminations(
+    String machineId,
+  );
+
   Future<MachineDamageReportItem> reportMachineDamage(
     String machineId,
     Map<String, dynamic> payload,
@@ -106,7 +115,10 @@ abstract class MachineryInspectionRepository {
     required String idempotencyKey,
   });
 
-  Future<List<MachineSafetyHoldItem>> listMachineHolds(String machineId);
+  Future<List<MachineSafetyHoldItem>> listMachineHolds(
+    String machineId, {
+    int? limit,
+  });
 
   Future<UploadedMediaFile> uploadPhoto({
     required String filePath,

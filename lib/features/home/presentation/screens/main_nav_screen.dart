@@ -7,25 +7,23 @@ import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/theme/bloc/theme_bloc.dart';
 import 'package:sarjan_construction/core/theme/bloc/theme_event.dart';
 import 'package:sarjan_construction/core/theme/bloc/theme_state.dart';
-import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
 import 'package:sarjan_construction/core/widgets/app_button.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
+import 'package:sarjan_construction/core/widgets/user_avatar.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/domain/repositories/auth_repository.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_event.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/mfa_settings_cubit.dart';
+import 'package:sarjan_construction/features/auth/presentation/screens/profile_screen.dart';
 // Temporarily hidden: Change Password & 2FA section is disabled for now.
 // import 'package:sarjan_construction/features/auth/presentation/widgets/security_settings_card.dart';
-import 'package:sarjan_construction/features/contractor_safety/presentation/screens/contractor_profile_screen.dart';
 // Temporarily hidden: SOS / Emergency module is disabled for now.
 // import 'package:sarjan_construction/features/emergency/presentation/screens/emergency_dashboard_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/home_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/theme_selection_screen.dart';
 import 'package:sarjan_construction/features/home/presentation/widgets/app_user_drawer.dart';
-import 'package:sarjan_construction/features/housekeeping/presentation/screens/housekeeping_screen.dart';
-import 'package:sarjan_construction/features/labour_transfer/presentation/screens/labour_transfer_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_dashboard_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_fuel_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/machinery_register_screen.dart';
@@ -34,14 +32,9 @@ import 'package:sarjan_construction/features/machinery/presentation/screens/mach
 import 'package:sarjan_construction/features/machinery/presentation/screens/machine_qr_scanner_screen.dart';
 import 'package:sarjan_construction/features/machinery/presentation/screens/operator_register_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_inspection_home_screen.dart';
-import 'package:sarjan_construction/features/safety_audits/presentation/screens/audit_register_screen.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/notifications_bottom_sheet.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_register_screen.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/screens/hazard_register_screen.dart';
-import 'package:sarjan_construction/features/safety_induction/presentation/screens/induction_register_screen.dart';
-import 'package:sarjan_construction/features/safety_material/presentation/screens/safety_material_request_screen.dart';
-import 'package:sarjan_construction/features/safety_meetings/presentation/screens/meeting_register_screen.dart';
-import 'package:sarjan_construction/features/safety_reports/presentation/screens/reports_dashboard_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/client_inventory_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/department_request_inbox_screen.dart';
 import 'package:sarjan_construction/features/store/presentation/screens/direct_issue_screen.dart';
@@ -75,6 +68,31 @@ class MainNavScreen extends StatefulWidget {
     return true;
   }
 
+  static bool openWorkforce(BuildContext context, {int tabIndex = 0}) {
+    final state = context.findAncestorStateOfType<_MainNavScreenState>();
+    if (state == null) return false;
+    state.openWorkforceTab(tabIndex);
+    return true;
+  }
+
+  static bool openWorkforceTbt(BuildContext context) {
+    return openWorkforce(context, tabIndex: 1);
+  }
+
+  static bool openSafetyHazards(BuildContext context) {
+    final state = context.findAncestorStateOfType<_MainNavScreenState>();
+    if (state == null) return false;
+    state.openSafetyTab(2);
+    return true;
+  }
+
+  static bool openMachineryTab(BuildContext context, int tabIndex) {
+    final state = context.findAncestorStateOfType<_MainNavScreenState>();
+    if (state == null) return false;
+    state.openMachineryTab(tabIndex);
+    return true;
+  }
+
   @override
   State<MainNavScreen> createState() => _MainNavScreenState();
 }
@@ -82,9 +100,37 @@ class MainNavScreen extends StatefulWidget {
 class _MainNavScreenState extends State<MainNavScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _currentIndex = 0;
+  final Set<int> _visitedIndices = <int>{0};
+  ActiveDepartment? _lastDepartment;
+  int _workforceInitialTab = 0;
+  int _workforceTabSwitchToken = 0;
 
   void openDrawer() {
     _scaffoldKey.currentState?.openDrawer();
+  }
+
+  void openWorkforceTab(int tabIndex) {
+    setState(() {
+      _currentIndex = 1;
+      _visitedIndices.add(1);
+      _workforceInitialTab = tabIndex.clamp(0, 1);
+      _workforceTabSwitchToken++;
+    });
+  }
+
+  void openSafetyTab(int index) {
+    setState(() {
+      _currentIndex = index;
+      _visitedIndices.add(index);
+    });
+  }
+
+  void openMachineryTab(int index) {
+    final safe = index.clamp(0, 5);
+    setState(() {
+      _currentIndex = safe;
+      _visitedIndices.add(safe);
+    });
   }
 
   ActiveDepartment _resolveDepartment(AuthUser? user) {
@@ -97,7 +143,6 @@ class _MainNavScreenState extends State<MainNavScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final authState = context.watch<AuthBloc>().state;
     final currentUser = authState.user;
 
@@ -117,14 +162,17 @@ class _MainNavScreenState extends State<MainNavScreen> {
         SettingsTab(),
       ];
     } else if (isSafety) {
-      pages = const [
-        HomeScreen(),
-        WorkforceScreen(),
-        HazardRegisterScreen(),
+      pages = [
+        const HomeScreen(),
+        WorkforceScreen(
+          initialTab: _workforceInitialTab,
+          tabSwitchToken: _workforceTabSwitchToken,
+        ),
+        const HazardRegisterScreen(),
         // TasksScreen(),
-        DocumentRegisterScreen(),
-        MachineryAvailabilityHomeScreen(),
-        SettingsTab(),
+        const DocumentRegisterScreen(),
+        const MachineryAvailabilityHomeScreen(),
+        const SettingsTab(),
       ];
     } else {
       pages = const [
@@ -184,9 +232,9 @@ class _MainNavScreenState extends State<MainNavScreen> {
         //   label: AppStrings.navTasks,
         // ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.folder_shared_outlined),
-          activeIcon: Icon(Icons.folder_shared_rounded),
-          label: AppStrings.navDocuments,
+          icon: Icon(Icons.assignment_outlined),
+          activeIcon: Icon(Icons.assignment_rounded),
+          label: AppStrings.navRecords,
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.event_available_outlined),
@@ -229,23 +277,50 @@ class _MainNavScreenState extends State<MainNavScreen> {
     }
 
     final safeIndex = _currentIndex.clamp(0, pages.length - 1);
+    if (_lastDepartment != effectiveDept) {
+      _lastDepartment = effectiveDept;
+      _visitedIndices
+        ..clear()
+        ..add(safeIndex);
+    } else {
+      _visitedIndices.add(safeIndex);
+    }
+
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final bottomClearance = 68 + MediaQuery.paddingOf(context).bottom + 10;
 
     return Scaffold(
       key: _scaffoldKey,
+      extendBody: !keyboardOpen,
+      resizeToAvoidBottomInset: false,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       drawer: const AppUserDrawer(),
-      body: pages[safeIndex],
-      bottomNavigationBar: BottomNavigationBar(
+      body: Padding(
+        padding: EdgeInsets.only(bottom: keyboardOpen ? 0 : bottomClearance),
+        child: MediaQuery.removePadding(
+          context: context,
+          removeBottom: !keyboardOpen,
+          child: IndexedStack(
+            index: safeIndex,
+            children: [
+              for (var i = 0; i < pages.length; i++)
+                _visitedIndices.contains(i) ? pages[i] : const SizedBox.shrink(),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: keyboardOpen
+          ? null
+          : _FloatingBottomNavBar(
         currentIndex: safeIndex,
+        items: navItems,
         onTap: (index) {
+          if (index == _currentIndex) return;
           setState(() {
             _currentIndex = index;
+            _visitedIndices.add(index);
           });
         },
-        type: BottomNavigationBarType.fixed,
-        selectedFontSize: 11.5,
-        unselectedFontSize: 11,
-        items: navItems,
-        selectedItemColor: theme.colorScheme.primary,
       ),
     );
   }
@@ -298,504 +373,623 @@ class _SettingsTabState extends State<SettingsTab> {
     final isStore = effectiveDept == ActiveDepartment.store;
     final isSafety = effectiveDept == ActiveDepartment.safety;
     final isMachinery = effectiveDept == ActiveDepartment.machinery;
+    final primary = theme.colorScheme.primary;
+    final isDark = theme.brightness == Brightness.dark;
+    final topPad = MediaQuery.paddingOf(context).top;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(HomeStrings.moreDepartmentHub),
-        centerTitle: true,
-      ),
-      body: BlocBuilder<ThemeBloc, ThemeState>(
-        builder: (context, themeState) {
-          final currentTheme = themeState.colorTheme;
+      body: Column(
+        children: [
+          Container(height: topPad, color: primary),
+          Expanded(
+            child: BlocBuilder<ThemeBloc, ThemeState>(
+              builder: (context, themeState) {
+                final currentTheme = themeState.colorTheme;
+                final deptBadgeLabel = isMachinery
+                    ? HomeStrings.machineryBadge
+                    : (isSafety
+                          ? HomeStrings.safetyBadge
+                          : HomeStrings.storeBadge);
 
-          return ListView(
-            padding: context.pAll(4),
-            children: [
-              if (currentUser == null)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 22,
-                        backgroundColor: theme.colorScheme.primary.withValues(
-                          alpha: 0.1,
-                        ),
-                        child: Icon(
-                          Icons.person_outline_rounded,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              AppStrings.notSignedIn,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              AppStrings.notSignedInSubtitle,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => context.go('/login'),
-                        child: const Text(AppStrings.signIn),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                Container(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: currentTheme.primary.withValues(alpha: 0.3),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: currentTheme.primary.withValues(alpha: 0.06),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
+                return ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    // Curved primary header
+                    Container(
+                      width: double.infinity,
+                      color: primary,
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          CircleAvatar(
-                            radius: 22,
-                            backgroundColor: currentTheme.primary,
-                            child: Text(
-                              currentUser.name.isNotEmpty
-                                  ? currentUser.name[0].toUpperCase()
-                                  : 'U',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                              ),
+                          const Text(
+                            'More',
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              height: 1.1,
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        currentUser.name,
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                          color: theme.colorScheme.onSurface,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    AppStatusChip(
-                                      label:
-                                          (currentUser
-                                                  .functionalRoleKey
-                                                  ?.isNotEmpty ??
-                                              false)
-                                          ? currentUser.functionalRoleKey!
-                                                .toUpperCase()
-                                          : (isMachinery
-                                                ? HomeStrings.machineryBadge
-                                                : (isSafety
-                                                      ? HomeStrings.safetyBadge
-                                                      : HomeStrings
-                                                            .storeBadge)),
-                                      color: isMachinery
-                                          ? Colors.amber.shade800
-                                          : (isSafety
-                                                ? AppPalette.success
-                                                : Colors.teal),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  currentUser.email,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: theme.colorScheme.onSurface
-                                        .withValues(alpha: 0.65),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
+                          const SizedBox(height: 1),
+                          Text(
+                            'Department hub',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white.withValues(alpha: 0.88),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest
-                              .withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '${(currentUser.roleName?.isNotEmpty ?? false) ? currentUser.roleName! : currentUser.role} • ${currentUser.department}',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: currentTheme.primary,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                    ),
+
+                    // Overlapping profile card
+                    Stack(
+                      children: [
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: 34,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: primary,
+                              borderRadius: const BorderRadius.vertical(
+                                bottom: Radius.circular(22),
                               ),
                             ),
-                            Text(
-                              currentUser.companyName.isNotEmpty
-                                  ? currentUser.companyName
-                                  : 'Sarjan Construction',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.6,
-                                ),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: theme.colorScheme.outline.withValues(alpha: 0.18),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    // Temporarily hidden: SOS / Emergency button is disabled for now.
-                    // Expanded(
-                    //   child: _CommonQuickToolButton(
-                    //     icon: Icons.emergency_rounded,
-                    //     color: AppPalette.danger,
-                    //     label: AppStrings.emergencySos,
-                    //     onTap: () {
-                    //       Navigator.of(context).push(
-                    //         MaterialPageRoute<void>(
-                    //           builder: (_) => const EmergencyDashboardScreen(),
-                    //         ),
-                    //       );
-                    //     },
-                    //   ),
-                    // ),
-                    // Container(
-                    //   width: 1,
-                    //   height: 32,
-                    //   color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                    // ),
-                    Expanded(
-                      child: _CommonQuickToolButton(
-                        icon: Icons.qr_code_scanner_rounded,
-                        color: theme.colorScheme.primary,
-                        label: AppStrings.qrScanner,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => isMachinery
-                                  ? const MachineQrScannerScreen()
-                                  : const QrAttendanceScannerScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    Container(
-                      width: 1,
-                      height: 32,
-                      color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                    ),
-                    Expanded(
-                      child: _CommonQuickToolButton(
-                        icon: Icons.notifications_active_rounded,
-                        color: AppPalette.warning,
-                        label: AppStrings.notifications,
-                        onTap: () {
-                          AppBottomSheet.show<void>(
-                            context,
-                            builder: (_) => const NotificationsBottomSheet(),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              const AppSectionHeader(title: AppStrings.appearanceAndTheme),
-              const SizedBox(height: 6),
-
-              Container(
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: theme.colorScheme.outline.withValues(alpha: 0.18),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    InkWell(
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(14),
-                      ),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const ThemeSelectionScreen(),
                           ),
-                        );
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
                         ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  colors: [
-                                    currentTheme.primary,
-                                    currentTheme.secondary,
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 2, 14, 0),
+                          child: currentUser == null
+                              ? Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: theme.cardColor,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: theme.colorScheme.outlineVariant
+                                          .withValues(
+                                            alpha: isDark ? 0.38 : 0.42,
+                                          ),
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: isDark ? 0.22 : 0.06,
+                                        ),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 52,
+                                        height: 52,
+                                        decoration: BoxDecoration(
+                                          color: primary.withValues(
+                                            alpha: isDark ? 0.24 : 0.12,
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                        ),
+                                        child: Icon(
+                                          Icons.person_outline_rounded,
+                                          color: primary,
+                                          size: 26,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              AppStrings.notSignedIn,
+                                              style: theme.textTheme.titleSmall
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.bold,
+                                                    color: theme
+                                                        .colorScheme.onSurface,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              AppStrings.notSignedInSubtitle,
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                    color: theme.colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => context.go('/login'),
+                                        child: const Text(AppStrings.signIn),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : Container(
+                                  decoration: BoxDecoration(
+                                    color: theme.cardColor,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: theme.colorScheme.outlineVariant
+                                          .withValues(
+                                            alpha: isDark ? 0.38 : 0.42,
+                                          ),
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: isDark ? 0.22 : 0.06,
+                                        ),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(20),
+                                      onTap: () => Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => const ProfileScreen(),
+                                        ),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(11),
+                                        child: Row(
+                                          children: [
+                                            UserAvatar(
+                                              photoUrl: currentUser.photoUrl,
+                                              name: currentUser.name,
+                                              radius: 22,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              backgroundColor: primary
+                                                  .withValues(
+                                                    alpha: isDark ? 0.24 : 0.12,
+                                                  ),
+                                              textColor: primary,
+                                              fontSize: 18,
+                                            ),
+                                            const SizedBox(width: 11),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      Flexible(
+                                                        child: Text(
+                                                          currentUser.name,
+                                                          style: TextStyle(
+                                                            fontSize: 14.5,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                            color: theme
+                                                                .colorScheme
+                                                                .onSurface,
+                                                          ),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 6),
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets.symmetric(
+                                                              horizontal: 8,
+                                                              vertical: 2,
+                                                            ),
+                                                        decoration: BoxDecoration(
+                                                          color: primary
+                                                              .withValues(
+                                                                alpha: isDark
+                                                                    ? 0.26
+                                                                    : 0.12,
+                                                              ),
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                16,
+                                                              ),
+                                                        ),
+                                                        child: Text(
+                                                          (currentUser
+                                                                      .primaryDepartment
+                                                                      ?.departmentName
+                                                                      .isNotEmpty ??
+                                                                  false)
+                                                              ? currentUser
+                                                                    .primaryDepartment!
+                                                                    .departmentName
+                                                              : deptBadgeLabel,
+                                                          style: TextStyle(
+                                                            fontSize: 10,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                            color: primary,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 1),
+                                                  Text(
+                                                    currentUser.email,
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      color: theme.colorScheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                  const SizedBox(height: 1),
+                                                  Text(
+                                                    '${(currentUser.designation?.isNotEmpty ?? false) ? currentUser.designation! : ((currentUser.roleName?.isNotEmpty ?? false) ? currentUser.roleName! : currentUser.role)} • ${currentUser.department}',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: primary,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                  Text(
+                                                    currentUser
+                                                            .companyName
+                                                            .isNotEmpty
+                                                        ? currentUser
+                                                              .companyName
+                                                        : 'Sarjan Construction Pvt. Ltd.',
+                                                    style: TextStyle(
+                                                      fontSize: 10.5,
+                                                      color: theme.colorScheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Icon(
+                                              Icons.chevron_right_rounded,
+                                              size: 20,
+                                              color: theme
+                                                  .colorScheme.onSurfaceVariant,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ],
+                    ),
+
+                    // Body content
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Quick tools card (QR scanner & Notifications)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 9,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.cardColor,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: theme.colorScheme.outlineVariant
+                                    .withValues(alpha: isDark ? 0.35 : 0.42),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(
+                                    alpha: isDark ? 0.22 : 0.045,
+                                  ),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _CommonQuickToolButton(
+                                    icon: Icons.qr_code_scanner_rounded,
+                                    color: primary,
+                                    label: AppStrings.qrScanner,
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => isMachinery
+                                              ? const MachineQrScannerScreen()
+                                              : const QrAttendanceScannerScreen(),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                                Expanded(
+                                  child: _CommonQuickToolButton(
+                                    icon: Icons.notifications_none_rounded,
+                                    color: AppPalette.warning,
+                                    label: AppStrings.notifications,
+                                    onTap: () {
+                                      AppBottomSheet.show<void>(
+                                        context,
+                                        builder: (_) =>
+                                            const NotificationsBottomSheet(),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 12),
+
+                          Text(
+                            AppStrings.appearanceAndTheme,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+
+                          Container(
+                            decoration: BoxDecoration(
+                              color: theme.cardColor,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: theme.colorScheme.outlineVariant
+                                    .withValues(alpha: isDark ? 0.35 : 0.42),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(
+                                    alpha: isDark ? 0.22 : 0.045,
+                                  ),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              children: [
+                                InkWell(
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(16),
+                                  ),
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            const ThemeSelectionScreen(),
+                                      ),
+                                    );
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                AppStrings.colorTheme,
+                                                style: TextStyle(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: theme
+                                                      .colorScheme.onSurface,
+                                                ),
+                                              ),
+                                              Text(
+                                                'Active: ${currentTheme.label}',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: theme.colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        Container(
+                                          width: 20,
+                                          height: 20,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: currentTheme.primary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Icon(
+                                          Icons.chevron_right_rounded,
+                                          size: 18,
+                                          color: theme
+                                              .colorScheme.onSurfaceVariant,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                Divider(
+                                  height: 1,
+                                  indent: 14,
+                                  endIndent: 14,
+                                  color: theme.colorScheme.outline.withValues(
+                                    alpha: 0.12,
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 6,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              AppStrings.darkMode,
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: theme
+                                                    .colorScheme.onSurface,
+                                              ),
+                                            ),
+                                            Text(
+                                              themeState.isDarkMode
+                                                  ? AppStrings.darkThemeActive
+                                                  : AppStrings.lightThemeActive,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: theme.colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Transform.scale(
+                                        scale: 0.88,
+                                        child: Switch(
+                                          value: themeState.isDarkMode,
+                                          onChanged: (_) {
+                                            context.read<ThemeBloc>().add(
+                                              const ToggleThemeMode(),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 18),
+
+                          AppSectionHeader(
+                            title: isMachinery
+                                ? HomeStrings.machineryHubTitle
+                                : (isStore
+                                      ? AppStrings.storeHubTitle
+                                      : AppStrings.safetyHubTitle),
+                            badge: isMachinery
+                                ? HomeStrings.machinery001071
+                                : (isStore
+                                      ? HomeStrings.store001064
+                                      : HomeStrings.modules519),
+                          ),
+                          const SizedBox(height: 8),
+
+                          _buildCategoryFilterPills(theme, effectiveDept),
+
+                          const SizedBox(height: 10),
+
+                          _buildDepartmentGrid(context, theme, effectiveDept),
+
+                          const SizedBox(height: 18),
+
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 10,
+                              horizontal: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.cardColor,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: theme.colorScheme.outline.withValues(
+                                  alpha: 0.15,
                                 ),
                               ),
-                              child: const Icon(
-                                Icons.palette_rounded,
-                                color: Colors.white,
-                                size: 18,
-                              ),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    AppStrings.colorTheme,
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: theme.colorScheme.onSurface,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Active: ${currentTheme.label}',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: [
+                                _StatusBadge(
+                                  label: HomeStrings.success,
+                                  color: AppPalette.success,
+                                ),
+                                _StatusBadge(
+                                  label: HomeStrings.danger,
+                                  color: AppPalette.danger,
+                                ),
+                                _StatusBadge(
+                                  label: HomeStrings.warning,
+                                  color: AppPalette.warning,
+                                ),
+                                _StatusBadge(
+                                  label: HomeStrings.info,
+                                  color: AppPalette.info,
+                                ),
+                              ],
                             ),
-                            Container(
-                              width: 16,
-                              height: 16,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: currentTheme.primary,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Container(
-                              width: 12,
-                              height: 12,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: currentTheme.secondary,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 20,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ],
-                        ),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          AppButton(
+                            text: HomeStrings.signOut,
+                            isOutlined: true,
+                            icon: Icons.logout_rounded,
+                            onPressed: () {
+                              context.read<AuthBloc>().add(
+                                const LogoutSubmitted(),
+                              );
+                              context.go('/login');
+                            },
+                          ),
+                        ],
                       ),
-                    ),
-                    Divider(
-                      height: 1,
-                      color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                    ),
-                    SwitchListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 0,
-                      ),
-                      title: Text(
-                        AppStrings.darkMode,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      subtitle: Text(
-                        themeState.isDarkMode
-                            ? AppStrings.darkThemeActive
-                            : AppStrings.lightThemeActive,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      secondary: Icon(
-                        themeState.isDarkMode
-                            ? Icons.dark_mode
-                            : Icons.light_mode,
-                        color: theme.colorScheme.primary,
-                        size: 22,
-                      ),
-                      value: themeState.isDarkMode,
-                      onChanged: (_) {
-                        context.read<ThemeBloc>().add(const ToggleThemeMode());
-                      },
                     ),
                   ],
-                ),
-              ),
-
-              // Temporarily hidden: Change Password & 2FA section is disabled for now.
-              // if (hasMfaCubit) ...[
-              //   const SizedBox(height: 14),
-              //   const AppSectionHeader(title: HomeStrings.accountSecurity),
-              //   const SizedBox(height: 6),
-              //   const SecuritySettingsCard(),
-              // ],
-
-              const SizedBox(height: 14),
-
-              AppSectionHeader(
-                title: isMachinery
-                    ? HomeStrings.machineryHubTitle
-                    : (isStore
-                          ? AppStrings.storeHubTitle
-                          : AppStrings.safetyHubTitle),
-                badge: isMachinery
-                    ? HomeStrings.machinery001071
-                    : (isStore
-                          ? HomeStrings.store001064
-                          : HomeStrings.modules519),
-              ),
-              const SizedBox(height: 8),
-
-              _buildCategoryFilterPills(theme, effectiveDept),
-
-              const SizedBox(height: 10),
-
-              _buildDepartmentGrid(context, theme, effectiveDept),
-
-              const SizedBox(height: 18),
-
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                  ),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _StatusBadge(
-                      label: HomeStrings.success,
-                      color: AppPalette.success,
-                    ),
-                    _StatusBadge(
-                      label: HomeStrings.danger,
-                      color: AppPalette.danger,
-                    ),
-                    _StatusBadge(
-                      label: HomeStrings.warning,
-                      color: AppPalette.warning,
-                    ),
-                    _StatusBadge(
-                      label: HomeStrings.info,
-                      color: AppPalette.info,
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              AppButton(
-                text: HomeStrings.signOut,
-                isOutlined: true,
-                icon: Icons.logout_rounded,
-                onPressed: () {
-                  context.read<AuthBloc>().add(const LogoutSubmitted());
-                  context.go('/login');
-                },
-              ),
-              const SizedBox(height: 16),
-            ],
-          );
-        },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -807,7 +1001,7 @@ class _SettingsTabState extends State<SettingsTab> {
     } else if (dept == ActiveDepartment.store) {
       categories = ['All', 'Stock', 'Dispatches', 'Governance'];
     } else {
-      categories = ['All', 'Training', 'Operations', 'Compliance'];
+      categories = ['All', 'Operations'];
     }
 
     return SingleChildScrollView(
@@ -875,6 +1069,13 @@ class _SettingsTabState extends State<SettingsTab> {
   }
 
   List<_ModuleItemData> _machineryModuleItems(BuildContext context) {
+    void openTabOrPush(int tabIndex, Widget fallback) {
+      if (MainNavScreen.openMachineryTab(context, tabIndex)) return;
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => fallback),
+      );
+    }
+
     return [
       _ModuleItemData(
         badge: HomeStrings.mach007,
@@ -883,11 +1084,7 @@ class _SettingsTabState extends State<SettingsTab> {
         category: 'Fleet',
         icon: Icons.precision_manufacturing_rounded,
         iconColor: const Color(0xFF2563EB),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const MachineryRegisterScreen(),
-          ),
-        ),
+        onTap: () => openTabOrPush(1, const MachineryRegisterScreen()),
       ),
       _ModuleItemData(
         badge: HomeStrings.mach021,
@@ -896,11 +1093,7 @@ class _SettingsTabState extends State<SettingsTab> {
         category: 'Operations',
         icon: Icons.move_to_inbox_rounded,
         iconColor: const Color(0xFF059669),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const MachineBookingInboxScreen(),
-          ),
-        ),
+        onTap: () => openTabOrPush(2, const MachineBookingInboxScreen()),
       ),
       _ModuleItemData(
         badge: HomeStrings.mach005,
@@ -909,11 +1102,7 @@ class _SettingsTabState extends State<SettingsTab> {
         category: 'Fleet',
         icon: Icons.badge_rounded,
         iconColor: const Color(0xFF0284C7),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const OperatorRegisterScreen(),
-          ),
-        ),
+        onTap: () => openTabOrPush(3, const OperatorRegisterScreen()),
       ),
       _ModuleItemData(
         badge: 'MACH-FUEL',
@@ -922,81 +1111,13 @@ class _SettingsTabState extends State<SettingsTab> {
         category: 'Operations',
         icon: Icons.local_gas_station_rounded,
         iconColor: const Color(0xFFD97706),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const MachineryFuelScreen(),
-          ),
-        ),
+        onTap: () => openTabOrPush(4, const MachineryFuelScreen()),
       ),
     ];
   }
 
   List<_ModuleItemData> _safetyModuleItems(BuildContext context) {
     return [
-      _ModuleItemData(
-        badge: HomeStrings.safety016,
-        title: HomeStrings.safetyInduction,
-        subtitle: HomeStrings.sessionsQuizTbts,
-        category: 'Training',
-        icon: Icons.school_rounded,
-        iconColor: const Color(0xFF2563EB),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const InductionRegisterScreen(),
-          ),
-        ),
-      ),
-      // Temporarily hidden: SOS / Emergency item is disabled for now.
-      // _ModuleItemData(
-      //   badge: HomeStrings.safety044,
-      //   title: HomeStrings.emergencySos,
-      //   subtitle: HomeStrings.hotlineIncidentDispatch,
-      //   category: 'Operations',
-      //   icon: Icons.emergency_rounded,
-      //   iconColor: const Color(0xFFDC2626),
-      //   onTap: () => Navigator.of(context).push(
-      //     MaterialPageRoute<void>(
-      //       builder: (_) => const EmergencyDashboardScreen(),
-      //     ),
-      //   ),
-      // ),
-      _ModuleItemData(
-        badge: HomeStrings.safety055,
-        title: HomeStrings.safetyAudits,
-        subtitle: HomeStrings.siteInspectionsFindings,
-        category: 'Operations',
-        icon: Icons.fact_check_rounded,
-        iconColor: const Color(0xFF7C3AED),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const AuditRegisterScreen()),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.safety061,
-        title: HomeStrings.safetyMeetings,
-        subtitle: HomeStrings.minutesMomFollowUps,
-        category: 'Compliance',
-        icon: Icons.forum_rounded,
-        iconColor: const Color(0xFFD97706),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const MeetingRegisterScreen(),
-          ),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.safety058,
-        title: HomeStrings.contractorSafety,
-        subtitle: HomeStrings.subcontractorCompliance,
-        category: 'Compliance',
-        icon: Icons.handshake_rounded,
-        iconColor: const Color(0xFF0891B2),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const ContractorProfileScreen(),
-          ),
-        ),
-      ),
       _ModuleItemData(
         badge: HomeStrings.safety047,
         title: HomeStrings.equipmentChecks,
@@ -1008,54 +1129,6 @@ class _SettingsTabState extends State<SettingsTab> {
           MaterialPageRoute<void>(
             builder: (_) => const MachineryInspectionHomeScreen(),
           ),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.safety064,
-        title: HomeStrings.safetyAnalytics,
-        subtitle: HomeStrings.kpisPdfExcelExport,
-        category: 'Compliance',
-        icon: Icons.bar_chart_rounded,
-        iconColor: const Color(0xFFDB2777),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const ReportsDashboardScreen(),
-          ),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.safety039,
-        title: HomeStrings.materialIndent,
-        subtitle: HomeStrings.ppeSiteGearRequests,
-        category: 'Operations',
-        icon: Icons.inventory_2_rounded,
-        iconColor: const Color(0xFF65A30D),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const SafetyMaterialRequestScreen(),
-          ),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.safety050,
-        title: HomeStrings.housekeeping,
-        subtitle: HomeStrings.dailySiteZoneChecklists,
-        category: 'Operations',
-        icon: Icons.cleaning_services_rounded,
-        iconColor: const Color(0xFFEA580C),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const HousekeepingScreen()),
-        ),
-      ),
-      _ModuleItemData(
-        badge: HomeStrings.safety052,
-        title: HomeStrings.labourTransfer,
-        subtitle: HomeStrings.interSiteWorkerTransfers,
-        category: 'Training',
-        icon: Icons.swap_horiz_rounded,
-        iconColor: const Color(0xFF0284C7),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const LabourTransferScreen()),
         ),
       ),
       _ModuleItemData(
@@ -1277,20 +1350,22 @@ class _CommonQuickToolButton extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 34,
-              height: 34,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+                color: color.withValues(
+                  alpha: theme.brightness == Brightness.dark ? 0.24 : 0.13,
+                ),
+                borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(icon, color: color, size: 18),
+              child: Icon(icon, color: color, size: 19),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 5),
             Text(
               label,
               style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
                 color: theme.colorScheme.onSurface,
               ),
               maxLines: 1,
@@ -1299,6 +1374,149 @@ class _CommonQuickToolButton extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _FloatingBottomNavBar extends StatelessWidget {
+  final int currentIndex;
+  final List<BottomNavigationBarItem> items;
+  final ValueChanged<int> onTap;
+
+  const _FloatingBottomNavBar({
+    required this.currentIndex,
+    required this.items,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final isDark = theme.brightness == Brightness.dark;
+    final barBg = primary;
+    final inactiveColor = Colors.white.withValues(alpha: 0.72);
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
+    final ringColor = theme.scaffoldBackgroundColor;
+
+    return ColoredBox(
+      color: Colors.transparent,
+      child: SizedBox(
+        height: 68 + bottomPad + 18,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.bottomCenter,
+          children: [
+          Container(
+            height: 68 + bottomPad,
+            padding: EdgeInsets.fromLTRB(6, 0, 6, bottomPad),
+            decoration: BoxDecoration(
+              color: barBg,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.14),
+                  blurRadius: 14,
+                  offset: const Offset(0, -3),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => onTap(i),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (i != currentIndex) ...[
+                            IconTheme(
+                              data: IconThemeData(
+                                color: inactiveColor,
+                                size: 22,
+                              ),
+                              child: items[i].icon,
+                            ),
+                            const SizedBox(height: 5),
+                          ] else
+                            const SizedBox(height: 27),
+                          Text(
+                            items[i].label ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: i == currentIndex
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: i == currentIndex
+                                  ? Colors.white
+                                  : inactiveColor,
+                            ),
+                          ),
+                          const SizedBox(height: 11),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          // Raised white circular active bubble with theme-colored icon
+          Positioned(
+            left: 6,
+            right: 6,
+            top: 0,
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: Center(
+                      child: i == currentIndex
+                          ? GestureDetector(
+                              onTap: () => onTap(i),
+                              child: Container(
+                                width: 56,
+                                height: 56,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: ringColor,
+                                    width: 4.5,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black
+                                          .withValues(alpha: 0.14),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                alignment: Alignment.center,
+                                child: IconTheme(
+                                  data: IconThemeData(
+                                    color: primary,
+                                    size: 24,
+                                  ),
+                                  child: items[i].activeIcon,
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
       ),
     );
   }

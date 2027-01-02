@@ -8,7 +8,6 @@ import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/animations/animations.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
-import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_booking_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/repositories/machinery_inspection_repository.dart';
@@ -1345,142 +1344,237 @@ class _MachineryBookingFormScreenState
               )
             : null);
 
+    final isDark = theme.brightness == Brightness.dark;
+    final topPad = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      appBar: AppCommonAppBar(
-        title: widget.isEditMode
-            ? 'Edit ${widget.existingRequest!.code}'
-            : 'Booking draft',
-        subtitle: widget.isEditMode
-            ? 'Update Draft (v${widget.existingRequest!.version})'
-            : null,
-        badgeText: widget.isEditMode
-            ? formatApiLabel(widget.existingRequest!.status)
-            : 'Draft',
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-          decoration: BoxDecoration(
-            color: cs.surface,
-            border: Border(top: BorderSide(color: cs.outlineVariant)),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          border: Border(
+            top: BorderSide(
+              color: cs.outlineVariant.withValues(alpha: isDark ? 0.3 : 0.45),
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.send_outlined,
-                    size: 16,
-                    color: cs.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Send to: ',
-                    style: theme.textTheme.bodySmall?.copyWith(
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.send_outlined,
+                      size: 14,
                       color: cs.onSurfaceVariant,
                     ),
-                  ),
-                  Text(
-                    'Machinery Department',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Send to: ',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: cs.onSurfaceVariant,
                       ),
-                      onPressed: canSubmit
-                          ? () => _saveDraft(submitAfterSave: false)
-                          : null,
-                      child: _saving
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text(
-                              'Save draft',
-                              style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      'Machinery Department',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 44,
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _isFormValid
-                            ? cs.primary
-                            : cs.surfaceContainerHighest,
-                        foregroundColor: _isFormValid
-                            ? cs.onPrimary
-                            : cs.onSurfaceVariant,
-                        disabledBackgroundColor: cs.surfaceContainerHighest,
-                        disabledForegroundColor: cs.onSurfaceVariant,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          ),
+                          onPressed: canSubmit
+                              ? () => _saveDraft(submitAfterSave: false)
+                              : null,
+                          child: _saving
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Save draft',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                         ),
                       ),
-                      onPressed: canSubmit
-                          ? () => _saveDraft(submitAfterSave: true)
-                          : null,
-                      icon: _submitting
-                          ? SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: cs.onPrimary,
-                              ),
-                            )
-                          : const Icon(Icons.arrow_forward_rounded, size: 18),
-                      label: const Text(
-                        'Send request',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 2,
+                      child: SizedBox(
+                        height: 44,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _isFormValid
+                                ? cs.primary
+                                : cs.surfaceContainerHighest,
+                            foregroundColor: _isFormValid
+                                ? cs.onPrimary
+                                : cs.onSurfaceVariant,
+                            disabledBackgroundColor: cs.surfaceContainerHighest,
+                            disabledForegroundColor: cs.onSurfaceVariant,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: canSubmit
+                              ? () => _saveDraft(submitAfterSave: true)
+                              : null,
+                          icon: _submitting
+                              ? SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: cs.onPrimary,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 17,
+                                ),
+                          label: const Text(
+                            'Send request',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
       body: Column(
         children: [
+          Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: cs.primary,
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(20),
+              ),
+            ),
+            padding: EdgeInsets.fromLTRB(14, topPad + 6, 14, 10),
+            child: Row(
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => Navigator.of(context).maybePop(),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                      size: 19,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.isEditMode
+                            ? 'Edit ${widget.existingRequest!.code}'
+                            : 'Booking draft',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          height: 1.15,
+                        ),
+                      ),
+                      Text(
+                        widget.isEditMode
+                            ? 'Update Draft (v${widget.existingRequest!.version})'
+                            : 'Schedule equipment request',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    widget.isEditMode
+                        ? formatApiLabel(widget.existingRequest!.status)
+                        : 'Draft',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           if (_loadingLookups || _uploadingDoc)
-            const LinearProgressIndicator(minHeight: 3),
+            const LinearProgressIndicator(minHeight: 2.5),
           Expanded(
             child: Theme(
               data: theme.copyWith(
                 cardTheme: CardThemeData(
-                  color: theme.brightness == Brightness.dark
-                      ? Colors.black
-                      : Colors.white,
+                  color: theme.cardColor,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: cs.outlineVariant),
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: cs.outlineVariant.withValues(alpha: 0.45),
+                    ),
                   ),
                 ),
                 inputDecorationTheme: theme.inputDecorationTheme.copyWith(
                   isDense: true,
                   filled: true,
-                  fillColor: theme.brightness == Brightness.dark
-                      ? Colors.black
-                      : Colors.white,
+                  fillColor: theme.cardColor,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 9,
@@ -1499,11 +1593,11 @@ class _MachineryBookingFormScreenState
                       Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         decoration: BoxDecoration(
-                          color: theme.brightness == Brightness.dark
-                              ? Colors.black
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: cs.outlineVariant),
+                          color: theme.cardColor,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: cs.outlineVariant.withValues(alpha: 0.45),
+                          ),
                         ),
                         child: Column(
                           children: [

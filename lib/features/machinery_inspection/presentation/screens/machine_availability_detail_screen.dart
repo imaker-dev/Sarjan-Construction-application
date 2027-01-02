@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
-import 'package:sarjan_construction/core/widgets/app_common_app_bar.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/models/machinery_booking_models.dart';
 import 'package:sarjan_construction/features/machinery_inspection/domain/repositories/machinery_inspection_repository.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_booking_form_screen.dart';
@@ -356,102 +355,218 @@ class _MachineAvailabilityDetailScreenState
     final dayCells = _cellsForSelectedDay();
     final selectedRange = _selectedRange(dayCells);
 
+    final isDark = theme.brightness == Brightness.dark;
+    final topPad = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      appBar: AppCommonAppBar(
-        title: 'Book machine',
-        subtitle: machineCode.isNotEmpty
-            ? '$machineName • $machineCode'
-            : machineName,
-        badgeText: _availability != null
-            ? formatApiLabel(_availability!.availabilityNow)
-            : null,
-        actions: [
-          IconButton(
-            tooltip: 'Change Window',
-            icon: const Icon(Icons.date_range_rounded),
-            onPressed: _pickDateRange,
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(topPad + 56),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
           decoration: BoxDecoration(
-            color: cs.surface,
-            border: Border(top: BorderSide(color: cs.outlineVariant)),
+            color: cs.primary,
+            borderRadius: const BorderRadius.vertical(
+              bottom: Radius.circular(20),
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          padding: EdgeInsets.fromLTRB(14, topPad + 6, 14, 10),
+          child: Row(
             children: [
-              if (selectedRange != null) ...[
-                Row(
+              InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => Navigator.of(context).maybePop(),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: Colors.white,
+                    size: 19,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Selected time',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: cs.onSurfaceVariant,
-                            ),
+                    Row(
+                      children: [
+                        const Text(
+                          'Book machine',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            height: 1.15,
                           ),
-                          Text(
-                            '${_timeFmt.format(selectedRange.start.toLocal())} – ${_timeFmt.format(selectedRange.end.toLocal())}',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
+                        ),
+                        if (_availability != null) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              _titleCase(
+                                formatApiLabel(_availability!.availabilityNow),
+                              ),
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ],
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.access_time_rounded,
-                          size: 16,
-                          color: cs.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${selectedRange.hours} hour${selectedRange.hours > 1 ? 's' : ''}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
                       ],
+                    ),
+                    Text(
+                      machineCode.isNotEmpty
+                          ? '$machineName • $machineCode'
+                          : machineName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-              ],
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: cs.primary,
-                    foregroundColor: cs.onPrimary,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+              ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: 'Change Window',
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: _pickDateRange,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                  ),
-                  onPressed: _loading
-                      ? null
-                      : () => _openCreateBooking(
-                          startAt: selectedRange?.start,
-                          endAt: selectedRange?.end,
-                        ),
-                  icon: const Icon(Icons.arrow_forward_rounded),
-                  label: Text(
-                    selectedRange != null
-                        ? 'Review booking'
-                        : 'Create Booking Request',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    child: const Icon(
+                      Icons.date_range_rounded,
+                      color: Colors.white,
+                      size: 19,
+                    ),
                   ),
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          border: Border(
+            top: BorderSide(
+              color: cs.outlineVariant.withValues(alpha: isDark ? 0.3 : 0.45),
+            ),
+          ),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (selectedRange != null) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Selected time',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                            Text(
+                              '${_timeFmt.format(selectedRange.start.toLocal())} – ${_timeFmt.format(selectedRange.end.toLocal())}',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: cs.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.access_time_rounded,
+                            size: 15,
+                            color: cs.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${selectedRange.hours} hour${selectedRange.hours > 1 ? 's' : ''}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: selectedRange != null
+                          ? cs.primary
+                          : cs.surfaceContainerHighest,
+                      foregroundColor: selectedRange != null
+                          ? cs.onPrimary
+                          : cs.onSurfaceVariant,
+                      disabledBackgroundColor: cs.surfaceContainerHighest,
+                      disabledForegroundColor: cs.onSurfaceVariant,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    onPressed: (_loading || selectedRange == null)
+                        ? null
+                        : () => _openCreateBooking(
+                            startAt: selectedRange.start,
+                            endAt: selectedRange.end,
+                          ),
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: Text(
+                      selectedRange != null
+                          ? 'Review booking'
+                          : 'Select a time slot',
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -487,6 +602,16 @@ class _MachineAvailabilityDetailScreenState
     );
   }
 
+  String _titleCase(String raw) {
+    final cleaned = raw.trim();
+    if (cleaned.isEmpty) return cleaned;
+    return cleaned
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .map((p) => '${p[0].toUpperCase()}${p.substring(1).toLowerCase()}')
+        .join(' ');
+  }
+
   Widget _buildExpandableMachineCard(ThemeData theme) {
     final cs = theme.colorScheme;
     final avail = _availability;
@@ -500,20 +625,28 @@ class _MachineAvailabilityDetailScreenState
     final status = avail?.availabilityNow ?? 'UNKNOWN';
     final statusColor = _availabilityColor(status);
 
-    final cardBg = theme.brightness == Brightness.dark
-        ? Colors.black
-        : Colors.white;
+    final cardBg = theme.cardColor;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: cs.outlineVariant),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: cs.outlineVariant.withValues(alpha: isDark ? 0.35 : 0.42),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.038),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             onTap: () => setState(() => _detailsExpanded = !_detailsExpanded),
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -589,12 +722,12 @@ class _MachineAvailabilityDetailScreenState
                         ),
                         decoration: BoxDecoration(
                           color: statusColor.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          formatApiLabel(status),
+                          _titleCase(formatApiLabel(status)),
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 10,
                             fontWeight: FontWeight.w700,
                             color: statusColor,
                           ),
@@ -626,9 +759,7 @@ class _MachineAvailabilityDetailScreenState
   }
 
   Widget _buildMachinePhoto(ColorScheme cs, Color statusColor) {
-    final cardBg = Theme.of(context).brightness == Brightness.dark
-        ? Colors.black
-        : Colors.white;
+    final cardBg = Theme.of(context).cardColor;
     final fallback = Container(
       width: 76,
       height: 76,

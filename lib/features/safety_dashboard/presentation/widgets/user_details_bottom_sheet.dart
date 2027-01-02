@@ -1,6 +1,7 @@
 import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
+import 'package:sarjan_construction/core/widgets/user_avatar.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 
 class UserDetailsBottomSheet extends StatelessWidget {
@@ -43,17 +44,14 @@ class UserDetailsBottomSheet extends StatelessWidget {
 
           Row(
             children: [
-              CircleAvatar(
+              UserAvatar(
+                photoUrl: user.photoUrl,
+                name: user.name,
                 radius: 28,
                 backgroundColor: theme.colorScheme.primary,
-                child: Text(
-                  user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                textColor: Colors.white,
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
               ),
               const SizedBox(width: 14),
               Expanded(

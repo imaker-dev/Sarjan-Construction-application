@@ -144,7 +144,7 @@ class HomeStrings {
   static const String attendanceAndTime = 'Attendance & Time';
   static const String selfAttendanceAndPunch = 'Self Attendance & Punch';
   static const String selfAttendanceSubtitle =
-      'GPS punch in/out, breaks, summary & TVT briefings';
+      'GPS punch in/out, breaks, summary & TBT briefings';
   static const String dailySiteReportsDsr = 'Daily Site Reports (DSR)';
   static const String dailySiteReportsSubtitle =
       'Calculate, edit, submit & approve site reports';

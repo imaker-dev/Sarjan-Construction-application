@@ -72,8 +72,10 @@ class OperatorEngagementRecord extends Equatable {
   final String? machineId;
   final String? machineCode;
   final String? managingDepartmentId;
+  final String? managingDepartmentName;
   final String? siteId;
   final String? siteCode;
+  final String? siteName;
   final String? engagementStartDate;
   final String? engagementEndDate;
   final String? remarks;
@@ -92,8 +94,10 @@ class OperatorEngagementRecord extends Equatable {
     this.machineId,
     this.machineCode,
     this.managingDepartmentId,
+    this.managingDepartmentName,
     this.siteId,
     this.siteCode,
+    this.siteName,
     this.engagementStartDate,
     this.engagementEndDate,
     this.remarks,
@@ -114,8 +118,10 @@ class OperatorEngagementRecord extends Equatable {
       machineId: json['machineId']?.toString(),
       machineCode: json['machineCode']?.toString(),
       managingDepartmentId: json['managingDepartmentId']?.toString(),
+      managingDepartmentName: json['managingDepartmentName']?.toString(),
       siteId: json['siteId']?.toString(),
       siteCode: json['siteCode']?.toString(),
+      siteName: json['siteName']?.toString(),
       engagementStartDate: json['engagementStartDate']?.toString(),
       engagementEndDate: json['engagementEndDate']?.toString(),
       remarks: json['remarks']?.toString(),
@@ -279,6 +285,8 @@ class MachineryOperatorRecord extends Equatable {
   final String? profilePhotoDocumentId;
   final String? profilePhotoUrl;
   final String? experienceStartDate;
+  final String? qualificationStatus;
+  final int? pendingCount;
   final String? notes;
   final OperatorEligibilityStatus eligibility;
   final int version;
@@ -310,6 +318,8 @@ class MachineryOperatorRecord extends Equatable {
     this.profilePhotoDocumentId,
     this.profilePhotoUrl,
     this.experienceStartDate,
+    this.qualificationStatus,
+    this.pendingCount,
     this.notes,
     this.eligibility = OperatorEligibilityStatus.active,
     this.version = 0,
@@ -397,6 +407,11 @@ class MachineryOperatorRecord extends Equatable {
       profilePhotoDocumentId: map['profilePhotoDocumentId']?.toString(),
       profilePhotoUrl: (map['profilePhotoUrl'] ?? map['photoUrl'])?.toString(),
       experienceStartDate: map['experienceStartDate']?.toString(),
+      qualificationStatus: (map['qualificationStatus'] ??
+              json['qualificationStatus'])
+          ?.toString(),
+      pendingCount: ((map['pendingCount'] ?? json['pendingCount']) as num?)
+          ?.toInt(),
       notes: map['notes']?.toString(),
       eligibility: OperatorEligibilityStatus.fromApi(
         (map['eligibility'] ?? json['eligibility'])?.toString(),
@@ -419,6 +434,8 @@ class MachineryOperatorRecord extends Equatable {
         workerClass,
         managedWorker,
         sourceKind,
+        qualificationStatus,
+        pendingCount,
         eligibility,
         version,
         suspendedSiteIds,

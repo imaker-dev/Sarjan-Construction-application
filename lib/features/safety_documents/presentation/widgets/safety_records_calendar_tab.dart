@@ -5,15 +5,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sarjan_construction/core/di/service_locator.dart';
 import 'package:sarjan_construction/core/widgets/app_bottom_sheet.dart';
+import 'package:sarjan_construction/features/safety_documents/domain/enums/document_enums.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/models/safety_document_models.dart';
+import 'package:sarjan_construction/features/safety_documents/domain/models/safety_record_models.dart';
 import 'package:sarjan_construction/features/safety_documents/domain/repositories/safety_documents_repository.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/bloc/safety_documents_bloc.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/bloc/safety_documents_event.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/bloc/safety_documents_state.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/constants/safety_documents_strings.dart';
-import 'package:sarjan_construction/features/safety_documents/presentation/screens/day_documents_list_screen.dart';
-import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_details_screen.dart';
-import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_upload_screen.dart';
+import 'package:sarjan_construction/features/safety_documents/presentation/screens/safety_record_detail_screen.dart';
+import 'package:sarjan_construction/features/safety_documents/presentation/screens/safety_record_form_screen.dart';
+import 'package:sarjan_construction/features/workforce/presentation/screens/document_viewer_screen.dart';
 
 class SafetyRecordsCalendarTab extends StatefulWidget {
   final String? siteId;
@@ -37,6 +39,47 @@ class SafetyRecordsCalendarTab extends StatefulWidget {
 class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
   late DateTime _currentMonth;
   String? _selectedEmployeeId;
+  final Map<String, int> _fetchedRecordDocCounts = <String, int>{};
+  final Set<String> _fetchingRecordIds = <String>{};
+
+  int _ownDocCount(SafetyRecordCalendarDay? day) {
+    if (day == null || day.recordCount == 0) return 0;
+    final recId = day.latestRecordId;
+    if (recId != null &&
+        recId.isNotEmpty &&
+        _fetchedRecordDocCounts.containsKey(recId)) {
+      return _fetchedRecordDocCounts[recId]!;
+    }
+    if (day.siteDocumentCount > 0 &&
+        day.documentCount >= day.siteDocumentCount) {
+      return day.documentCount - day.siteDocumentCount;
+    }
+    return day.documentCount;
+  }
+
+  void _prefetchRecordDocCounts(SafetyRecordCalendarEmployee? employee) {
+    if (employee == null) return;
+    final repo = ServiceLocator.instance.get<SafetyDocumentsRepository>();
+    for (final day in employee.days.values) {
+      if (day == null || day.recordCount == 0) continue;
+      final recId = day.latestRecordId;
+      if (recId == null || recId.isEmpty) continue;
+      if (_fetchedRecordDocCounts.containsKey(recId) ||
+          _fetchingRecordIds.contains(recId)) {
+        continue;
+      }
+      _fetchingRecordIds.add(recId);
+      repo.getSafetyRecordDocuments(recId).then((docs) {
+        if (!mounted) return;
+        setState(() {
+          _fetchedRecordDocCounts[recId] = docs.length;
+          _fetchingRecordIds.remove(recId);
+        });
+      }).catchError((_) {
+        _fetchingRecordIds.remove(recId);
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -48,16 +91,25 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
 
   String get _monthParam => DateFormat('yyyy-MM').format(_currentMonth);
 
-  void _fetchMonth() {
+  void _fetchMonth({bool refreshSiteDocs = false}) {
     final siteId = widget.siteId;
     if (siteId == null || siteId.isEmpty) return;
-    context.read<SafetyDocumentsBloc>().add(
-          LoadSafetyRecordsCalendarEvent(
-            siteId: siteId,
-            month: _monthParam,
-            employeeId: widget.employeeId,
-          ),
-        );
+    final bloc = context.read<SafetyDocumentsBloc>();
+    bloc.add(
+      LoadSafetyRecordsCalendarEvent(
+        siteId: siteId,
+        month: _monthParam,
+        employeeId: widget.employeeId,
+      ),
+    );
+    if (refreshSiteDocs || bloc.state.documents.isEmpty) {
+      bloc.add(
+        LoadRegisterDocumentsEvent(
+          scopeType: RegisterScopeType.site,
+          scopeId: siteId,
+        ),
+      );
+    }
   }
 
   void _changeMonth(int delta) {
@@ -202,84 +254,160 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
     }
   }
 
-  List<SafetyDocument> _filterDocsForDate(
-    List<SafetyDocument> docs,
-    String dateStr,
-    SafetyRecordCalendarDay? day,
-  ) {
-    final df = DateFormat('yyyy-MM-dd');
-    final linkId = day?.latestSiteDocumentLinkId;
-    return docs.where((d) {
-      if (linkId != null && linkId.isNotEmpty && d.id == linkId) {
-        return true;
-      }
-      final docDate = d.createdAt ?? d.issueDate;
-      if (docDate == null) return false;
-      final localMatch = df.format(docDate.toLocal()) == dateStr;
-      final utcMatch = df.format(docDate.toUtc()) == dateStr;
-      return localMatch || utcMatch;
-    }).toList();
-  }
-
-  List<SafetyDocument> _documentsForDate(
-    SafetyDocumentsState state,
-    String dateStr,
-    SafetyRecordCalendarDay? day,
-  ) {
-    return _filterDocsForDate(state.documents, dateStr, day);
-  }
-
-  void _openDocumentDetails(
+  void _openDocumentViewer(
     BuildContext context,
-    SafetyDocumentsBloc bloc,
-    SafetyDocumentsState state,
     SafetyDocument doc,
   ) {
-    final scopeId = state.activeScopeId ?? widget.siteId ?? '';
-    if (scopeId.isEmpty) return;
+    final repo = ServiceLocator.instance.get<SafetyDocumentsRepository>();
+    final recordId = (doc.safetyRecordId ?? '').trim();
+    if (recordId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Safety record ID not available for this document.'),
+        ),
+      );
+      return;
+    }
+    final safeName = (doc.fileName != null && doc.fileName!.trim().isNotEmpty)
+        ? doc.fileName!.trim()
+        : 'doc_${doc.documentId.substring(0, doc.documentId.length.clamp(0, 8))}.${doc.isPdf ? 'pdf' : 'jpg'}';
+
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => BlocProvider<SafetyDocumentsBloc>.value(
-          value: bloc,
-          child: DocumentDetailsScreen(
-            document: doc,
-            scopeType: state.activeScopeType,
-            scopeId: scopeId,
-            canEditMetadata: widget.canEditMetadata,
+        builder: (_) => DocumentViewerScreen(
+          title: doc.fileName ?? doc.title,
+          fileName: safeName,
+          isPdf: doc.isPdf,
+          isImage: doc.isImage,
+          fetchBytes: () => repo.downloadSafetyRecordDocumentBytes(
+            recordId: recordId,
+            documentId: doc.documentId,
           ),
         ),
       ),
     );
   }
 
-  Future<void> _openDayDocumentsListScreen(
+  void _showDocumentsBottomSheet(
     BuildContext context,
-    SafetyDocumentsBloc bloc,
     SafetyDocumentsState state,
-    DateTime cellDate,
     String dateLabel,
     List<SafetyDocument> docs,
-  ) async {
-    final scopeId = state.activeScopeId ?? widget.siteId ?? '';
-    final uploaded = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => BlocProvider<SafetyDocumentsBloc>.value(
-          value: bloc,
-          child: DayDocumentsListScreen(
-            dateLabel: dateLabel,
-            date: cellDate,
-            documents: docs,
-            scopeType: state.activeScopeType,
-            scopeId: scopeId,
-            canUpload: widget.canUpload,
-            canEditMetadata: widget.canEditMetadata,
+  ) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    AppBottomSheet.show<void>(
+      context,
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.folder_open_rounded, size: 20, color: primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '$dateLabel • Documents (${docs.length})',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.5,
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: docs.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (_, idx) {
+                    final doc = docs[idx];
+                    final isPdf = doc.isPdf;
+                    final iconColor = isPdf ? const Color(0xFFDC2626) : primary;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        Navigator.pop(sheetCtx);
+                        _openDocumentViewer(context, doc);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant
+                                .withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: iconColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                isPdf
+                                    ? Icons.picture_as_pdf_outlined
+                                    : Icons.image_outlined,
+                                color: iconColor,
+                                size: 19,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    doc.fileName ?? doc.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    (doc.safetyRecordId ?? '').isNotEmpty
+                                        ? 'Safety Record Evidence • Tap to view'
+                                        : 'Site Document • Tap to view',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right_rounded, size: 20),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
-    if (uploaded == true && mounted) {
-      _fetchMonth();
-    }
   }
 
   Future<void> _openUploadForDate(
@@ -290,20 +418,202 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
   ) async {
     final scopeId = state.activeScopeId ?? widget.siteId ?? '';
     if (scopeId.isEmpty) return;
-    final uploaded = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+    final created = await Navigator.of(context).push<dynamic>(
+      MaterialPageRoute<dynamic>(
         builder: (_) => BlocProvider<SafetyDocumentsBloc>.value(
           value: bloc,
-          child: DocumentUploadScreen(
-            scopeType: state.activeScopeType,
-            scopeId: scopeId,
-            initialIssueDate: cellDate,
+          child: SafetyRecordFormScreen(
+            siteId: scopeId,
+            initialWorkDate: cellDate,
           ),
         ),
       ),
     );
-    if (uploaded == true && mounted) {
+    if (created != null && mounted) {
       _fetchMonth();
+    }
+  }
+
+  void _showRecordsBottomSheet(
+    BuildContext context,
+    SafetyDocumentsBloc bloc,
+    String dateLabel,
+    List<SafetyRecord> records,
+  ) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    AppBottomSheet.show<void>(
+      context,
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.assignment_outlined, size: 20, color: primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '$dateLabel • Records (${records.length})',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: records.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (_, idx) {
+                    final rec = records[idx];
+                    final typeLabel = rec.recordTypeName?.isNotEmpty == true
+                        ? rec.recordTypeName!
+                        : (rec.recordTypeKey?.isNotEmpty == true
+                            ? rec.recordTypeKey!
+                            : 'Safety Record');
+                    final meta = [
+                      if (rec.shiftKey?.isNotEmpty == true) rec.shiftKey!,
+                      if (rec.zone?.isNotEmpty == true) rec.zone!,
+                      if (rec.floor?.isNotEmpty == true) rec.floor!,
+                      if (rec.workActivity?.isNotEmpty == true)
+                        rec.workActivity!,
+                    ].join(' • ');
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        Navigator.pop(sheetCtx);
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                BlocProvider<SafetyDocumentsBloc>.value(
+                              value: bloc,
+                              child: SafetyRecordDetailScreen(record: rec),
+                            ),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant
+                                .withValues(alpha: 0.5),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: primary.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                Icons.description_outlined,
+                                color: primary,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    typeLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    meta.isNotEmpty
+                                        ? '${rec.status.label} • $meta'
+                                        : rec.status.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right_rounded, size: 20),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openRecordsAction(
+    BuildContext context,
+    SafetyDocumentsBloc bloc,
+    SafetyDocumentsState state,
+    String dateStr,
+    String dateLabel,
+    SafetyRecordCalendarDay? day,
+  ) async {
+    final records = <SafetyRecord>[];
+    final scopeId = state.activeScopeId ?? widget.siteId ?? '';
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const Center(child: CircularProgressIndicator()),
+      ),
+    );
+    try {
+      final repo = ServiceLocator.instance.get<SafetyDocumentsRepository>();
+      if (scopeId.isNotEmpty) {
+        final res = await repo.listSafetyRecords(
+          siteId: scopeId,
+          workDateFrom: dateStr,
+          workDateTo: dateStr,
+          limit: 50,
+        );
+        records.addAll(res.items);
+      }
+      if (records.isEmpty && (day?.latestRecordId ?? '').isNotEmpty) {
+        final detail = await repo.getSafetyRecordDetail(day!.latestRecordId!);
+        records.add(detail);
+      }
+    } catch (_) {
+      // Leave records empty so user sees feedback snackbar.
+    } finally {
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+    }
+
+    if (!context.mounted) return;
+    if (records.isNotEmpty) {
+      _showRecordsBottomSheet(context, bloc, dateLabel, records);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No safety records found for this date.')),
+      );
     }
   }
 
@@ -315,21 +625,14 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
     String dateStr,
     String dateLabel,
     SafetyRecordCalendarDay? day,
-    List<SafetyDocument> siteDocs,
   ) async {
-    final combined = List<SafetyDocument>.from(siteDocs);
+    final combined = <SafetyDocument>[];
     final recordId = day?.latestRecordId;
-    final siteId = state.activeScopeId ?? widget.siteId ?? '';
     final needsRecordFetch = recordId != null &&
         recordId.isNotEmpty &&
-        (day?.documentCount ?? 0) > 0 &&
-        combined.length < (day?.documentCount ?? 0);
-    final needsSiteDocsFetch = combined.isEmpty &&
-        siteId.isNotEmpty &&
-        ((day?.siteDocumentCount ?? 0) > 0 ||
-            (day?.latestSiteDocumentLinkId ?? '').isNotEmpty);
+        (day?.recordCount ?? 0) > 0;
 
-    if (needsRecordFetch || needsSiteDocsFetch) {
+    if (needsRecordFetch) {
       unawaited(
         showDialog<void>(
           context: context,
@@ -339,30 +642,18 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
       );
       try {
         final repo = ServiceLocator.instance.get<SafetyDocumentsRepository>();
-        if (needsSiteDocsFetch) {
-          final allSiteDocs = await repo.listRegisterDocuments(
-            scopeType: state.activeScopeType,
-            scopeId: siteId,
-          );
-          final matchedSiteDocs = _filterDocsForDate(allSiteDocs, dateStr, day);
-          final seenIds = combined.map((d) => d.id).toSet();
-          for (final sd in matchedSiteDocs) {
-            if (seenIds.add(sd.id)) {
-              combined.add(sd);
-            }
+        final recordDocs = await repo.getSafetyRecordDocuments(recordId);
+        final seenDocIds = <String>{};
+        for (final rd in recordDocs) {
+          if (seenDocIds.add(rd.documentId)) {
+            combined.add(rd);
           }
         }
-        if (needsRecordFetch) {
-          final recordDocs = await repo.getSafetyRecordDocuments(recordId);
-          final seenDocIds = combined.map((d) => d.documentId).toSet();
-          for (final rd in recordDocs) {
-            if (seenDocIds.add(rd.documentId)) {
-              combined.add(rd);
-            }
-          }
+        if (mounted) {
+          setState(() => _fetchedRecordDocCounts[recordId] = combined.length);
         }
       } catch (_) {
-        // Fallback to whatever was already matched.
+        // Leave combined empty so user sees the empty snackbar.
       } finally {
         if (context.mounted) {
           Navigator.of(context, rootNavigator: true).pop();
@@ -371,17 +662,8 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
     }
 
     if (!context.mounted) return;
-    if (combined.length == 1) {
-      _openDocumentDetails(context, bloc, state, combined.first);
-    } else if (combined.length > 1) {
-      await _openDayDocumentsListScreen(
-        context,
-        bloc,
-        state,
-        cellDate,
-        dateLabel,
-        combined,
-      );
+    if (combined.isNotEmpty) {
+      _showDocumentsBottomSheet(context, state, dateLabel, combined);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -405,9 +687,9 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
     final statusColor = _statusColor(day?.status, theme);
     final statusText = day?.status?.label ??
         (day?.rawStatus.isNotEmpty == true ? day!.rawStatus : 'No Record');
-    final matchingDocs = _documentsForDate(state, dateStr, day);
-    final displayDocCount =
-        matchingDocs.isNotEmpty ? matchingDocs.length : (day?.documentCount ?? 0);
+    final displayRecordCount = day?.recordCount ?? 0;
+    final hasAnyRecords = displayRecordCount > 0;
+    final displayDocCount = _ownDocCount(day);
     final hasAnyDocs = displayDocCount > 0;
     final scopeId = state.activeScopeId ?? widget.siteId ?? '';
 
@@ -464,16 +746,35 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
             Row(
               children: [
                 Expanded(
-                  child: _SummaryPill(
-                    label: SafetyDocumentsStrings.recordsCountLabel,
-                    value: '${day?.recordCount ?? 0}',
-                    color: theme.colorScheme.primary,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: hasAnyRecords
+                        ? () {
+                            Navigator.pop(ctx);
+                            _openRecordsAction(
+                              context,
+                              bloc,
+                              state,
+                              dateStr,
+                              dateLabel,
+                              day,
+                            );
+                          }
+                        : null,
+                    child: _SummaryPill(
+                      label: SafetyDocumentsStrings.recordsCountLabel,
+                      value: '$displayRecordCount',
+                      color: theme.colorScheme.primary,
+                      subtitle: hasAnyRecords
+                          ? SafetyDocumentsStrings.tapToView
+                          : '',
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     onTap: hasAnyDocs
                         ? () {
                             Navigator.pop(ctx);
@@ -485,7 +786,6 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
                               dateStr,
                               dateLabel,
                               day,
-                              matchingDocs,
                             );
                           }
                         : null,
@@ -495,17 +795,43 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
                       color: const Color(0xFF059669),
                       subtitle: hasAnyDocs
                           ? SafetyDocumentsStrings.tapToView
-                          : null,
+                          : '',
                     ),
                   ),
                 ),
               ],
             ),
-            if (hasAnyDocs || (widget.canUpload && scopeId.isNotEmpty)) ...[
+            if (hasAnyRecords ||
+                hasAnyDocs ||
+                (widget.canUpload && scopeId.isNotEmpty)) ...[
               const SizedBox(height: 16),
               Row(
                 children: [
-                  if (hasAnyDocs)
+                  if (hasAnyRecords)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _openRecordsAction(
+                            context,
+                            bloc,
+                            state,
+                            dateStr,
+                            dateLabel,
+                            day,
+                          );
+                        },
+                        icon: const Icon(Icons.assignment_outlined, size: 18),
+                        label: Text(
+                          displayRecordCount == 1
+                              ? 'View Record'
+                              : 'View Records ($displayRecordCount)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                  else if (hasAnyDocs)
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () {
@@ -518,18 +844,21 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
                             dateStr,
                             dateLabel,
                             day,
-                            matchingDocs,
                           );
                         },
                         icon: const Icon(Icons.description_outlined, size: 18),
                         label: Text(
                           displayDocCount == 1
                               ? SafetyDocumentsStrings.viewDocument
-                              : '${SafetyDocumentsStrings.viewDocuments} ($displayDocCount)',
+                              : 'View Docs ($displayDocCount)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),
-                  if (hasAnyDocs && widget.canUpload && scopeId.isNotEmpty)
+                  if ((hasAnyRecords || hasAnyDocs) &&
+                      widget.canUpload &&
+                      scopeId.isNotEmpty)
                     const SizedBox(width: 10),
                   if (widget.canUpload && scopeId.isNotEmpty)
                     Expanded(
@@ -538,10 +867,8 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
                           Navigator.pop(ctx);
                           _openUploadForDate(context, bloc, state, cellDate);
                         },
-                        icon: const Icon(Icons.upload_file_rounded, size: 18),
-                        label: const Text(
-                          SafetyDocumentsStrings.uploadDocument,
-                        ),
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('New Record'),
                       ),
                     ),
                 ],
@@ -570,6 +897,7 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
             (e) => e.employeeId == _selectedEmployeeId,
             orElse: () => items.first,
           );
+          _prefetchRecordDocCounts(activeEmployee);
         }
 
         final daysInMonth =
@@ -581,7 +909,7 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
         return RefreshIndicator(
           onRefresh: () async {
             final bloc = context.read<SafetyDocumentsBloc>();
-            _fetchMonth();
+            _fetchMonth(refreshSiteDocs: true);
             await bloc.stream.firstWhere((s) => !s.isLoadingCalendar);
           },
           child: ListView(
@@ -813,7 +1141,7 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
                                             final codeColor =
                                                 _statusColor(status, theme);
                                             final docCount =
-                                                dayInfo?.documentCount ?? 0;
+                                                dayInfo?.recordCount ?? 0;
 
                                             return InkWell(
                                               onTap: isCurrentMonth &&
@@ -1021,8 +1349,10 @@ class _SafetyRecordsCalendarTabState extends State<SafetyRecordsCalendarTab> {
                       color: const Color(0xFFF43F5E),
                     ),
                     _TotalChip(
-                      label: 'Total Docs',
-                      count: activeEmployee.totals.documents,
+                      label: 'Total Records',
+                      count: activeEmployee.days.values
+                          .whereType<SafetyRecordCalendarDay>()
+                          .fold<int>(0, (sum, d) => sum + d.recordCount),
                       color: theme.colorScheme.primary,
                     ),
                   ],
@@ -1063,18 +1393,22 @@ class _SummaryPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hasAction = subtitle != null && subtitle!.isNotEmpty;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -1085,21 +1419,38 @@ class _SummaryPill extends StatelessWidget {
               Text(
                 value,
                 style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w800,
                   color: color,
                 ),
               ),
-              if (subtitle != null) ...[
-                const Spacer(),
-                Text(
-                  subtitle!,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 10.5,
+              if (hasAction) ...[
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            subtitle!,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: color,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 10.5,
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 15,
+                            color: color,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, size: 16, color: color),
               ],
             ],
           ),

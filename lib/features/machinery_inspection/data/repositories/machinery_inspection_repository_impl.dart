@@ -157,6 +157,19 @@ class MachineryInspectionRepositoryImpl
       _remoteDataSource.getMachineReadinessPreview(machineId);
 
   @override
+  Future<Map<String, dynamic>> createExternalExamination(
+    String machineId,
+    Map<String, dynamic> payload,
+  ) =>
+      _remoteDataSource.createExternalExamination(machineId, payload);
+
+  @override
+  Future<List<Map<String, dynamic>>> listExternalExaminations(
+    String machineId,
+  ) =>
+      _remoteDataSource.listExternalExaminations(machineId);
+
+  @override
   Future<MachineDamageReportItem> reportMachineDamage(
     String machineId,
     Map<String, dynamic> payload,
@@ -188,8 +201,11 @@ class MachineryInspectionRepositoryImpl
   );
 
   @override
-  Future<List<MachineSafetyHoldItem>> listMachineHolds(String machineId) =>
-      _remoteDataSource.listMachineHolds(machineId);
+  Future<List<MachineSafetyHoldItem>> listMachineHolds(
+    String machineId, {
+    int? limit,
+  }) =>
+      _remoteDataSource.listMachineHolds(machineId, limit: limit);
 
   @override
   Future<UploadedMediaFile> uploadPhoto({

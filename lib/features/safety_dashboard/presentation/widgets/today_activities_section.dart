@@ -5,12 +5,16 @@ import 'package:sarjan_construction/features/safety_dashboard/domain/models/toda
 
 class TodayActivitiesSection extends StatefulWidget {
   final List<TodayActivity> activities;
+  final ActivityCategory? selectedCategory;
+  final ValueChanged<ActivityCategory?>? onCategoryChanged;
   final void Function(TodayActivity activity)? onToggleActivity;
   final void Function(TodayActivity activity)? onActivityTap;
 
   const TodayActivitiesSection({
     super.key,
     required this.activities,
+    this.selectedCategory,
+    this.onCategoryChanged,
     this.onToggleActivity,
     this.onActivityTap,
   });
@@ -20,106 +24,135 @@ class TodayActivitiesSection extends StatefulWidget {
 }
 
 class _TodayActivitiesSectionState extends State<TodayActivitiesSection> {
-  ActivityCategory? _activeTab;
+  ActivityCategory? _localTab;
+
+  ActivityCategory? get _activeTab =>
+      widget.onCategoryChanged != null ? widget.selectedCategory : _localTab;
+
+  void _selectTab(ActivityCategory? cat) {
+    if (widget.onCategoryChanged != null) {
+      widget.onCategoryChanged!(cat);
+    } else {
+      setState(() => _localTab = cat);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
 
     final filtered = _activeTab == null
         ? widget.activities
         : widget.activities.where((a) => a.category == _activeTab).toList();
 
+    final nonEmptyCategories = ActivityCategory.values
+        .where((cat) => widget.activities.any((a) => a.category == cat))
+        .toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(
             children: [
               Container(
-                width: 4,
-                height: 16,
+                width: 3.5,
+                height: 15,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.secondary,
+                  color: primary,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                SafetyDashboardStrings.todaySSafetyActivitiesSchedule,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.onSurface,
+              Expanded(
+                child: Text(
+                  SafetyDashboardStrings.todaySSafetyActivitiesSchedule,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: theme.colorScheme.onSurface,
+                  ),
                 ),
               ),
-              const Spacer(),
-              Text(
-                '${widget.activities.length} Events',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${filtered.length} Items',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: primary,
+                  ),
                 ),
               ),
             ],
           ),
         ),
-
         const SizedBox(height: 10),
-
         SizedBox(
-          height: 36,
+          height: 32,
           child: ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             children: [
               _buildFilterTab(
                 label: 'All (${widget.activities.length})',
                 isSelected: _activeTab == null,
-                onTap: () => setState(() => _activeTab = null),
+                onTap: () => _selectTab(null),
               ),
-              ...ActivityCategory.values.map((cat) {
-                final count = widget.activities.where((a) => a.category == cat).length;
+              ...nonEmptyCategories.map((cat) {
+                final count =
+                    widget.activities.where((a) => a.category == cat).length;
                 return _buildFilterTab(
                   label: '${cat.label} ($count)',
                   isSelected: _activeTab == cat,
-                  onTap: () => setState(() => _activeTab = cat),
+                  onTap: () => _selectTab(cat),
                 );
               }),
             ],
           ),
         ),
-
         const SizedBox(height: 12),
-
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          itemCount: filtered.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
-          itemBuilder: (context, index) {
-            final act = filtered[index];
-            return _ActivityCardItem(
-              activity: act,
-              isDark: isDark,
-              onToggle: () {
-                if (widget.onToggleActivity != null) {
-                  widget.onToggleActivity!(act);
-                }
-              },
-              onTap: () {
-                if (widget.onActivityTap != null) {
-                  widget.onActivityTap!(act);
-                }
-              },
-            );
-          },
-        ),
+        if (filtered.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
+            child: Center(
+              child: Text(
+                'No items in this category.',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          )
+        else
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            itemCount: filtered.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 9),
+            itemBuilder: (context, index) {
+              final act = filtered[index];
+              return _ActivityCardItem(
+                activity: act,
+                isDark: isDark,
+                onToggle: () => widget.onToggleActivity?.call(act),
+                onTap: () => widget.onActivityTap?.call(act),
+              );
+            },
+          ),
       ],
     );
   }
@@ -130,28 +163,28 @@ class _TodayActivitiesSectionState extends State<TodayActivitiesSection> {
     required VoidCallback onTap,
   }) {
     final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.only(right: 7),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           decoration: BoxDecoration(
-            color: isSelected
-                ? theme.colorScheme.secondary
-                : theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(18),
+            color: isSelected ? primary : theme.cardColor,
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isSelected
-                  ? theme.colorScheme.secondary
-                  : theme.colorScheme.outline.withValues(alpha: 0.25),
+                  ? primary
+                  : theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
             ),
           ),
+          alignment: Alignment.center,
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 11,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               color: isSelected ? Colors.white : theme.colorScheme.onSurface,
             ),
@@ -179,160 +212,166 @@ class _ActivityCardItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isPermit = activity.category == ActivityCategory.permitExpiry;
+    final catColor = _activityColor(activity.category);
+    final statusColor = _statusColor(activity.status);
+    final subtitleText = activity.displaySubtitle;
+    final dateText = activity.formattedDate;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isPermit
-                ? AppPalette.warning.withValues(alpha: 0.4)
-                : (activity.isCompleted
-                    ? AppPalette.success.withValues(alpha: 0.3)
-                    : theme.colorScheme.outline.withValues(alpha: 0.15)),
-            width: isPermit ? 1.4 : 1,
-          ),
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isPermit
+              ? AppPalette.warning.withValues(alpha: 0.38)
+              : theme.colorScheme.outlineVariant
+                  .withValues(alpha: isDark ? 0.3 : 0.65),
+          width: isPermit ? 1.2 : 1,
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-
-            if (activity.category == ActivityCategory.safetyTask ||
-                activity.category == ActivityCategory.inspection)
-              Checkbox(
-                value: activity.isCompleted,
-                onChanged: (_) => onToggle(),
-                activeColor: AppPalette.success,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-              )
-            else
-              Container(
-                margin: const EdgeInsets.only(top: 2, right: 10),
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: _activityColor(activity.category).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  _activityIcon(activity.category),
-                  size: 18,
-                  color: _activityColor(activity.category),
-                ),
-              ),
-
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          activity.title,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            decoration: activity.isCompleted
-                                ? TextDecoration.lineThrough
-                                : null,
-                            color: activity.isCompleted
-                                ? theme.colorScheme.onSurface.withValues(alpha: 0.5)
-                                : theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: _statusColor(activity.status).withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          activity.status,
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.bold,
-                            color: _statusColor(activity.status),
-                          ),
-                        ),
-                      ),
-                    ],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  margin: const EdgeInsets.only(right: 10),
+                  decoration: BoxDecoration(
+                    color: catColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    activity.subtitle,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
-                    ),
+                  child: Icon(
+                    _activityIcon(activity.category),
+                    size: 19,
+                    color: catColor,
                   ),
-                  const SizedBox(height: 6),
-                  Row(
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.schedule_rounded,
-                        size: 12,
-                        color: isPermit
-                            ? AppPalette.warning
-                            : theme.colorScheme.primary,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              activity.displayTitle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                height: 1.2,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              activity.displayStatus,
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                color: statusColor,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        activity.time,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isPermit
-                              ? AppPalette.warning
-                              : theme.colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Icon(
-                        Icons.place_outlined,
-                        size: 12,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-                      ),
-                      const SizedBox(width: 3),
-                      Expanded(
-                        child: Text(
-                          activity.location,
+                      if (subtitleText.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitleText,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11,
-                            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                          ),
-                        ),
-                      ),
-                      if (activity.attendeesCount != null) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            '${activity.attendeesCount} pax',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.primary,
-                            ),
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
+                      const SizedBox(height: 7),
+                      Row(
+                        children: [
+                          if (dateText.isNotEmpty) ...[
+                            Icon(
+                              Icons.calendar_today_rounded,
+                              size: 11.5,
+                              color: isPermit
+                                  ? AppPalette.warning
+                                  : theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              dateText,
+                              style: TextStyle(
+                                fontSize: 10.8,
+                                fontWeight: FontWeight.w600,
+                                color: isPermit
+                                    ? AppPalette.warning
+                                    : theme.colorScheme.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                          if (activity.location.isNotEmpty) ...[
+                            Icon(
+                              Icons.place_outlined,
+                              size: 12,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 2),
+                            Expanded(
+                              child: Text(
+                                activity.location,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.8,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ] else
+                            const Spacer(),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 17,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -356,13 +395,13 @@ class _ActivityCardItem extends StatelessWidget {
   IconData _activityIcon(ActivityCategory category) {
     switch (category) {
       case ActivityCategory.inspection:
-        return Icons.search_rounded;
+        return Icons.fact_check_outlined;
       case ActivityCategory.toolboxTalk:
         return Icons.record_voice_over_rounded;
       case ActivityCategory.training:
         return Icons.school_rounded;
       case ActivityCategory.permitExpiry:
-        return Icons.timer_outlined;
+        return Icons.description_outlined;
       case ActivityCategory.safetyTask:
         return Icons.task_alt_rounded;
     }
@@ -370,13 +409,19 @@ class _ActivityCardItem extends StatelessWidget {
 
   Color _statusColor(String status) {
     final lower = status.toLowerCase();
-    if (lower.contains('completed') || lower.contains('conducted')) {
+    if (lower.contains('completed') ||
+        lower.contains('conducted') ||
+        lower.contains('accepted')) {
       return AppPalette.success;
     }
-    if (lower.contains('expir') || lower.contains('due') || lower.contains('action')) {
+    if (lower.contains('expir') ||
+        lower.contains('due') ||
+        lower.contains('pending') ||
+        lower.contains('awaiting') ||
+        lower.contains('action')) {
       return AppPalette.warning;
     }
-    if (lower.contains('progress')) {
+    if (lower.contains('progress') || lower.contains('assigned')) {
       return AppPalette.info;
     }
     return Colors.grey;

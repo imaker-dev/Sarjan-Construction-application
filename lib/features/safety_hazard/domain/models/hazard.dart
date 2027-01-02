@@ -89,8 +89,10 @@ enum HazardWorkflowStatus {
 
   String get apiValue {
     return switch (this) {
+      HazardWorkflowStatus.assigned => 'IN_PROGRESS',
       HazardWorkflowStatus.underVerification => 'UNDER_REVIEW',
       HazardWorkflowStatus.resolutionSubmitted => 'MITIGATED',
+      HazardWorkflowStatus.correctionRequired => 'RETURNED',
       HazardWorkflowStatus.closed => 'CLOSED',
       _ => 'OPEN',
     };

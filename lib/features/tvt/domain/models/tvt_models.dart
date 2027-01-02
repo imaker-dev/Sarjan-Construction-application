@@ -85,6 +85,26 @@ class ScheduledTvtSession extends Equatable {
     final offsets = rawOffsets is List
         ? rawOffsets.whereType<num>().map((e) => e.toInt()).toList()
         : const <int>[];
+    final scheduledStartAt = json['scheduledStartAt']?.toString();
+    final scheduledEndAt = json['scheduledEndAt']?.toString();
+    final startMinutes = (json['startMinutes'] as num?)?.toInt();
+    final endMinutes = (json['endMinutes'] as num?)?.toInt();
+    final rawLocalDate =
+        (json['localDate'] ?? json['businessDate'])?.toString();
+    final resolvedLocalDate = (rawLocalDate != null && rawLocalDate.isNotEmpty)
+        ? rawLocalDate
+        : _extractDateFromIso(scheduledStartAt);
+    final rawStartTime = json['startTime']?.toString();
+    final rawEndTime = json['endTime']?.toString();
+    final resolvedStartTime = (rawStartTime != null && rawStartTime.isNotEmpty)
+        ? rawStartTime
+        : (_formatMinutesOfDay(startMinutes) ??
+            _formatTimeFromIso(scheduledStartAt));
+    final resolvedEndTime = (rawEndTime != null && rawEndTime.isNotEmpty)
+        ? rawEndTime
+        : (_formatMinutesOfDay(endMinutes) ??
+            _formatTimeFromIso(scheduledEndAt));
+
     return ScheduledTvtSession(
       id: (json['id'] ?? '').toString(),
       companyId: json['companyId']?.toString(),
@@ -96,11 +116,11 @@ class ScheduledTvtSession extends Equatable {
       description: json['description']?.toString(),
       trainerName: json['trainerName']?.toString(),
       meetingPoint: json['meetingPoint']?.toString(),
-      localDate: json['localDate']?.toString(),
-      startTime: json['startTime']?.toString(),
-      endTime: json['endTime']?.toString(),
-      scheduledStartAt: json['scheduledStartAt']?.toString(),
-      scheduledEndAt: json['scheduledEndAt']?.toString(),
+      localDate: resolvedLocalDate,
+      startTime: resolvedStartTime,
+      endTime: resolvedEndTime,
+      scheduledStartAt: scheduledStartAt,
+      scheduledEndAt: scheduledEndAt,
       startedAt: json['startedAt']?.toString(),
       startedBy: json['startedBy']?.toString(),
       closedAt: json['closedAt']?.toString(),
@@ -117,6 +137,30 @@ class ScheduledTvtSession extends Equatable {
       version: (json['version'] as num?)?.toInt() ?? 0,
       reminderOffsetsMin: offsets,
     );
+  }
+
+  static String? _formatMinutesOfDay(int? minutes) {
+    if (minutes == null || minutes < 0) return null;
+    final wrapped = minutes % (24 * 60);
+    final h24 = wrapped ~/ 60;
+    final m = wrapped % 60;
+    final period = h24 >= 12 ? 'PM' : 'AM';
+    final h12 = h24 % 12 == 0 ? 12 : h24 % 12;
+    return '${h12.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')} $period';
+  }
+
+  static String? _formatTimeFromIso(String? iso) {
+    if (iso == null || iso.isEmpty) return null;
+    final dt = DateTime.tryParse(iso)?.toLocal();
+    if (dt == null) return null;
+    return _formatMinutesOfDay(dt.hour * 60 + dt.minute);
+  }
+
+  static String? _extractDateFromIso(String? iso) {
+    if (iso == null || iso.isEmpty) return null;
+    final dt = DateTime.tryParse(iso)?.toLocal();
+    if (dt == null) return null;
+    return '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
   }
 
   @override

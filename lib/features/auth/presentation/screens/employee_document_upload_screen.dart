@@ -101,11 +101,27 @@ const List<_EmployeeDocumentTypeOption> _kEmployeeDocumentTypes = [
 class EmployeeDocumentUploadScreen extends StatefulWidget {
   final String employeeId;
   final String? employeeName;
+  final String? initialDocumentType;
+  final bool useSelfEndpoint;
+  final String? initialTitle;
+  final String? initialDocumentNumber;
+  final String? initialIssuingAuthority;
+  final String? initialIssueDate;
+  final String? initialExpiryDate;
+  final String? screenTitle;
 
   const EmployeeDocumentUploadScreen({
     super.key,
     required this.employeeId,
     this.employeeName,
+    this.initialDocumentType,
+    this.useSelfEndpoint = false,
+    this.initialTitle,
+    this.initialDocumentNumber,
+    this.initialIssuingAuthority,
+    this.initialIssueDate,
+    this.initialExpiryDate,
+    this.screenTitle,
   });
 
   @override
@@ -130,6 +146,30 @@ class _EmployeeDocumentUploadScreenState
   @override
   void initState() {
     super.initState();
+    final initial = widget.initialDocumentType?.trim().toUpperCase();
+    if (initial != null &&
+        _kEmployeeDocumentTypes.any((opt) => opt.value == initial)) {
+      _documentType = initial;
+    }
+    if (widget.initialTitle != null && widget.initialTitle!.isNotEmpty) {
+      _titleController.text = widget.initialTitle!;
+    }
+    if (widget.initialDocumentNumber != null &&
+        widget.initialDocumentNumber!.isNotEmpty) {
+      _documentNumberController.text = widget.initialDocumentNumber!;
+    }
+    if (widget.initialIssuingAuthority != null &&
+        widget.initialIssuingAuthority!.isNotEmpty) {
+      _issuingAuthorityController.text = widget.initialIssuingAuthority!;
+    }
+    if (widget.initialIssueDate != null &&
+        widget.initialIssueDate!.isNotEmpty) {
+      _issueDateController.text = widget.initialIssueDate!.split('T').first;
+    }
+    if (widget.initialExpiryDate != null &&
+        widget.initialExpiryDate!.isNotEmpty) {
+      _expiryDateController.text = widget.initialExpiryDate!.split('T').first;
+    }
     _titleController.addListener(_onFormChanged);
   }
 
@@ -157,7 +197,7 @@ class _EmployeeDocumentUploadScreenState
   Future<void> _pickPdfOrFile() async {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+      allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif'],
     );
     final file = result?.files.singleOrNull;
     final path = file?.path;
@@ -205,18 +245,29 @@ class _EmployeeDocumentUploadScreenState
 
     setState(() => _submitting = true);
     try {
-      await ServiceLocator.instance
-          .get<AuthRepository>()
-          .uploadEmployeeDocument(
-            employeeId: widget.employeeId,
-            filePath: _filePath!,
-            documentType: _documentType,
-            title: _titleController.text.trim(),
-            documentNumber: _documentNumberController.text.trim(),
-            issuingAuthority: _issuingAuthorityController.text.trim(),
-            issueDate: _issueDateController.text.trim(),
-            expiryDate: _expiryDateController.text.trim(),
-          );
+      final repo = ServiceLocator.instance.get<AuthRepository>();
+      if (widget.useSelfEndpoint) {
+        await repo.uploadMyDocument(
+          filePath: _filePath!,
+          documentType: _documentType,
+          title: _titleController.text.trim(),
+          documentNumber: _documentNumberController.text.trim(),
+          issuingAuthority: _issuingAuthorityController.text.trim(),
+          issueDate: _issueDateController.text.trim(),
+          expiryDate: _expiryDateController.text.trim(),
+        );
+      } else {
+        await repo.uploadEmployeeDocument(
+          employeeId: widget.employeeId,
+          filePath: _filePath!,
+          documentType: _documentType,
+          title: _titleController.text.trim(),
+          documentNumber: _documentNumberController.text.trim(),
+          issuingAuthority: _issuingAuthorityController.text.trim(),
+          issueDate: _issueDateController.text.trim(),
+          expiryDate: _expiryDateController.text.trim(),
+        );
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text(AuthStrings.documentUploadedSuccess)),
@@ -249,7 +300,7 @@ class _EmployeeDocumentUploadScreenState
 
     return Scaffold(
       appBar: AppCommonAppBar(
-        title: AuthStrings.uploadDocument,
+        title: widget.screenTitle ?? AuthStrings.uploadDocument,
         subtitle: widget.employeeName,
       ),
       bottomNavigationBar: SafeArea(

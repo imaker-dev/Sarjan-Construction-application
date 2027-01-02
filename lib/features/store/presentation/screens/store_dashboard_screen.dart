@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sarjan_construction/core/theme/app_color_scheme.dart';
 import 'package:sarjan_construction/core/utils/size_util.dart';
 import 'package:sarjan_construction/core/widgets/common_ui_components.dart';
+import 'package:sarjan_construction/core/widgets/user_avatar.dart';
 import 'package:sarjan_construction/features/auth/domain/models/user.dart';
 import 'package:sarjan_construction/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
@@ -49,19 +50,14 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
       appBar: AppBar(
         leading: IconButton(
           onPressed: () => MainNavScreen.openUserDrawer(context),
-          icon: CircleAvatar(
+          icon: UserAvatar(
+            photoUrl: currentUser?.photoUrl,
+            name: currentUser?.name ?? '',
             radius: 16,
             backgroundColor: theme.colorScheme.primary,
-            child: Text(
-              (currentUser?.name.isNotEmpty ?? false)
-                  ? currentUser!.name[0].toUpperCase()
-                  : 'U',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            textColor: Colors.white,
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
           ),
         ),
         title: GestureDetector(

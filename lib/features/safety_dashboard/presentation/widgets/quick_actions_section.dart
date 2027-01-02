@@ -1,6 +1,7 @@
 import 'package:sarjan_construction/core/auth/access_controller.dart';
 import 'package:sarjan_construction/core/auth/operation_keys.dart';
 import 'package:sarjan_construction/features/attendance/presentation/screens/attendance_screen.dart';
+import 'package:sarjan_construction/features/home/presentation/screens/main_nav_screen.dart';
 import 'package:sarjan_construction/features/leave/presentation/screens/leave_screen.dart';
 import 'package:sarjan_construction/features/machinery_inspection/presentation/screens/machinery_inspection_home_screen.dart';
 import 'package:sarjan_construction/features/safety_dashboard/presentation/constants/safety_dashboard_strings.dart';
@@ -13,6 +14,7 @@ import 'package:sarjan_construction/features/safety_dashboard/domain/models/safe
 import 'package:sarjan_construction/features/safety_dashboard/presentation/widgets/quick_action_dialogs.dart';
 import 'package:sarjan_construction/features/safety_documents/presentation/screens/document_register_screen.dart';
 import 'package:sarjan_construction/features/safety_hazard/presentation/screens/report_hazard_screen.dart';
+import 'package:sarjan_construction/features/tvt/presentation/screens/tvt_sessions_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/create_contractor_screen.dart';
 import 'package:sarjan_construction/features/workforce/presentation/screens/new_labour_registration_screen.dart';
 
@@ -92,7 +94,7 @@ class QuickActionsSection extends StatelessWidget {
       ))
         _ActionItem(
           title: SafetyDashboardStrings.uploadDocument,
-          icon: Icons.upload_file_rounded,
+          icon: Icons.assignment_outlined,
           color: const Color(0xFF059669),
           onTap: () {
             Navigator.of(context).push(
@@ -102,6 +104,20 @@ class QuickActionsSection extends StatelessWidget {
             );
           },
         ),
+      _ActionItem(
+        title: SafetyDashboardStrings.tvtSessions,
+        icon: Icons.campaign_rounded,
+        color: const Color(0xFF0D9488),
+        onTap: () {
+          if (MainNavScreen.openWorkforceTbt(context)) return;
+          final siteId = user.resolveAttendanceAnchor().siteId;
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => TvtSessionsScreen(siteId: siteId),
+            ),
+          );
+        },
+      ),
       if (canDo([OperationKeys.labourQrScan]))
         _ActionItem(
           title: SafetyDashboardStrings.scanLabourQr,
@@ -165,53 +181,21 @@ class QuickActionsSection extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
+              Icon(
+                Icons.bolt_rounded,
+                size: 19,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 6),
               Text(
                 SafetyDashboardStrings.quickActions,
                 style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
                   color: theme.colorScheme.onSurface,
                 ),
               ),
               const Spacer(),
-              // Temporarily hidden: SOS alert button is disabled for now.
-              // InkWell(
-              //   onTap: () {
-              //     showDialog<void>(
-              //       context: context,
-              //       builder: (_) => EmergencyAlertDialog(
-              //         projectName: filter.project,
-              //         siteName: filter.site,
-              //       ),
-              //     );
-              //   },
-              //   borderRadius: BorderRadius.circular(20),
-              //   child: Container(
-              //     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              //     decoration: BoxDecoration(
-              //       color: AppPalette.danger.withValues(alpha: 0.15),
-              //       borderRadius: BorderRadius.circular(20),
-              //       border: Border.all(
-              //         color: AppPalette.danger.withValues(alpha: 0.4),
-              //       ),
-              //     ),
-              //     child: const Row(
-              //       mainAxisSize: MainAxisSize.min,
-              //       children: [
-              //         Icon(Icons.warning_rounded, color: AppPalette.danger, size: 14),
-              //         SizedBox(width: 4),
-              //         Text(
-              //           SafetyDashboardStrings.raiseSosAlert,
-              //           style: TextStyle(
-              //             fontSize: 11,
-              //             fontWeight: FontWeight.w800,
-              //             color: AppPalette.danger,
-              //           ),
-              //         ),
-              //       ],
-              //     ),
-              //   ),
-              // ),
             ],
           ),
         ),
@@ -225,10 +209,10 @@ class QuickActionsSection extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             itemCount: actions.length,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 5,
-              mainAxisSpacing: 5,
-              childAspectRatio: 1.0,
+              crossAxisCount: 4,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: 1.06,
             ),
             itemBuilder: (context, index) {
               final item = actions[index];
@@ -237,46 +221,35 @@ class QuickActionsSection extends StatelessWidget {
                 onTap: item.onTap,
                 borderRadius: BorderRadius.circular(14),
                 child: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
+                    color: item.color.withValues(alpha: isDark ? 0.16 : 0.08),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: item.color.withValues(alpha: 0.25),
+                      color: item.color.withValues(alpha: isDark ? 0.28 : 0.18),
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black
-                            .withValues(alpha: isDark ? 0.15 : 0.03),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: item.color.withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          item.icon,
-                          size: 20,
-                          color: item.color,
-                        ),
+                      Icon(
+                        item.icon,
+                        size: 22,
+                        color: item.color,
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 5),
                       Text(
                         item.title,
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          height: 1.12,
                           color: theme.colorScheme.onSurface,
                         ),
                       ),
